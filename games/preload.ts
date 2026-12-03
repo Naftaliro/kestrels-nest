@@ -4,8 +4,10 @@
 import type { GameIpcRenderer } from '../shared/games/types'
 import { pzPreload } from './pz/preload'
 import { valheimPreload } from './valheim/preload'
+import { palworldPreload } from './palworld/preload'
 
 export const GAME_PRELOADS: Record<string, (ipc: GameIpcRenderer) => unknown> = {
   pz: pzPreload,
   valheim: valheimPreload,
+  palworld: palworldPreload,
 }

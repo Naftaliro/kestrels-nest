@@ -5,8 +5,9 @@
 import type { Capability, CompatFix, GameDescriptor, HostPlatform, SupportArea, SupportLevel } from '../shared/games/types'
 import { pzGame } from './pz/module'
 import { valheimGame } from './valheim/module'
+import { palworldGame } from './palworld/module'
 
-export const GAMES: readonly GameDescriptor[] = [pzGame, valheimGame]
+export const GAMES: readonly GameDescriptor[] = [pzGame, valheimGame, palworldGame]
 
 export function gameById(id: string): GameDescriptor | undefined {
   return GAMES.find(g => g.id === id)
