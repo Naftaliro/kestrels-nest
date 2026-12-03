@@ -210,7 +210,7 @@ describe('ThunderstoreClient', () => {
     expect(s.calls.map((x) => x.url)).toEqual([c.indexUrl, chunkA, chunkB]);
     expect(s.calls[0].headers?.['User-Agent']).toBe('gamehub-test/0.0');
     expect(progress.at(-1)).toBe('done:2/2:0');
-    expect([...s.store.keys()].sort()).toEqual([`ts-chunk-${'a'.repeat(64)}.json`, `ts-chunk-${'b'.repeat(64)}.json`, 'valheim-index-meta.json']);
+    expect([...s.store.keys()].sort()).toEqual([`ts-chunk-v2-${'a'.repeat(64)}.json.gz`, `ts-chunk-v2-${'b'.repeat(64)}.json.gz`, 'valheim-index-meta.json']);
 
     s.calls.length = 0;
     const idx2 = await c.loadIndex();
@@ -237,6 +237,34 @@ describe('ThunderstoreClient', () => {
   });
 
   it('chunkKey falls back for non content-addressed URLs', () => {
-    expect(ThunderstoreClient.chunkKey('https://thunderstore.io/x/y')).toMatch(/^ts-chunk-.*\.json$/);
+    expect(ThunderstoreClient.chunkKey('https://thunderstore.io/x/y')).toMatch(/^ts-chunk-v2-.*\.json\.gz$/);
+  });
+
+  it('modpacks: slim index drops deps and old versions; hydrate loads them on demand', async () => {
+    const raw = rawPkg('Crew-OurPack');
+    raw.categories = ['Modpacks'];
+    raw.versions = ['1.0.0', '1.1.0', '1.2.0', '2.0.0'].map((v) => ({ ...raw.versions[0], version_number: v, dependencies: ['RandyKnapp-EpicLoot-0.16.1'] }));
+    const slim = slimPackage(raw);
+    expect(slim.depsOmitted).toBe(true);
+    expect(slim.versions.map((v) => v.version)).toEqual(['2.0.0', '1.2.0', '1.1.0']);
+    expect(slim.versions.every((v) => v.dependencies.length === 0)).toBe(true);
+
+    const idx = new PackageIndex([...index.all(), slim]);
+    const before = resolveDependencies(idx, { roots: ['Crew-OurPack-2.0.0'], mode: 'exact' });
+    expect(before.issues).toContainEqual({ kind: 'needsHydrate', fullName: 'Crew-OurPack', version: '2.0.0' });
+
+    const urls: string[] = [];
+    const fetch: HttpFetch = async (url) => {
+      urls.push(url);
+      return { status: 200, headers: {}, url, body: new TextEncoder().encode(JSON.stringify({ dependencies: ['RandyKnapp-EpicLoot-0.16.1'], download_url: 'x' })) };
+    };
+    const c = new ThunderstoreClient({ fetch, userAgent: 'x' });
+    expect(await c.hydrate(idx, 'Crew-OurPack', '2.0.0')).toBe(true);
+    expect(urls).toEqual(['https://thunderstore.io/api/experimental/package/Crew/OurPack/2.0.0/']);
+    const after = resolveDependencies(idx, { roots: ['Crew-OurPack-2.0.0'], mode: 'exact' });
+    expect(after.issues).toEqual([]);
+    expect(after.packages.map((p) => p.fullName)).toContain('RandyKnapp-EpicLoot');
+    expect(await c.hydrate(idx, 'Crew-OurPack', '2.0.0')).toBe(true);
+    expect(urls).toHaveLength(1);
   });
 });

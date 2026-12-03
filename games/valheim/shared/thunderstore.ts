@@ -13,7 +13,7 @@
 //   GET /package/download/{ns}/{name}/{version}/          -> 302 to the CDN zip
 // Avoid /c/valheim/api/v1/package/ (one 186 MB response).
 
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { BEPINEX_PACK_FULL_NAME, THUNDERSTORE_COMMUNITY } from './constants';
 import type { Side } from './types';
 
@@ -62,6 +62,8 @@ export interface SlimVersion {
   fileSize: number;
   downloads: number;
   created: string;
+  /** Set once a modpack version's dependencies were loaded on demand. */
+  hydrated?: boolean;
 }
 
 export interface SlimPackage {
@@ -78,15 +80,30 @@ export interface SlimPackage {
   website: string;
   /** Newest first, inactive versions dropped. */
   versions: SlimVersion[];
+  /**
+   * Modpacks: dependency lists were dropped to keep the index small (they are
+   * ~88% of the raw index). Load them with ThunderstoreClient.hydrate() first.
+   */
+  depsOmitted?: boolean;
+}
+
+/** How many modpack versions to keep in the slim index. */
+export const MODPACK_VERSIONS_KEPT = 3;
+
+export function isModpack(categories: string[]): boolean {
+  return categories.some((c) => c.toLowerCase() === 'modpacks');
 }
 
 export function slimPackage(p: TsApiPackage): SlimPackage {
-  const versions = p.versions
+  const modpack = isModpack(p.categories);
+  let versions = p.versions
     .filter((v) => v.is_active !== false)
-    .map((v) => ({ version: v.version_number, dependencies: v.dependencies, fileSize: v.file_size, downloads: v.downloads, created: v.date_created }))
+    .map((v) => ({ version: v.version_number, dependencies: modpack ? [] : v.dependencies, fileSize: v.file_size, downloads: v.downloads, created: v.date_created }))
     .sort((a, b) => compareVersions(b.version, a.version));
+  if (modpack) versions = versions.slice(0, MODPACK_VERSIONS_KEPT);
   const latest = p.versions.find((v) => v.version_number === versions[0]?.version) ?? p.versions[0];
   return {
+    ...(modpack ? { depsOmitted: true } : {}),
     fullName: p.full_name,
     owner: p.owner,
     name: p.name,
@@ -263,6 +280,7 @@ export interface ThunderstoreClientOptions {
   base?: string;
   userAgent: string;
   gunzip?: (b: Uint8Array) => Uint8Array;
+  gzip?: (b: Uint8Array) => Uint8Array;
   /** Hosts allowed for redirects/chunks. */
   allowedHosts?: RegExp;
 }
@@ -293,6 +311,7 @@ export class ThunderstoreClient {
       community: THUNDERSTORE_COMMUNITY,
       base: THUNDERSTORE_BASE,
       gunzip: (b) => gunzipSync(b),
+      gzip: (b) => gzipSync(b),
       allowedHosts: ALLOWED,
       ...opts,
     };
@@ -313,7 +332,7 @@ export class ThunderstoreClient {
   /** Chunk cache key: the sha256 in the content-addressed blob URL, else a sanitized URL. */
   static chunkKey(url: string): string {
     const m = /sha256\/([0-9a-f]{64})/i.exec(url);
-    return `ts-chunk-${m ? m[1].toLowerCase() : url.replace(/[^A-Za-z0-9]+/g, '_').slice(-100)}.json`;
+    return `ts-chunk-v2-${m ? m[1].toLowerCase() : url.replace(/[^A-Za-z0-9]+/g, '_').slice(-100)}.json.gz`;
   }
 
   async readMeta(): Promise<IndexMeta | undefined> {
@@ -356,7 +375,7 @@ export class ThunderstoreClient {
       let slim: SlimPackage[] | undefined;
       const cached = await this.o.cache?.get(key);
       if (cached) {
-        try { slim = JSON.parse(new TextDecoder().decode(cached)) as SlimPackage[]; fromCache++; } catch { slim = undefined; }
+        try { slim = JSON.parse(new TextDecoder().decode(maybeGunzip(cached, this.o.gunzip))) as SlimPackage[]; fromCache++; } catch { slim = undefined; }
       }
       if (!slim) {
         const res = await this.o.fetch(url, { headers: this.headers(), maxBytes: MAX_CHUNK_BYTES });
@@ -364,7 +383,7 @@ export class ThunderstoreClient {
         const raw = JSON.parse(new TextDecoder().decode(maybeGunzip(res.body, this.o.gunzip))) as TsApiPackage[];
         if (!Array.isArray(raw)) throw new Error(`Thunderstore chunk ${i}: unexpected format`);
         slim = raw.map(slimPackage);
-        await this.o.cache?.set(key, new TextEncoder().encode(JSON.stringify(slim)));
+        await this.o.cache?.set(key, this.o.gzip(new TextEncoder().encode(JSON.stringify(slim))));
       }
       all.push(...slim);
       onProgress?.({ phase: 'chunk', done: i + 1, total: meta.chunkUrls.length, fromCache });
@@ -382,6 +401,19 @@ export class ThunderstoreClient {
     if (res.status !== 200) throw new Error(`Thunderstore package: HTTP ${res.status}`);
     const j = JSON.parse(new TextDecoder().decode(res.body)) as { dependencies: string[]; download_url: string };
     return { dependencies: j.dependencies ?? [], downloadUrl: j.download_url };
+  }
+
+  /** Loads the dependency list of a modpack version that the slim index omitted, and stores it in the index. */
+  async hydrate(index: PackageIndex, fullName: string, version: string): Promise<boolean> {
+    const pkg = index.get(fullName);
+    const ver = pkg?.versions.find((v) => v.version === version);
+    if (!pkg || !ver) return false;
+    if (!pkg.depsOmitted || ver.hydrated) return true;
+    const r = await this.getVersion(pkg.owner, pkg.name, version);
+    if (!r) return false;
+    ver.dependencies = r.dependencies;
+    ver.hydrated = true;
+    return true;
   }
 }
 
@@ -473,7 +505,9 @@ export type ResolveIssue =
   | { kind: 'versionConflict'; fullName: string; pinned: string; wanted: string; requiredBy: string[] }
   | { kind: 'deprecated'; fullName: string }
   | { kind: 'invalid'; input: string }
-  | { kind: 'cycle'; path: string[] };
+  | { kind: 'cycle'; path: string[] }
+  /** A modpack whose dependency list is not loaded yet: call client.hydrate() and resolve again. */
+  | { kind: 'needsHydrate'; fullName: string; version: string };
 
 export interface ResolveResult {
   /** Dependencies before dependents (install order). */
@@ -531,6 +565,7 @@ export function resolveDependencies(index: PackageIndex, req: ResolveRequest): R
     if (!pkg) continue;
     const ver = pkg.versions.find((v) => v.version === version) ?? (req.mode === 'exact' ? undefined : pkg.versions[0]);
     if (!ver) continue;
+    if (pkg.depsOmitted && !ver.hydrated) issues.push({ kind: 'needsHydrate', fullName: pkg.fullName, version: ver.version });
     for (const d of ver.dependencies) {
       const ref = parseDependencyString(d);
       if (!ref) { issues.push({ kind: 'invalid', input: d }); continue; }
