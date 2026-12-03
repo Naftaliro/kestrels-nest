@@ -27,6 +27,7 @@ import { setupWorldHandlers } from './worldManager'
 import { resolveDataPath } from './dataFolder'
 import { configFolders, appFolders } from './appFolders'
 import { pzDiagnostics } from './diagnostics'
+import { moveDiscordToAlerts } from './discordAlerts'
 import { facts, IS_WINDOWS } from '../../../core/main/platform/index'
 
 async function detect(): Promise<GameInstall | null> {
@@ -154,6 +155,9 @@ export const pzMain: GameMain = {
 
   registerIpc(ipc) {
     bindIpc(ipc)
+    // Knox's per-server Discord links move to the app's server alerts (once, before the window
+    // reads the profiles)
+    try { moveDiscordToAlerts() } catch (e) { console.warn('[pz] moving Discord settings to alerts failed:', e instanceof Error ? e.message : e) }
     setupAppSettingsHandlers()
     setupNetworkHandlers()
     setupSteamCmdHandlers()

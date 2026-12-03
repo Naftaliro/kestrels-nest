@@ -16,6 +16,7 @@ import { Toaster } from './ds'
 import { useShell } from './store'
 import { useGamepad } from './gamepad'
 import { shouldOpenGuide } from './wizard/wizardLogic'
+import { startNotifyBridge } from './notify/notifyStore'
 import { GAMES, gameById } from '../../games/index'
 import type { GameSummary } from '../../shared/games/types'
 
@@ -28,6 +29,9 @@ export default function Shell() {
     setDetecting(true)
     try { setSummaries(await window.hub.library.detect() as GameSummary[]) } finally { setDetecting(false) }
   }
+
+  // server alerts: the bell's list, pop-ups, and "open this server" from a notification or the tray
+  useEffect(() => startNotifyBridge(), [])
 
   useEffect(() => {
     void detect()
