@@ -19,6 +19,7 @@
 import type { ConfigFormat, ConfigSchema, ConfigValues } from '../config/schema'
 import type { ConfigCodec } from '../config/formats'
 import type { ModSide, ModSource, ShareBundle } from '../share/shareCode'
+import type { ModProfilesAdapter } from '../mods/types'
 
 export type { ModSide, ModSource } from '../share/shareCode'
 
@@ -480,6 +481,10 @@ export interface GameMain {
   diagnostics?(ctx: CoreContext): Promise<{ lines: string[]; secrets: string[] }>
   // after the window is up (background checks)
   onReady?(ctx: CoreContext): void
+  // mod profiles (Vanilla + named sets, switch, share codes), update warnings with the last
+  // working setup, and "find the broken mod" (shared/mods/types.ts; the core's
+  // core/main/mods drives them)
+  profiles?: ModProfilesAdapter
   // applies and undoes the descriptor's CompatFixes. The core remembers which are on
   // (<game data>/fixes.json) and only calls these when the user asked
   compatFixes?: {

@@ -25,6 +25,8 @@ import { processPath } from './process/processPath'
 import type { ServerController } from '../../shared/games/types'
 import { platform } from './platform/index'
 import { join } from 'path'
+import { isProfileBundle } from '../../shared/mods/profiles'
+import { ProfileService } from './mods/profileService'
 
 const log = (id: string) => ({
   info: (msg: string) => console.log(`[${id}] ${msg}`),
@@ -48,6 +50,8 @@ export function mainOf(id: unknown): GameMain {
 // each game's server controller: its own (custom), or one the core makes around the
 // process supervisor (supervised). Events go to the window on the game's namespace
 const controllers = new Map<string, ServerController>()
+// told about every supervised server's state change (the update watcher's clean sessions)
+export const serverStateListeners: Array<(gameId: string, profileId: string, state: string) => void> = []
 const supervisors = new Map<string, { sup: ProcessSupervisor; labelOf: (id: string) => string | undefined }>()
 const adopting = new Map<string, Promise<string[]>>()
 export function controllerOf(main: GameMain): ServerController | null {
@@ -58,7 +62,10 @@ export function controllerOf(main: GameMain): ServerController | null {
     const c = supervisedController(main.server, () => contextFor(main.id), {
       killTree: pid => platform.killTree(pid),
       onLine: (id, line) => ipc.send('server:line', id, line),
-      onState: (id, state, detail) => ipc.send('server:state', id, state, detail),
+      onState: (id, state, detail) => {
+        ipc.send('server:state', id, state, detail)
+        for (const l of serverStateListeners) { try { l(main.id, id, state) } catch { /* a listener's problem */ } }
+      },
       onEvent: (id, e) => ipc.send('server:event', id, e),
       // servers that may outlive the app leave their run records here
       runDir: join(gameDataDir(main.id), 'run'),
@@ -199,6 +206,11 @@ export function setupGames() {
     const game = gameById(bundle.game)
     if (!game) throw new Error("That code is for a game this app doesn't know.")
     const main = GAME_MAINS.find(g => g.id === bundle.game)
+    // a mod profile's code (made from the profile switcher): it becomes a new profile
+    if (isProfileBundle(bundle) && main?.profiles) {
+      const p = await new ProfileService(main.id, main.profiles, contextFor(main.id)).previewCode(String(code ?? ''))
+      return { gameId: game.id, gameName: game.name, lines: [`Adds the mod profile "${p.name}" (${p.mods.length} mod${p.mods.length === 1 ? '' : 's'}). Your other profiles stay as they are.`] }
+    }
     if (!main?.share) throw new Error(`${game.name} can't use share codes yet.`)
     const lines = main.share.previewImport ? await main.share.previewImport(bundle, contextFor(main.id)) : describeBundle(bundle, game.name)
     return { gameId: game.id, gameName: game.name, lines }
@@ -208,6 +220,10 @@ export function setupGames() {
       const decoded = await decodeShareCode(String(code ?? ''))
       if (!decoded.ok) return { success: false, message: decoded.error }
       const main = GAME_MAINS.find(g => g.id === decoded.bundle.game)
+      if (isProfileBundle(decoded.bundle) && main?.profiles) {
+        const r = await new ProfileService(main.id, main.profiles, contextFor(main.id)).importCode(String(code ?? ''))
+        return { success: true, gameId: main.id, profileId: r.id, ...(r.notes.length ? { message: r.notes.join(' ') } : {}) }
+      }
       if (!main?.share) return { success: false, message: "That code is for a game this app can't use codes for yet." }
       return { ...(await main.share.importBundle(decoded.bundle, contextFor(main.id))), gameId: main.id }
     } catch (e) {

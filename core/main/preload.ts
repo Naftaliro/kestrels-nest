@@ -167,6 +167,46 @@ const hub = {
     remove: (gameId: string) => ipcRenderer.invoke('hub:firewall:remove', gameId),
   },
 
+  // mod profiles for every game with them (Vanilla + named sets), update warnings with the
+  // last working setup, and "find the broken mod" (core/main/mods/hub.ts)
+  profiles: {
+    games: (): Promise<string[]> => ipcRenderer.invoke('hub:profiles:games'),
+    list: (gameId: string) => ipcRenderer.invoke('hub:profiles:list', gameId),
+    create: (gameId: string, name: string) => ipcRenderer.invoke('hub:profiles:create', gameId, name),
+    rename: (gameId: string, id: string, name: string) => ipcRenderer.invoke('hub:profiles:rename', gameId, id, name),
+    duplicate: (gameId: string, id: string, name?: string) => ipcRenderer.invoke('hub:profiles:duplicate', gameId, id, name),
+    remove: (gameId: string, id: string) => ipcRenderer.invoke('hub:profiles:delete', gameId, id),
+    switchTo: (gameId: string, id: string) => ipcRenderer.invoke('hub:profiles:switch', gameId, id),
+    turnOff: (gameId: string) => ipcRenderer.invoke('hub:profiles:turnOff', gameId),
+    turnOn: (gameId: string) => ipcRenderer.invoke('hub:profiles:turnOn', gameId),
+    exportCode: (gameId: string, id: string) => ipcRenderer.invoke('hub:profiles:export', gameId, id),
+    previewCode: (gameId: string, code: string) => ipcRenderer.invoke('hub:profiles:preview', gameId, code),
+    importCode: (gameId: string, code: string) => ipcRenderer.invoke('hub:profiles:import', gameId, code),
+    onChanged: (callback: (gameId: string) => void) => {
+      const handler = (_e: unknown, gameId: string) => callback(gameId)
+      ipcRenderer.on('hub:mods:changed', handler)
+      return () => { ipcRenderer.removeListener('hub:mods:changed', handler) }
+    },
+  },
+
+  updates: {
+    status: (gameId: string) => ipcRenderer.invoke('hub:updates:status', gameId),
+    check: (gameId?: string) => ipcRenderer.invoke('hub:updates:check', gameId),
+    playAnyway: (gameId: string, targetKey: string) => ipcRenderer.invoke('hub:updates:ack', gameId, targetKey),
+    rollback: (gameId: string, targetKey: string) => ipcRenderer.invoke('hub:updates:rollback', gameId, targetKey),
+    undoRollback: (gameId: string, profileId: string) => ipcRenderer.invoke('hub:updates:undoRollback', gameId, profileId),
+  },
+
+  diagnose: {
+    view: (gameId: string) => ipcRenderer.invoke('hub:diagnose:view', gameId),
+    suspects: (gameId: string, profileId?: string) => ipcRenderer.invoke('hub:diagnose:suspects', gameId, profileId),
+    start: (gameId: string, profileId?: string) => ipcRenderer.invoke('hub:diagnose:start', gameId, profileId),
+    answer: (gameId: string, broken: boolean) => ipcRenderer.invoke('hub:diagnose:answer', gameId, broken),
+    back: (gameId: string) => ipcRenderer.invoke('hub:diagnose:back', gameId),
+    launch: (gameId: string) => ipcRenderer.invoke('hub:diagnose:launch', gameId),
+    restore: (gameId: string, disableCulprit?: boolean) => ipcRenderer.invoke('hub:diagnose:restore', gameId, disableCulprit),
+  },
+
   games,
 }
 

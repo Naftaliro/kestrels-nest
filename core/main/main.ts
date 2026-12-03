@@ -11,6 +11,7 @@ import { setUserDataFolder } from './paths'
 import { setupCoreSettingsHandlers } from './settings'
 import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised } from './games'
 import { guardQuit } from './quitGuard'
+import { setupModHub, startModWatch } from './mods/hub'
 import { setupGameFirewallHandlers } from './net/gameFirewall'
 import { lockDownSession } from './security/workshopSession'
 import { STARTUP_ARG, secondLaunch } from './platform/runKey'
@@ -173,8 +174,10 @@ app.whenReady().then(() => {
   setupPlayitHandlers()
   setupUpdaterHandlers()
   setupGames()
+  setupModHub()
   setupGameFirewallHandlers()
   gamesReady()
+  startModWatch()
   // closing with game servers running asks first (stop them, keep them running, or cancel)
   if (mainWindow) guardQuit(mainWindow, runningSupervised)
 

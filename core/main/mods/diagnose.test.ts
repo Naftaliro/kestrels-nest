@@ -40,7 +40,7 @@ describe('find the broken mod (wizard)', () => {
     expect(v.test?.on).toEqual([]) // first: every mod off
     const work = d.workId!
     expect(a.profiles.get(work)).toMatchObject({ temporary: true })
-    expect(await a.active()).toBe(work)
+    expect(await a.active(ctx)).toBe(work)
     let guard = 20
     while (!v.result && guard--) {
       const p = a.profiles.get(work)!
@@ -52,7 +52,7 @@ describe('find the broken mod (wizard)', () => {
     expect(v.result).toEqual({ kind: 'one', mods: ['Map'], needs: ['Lib'] })
     expect(a.profiles.get('p-main')).toEqual(before)
     await d.restore()
-    expect(await a.active()).toBe('p-main')
+    expect(await a.active(ctx)).toBe('p-main')
     expect(a.profiles.has(work)).toBe(false)
     expect(d.view()).toEqual({ active: false })
   })
@@ -73,7 +73,7 @@ describe('find the broken mod (wizard)', () => {
     await d.start('p-main', null)
     await d.answer(false)
     await d.restore()
-    expect(await a.active()).toBeNull()
+    expect(await a.active(ctx)).toBeNull()
     expect([...a.profiles.values()].some(p => p.temporary)).toBe(false)
   })
 
