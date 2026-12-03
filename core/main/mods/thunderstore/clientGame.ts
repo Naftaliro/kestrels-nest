@@ -31,7 +31,8 @@ import { cfgSchema, CFG_CODEC, cfgFileId, BEPINEX_CFG_FILE_ID } from '../../../.
 import { specToBundle, isProfileBundle } from '../../../../shared/mods/profiles'
 import { steamRootCandidates } from '../../../../shared/steam/roots'
 import { userAgentFor } from '../../../../shared/brand'
-import { protonPrefixIn, windowsUserPath } from '../../steam/locations'
+import { protonPrefixIn, windowsUserPath, isFlatpakSteam } from '../../steam/locations'
+import { platform } from '../../platform/index'
 import { httpRequest } from '../../net/http'
 import { insidePickedFolder } from '../../security/allowedPaths'
 import { runningProcessNames, anyRunning } from '../../updates/processes'
@@ -81,6 +82,9 @@ const realProbe: FsProbe = {
   readText: p => { try { return readFileSync(p, 'utf-8') } catch { return undefined } },
 }
 
+// the app's User-Agent for Thunderstore (outside Electron, in tests: version 0.0.0)
+const userAgent = () => userAgentFor(app?.getVersion?.() ?? '0.0.0')
+
 const ok = <T extends object>(v: T) => ({ success: true, ...v })
 const wrap = (fn: (...a: any[]) => unknown) => async (_e: unknown, ...a: any[]) => {
   try { const r = await fn(...a); return r && typeof r === 'object' && 'success' in (r as object) ? r : ok((r ?? {}) as object) } catch (e) {
@@ -124,9 +128,17 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
     writeJsonAtomic(settingsFile(ctx), { ...loadSettings(ctx), ...patch })
   }
 
+  // where Steam really is (the registry on Windows: Steam on another drive), learned on detect
+  let knownRoots: string[] = []
   function findClient(ctx: CoreContext, env: NodeJS.ProcessEnv = process.env, probe: FsProbe = realProbe): ClientInstall | null {
     if (ctx.os === 'darwin') return null
-    const roots = steamRootCandidates(ctx.os, env)
+    const os = ctx.os
+    const candidates = steamRootCandidates(os, env)
+    const roots = [
+      ...knownRoots.filter(p => !candidates.some(c => c.path.toLowerCase() === p.toLowerCase()))
+        .map(path => ({ path, flavor: os === 'win32' ? 'windows' as const : isFlatpakSteam(path) ? 'flatpak' as const : 'native' as const })),
+      ...candidates,
+    ]
     const picked = loadSettings(ctx).clientDir
     if (picked) {
       const exe = join(picked, steam.exe.win32)
@@ -150,7 +162,7 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
   // ── downloads and the community's package index ──
   let index: IndexService | null = null
   const indexOf = (ctx: CoreContext): IndexService => {
-    if (!index) index = makeIndexService(community, join(cacheDir(ctx), 'thunderstore'), userAgentFor(app.getVersion()))
+    if (!index) index = makeIndexService(community, join(cacheDir(ctx), 'thunderstore'), userAgent())
     return index
   }
   const profileHttp: ProfileHttp = async (url, init) => {
@@ -168,7 +180,7 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
       dirOf: (ref) => profileDir(ctx, ref.id),
       gameDirOf: () => findClient(ctx)?.gameDir || null,
       index: indexOf(ctx),
-      download: (n, v) => downloadPackage(join(cacheDir(ctx), 'packages'), n, v, userAgentFor(app.getVersion())),
+      download: (n, v) => downloadPackage(join(cacheDir(ctx), 'packages'), n, v, userAgent()),
       undoDir: undoDir(ctx),
       onProgress: (msg) => ipcOut?.send('mods:progress', msg),
     }
@@ -384,7 +396,7 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
     ipc.handle('mods:r2Import', wrap(async (code: unknown) => {
       const key = String(code ?? '').trim()
       if (!isProfileKey(key)) throw new Error("That doesn't look like an r2modman profile code.")
-      const p = await importProfileCode(profileHttp, key, userAgentFor(app.getVersion()))
+      const p = await importProfileCode(profileHttp, key, userAgent())
       const id = newClientProfileId()
       mkdirSync(profileDir(ctx(), id), { recursive: true })
       writeSet(profileDir(ctx(), id), { name: p.name.slice(0, 80) || 'Imported', createdAt: new Date().toISOString(), mods: [] })
@@ -394,7 +406,7 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
     ipc.handle('mods:r2Export', wrap(async (r: unknown, confirmUpload: unknown) => {
       if (confirmUpload !== true) throw new Error('Exporting uploads the profile to Thunderstore; confirm it first.')
       const ref = refOf(r)
-      return { code: await exportProfileCode(profileHttp, setAsProfile(modDeps(ctx()).dirOf(ref), community.loader.fullName), userAgentFor(app.getVersion())) }
+      return { code: await exportProfileCode(profileHttp, setAsProfile(modDeps(ctx()).dirOf(ref), community.loader.fullName), userAgent()) }
     }))
 
     // play
@@ -460,6 +472,7 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
     findClient,
     saveDir,
     detect: async (ctx) => {
+      if (ctx.os !== 'darwin') knownRoots = await platform.steamRoots().catch(() => knownRoots)
       const c = findClient(ctx)
       if (!c) return null
       const pfx = prefixOf(c)
