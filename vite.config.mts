@@ -64,10 +64,10 @@ export default defineConfig({
           },
         },
       },
-      // Valheim's Thunderstore index runs in a worker thread of its own (big list, kept out
+      // each mod site index (Thunderstore games) runs in a worker thread of its own (big list, kept out
       // of the main process's memory)
       {
-        entry: { valheimIndex: 'games/valheim/main/indexWorker.ts' },
+        entry: { modIndex: 'core/main/mods/indexWorker.ts' },
         vite: { build: { outDir: 'dist-electron', sourcemap: true } },
       },
       {
