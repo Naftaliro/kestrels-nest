@@ -263,7 +263,7 @@ export async function undoKnoxImport(isRunning: (id: string) => Promise<boolean>
   if (targets.length) removed.push(`Discord alerts for ${targets.length} server${targets.length === 1 ? '' : 's'}.`)
 
   const friends = removeSavedServers(rec.friendIds)
-  if (friends.length) removed.push(`${friends.length} friends' server${friends.length === 1 ? '' : 's'}.`)
+  if (friends.length) removed.push(friends.length === 1 ? "1 friend's server (Play)." : `${friends.length} friends' servers (Play).`)
 
   forgetLearnedBuilds(rec.gameBuildKeys)
 

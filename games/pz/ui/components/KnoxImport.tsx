@@ -66,7 +66,7 @@ function ItemList({ items, icon }: { items: PlanItem[]; icon?: JSX.Element }) {
   )
 }
 
-export default function KnoxImport({ where, onDone }: { where: 'guide' | 'overview'; onDone?: () => void }) {
+export default function KnoxImport({ where, onDone, onChanged }: { where: 'guide' | 'overview'; onDone?: () => void; onChanged?: () => void }) {
   const [scan, setScan] = useState<Scan | null>(null)
   const [phase, setPhase] = useState<'offer' | 'running' | 'report' | 'undone'>('offer')
   const [done, setDone] = useState<string[]>([])
@@ -101,6 +101,7 @@ export default function KnoxImport({ where, onDone }: { where: 'guide' | 'overvi
     }
     setReport(r)
     setDone(STEPS.map(s => s.id))
+    onChanged?.()
   }
 
   const undo = async () => {
@@ -112,6 +113,7 @@ export default function KnoxImport({ where, onDone }: { where: 'guide' | 'overvi
     await refreshStore()
     setUndoReport(r)
     setPhase('undone')
+    onChanged?.()
     void load()
   }
 
