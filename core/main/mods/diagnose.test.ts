@@ -57,6 +57,27 @@ describe('find the broken mod (wizard)', () => {
     expect(d.view()).toEqual({ active: false })
   })
 
+  it('the quick check takes fewer starts, and says so when it is two mods clashing', async () => {
+    const run = async (mode: 'thorough' | 'quick', culprit: (on: Set<string>) => boolean) => {
+      const { a, d } = setup()
+      await a.activate('p-main', ctx)
+      let v = await d.start(null, null, mode)
+      let guard = 20
+      while (!v.result && guard--) v = await d.answer(await brokenNow(a, culprit))
+      const view = d.view()
+      await d.restore()
+      return { v, steps: view.step! - 1, quick: view.quick }
+    }
+    const thorough = await run('thorough', on => on.has('Combat'))
+    const quick = await run('quick', on => on.has('Combat'))
+    expect(quick.v.result).toEqual({ kind: 'one', mods: ['Combat'], needs: [] })
+    expect(quick.quick).toBe(true)
+    expect(thorough.quick).toBeUndefined()
+    expect(quick.steps).toBeLessThan(thorough.steps)
+    const clash = await run('quick', on => on.has('Plants') && on.has('Combat'))
+    expect(clash.v.result).toMatchObject({ kind: 'many', quickMiss: true })
+  })
+
   it('can turn the culprit off in the real profile, only when asked', async () => {
     const { a, d } = setup()
     await a.activate('p-main', ctx)

@@ -168,10 +168,10 @@ export function setupModHub() {
     const pid = typeof profileId === 'string' && profileId !== VANILLA ? profileId : await m.profiles!.active(contextFor(m.id))
     return { report: await crashOf(gameId, pid) }
   }))
-  ipcMain.handle('hub:diagnose:start', wrap(async (gameId: unknown, profileId?: unknown) => {
+  ipcMain.handle('hub:diagnose:start', wrap(async (gameId: unknown, profileId?: unknown, mode?: unknown) => {
     const m = mainFor(gameId)
     const pid = typeof profileId === 'string' && profileId !== VANILLA ? profileId : await m.profiles!.active(contextFor(m.id))
-    const view = await diagnoseFor(gameId).start(pid, await crashOf(gameId, pid))
+    const view = await diagnoseFor(gameId).start(pid, await crashOf(gameId, pid), mode === 'quick' ? 'quick' : 'thorough')
     changed(gameId)
     return { view }
   }))

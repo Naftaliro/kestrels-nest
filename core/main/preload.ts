@@ -232,7 +232,7 @@ const hub = {
   diagnose: {
     view: (gameId: string) => ipcRenderer.invoke('hub:diagnose:view', gameId),
     suspects: (gameId: string, profileId?: string) => ipcRenderer.invoke('hub:diagnose:suspects', gameId, profileId),
-    start: (gameId: string, profileId?: string) => ipcRenderer.invoke('hub:diagnose:start', gameId, profileId),
+    start: (gameId: string, profileId?: string, mode?: 'thorough' | 'quick') => ipcRenderer.invoke('hub:diagnose:start', gameId, profileId, mode),
     answer: (gameId: string, broken: boolean) => ipcRenderer.invoke('hub:diagnose:answer', gameId, broken),
     back: (gameId: string) => ipcRenderer.invoke('hub:diagnose:back', gameId),
     launch: (gameId: string) => ipcRenderer.invoke('hub:diagnose:launch', gameId),

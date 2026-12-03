@@ -43,7 +43,8 @@ export interface DiagnoseView {
   step?: number
   testsLeft?: number
   test?: { label: string; on: string[]; off: string[]; total: number } | null
-  result?: { kind: 'one' | 'pair' | 'many' | 'not-mods'; mods: string[]; needs: string[] }
+  result?: { kind: 'one' | 'pair' | 'many' | 'not-mods'; mods: string[]; needs: string[]; quickMiss?: boolean }
+  quick?: boolean
   suspects?: Suspect[]
   autoVerdict?: { broken: boolean; summary: string }
   canGoBack?: boolean
@@ -84,7 +85,7 @@ export const updatesApi = {
 export const diagnoseApi = {
   view: (g: string): Promise<Result & { view: DiagnoseView }> => hub().diagnose.view(g),
   suspects: (g: string, profileId?: string): Promise<Result & { report: { crashed: boolean; summary: string; suspects: Suspect[]; logFile?: string } | null }> => hub().diagnose.suspects(g, profileId),
-  start: (g: string, profileId?: string): Promise<Result & { view: DiagnoseView }> => hub().diagnose.start(g, profileId),
+  start: (g: string, profileId?: string, mode: 'thorough' | 'quick' = 'thorough'): Promise<Result & { view: DiagnoseView }> => hub().diagnose.start(g, profileId, mode),
   answer: (g: string, broken: boolean): Promise<Result & { view: DiagnoseView }> => hub().diagnose.answer(g, broken),
   back: (g: string): Promise<Result & { view: DiagnoseView }> => hub().diagnose.back(g),
   launch: (g: string): Promise<Result> => hub().diagnose.launch(g),

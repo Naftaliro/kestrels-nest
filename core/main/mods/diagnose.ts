@@ -11,7 +11,7 @@ import { join } from 'path'
 import type { CoreContext } from '../../../shared/games/types'
 import type { CrashReport, ModProfilesAdapter, Suspect } from '../../../shared/mods/types'
 import { VANILLA } from '../../../shared/mods/types'
-import { startHalving, currentTest, answer as answerHalving, testsLeft, type HalvingState, type HalvingResult } from '../../../shared/mods/halving'
+import { startHalving, currentTest, answer as answerHalving, testsLeft, type HalvingState, type HalvingResult, type HalvingMode } from '../../../shared/mods/halving'
 
 export interface DiagnoseSession {
   profileId: string
@@ -37,7 +37,9 @@ export interface DiagnoseView {
   step?: number
   testsLeft?: number
   test?: { label: string; on: string[]; off: string[]; total: number } | null
-  result?: { kind: HalvingResult['kind']; mods: string[]; needs: string[] }
+  result?: { kind: HalvingResult['kind']; mods: string[]; needs: string[]; quickMiss?: boolean }
+  // the quick check (fewer starts, no pair search) is on
+  quick?: boolean
   suspects?: Suspect[]
   autoVerdict?: { broken: boolean; summary: string }
   canGoBack?: boolean
@@ -80,7 +82,9 @@ export class DiagnoseService {
         kind: r.kind,
         mods: (r.kind === 'one' ? [r.mod] : r.kind === 'pair' || r.kind === 'many' ? [...r.mods] : []).map(nameOf),
         needs: (r.kind === 'one' || r.kind === 'pair' ? r.needs : []).map(nameOf),
+        ...(r.kind === 'many' && r.quickMiss ? { quickMiss: true } : {}),
       } } : {}),
+      ...(s.state.mode === 'quick' ? { quick: true } : {}),
       suspects: s.suspects,
       ...(s.autoVerdict ? { autoVerdict: s.autoVerdict } : {}),
       canGoBack: s.history.length > 0,
@@ -94,7 +98,7 @@ export class DiagnoseService {
     return names.map(n => Object.entries(s.names).find(([, v]) => v === n)?.[0] || n).filter(id => s.state.all.includes(id))
   }
 
-  async start(profileId: string | null, crash: CrashReport | null): Promise<DiagnoseView> {
+  async start(profileId: string | null, crash: CrashReport | null, mode: HalvingMode = 'thorough'): Promise<DiagnoseView> {
     if (this.running) throw new Error('Finding the broken mod is already going on. Finish it or restore your mods first.')
     const originalActive = await this.adapter.active(this.ctx)
     const pid = profileId && profileId !== VANILLA ? profileId : originalActive
@@ -105,7 +109,7 @@ export class DiagnoseService {
     const mods = (await this.adapter.mods(pid, this.ctx)).filter(m => m.enabled)
     if (!mods.length) throw new Error('That profile has no mods turned on, so there is nothing to check.')
     const on = new Set(mods.map(m => m.id))
-    const state = startHalving(mods.map(m => ({ id: m.id, requires: (m.requires || []).filter(r => on.has(r)) })))
+    const state = startHalving(mods.map(m => ({ id: m.id, requires: (m.requires || []).filter(r => on.has(r)) })), mode === 'quick' ? 'quick' : 'thorough')
     const workId = await this.adapter.duplicate(pid, WORK_COPY_NAME, this.ctx, { temporary: true })
     const s: DiagnoseSession = {
       profileId: pid, profileName: prof.name, originalActive, workId, startedAt: new Date().toISOString(),
