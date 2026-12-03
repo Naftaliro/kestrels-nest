@@ -36,9 +36,9 @@ export type ValheimLogEvent =
   | { type: 'stopped' }
   | { type: 'bepinex'; version: string; process?: string }
   | { type: 'bepinexPackVersion'; version: string }
-  | { type: 'pluginLoaded'; name: string; version: string }
+  | { type: 'pluginLoaded'; name: string; version: string; guid?: string }
   | { type: 'pluginsFound'; count: number }
-  | { type: 'chainloaderDone' }
+  | { type: 'chainloaderDone'; loaded?: number; skipped?: number; failed?: number }
   | { type: 'modded'; value: boolean };
 
 export interface ParsedLogLine {
@@ -89,9 +89,10 @@ const RULES: Rule[] = [
   [/^Net scene destroyed\s*$/, () => ({ type: 'stopped' })],
   [/^isModded: (True|False)/, (m) => ({ type: 'modded', value: m[1] === 'True' })],
   [/^BepInEx (\d+\.\d+\.\d+(?:\.\d+)?)\S* - (\S+)/, (m) => ({ type: 'bepinex', version: m[1], process: m[2] })],
-  [/^BepInExPack Valheim version (\S+)/i, (m) => ({ type: 'bepinexPackVersion', version: m[1] })],
-  [/^Loading \[(.+) (\d[^\]]*)\]\s*$/, (m) => ({ type: 'pluginLoaded', name: m[1], version: m[2] })],
-  [/^Chainloader startup complete/, () => ({ type: 'chainloaderDone' })],
+  [/^User is running BepInExPack Valheim version (\S+)/i, (m) => ({ type: 'bepinexPackVersion', version: m[1] })],
+  [/^Loading \[(.+) (\d[^\]]*)\](?:\s+\((.+)\))?\s*$/, (m) => (m[3] ? { type: 'pluginLoaded', name: m[1], version: m[2], guid: m[3] } : { type: 'pluginLoaded', name: m[1], version: m[2] })],
+  [/^Chainloader startup complete(?: \((\d+) loaded, (\d+) skipped, (\d+) failed\))?/, (m) =>
+    m[1] ? { type: 'chainloaderDone', loaded: Number(m[1]), skipped: Number(m[2]), failed: Number(m[3]) } : { type: 'chainloaderDone' }],
   [/^(\d+) plugins? to load/, (m) => ({ type: 'pluginsFound', count: Number(m[1]) })],
 ];
 
@@ -161,6 +162,9 @@ export interface ServerState {
   stopped: boolean;
   modded?: boolean;
   bepinexVersion?: string;
+  bepinexPackVersion?: string;
+  /** From "Chainloader startup complete (N loaded, N skipped, N failed)". */
+  pluginLoadResult?: { loaded: number; skipped: number; failed: number };
   plugins: Array<{ name: string; version: string }>;
   errors: string[];
 }
@@ -213,6 +217,11 @@ export class ServerStateTracker {
       case 'modded': s.modded = ev.value; break;
       case 'bepinex': s.bepinexVersion = ev.version; break;
       case 'pluginLoaded': s.plugins.push({ name: ev.name, version: ev.version }); break;
+      case 'bepinexPackVersion': s.bepinexPackVersion = ev.version; break;
+      case 'chainloaderDone':
+        if (ev.loaded !== undefined) s.pluginLoadResult = { loaded: ev.loaded, skipped: ev.skipped ?? 0, failed: ev.failed ?? 0 };
+        if (ev.failed) s.errors.push(`${ev.failed} BepInEx plugin(s) failed to load`);
+        break;
       case 'worldLoadError': s.errors.push(ev.message); break;
       case 'badPassword': s.errors.push(`Bad password: ${ev.message}`); break;
       default: break;

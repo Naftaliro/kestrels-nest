@@ -78,9 +78,18 @@ describe('parseLogLine', () => {
     expect(l).toMatchObject({ level: 'Info', source: 'Unity Log', event: { type: 'ready' } });
     expect(parseLogLine('[Message:   BepInEx] BepInEx 5.4.23.6 - valheim_server (12/3/2026 12:30:00 PM)').event)
       .toEqual({ type: 'bepinex', version: '5.4.23.6', process: 'valheim_server' });
-    expect(parseLogLine('[Info   :   BepInEx] Loading [Server devcommands 1.117.0]').event)
-      .toEqual({ type: 'pluginLoaded', name: 'Server devcommands', version: '1.117.0' });
+    // Real lines from C:\GHTest\valheim\server\BepInEx\LogOutput.log (BepInExPack 5.4.2360 + Cron_Job 1.14.0).
+    expect(parseLogLine('[Info   :   BepInEx] Loading [Cron Job 1.14] (cron_job)').event)
+      .toEqual({ type: 'pluginLoaded', name: 'Cron Job', version: '1.14', guid: 'cron_job' });
+    expect(parseLogLine('[Info   :   BepInEx] Loading [YamlDotNet Detector 1.0.0] (com.ValheimModding.YamlDotNetDetector)').event)
+      .toEqual({ type: 'pluginLoaded', name: 'YamlDotNet Detector', version: '1.0.0', guid: 'com.ValheimModding.YamlDotNetDetector' });
+    expect(parseLogLine('[Info   :   BepInEx] Loading [Old Style 2.0.0]').event).toEqual({ type: 'pluginLoaded', name: 'Old Style', version: '2.0.0' });
+    expect(parseLogLine('[Message:   BepInEx] Chainloader startup complete (2 loaded, 0 skipped, 0 failed)').event)
+      .toEqual({ type: 'chainloaderDone', loaded: 2, skipped: 0, failed: 0 });
     expect(parseLogLine('[Message:   BepInEx] Chainloader startup complete').event).toEqual({ type: 'chainloaderDone' });
+    expect(parseLogLine('[Message:   BepInEx] User is running BepInExPack Valheim version 5.4.2360').event)
+      .toEqual({ type: 'bepinexPackVersion', version: '5.4.2360' });
+    expect(parseLogLine('[Info   : Unity Log] 12/03/2026 12:26:46: isModded: True').event).toEqual({ type: 'modded', value: true });
     expect(parseLogLine('[Info   :   BepInEx] 3 plugins to load').event).toEqual({ type: 'pluginsFound', count: 3 });
   });
 
@@ -135,6 +144,16 @@ describe('ServerStateTracker', () => {
 
     for (const l of REAL_SHUTDOWN) tr.feedLine(l);
     expect(tr.state).toMatchObject({ stopping: true, stopped: true, joinable: false, lastSaveAt: 2000 });
+  });
+
+  it('tracks BepInEx load results', () => {
+    const tr = new ServerStateTracker();
+    tr.feedLine('[Message:   BepInEx] BepInEx 5.4.23.6 - valheim_server (12/3/2026 12:01:07 PM)');
+    tr.feedLine('[Message:   BepInEx] User is running BepInExPack Valheim version 5.4.2360');
+    tr.feedLine('[Info   :   BepInEx] Loading [Cron Job 1.14] (cron_job)');
+    tr.feedLine('[Message:   BepInEx] Chainloader startup complete (1 loaded, 0 skipped, 1 failed)');
+    expect(tr.state).toMatchObject({ bepinexVersion: '5.4.23.6', bepinexPackVersion: '5.4.2360', plugins: [{ name: 'Cron Job', version: '1.14' }], pluginLoadResult: { loaded: 1, skipped: 0, failed: 1 } });
+    expect(tr.state.errors).toEqual(['1 BepInEx plugin(s) failed to load']);
   });
 
   it('records join code for crossplay', () => {
