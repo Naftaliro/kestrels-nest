@@ -95,6 +95,22 @@ export function saveSettings(patch: Partial<AppSettings>): AppSettings {
   return loadSettings()
 }
 
+// The settings file as it is (only what was ever set), and taking keys out of it: the Knox
+// import's undo puts back "never set"
+export function loadOwnSettings(): Record<string, unknown> {
+  const own = loadOwn()
+  for (const k of SHARED_KEYS) delete own[k]
+  return own
+}
+
+export function removeOwnSettings(keys: string[]): void {
+  const own = loadOwn()
+  if (!keys.some(k => k in own)) return
+  for (const k of keys) delete own[k]
+  mkdirSync(gameDataDir('pz'), { recursive: true })
+  writeFileSync(settingsPath(), JSON.stringify(own, null, 2), 'utf-8')
+}
+
 export function steamcmdExe(settings = loadSettings()): string {
   return join(settings.steamcmdDir, platform.steamcmd.exeName)
 }

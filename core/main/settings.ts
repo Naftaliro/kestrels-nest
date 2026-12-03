@@ -78,6 +78,19 @@ export function saveCoreSettings(patch: Partial<CoreSettings>): CoreSettings {
   return next
 }
 
+// Takes keys out of the settings file, so they read as never set (the defaults). Used by the
+// undo of an import that set them
+export function removeCoreSettings(keys: Array<keyof CoreSettings>): CoreSettings {
+  try {
+    if (!existsSync(settingsPath())) return loadCoreSettings()
+    const raw = JSON.parse(readFileSync(settingsPath(), 'utf-8'))
+    if (!keys.some(k => k in raw)) return loadCoreSettings()
+    for (const k of keys) delete raw[k]
+    writeFileSync(settingsPath(), JSON.stringify(raw, null, 2), 'utf-8')
+  } catch { /* unreadable: nothing to take out */ }
+  return loadCoreSettings()
+}
+
 export function steamcmdExePath(settings = loadCoreSettings()): string {
   return join(settings.steamcmdDir, platform.steamcmd.exeName)
 }

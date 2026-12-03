@@ -56,6 +56,16 @@ export function importLegacyDiscord(legacy: LegacyDiscord[]): string[] {
   return r.done
 }
 
+// Webhook targets an import made, taken out again (settings and their links)
+export function removeWebhookTargets(ids: string[], migratedKeys: string[] = []): string[] {
+  const s = settings()
+  const gone = s.webhooks.filter(t => ids.includes(t.id)).map(t => t.id)
+  if (!gone.length && !migratedKeys.some(k => s.migrated.includes(k))) return []
+  for (const id of gone) theStore().removeWebhookUrl(id)
+  save({ ...s, webhooks: s.webhooks.filter(t => !gone.includes(t.id)), migrated: s.migrated.filter(k => !migratedKeys.includes(k)) })
+  return gone
+}
+
 // How a server's Discord alerts are set up, for a game's diagnostics ("on; off (whole game)")
 export function webhookSummary(gameId: string, profileId?: string): string {
   const list = settings().webhooks.filter(t => t.gameId === gameId && (!profileId || !t.profileId || t.profileId === profileId))
