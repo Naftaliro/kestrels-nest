@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Server, Play, Square, RotateCw, Plus, Download, Users, Shield, KeyRound, FolderOpen, CheckCircle2, Circle, Flame, Trash2, Globe, Megaphone, AlertTriangle, Undo2, Wrench, Gamepad2, Copy, SlidersHorizontal } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
-import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, toast } from '../../../core/ui/ds'
+import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, Switch, toast } from '../../../core/ui/ds'
 import ConfirmDialog from '../../../core/ui/components/ConfirmDialog'
 import { call, copyText, hub, FIELD, LABEL, HELP } from './api'
 import { usePal, stateOf, installServer } from './store'
@@ -213,14 +213,10 @@ function JoinCard({ s }: { s: ServerView }) {
     <Card>
       <CardHeader icon={<Globe size={18} />} title="How friends join" />
       <p className="text-sm text-hub-subtext">In Palworld: <b className="text-hub-text">Join Multiplayer Game</b>, then type your address with the port at the bottom, for example <span className="font-mono text-hub-text">203.0.113.5:{s.port}</span>. On this PC or your home network, use this PC's local address. A share code fills the address in for friends.</p>
-      <label className="flex items-start gap-3 cursor-pointer mt-4">
-        <input type="checkbox" className="mt-1 w-4 h-4 accent-[#cba6f7]" checked={s.consoleFriends} disabled={busy} onChange={e => toggle(e.target.checked)} />
-        <span>
-          <span className="text-sm font-medium text-hub-text flex items-center gap-2"><Gamepad2 size={14} aria-hidden />Let console (Xbox/PlayStation) friends join</span>
-          <span className={`${HELP} block`}>Off by default. {CONSOLE_FRIENDS_HELP[0]}</span>
-        </span>
-      </label>
-      {s.consoleFriends && <ul className={`${HELP} list-disc pl-9 space-y-1`}>{CONSOLE_FRIENDS_HELP.slice(1).map(t => <li key={t}>{t}</li>)}</ul>}
+      <Switch className="mt-4" checked={s.consoleFriends} disabled={busy} onChange={toggle}
+        label={<span className="flex items-center gap-2"><Gamepad2 size={14} aria-hidden />Let console (Xbox/PlayStation) friends join</span>}
+        description={`Off by default. ${CONSOLE_FRIENDS_HELP[0]}`} />
+      {s.consoleFriends && <ul className={`${HELP} list-disc pl-5 space-y-1 mt-2`}>{CONSOLE_FRIENDS_HELP.slice(1).map(t => <li key={t}>{t}</li>)}</ul>}
     </Card>
   )
 }
