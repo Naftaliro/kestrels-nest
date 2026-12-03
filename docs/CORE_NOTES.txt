@@ -62,11 +62,15 @@ Still needs a real Linux machine (none available here, everything above is teste
 - PZ's Linux server path (start-server.sh, named pipe console) through the new IPC.
 - Supervisor stop by SIGINT on Linux with a real server (only tested with node children).
 
+Added on branch valheim-app (2026-12-03):
+- Windows Ctrl+C helper (process/winConsole.ts), detached Linux servers with SIGINT, run
+  records and adoption, quit question for running servers (quitGuard.ts: Stop servers / Keep
+  running in background / Cancel), per-game firewall rule IPC (net/gameFirewall.ts).
+- Mod install plan executor (mods/planExecutor.ts), snapshot store and retention (backups/),
+  https client for mod sites (net/http.ts), SteamCMD app install with one retry after a
+  self-update (installAppWith), dynamic config files and game codecs/checks (configs.ts),
+  brand projectUrl + userAgentFor().
+- Valheim main side, preload and screens; Valheim is 'ready'.
+
 Not done / left for later:
-- Windows Ctrl+C stop helper for supervised servers (Valheim needs it); until then a
-  'ctrl-c' stop falls back to the kill after the timeout.
-- Running ModInstallPlans in core (type is there, executor isn't).
-- Valheim main side and screens (still the coming-soon stub); its shared code is merged and
-  compiles under this toolchain.
 - PZ's own settings section still uses some technical words (Knox's screen as it was).
-- Supervised servers aren't stopped when the app quits (PZ's custom ones survive by design).

@@ -4,9 +4,9 @@ Research notes, design decisions and real test results for the Valheim game modu
 Status as of 2026-12-03: Valheim 1.0.32 (network version 42), server build 27032955,
 BepInExPack_Valheim 5.4.2360 (BepInEx 5.4.23.6, Doorstop 4).
 
-Code: `games/valheim/shared/` (pure TypeScript, Node built-ins only, 137 Vitest tests).
-The `module.ts` that plugs this into core is owned by the core branch; this folder only
-provides the logic it calls.
+Code: `games/valheim/shared/` (pure TypeScript, Node built-ins only), `games/valheim/main/`
+(the main side: GameMain), `games/valheim/ui/` (the screens), `games/valheim/preload.ts`.
+Section 13 describes the app side and its real-machine test.
 
 Legend: **[verified]** = seen on a real server or real file in this session;
 **[source]** = read in shipped files / upstream source code; **[unverified]** = from docs,
@@ -629,6 +629,13 @@ tsconfig outside the repo).
 
 ## 10. Open questions for the user
 
+(Answered by the app branch, 2026-12-03: User-Agent `GameHub/<version> (+<projectUrl>)` from
+`shared/brand.ts` with a placeholder URL; r2modman export only behind a button that says it
+uploads to Thunderstore; crossplay on by default with a plain explanation; client mods always
+in profile mode; Linux launch options shown, never written; snapshots every 30 min while
+players are on + every stop, keep 24 + one a day for 7 days, configurable per server; the
+firewall rule is offered with one admin prompt. The rest below is kept for the record.)
+
 1. **Product name and URL for the Thunderstore User-Agent** (`gamehub/<ver> (+url)`)?
 2. **r2modman profile codes:** importing is clearly useful. Should gamehub also offer *export* (it
    uploads the profile to Thunderstore's servers), or only gamehub's own share codes?
@@ -664,7 +671,28 @@ layout and scripts were checked against the real Linux depot. Still unverified o
      sandbox.
    - Proton: `WINEDLLOVERRIDES` + `Z:\` target path.
 7. `~/.steam/steam` symlink handling with real `realpath` (we de-duplicate by library path only).
-8. chmod of `.sh` files after extraction (planner emits the op; core must apply it).
+8. chmod of `.sh` files after extraction (the planner emits the op; the core's plan executor
+   applies it, unit-tested on a fake tree only).
+
+Added by the app branch (all unit-tested with fake trees and a fake `os`, none run on Linux):
+
+9. The server started **detached** (own session, `setsid`-like) with stdout/stderr to
+   `<data>/games/valheim/run/<id>.out.log`, `-logFile` tailed, stop by **SIGINT** to the PID,
+   kill after 90 s. Check: save line before exit, exit code, nothing left running.
+10. "Keep running in background" on quit, then reopening the app: the run record is adopted
+    (`readlink /proc/<pid>/exe` must equal the server path), the log re-read, state "running".
+11. A **modded** server from the server's own mod set: `DOORSTOP_TARGET_ASSEMBLY` pointing into
+    `<data>/games/valheim/servers/<id>/mods/BepInEx/core/BepInEx.Preloader.dll` (absolute,
+    outside the server folder), `LD_PRELOAD=libdoorstop_x64.so` with
+    `LD_LIBRARY_PATH=./doorstop_libs:./linux64`; BepInEx writes its log into the mod set folder.
+12. Client profiles: `./start_game_bepinex.sh %command%` as the launch option with
+    `--doorstop-target-assembly <profile>/BepInEx/core/BepInEx.Preloader.dll` from
+    `steam -applaunch 892970`; Flatpak Steam needs the profile folder visible (the Play tab warns
+    when it isn't under the Flatpak home).
+13. The firewall card on Linux only lists the UDP ports (ufw / firewall-cmd examples behind
+    Details) when crossplay is off; check the wording on a desktop with and without a firewall.
+14. The Thunderstore index worker (`dist-electron/valheimIndex.js`, a worker thread) under the
+    AppImage and the .deb (path next to main.js inside app.asar).
 
 ---
 

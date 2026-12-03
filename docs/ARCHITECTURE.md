@@ -92,8 +92,8 @@ The descriptor lists fixes (pure data, so the screens can offer them); `GameMain
 applies/undoes them; the core keeps which are on in `<game data>/fixes.json` and only calls the
 game when the user clicks. The "not on your OS" screen offers the matching fixes ("This doesn't
 normally work on Linux, but we made a fix you can try"); a tab that works only because a fix is
-on carries the badge. Example stub: Valheim `proton-mod-loader` (the winhttp override BepInEx
-needs under Proton), listed but not applicable until Valheim's main side exists.
+on carries the badge. Example: Valheim `proton-mod-loader` (the winhttp override BepInEx needs
+under Proton); the app never edits Steam's files, so the Play tab shows the launch option to paste.
 
 ### Servers: two kinds behind one controller
 - `SupervisedServer` (most games): the game builds a `LaunchSpec` (`exe, args, cwd, env, stop?,
@@ -103,18 +103,35 @@ needs under Proton), listed but not applicable until Valheim's main side exists.
   stop method (stdin command, SIGINT, Ctrl+C on Windows, or the game's `stop()` for RCON), then
   kills the tree by PID after `stopTimeoutMs`. `supervisedController()` turns this into a
   `ServerController` and tracks players from the log events.
+- Windows Ctrl+C (`core/main/process/winConsole.ts`): a server with `needsOwnConsole` is started
+  by a small PowerShell helper (Add-Type C#, no native npm module) in a hidden console of its own,
+  with the inherited "ignore Ctrl+C" flag cleared; stopping attaches to that console and sends
+  CTRL_C_EVENT, after checking the PID still runs the expected program. Such a server is not
+  in the app's job object, so it can outlive the app. Linux: `detachable` servers are spawned
+  detached (own session) with output to a file and stopped with SIGINT.
+- Run records (`<game data>/run/<profile>.json`) let the next start of the app follow servers
+  left running ("Keep running in background" in the quit question, `core/main/quitGuard.ts`):
+  adopted when the PID is alive and runs the same program, log re-read from the start.
 - `CustomServer`: the game drives its own lifecycle and hands over a `ServerController`
   (Project Zomboid: its console window survives the app closing on Windows, stopped over RCON).
 - The window uses `hub.servers.list/start/stop(gameId, profileId)` for both kinds.
 
 ### Other providers
+- Mod install plans run through `core/main/mods/planExecutor.ts`: every path inside the allowed
+  roots (links resolved), writes to a temp file then renamed, replaced files moved to an undo
+  folder with a journal, rollback on failure, recovery of an interrupted plan, `undoPlan(id)`.
+- Snapshots (`core/main/backups/snapshots.ts`, `retention.ts`): a full copy per snapshot where
+  unchanged files are hard links to the snapshot before; restore stages next to the live files
+  and swaps; retention keeps the last N plus one a day for D days, manual ones always.
 - `ModProvider`: targets are `{ side: 'client', profileId? } | { side: 'server', profileId }`
   (PZ keeps a mod list per server). `install` may return a `ModInstallPlan` (target game folder or
   mod profile, file ops) for the core to run through its allowed-path checks. `side()` returns
   `{ side, reason, confidence }`. `loader` covers BepInEx-style loaders.
 - `ConfigProvider`: `resolve(fileId, scopeId)` gives the path (the window never sends one),
   `scopes()` lists server profiles, `files()` adds dynamic files (one `.cfg` per mod),
-  `afterWrite()` lets a game keep its own copy in step (PZ's profile `iniSettings`).
+  `codec()` gives a game's own reader/writer for a file (BepInEx `.cfg` keeping comments),
+  `check()` adds rules between fields, `afterWrite()` lets a game keep its own copy in step
+  (PZ's profile `iniSettings`).
 - `SaveProvider`: `list`, `snapshots`, `snapshot`, `restore` (always makes an undo snapshot
   first), optional `import`, and `requiresStopped` per operation.
 - `ShareProvider`: `exportBundle`, `previewImport`, `importBundle`.
@@ -126,7 +143,8 @@ needs under Proton), listed but not applicable until Valheim's main side exists.
 - Core channels: `hub:*` (new ones) plus the Knox-era names the core owns (`window:*`,
   `shell:*`, `dialog:*`, `fs:*`, `playit:*`, `updater:*`, `diagnostics:*`, `discord:*`).
 - Game channels: `game:<id>:<channel>`. A game registers handlers through the `GameIpcMain` the
-  core passes to `registerIpc`; its preload gets a scoped `ipcRenderer`, so a game's API can't
+  core passes to `registerIpc` (with `GameCoreHooks.server()`, the controller the core made for
+  its SupervisedServer); its preload gets a scoped `ipcRenderer`, so a game's API can't
   reach core channels or another game's. The window sees `window.hub` (core) and
   `window.hub.games.<id>` (each game).
 - PZ kept Knox's code nearly unchanged: `games/pz/main/ipc.ts` is a drop-in `ipcMain` bound to the

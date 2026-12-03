@@ -161,7 +161,6 @@ export async function installMods(d: ModDeps, ref: SetRef, roots: string[], mode
   const res = await d.index.resolve({ roots, mode })
   const blocking = res.issues.map(problemText).filter((x): x is string => !!x)
   if (blocking.length) throw new Error(blocking.join(' '))
-  const set = readSet(dir)
   const rootNames = new Set(roots.map(r => parseDependencyString(r)?.fullName.toLowerCase()).filter(Boolean))
   const out: InstallResult = { installed: [], skipped: [], issues: res.issues, notes: [] }
   const loader = res.packages.find(p => p.fullName === BEPINEX_PACK_FULL_NAME)

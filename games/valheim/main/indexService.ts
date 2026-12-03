@@ -2,7 +2,7 @@
 // file is there (the app), the same code in-process otherwise (tests). The worker is started
 // on first use and stopped after 10 idle minutes, which frees its memory.
 
-import { existsSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { Worker } from 'worker_threads'
 import { IndexHost, type IndexRequest, type IndexStatus, type PackageSummary } from './modIndex'
@@ -45,7 +45,9 @@ export function workerIndex(workerFile: string, data: { cacheDir: string; userAg
   const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>()
   const stop = () => { if (worker) { void worker.terminate(); worker = null } }
   const start = () => {
-    const w = new Worker(workerFile, { workerData: data, resourceLimits: { maxOldGenerationSizeMb: 1024 } })
+    // the code is read here and handed over as text: inside the packaged app the file is in
+    // app.asar, which a worker can't load from by path
+    const w = new Worker(readFileSync(workerFile, 'utf-8'), { eval: true, workerData: data, resourceLimits: { maxOldGenerationSizeMb: 1024 } })
     w.on('message', (m: { id: number; ok: boolean; value?: unknown; error?: string }) => {
       const p = pending.get(m.id)
       if (!p) return

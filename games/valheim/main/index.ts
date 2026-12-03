@@ -4,7 +4,7 @@
 
 import { app, shell } from 'electron'
 import { spawn } from 'child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import type { CoreContext, GameCoreHooks, GameInstall, GameIpcMain, GameMain, PlayerListKind, ServerState, ShareBundle } from '../../../shared/games/types'
 import { userAgentFor } from '../../../shared/brand'
@@ -17,8 +17,7 @@ import { VALHEIM_SERVER_APP_ID, BEPINEX_PACK_FULL_NAME, PERMISSION_LIST_FILES } 
 import { checkServerInstall, clientSaveDirCandidates } from '../shared/platform'
 import { serverPorts, redactArgs } from '../shared/serverArgs'
 import { publicView, isServerId } from '../shared/storedServer'
-import { downloadUrl, parseDependencyString } from '../shared/thunderstore'
-import { listZip } from '../shared/zip'
+import { parseDependencyString } from '../shared/thunderstore'
 import { parsePermissionList, serializePermissionList, emptyPermissionList, setIds, listIds, normalizePlatformId } from '../shared/permissionLists'
 import { importProfileCode, exportProfileCode, isProfileKey, type ProfileHttp } from '../shared/r2modmanProfile'
 import { listServers, getServer, createServer, updateServer, deleteServer, loadSettings, saveSettings } from './store'
@@ -34,6 +33,7 @@ import {
 import { exportBundle, importBundle, previewLines, compareWithHost, joinInfo } from './share'
 import { findClient, launchSpec } from './client'
 import { THUNDERSTORE_HOSTS } from './modIndex'
+import { downloadPackage } from './download'
 import { installDirProblem, insidePickedFolder } from '../../../core/main/security/allowedPaths'
 
 // where SteamCMD may put the server: the default folder, one a server already uses, or one the
@@ -69,25 +69,7 @@ function indexOf(ctx: CoreContext): IndexService {
   return index
 }
 
-async function download(ctx: CoreContext, fullName: string, version: string): Promise<Uint8Array> {
-  const ref = parseDependencyString(`${fullName}-${version}`)
-  if (!ref?.version) throw new Error(`"${fullName}" isn't a mod name.`)
-  const dir = join(cacheDir(ctx), 'packages')
-  const file = join(dir, `${fullName}-${version}.zip`)
-  if (existsSync(file)) {
-    const b = new Uint8Array(readFileSync(file))
-    try { listZip(b); return b } catch { rmSync(file, { force: true }) }
-  }
-  const r = await httpRequest(downloadUrl({ owner: ref.owner, name: ref.name, version }), {
-    headers: { 'User-Agent': userAgentFor(app.getVersion()) }, allowHosts: THUNDERSTORE_HOSTS, maxBytes: 1024 * 1024 * 1024, timeoutMs: 300_000,
-  })
-  if (r.status !== 200) throw new Error(`Downloading ${fullName} ${version} failed (${r.status}).`)
-  listZip(r.body)
-  mkdirSync(dir, { recursive: true })
-  writeFileSync(`${file}.tmp`, r.body)
-  renameSync(`${file}.tmp`, file)
-  return r.body
-}
+const download = (ctx: CoreContext, fullName: string, version: string) => downloadPackage(join(cacheDir(ctx), 'packages'), fullName, version, userAgentFor(app.getVersion()))
 
 const profileHttp: ProfileHttp = async (url, init) => {
   const r = await httpRequest(url, { method: init.method, headers: init.headers, ...(init.body ? { body: init.body } : {}), maxBytes: init.maxBytes, allowHosts: THUNDERSTORE_HOSTS })
