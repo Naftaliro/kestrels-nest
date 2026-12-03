@@ -35,6 +35,9 @@ import { findClient, launchSpec } from './client'
 import { THUNDERSTORE_HOSTS } from './modIndex'
 import { downloadPackage } from './download'
 import { installDirProblem, insidePickedFolder } from '../../../core/main/security/allowedPaths'
+import { ProfileService } from '../../../core/main/mods/profileService'
+import { DiagnoseService } from '../../../core/main/mods/diagnose'
+import { valheimProfiles } from './profiles'
 
 // where SteamCMD may put the server: the default folder, one a server already uses, or one the
 // user picked in a folder dialog; never a system folder (installDirProblem)
@@ -89,6 +92,14 @@ function modDeps(ctx: CoreContext): ModDeps {
     undoDir: undoDir(ctx),
     onProgress: (msg) => ipcOut?.send('mods:progress', msg),
   }
+}
+
+// mod profiles as the core runs them for every game (names, Vanilla, share codes, last
+// working setup, find the broken mod); the old mods:* channels below go through the same rules
+const profilesAdapter = valheimProfiles(ctx => modDeps(ctx))
+const profileService = (ctx: CoreContext) => new ProfileService('valheim', profilesAdapter, ctx)
+function notDiagnosing(ctx: CoreContext) {
+  if (new DiagnoseService(profilesAdapter, ctx).running) throw new Error('"Find the broken mod" is going on. Finish it or press "Restore my mods" first.')
 }
 
 function setRef(v: unknown): SetRef {
@@ -192,8 +203,7 @@ function tail(path: string, n: number): string[] {
 function profilesList(ctx: CoreContext) {
   const dir = profilesDir(ctx)
   if (!existsSync(dir)) return []
-  return readdirSync(dir).filter(isProfileId).map(id => {
-    const s = readSet(profileDir(ctx, id))
+  return readdirSync(dir).filter(isProfileId).map(id => ({ id, s: readSet(profileDir(ctx, id)) })).filter(x => !x.s.temporary).map(({ id, s }) => {
     return { id, name: s.name, mods: s.mods.length, loader: s.loader || null, createdAt: s.createdAt, join: joinInfo(ctx, id) }
   }).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }
@@ -305,27 +315,23 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     return { set, loader: loaderState(d, ref), dir: d.dirOf(ref), issues, gameDir: d.gameDirOf(ref) }
   }))
   ipc.handle('mods:createProfile', wrap(async (name: unknown) => {
-    const id = newClientProfileId()
-    const dir = profileDir(ctx(), id)
-    mkdirSync(dir, { recursive: true })
-    writeSet(dir, { name: (typeof name === 'string' && name.trim() ? name.trim() : 'My mods').slice(0, 80), createdAt: new Date().toISOString(), mods: [] })
-    return { id }
+    notDiagnosing(ctx())
+    return { id: await profileService(ctx()).create(typeof name === 'string' && name.trim() ? name : 'My mods') }
   }))
   ipc.handle('mods:renameProfile', wrap(async (id: unknown, name: unknown) => {
-    if (!isProfileId(id) || typeof name !== 'string' || !name.trim()) throw new Error('Give it a name.')
-    const dir = profileDir(ctx(), id)
-    writeSet(dir, { ...readSet(dir), name: name.trim().slice(0, 80) })
+    notDiagnosing(ctx())
+    await profileService(ctx()).rename(id, name)
     return {}
   }))
   ipc.handle('mods:deleteProfile', wrap(async (id: unknown) => {
-    if (!isProfileId(id)) throw new Error('Pick a profile.')
-    rmSync(profileDir(ctx(), id), { recursive: true, force: true })
-    if (loadSettings(ctx()).activeProfile === id) saveSettings(ctx(), { activeProfile: null })
+    notDiagnosing(ctx())
+    await profileService(ctx()).remove(id)
     return {}
   }))
   ipc.handle('mods:setActive', wrap(async (id: unknown) => {
     if (id !== null && !isProfileId(id)) throw new Error('Pick a profile.')
-    saveSettings(ctx(), { activeProfile: id as string | null })
+    notDiagnosing(ctx())
+    await profileService(ctx()).switchTo(id)
     return {}
   }))
   ipc.handle('mods:serverModded', wrap(async (id: unknown, on: unknown) => {
@@ -478,6 +484,7 @@ export const valheimMain: GameMain = {
     return launchSpec(install, pid && isProfileId(pid) ? profileDir(ctx, pid) : null, opts.join)
   },
   registerIpc,
+  profiles: profilesAdapter,
   allowedFolders: (ctx) => {
     const dirs = [serversDir(ctx), profilesDir(ctx)]
     const installs = [...new Set(listServers(ctx).map(s => s.installDir).filter(Boolean))]
