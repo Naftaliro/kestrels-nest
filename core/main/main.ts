@@ -9,7 +9,9 @@ import { checkUpnp } from './net/upnp'
 import { allowedFile, allowedFolder, localPath, rememberPickedFolder, pickedKey } from './security/allowedPaths'
 import { setUserDataFolder } from './paths'
 import { setupCoreSettingsHandlers } from './settings'
-import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections } from './games'
+import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised } from './games'
+import { guardQuit } from './quitGuard'
+import { setupGameFirewallHandlers } from './net/gameFirewall'
 import { lockDownSession } from './security/workshopSession'
 import { STARTUP_ARG, secondLaunch } from './platform/runKey'
 import { startAtLogin, loginStartProblem, migrateLoginStart } from './platform/startup'
@@ -164,7 +166,10 @@ app.whenReady().then(() => {
   setupPlayitHandlers()
   setupUpdaterHandlers()
   setupGames()
+  setupGameFirewallHandlers()
   gamesReady()
+  // closing with game servers running asks first (stop them, keep them running, or cancel)
+  if (mainWindow) guardQuit(mainWindow, runningSupervised)
 
   ipcMain.handle('network:checkUpnp', async (_event, port: unknown, publicIp: unknown) => {
     const n = Number(port)

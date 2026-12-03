@@ -20,8 +20,11 @@ import { fixesOn, setFix } from './fixes'
 import { findLibraryArt, imageDataUrl } from './steam/art'
 import { realFs } from './steam/realFs'
 import { supervisedController } from './process/supervisedController'
+import type { ProcessSupervisor } from './process/supervisor'
+import { processPath } from './process/processPath'
 import type { ServerController } from '../../shared/games/types'
 import { platform } from './platform/index'
+import { join } from 'path'
 
 const log = (id: string) => ({
   info: (msg: string) => console.log(`[${id}] ${msg}`),
@@ -45,19 +48,35 @@ export function mainOf(id: unknown): GameMain {
 // each game's server controller: its own (custom), or one the core makes around the
 // process supervisor (supervised). Events go to the window on the game's namespace
 const controllers = new Map<string, ServerController>()
+const supervisors = new Map<string, { sup: ProcessSupervisor; labelOf: (id: string) => string | undefined }>()
+const adopting = new Map<string, Promise<string[]>>()
 export function controllerOf(main: GameMain): ServerController | null {
   if (!main.server) return null
   if (main.server.kind === 'custom') return main.server.controller
   if (!controllers.has(main.id)) {
     const ipc = scopedIpc(main.id)
-    controllers.set(main.id, supervisedController(main.server, () => contextFor(main.id), {
+    const c = supervisedController(main.server, () => contextFor(main.id), {
       killTree: pid => platform.killTree(pid),
       onLine: (id, line) => ipc.send('server:line', id, line),
       onState: (id, state, detail) => ipc.send('server:state', id, state, detail),
       onEvent: (id, e) => ipc.send('server:event', id, e),
-    }))
+      // servers that may outlive the app leave their run records here
+      runDir: join(gameDataDir(main.id), 'run'),
+      processPath: pid => processPath(pid),
+    })
+    controllers.set(main.id, c)
+    supervisors.set(main.id, { sup: c.supervisor, labelOf: c.labelOf })
+    // servers left running when the app last closed ("keep running") are followed again
+    adopting.set(main.id, c.adoptRunning().catch(e => { recordAppError(`${main.id} adopt`, e); return [] }))
   }
   return controllers.get(main.id)!
+}
+
+// The supervised servers running right now, for the quit question
+export function runningSupervised(): Array<{ gameId: string; gameName: string; profileId: string; detachable: boolean; supervisor: ProcessSupervisor; label?: string }> {
+  return [...supervisors.entries()].flatMap(([gameId, { sup, labelOf }]) => sup.runningServers().map(s => ({
+    gameId, gameName: gameById(gameId)?.name || gameId, ...s, supervisor: sup, label: labelOf(s.profileId),
+  })))
 }
 
 function windowOf(): BrowserWindow | undefined {
@@ -120,6 +139,8 @@ const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => asy
 export function setupGames() {
   for (const g of GAME_MAINS) {
     try { g.registerIpc?.(scopedIpc(g.id), contextFor(g.id)) } catch (e) { recordAppError(`${g.id} setup`, e) }
+    // supervised servers: make the controller now, so ones left running are found right away
+    if (g.server?.kind === 'supervised') { try { controllerOf(g) } catch (e) { recordAppError(`${g.id} servers`, e) } }
   }
 
   ipcMain.handle('hub:games:detect', async (_e, id?: unknown) => {

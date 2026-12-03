@@ -21,9 +21,10 @@ export function takeLines(pending: Buffer, chunk: Buffer): LineChunk {
 }
 
 // Every new line another program adds to a file from now on (what's already there is
-// skipped), until stop(). A file that gets smaller was started over, so it's read from the top
-export function followFile(path: string, onLine: (line: string) => void, everyMs = 1000): { stop: () => void } {
-  let offset = existsSync(path) ? statSync(path).size : 0
+// skipped, unless fromStart), until stop(). A file that gets smaller was started over, so
+// it's read from the top
+export function followFile(path: string, onLine: (line: string) => void, everyMs = 1000, fromStart = false): { stop: () => void } {
+  let offset = !fromStart && existsSync(path) ? statSync(path).size : 0
   let rest: Buffer = Buffer.alloc(0)
   const read = () => {
     let size: number

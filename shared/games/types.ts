@@ -17,6 +17,7 @@
 // No Node, Electron or DOM in this file.
 
 import type { ConfigFormat, ConfigSchema, ConfigValues } from '../config/schema'
+import type { ConfigCodec } from '../config/formats'
 import type { ModSide, ModSource, ShareBundle } from '../share/shareCode'
 
 export type { ModSide, ModSource } from '../share/shareCode'
@@ -216,6 +217,11 @@ export interface LaunchSpec {
   // Windows: give it a hidden console of its own (Ctrl+C reaches only that console), never
   // DETACHED_PROCESS, and don't pass on an inherited "ignore Ctrl+C"
   needsOwnConsole?: boolean
+  // it may keep running after the app closes (the user's choice when quitting). The
+  // supervisor then follows it by PID, reads its output from files only (logFiles, plus a
+  // file it sends stdout to), and picks it up again on the next start. A server that needs
+  // its own console on Windows is always started this way there
+  detachable?: boolean
 }
 
 // What one log line meant, from the game's parseLine. 'ready' = loaded; 'joinable' = players
@@ -262,6 +268,10 @@ export interface SupervisedServer<P extends ServerProfileBase = ServerProfileBas
   // what a backup of this server must include (worlds, configs, admin lists)
   dataPaths(profile: P, ctx: CoreContext): string[]
   players?(handle: ServerHandle, ctx: CoreContext): Promise<PlayerInfo[]>
+  // runs before every start; a message instead of undefined stops the start with that reason
+  beforeStart?(profile: P, ctx: CoreContext): Promise<string | void>
+  // every state change of one of its servers (snapshots on stop, timers while running)
+  onState?(profile: P, state: ServerState, ctx: CoreContext, detail?: string): void
 }
 
 export interface CustomServer {
@@ -314,10 +324,14 @@ export interface ModSideInfo {
   confidence: 'sure' | 'likely' | 'guess'
 }
 
+// Paths are absolute or relative to the plan's target dir; every one must be inside the
+// folders the core allows for the plan (checked before anything is touched). ifMissing: leave
+// a file that's already there alone (a mod's default config next to the user's own)
 export type ModFileOp =
   | { op: 'mkdir'; path: string }
-  | { op: 'write'; path: string; bytesBase64: string }
-  | { op: 'copy'; from: string; to: string }
+  | { op: 'write'; path: string; bytesBase64: string; ifMissing?: boolean }
+  | { op: 'writeBytes'; path: string; bytes: Uint8Array; ifMissing?: boolean }
+  | { op: 'copy'; from: string; to: string; ifMissing?: boolean }
   | { op: 'rename'; from: string; to: string }
   | { op: 'delete'; path: string }
   | { op: 'chmod'; path: string; mode: number }
@@ -355,6 +369,9 @@ export interface ConfigProvider {
   // config files that come and go (one per installed mod: BepInEx .cfg files), next to the
   // descriptor's fixed list. Their schema can be read from the file itself
   files?(scopeId: string | null, ctx: CoreContext): Promise<ConfigFileDescriptor[]>
+  // the file's own reader/writer instead of the format's (a format with quirks the generic
+  // codec would lose, like BepInEx .cfg comments and mixed line endings)
+  codec?(fileId: string, scopeId: string | null): ConfigCodec | null
   // runs after a save (PZ: keeps the profile's copy of the settings in step)
   afterWrite?(fileId: string, scopeId: string | null, values: Record<string, string>, ctx: CoreContext): Promise<void>
 }

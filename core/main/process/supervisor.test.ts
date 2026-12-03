@@ -2,7 +2,7 @@
 // supervisor really does with stdout, exit codes and stopping.
 
 import { describe, it, expect, afterEach } from 'vitest'
-import { mkdtempSync, writeFileSync, appendFileSync } from 'fs'
+import { mkdtempSync, writeFileSync, appendFileSync, mkdirSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { ProcessSupervisor, launchProblem } from './supervisor'
@@ -149,4 +149,145 @@ describe('process supervisor', () => {
     expect(launchProblem({ exe: '', args: [], cwd: dir })).toMatch(/program/)
     expect(launchProblem({ exe: NODE, args: [], cwd: dir })).toBeNull()
   })
+})
+
+// ── Servers that can outlive the app ─────────────────────────────────────────
+
+import { existsSync, readFileSync, readdirSync } from 'fs'
+import { spawn } from 'child_process'
+import { readRunRecords, runMode } from './supervisor'
+
+// a fake server that logs to a file and saves on SIGINT (Ctrl+C on Windows)
+function fileServer(dir: string, log: string) {
+  const script = join(dir, 'fsrv.js')
+  writeFileSync(script, `
+    const fs = require('fs')
+    fs.writeFileSync(${JSON.stringify(log)}, 'Starting\\n')
+    console.log('stdout line')
+    setTimeout(() => fs.appendFileSync(${JSON.stringify(log)}, 'Game server connected\\n'), 150)
+    process.on('SIGINT', () => { fs.appendFileSync(${JSON.stringify(log)}, 'World saved\\n'); setTimeout(() => process.exit(0), 50) })
+    setInterval(() => {}, 1000)
+  `)
+  return script
+}
+
+describe('servers that can outlive the app', () => {
+  it('picks how a spec runs on each OS', () => {
+    expect(runMode({ needsOwnConsole: true }, 'win32', true)).toBe('own-console')
+    expect(runMode({ needsOwnConsole: true, detachable: true }, 'linux', true)).toBe('detached')
+    expect(runMode({ detachable: true }, 'linux', false)).toBe('piped')
+    expect(runMode({ detachable: true }, 'win32', true)).toBe('piped')
+    expect(runMode({}, 'linux', true)).toBe('piped')
+  })
+
+  it('Linux: runs it in its own session with output in a file, leaves a run record, stops it with SIGINT', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gh-det-'))
+    const runDir = join(dir, 'run')
+    const log = join(dir, 'server.log')
+    const lines: string[] = []
+    const states: ServerState[] = []
+    const sup = new ProcessSupervisor({
+      os: 'linux', runDir,
+      killTree: async pid => { try { process.kill(pid) } catch { /* gone */ } },
+      onLine: (_id, l) => lines.push(l), onState: (_id, s) => states.push(s),
+    })
+    cleanup.push(() => sup.stopAll())
+    const h = await sup.start('lin', { exe: NODE, args: [fileServer(dir, log)], cwd: dir, detachable: true, stop: { method: 'sigint' } }, {
+      readyPattern: /Game server connected/, logFiles: [log], stopTimeoutMs: 5000,
+    })
+    await until(() => sup.state('lin') === 'running')
+    await until(() => lines.includes('stdout line'))
+    const recs = readRunRecords(runDir)
+    expect(recs).toHaveLength(1)
+    expect(recs[0]).toMatchObject({ profileId: 'lin', pid: h.pid, exe: NODE, stop: { method: 'sigint' } })
+    expect(recs[0].logFiles).toContain(log)
+    expect(sup.runningServers()).toEqual([{ profileId: 'lin', detachable: true }])
+    await sup.stop('lin')
+    expect(sup.state('lin')).toBe('stopped')
+    expect(readRunRecords(runDir)).toEqual([])
+    expect(states).toEqual(['starting', 'running', 'stopping', 'stopped'])
+  })
+
+  it('Windows own console: follows it by PID and stops it with the Ctrl+C helper', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gh-own-'))
+    const runDir = join(dir, 'run')
+    const log = join(dir, 'server.log')
+    let child: ReturnType<typeof spawn> | null = null
+    const sent: number[] = []
+    const sup = new ProcessSupervisor({
+      os: 'win32', runDir, pollMs: 50,
+      killTree: async pid => { try { process.kill(pid) } catch { /* gone */ } },
+      // stand-ins for the PowerShell helper: start a node child, "Ctrl+C" = kill it
+      startOwnConsole: async spec => { child = spawn(spec.exe, spec.args, { cwd: spec.cwd, stdio: 'ignore' }); await new Promise(r => child!.once('spawn', r)); return child.pid! },
+      ctrlC: async pid => { sent.push(pid); process.kill(pid); return 'sent' },
+    })
+    cleanup.push(() => sup.stopAll())
+    const h = await sup.start('win', { exe: NODE, args: [fileServer(dir, log)], cwd: dir, needsOwnConsole: true, stop: { method: 'ctrl-c' } }, {
+      readyPattern: /Game server connected/, logFiles: [log], stopTimeoutMs: 5000,
+    })
+    expect(h.write('x')).toBe(false)
+    await until(() => sup.state('win') === 'running')
+    expect(existsSync(join(runDir, 'win.json'))).toBe(true)
+    await sup.stop('win')
+    expect(sent).toEqual([h.pid])
+    expect(sup.state('win')).toBe('stopped')
+    expect(readdirSync(runDir).filter(n => n.endsWith('.json'))).toEqual([])
+  })
+
+  it('finds a server left running from before, only if the PID is still that program', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gh-adopt-'))
+    const runDir = join(dir, 'run')
+    const log = join(dir, 'server.log')
+    const child = spawn(NODE, [fileServer(dir, log)], { cwd: dir, stdio: 'ignore' })
+    await new Promise(r => child.once('spawn', r))
+    cleanup.push(async () => { try { process.kill(child.pid!) } catch { /* gone */ } })
+    await until(() => existsSync(log) && readFileSync(log, 'utf-8').includes('Game server connected'))
+    const lines: string[] = []
+    const make = (path: string | null) => new ProcessSupervisor({
+      os: 'win32', runDir, pollMs: 50,
+      killTree: async pid => { try { process.kill(pid) } catch { /* gone */ } },
+      onLine: (_id, l) => lines.push(l),
+      processPath: async () => path,
+      ctrlC: async pid => { process.kill(pid); return 'sent' },
+    })
+    const rec = { profileId: 'old', pid: child.pid!, exe: NODE, startedAt: new Date().toISOString(), logFiles: [log], stop: { method: 'ctrl-c' as const } }
+    mkdirSync(runDir, { recursive: true })
+    writeFileSync(join(runDir, 'old.json'), JSON.stringify(rec))
+
+    // a reused PID (some other program now): the record goes, nothing is adopted
+    const wrong = make('C:\\Windows\\System32\\notepad.exe')
+    expect(await wrong.adopt(rec, { readyPattern: /Game server connected/ })).toBe(false)
+    expect(existsSync(join(runDir, 'old.json'))).toBe(false)
+
+    writeFileSync(join(runDir, 'old.json'), JSON.stringify(rec))
+    const sup = make(NODE)
+    cleanup.push(() => sup.stopAll())
+    expect(await sup.adopt(rec, { readyPattern: /Game server connected/ })).toBe(true)
+    expect(sup.state('old')).toBe('running')
+    // the log is read from the top again, so the game's state comes back
+    await until(() => lines.includes('Game server connected'))
+    // "keep running" when the app quits: the record stays for next time
+    sup.release('old')
+    expect(existsSync(join(runDir, 'old.json'))).toBe(true)
+    expect(sup.runningServers()).toEqual([])
+  })
+})
+
+// The real helper end to end on Windows: own hidden console, ready from the log file, Ctrl+C, saved
+describe.skipIf(process.platform !== 'win32')('own console with the real Ctrl+C helper (Windows)', () => {
+  it('starts, gets ready, and stops with a save instead of a kill', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gh-realown-'))
+    const log = join(dir, 'server.log')
+    const killed: number[] = []
+    const sup = new ProcessSupervisor({ runDir: join(dir, 'run'), pollMs: 200, killTree: async pid => { killed.push(pid); try { process.kill(pid) } catch { /* gone */ } } })
+    cleanup.push(() => sup.stopAll())
+    await sup.start('real', { exe: NODE, args: [fileServer(dir, log)], cwd: dir, needsOwnConsole: true, stop: { method: 'ctrl-c' } }, {
+      readyPattern: /Game server connected/, logFiles: [log], stopTimeoutMs: 20_000,
+    })
+    await until(() => sup.state('real') === 'running', 20_000)
+    await sup.stop('real')
+    expect(killed).toEqual([])
+    expect(readFileSync(log, 'utf-8')).toContain('World saved')
+    expect(sup.state('real')).toBe('stopped')
+  }, 60_000)
 })

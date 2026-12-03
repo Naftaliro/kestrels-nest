@@ -144,6 +144,13 @@ const hub = {
     snapshots: (gameId: string, saveId: string) => ipcRenderer.invoke('hub:saves:snapshots', gameId, saveId),
   },
 
+  // the game's Windows Firewall rule (one admin prompt); on Linux only the ports to open
+  firewall: {
+    status: (gameId: string) => ipcRenderer.invoke('hub:firewall:status', gameId),
+    allow: (gameId: string) => ipcRenderer.invoke('hub:firewall:allow', gameId),
+    remove: (gameId: string) => ipcRenderer.invoke('hub:firewall:remove', gameId),
+  },
+
   games,
 }
 
