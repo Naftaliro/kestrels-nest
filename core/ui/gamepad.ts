@@ -68,6 +68,20 @@ export function pressedOf(pad: PadLike, armed?: { stick: boolean }): Set<PadActi
   return s
 }
 
+// Settings > Controller: on unless turned off (a missing setting means on)
+export function controllerOn(settings: { controllerSupport?: boolean } | null | undefined): boolean {
+  return settings?.controllerSupport !== false
+}
+
+// the switch, read by the running hook (set from the saved setting at start and by Settings)
+let enabled = true
+const listeners = new Set<() => void>()
+export function setControllerSupport(on: boolean) {
+  enabled = on
+  listeners.forEach(fn => fn())
+}
+export const controllerSupport = () => enabled
+
 const ARROW: Partial<Record<PadAction, string>> = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }
 
 function key(target: EventTarget, k: string): boolean {
@@ -111,6 +125,7 @@ export function useGamepad() {
     const state = freshPad()
     const armed = new Map<string, { stick: boolean }>()
     const poll = () => {
+      if (!enabled) { frame = 0; return }
       const pads = navigator.getGamepads?.() || []
       const pressed = new Set<PadAction>()
       for (const p of pads) {
@@ -123,15 +138,21 @@ export function useGamepad() {
       frame = requestAnimationFrame(poll)
     }
     const anyController = () => [...(navigator.getGamepads?.() || [])].some(p => p?.connected && isController(p))
-    const start = () => { if (!frame && anyController()) frame = requestAnimationFrame(poll) }
+    const start = () => { if (enabled && !frame && anyController()) frame = requestAnimationFrame(poll) }
     const stop = () => {
-      if (anyController()) return
+      if (enabled && anyController()) return
       cancelAnimationFrame(frame); frame = 0
+      state.held.clear()
     }
+    const onSwitch = () => (enabled ? start() : stop())
+    listeners.add(onSwitch)
     window.addEventListener('gamepadconnected', start)
     window.addEventListener('gamepaddisconnected', stop)
+    // the saved switch (off = the pad is left alone, for people who use it for something else)
+    void window.hub?.appSettings.get().then((s: { controllerSupport?: boolean } | null) => setControllerSupport(controllerOn(s))).catch(() => undefined)
     start()
     return () => {
+      listeners.delete(onSwitch)
       window.removeEventListener('gamepadconnected', start)
       window.removeEventListener('gamepaddisconnected', stop)
       cancelAnimationFrame(frame)

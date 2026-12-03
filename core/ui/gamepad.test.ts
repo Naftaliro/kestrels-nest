@@ -53,3 +53,17 @@ describe('controller', () => {
     expect(padActions(s, set('down'), REPEAT_FIRST_MS + REPEAT_MS)).toEqual(['down'])
   })
 })
+
+describe('controller switch', () => {
+  it('is on unless turned off', async () => {
+    const { controllerOn, setControllerSupport, controllerSupport } = await import('./gamepad')
+    expect(controllerOn(null)).toBe(true)
+    expect(controllerOn({})).toBe(true)
+    expect(controllerOn({ controllerSupport: true })).toBe(true)
+    expect(controllerOn({ controllerSupport: false })).toBe(false)
+    setControllerSupport(false)
+    expect(controllerSupport()).toBe(false)
+    setControllerSupport(true)
+    expect(controllerSupport()).toBe(true)
+  })
+})
