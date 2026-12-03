@@ -10,6 +10,7 @@ import { Badge, Button, Card, CardHeader, Dialog, ErrorPanel, toast } from '../d
 import ConfirmDialog from '../components/ConfirmDialog'
 import { profilesApi, diagnoseApi, copyText, modsText, whenText, type ProfilesView, type ProfileRow } from './api'
 import DiagnoseWizard from './DiagnoseWizard'
+import { gameById } from '../../../games/index'
 
 const FIELD = 'w-full h-10 px-3 rounded-lg bg-hub-base border border-hub-border text-sm text-hub-text placeholder:text-hub-muted focus:outline-none focus:border-hub-accent'
 
@@ -132,7 +133,7 @@ export default function ProfileSwitcher({ gameId, gameName, onChange, onEdit, su
       <ShareCodeDialog share={sharing} onClose={() => setSharing(null)} />
       <ImportCodeDialog gameId={gameId} open={importing} onClose={() => setImporting(false)} onDone={async () => { setImporting(false); await load(); onChange?.() }} />
       <ConfirmDialog isOpen={!!deleting} danger title={`Delete "${deleting?.name}"?`}
-        message={`Its mod list goes${gameId === 'valheim' ? ', with its mods and their settings' : ''}. ${gameName} itself, Vanilla and your other profiles stay as they are.`}
+        message={`Its mod list goes${gameById(gameId)?.mods?.loader?.id === 'bepinex' ? ', with its mods and their settings' : ''}. ${gameName} itself, Vanilla and your other profiles stay as they are.`}
         confirmLabel="Delete profile" onCancel={() => setDeleting(null)}
         onConfirm={() => { const d = deleting!; setDeleting(null); void run('del', () => profilesApi.remove(gameId, d.id), `"${d.name}" deleted`) }} />
       {wizard && <DiagnoseWizard gameId={gameId} gameName={gameName} onClose={() => { setWizard(false); void load(); onChange?.() }} />}
