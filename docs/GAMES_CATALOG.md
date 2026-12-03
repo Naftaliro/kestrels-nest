@@ -362,3 +362,141 @@ The short, decided order lives in `GAMES.md`; this file is the long list it is p
 #### 47. Baldur's Gate 3 (Tier 2)
 - Host-based co-op, no server. In-game mod manager (mod.io, since Patch 7) plus Nexus mods and the BG3 Script Extender; `modsettings.lsx` load order. Sync: *must match* (co-op checks mod list). **Tools**: BG3 Mod Manager, Vortex. **Effort**: M. Good share-code fit for co-op campaigns.
 
+### Tier 3
+
+Short notes; each is cheap only once the matching shared block exists, or is niche, early, or lacks a server.
+
+#### 48. The Forest
+SteamCMD 556450, anonymous, Windows (Wine). Ports 8766, 27015-27016/UDP. `config.cfg`. ModAPI mods (*must match*). Superseded by Sons of the Forest. Effort S.
+
+#### 49. Empyrion: Galactic Survival
+SteamCMD 530870, anonymous, Windows (Wine). Ports 30000-30004. `dedicated.yaml`. Workshop scenarios (Reforged Eden) pushed to clients. EAC can be disabled per server. Effort M.
+
+#### 50. Eco
+SteamCMD 739590, anonymous, W/L. Ports 3000/UDP game, 3001/TCP web admin. JSON-ish `Configs/*.eco`; needs a Strange Loop user token. Mods via mod.io/C# server mods. Effort M.
+
+#### 51. Astroneer
+SteamCMD 728470, anonymous, Windows (Wine). Port 7777/UDP. `AstroServerSettings.ini`, `Engine.ini`; AstroLauncher wrapper. Mods via AstroModLoader / astroneermods.space (*must match*). Effort M.
+
+#### 52. Stationeers
+SteamCMD 600760, anonymous, W/L. Ports 27015-27016. `setting.xml`. Workshop + BepInEx. Effort S.
+
+#### 53. Avorion
+SteamCMD 565060, anonymous, W/L. Ports 27000/TCP+UDP, 27003, 27020-27021. `server.ini` per galaxy. Workshop Lua mods pushed to clients. Effort S.
+
+#### 54. Starbound
+SteamCMD 211820, login required. Port 21025/TCP. `starbound_server.config` (JSON). Workshop mods (*must match*); OpenStarbound community fork. Effort S.
+
+#### 55. Luanti (formerly Minetest)
+Open source server (W/L/mac). Port 30000/UDP. `minetest.conf`. ContentDB has an open API; server pushes media, mods are server-side Lua (*server pushes*). Effort S. Niche.
+
+#### 56. ASKA
+SteamCMD 3246670, anonymous, Windows (Wine). GSLT made for the game id 1898300. `server properties.txt`. Few mods. Effort S.
+
+#### 57. Sunkenland
+SteamCMD 2667530 (one egg says 2512750; verify), anonymous, Windows. Few BepInEx mods. Effort S.
+
+#### 58. StarRupture
+SteamCMD 3809400, anonymous, Windows (Proton on Linux), labelled experimental since the Jan 2026 Early Access launch. Port 7777/UDP. Nexus pak mods. Effort S. Watch: could move up if it stays popular.
+
+#### 59. HumanitZ
+SteamCMD 2728330, anonymous, W/L. Ports 7777, 27015. `GameServerSettings.ini`. Few mods. Effort S.
+
+#### 60. The Front
+SteamCMD 2334200, anonymous, W/L. Many launch args (see LinuxGSM), `-UseEAC` server toggle. No official mods. Effort S.
+
+#### 61. RuneScape: Dragonwilds
+SteamCMD 4019830, anonymous, W/L (LinuxGSM has it). Port 7777. No mods. Effort S.
+
+#### 62. Dune: Awakening
+Funcom announced self-hosting in its April 2026 developer update; the first version is **experimental**, Windows Pro with Hyper-V only (Linux "possible but unsupported"), needs a token from the Dune account page, 20 GB RAM minimum, ports 7777-7810/UDP + 31982/TCP. Characters can move official → self-hosted, not back. No mods. Watch for a stable release; skip for now. Effort L.
+
+#### 63. Grounded 2
+Early Access since July 2025; **no official dedicated server**. Hosts use the community "Lantern" framework. Nexus/UE4SS mods. Skip until Obsidian ships servers.
+
+#### 64. Subnautica 2
+Early Access since 14 May 2026, 4-player host-based co-op (PC/Xbox crossplay), no server. Community mods on Nexus (e.g. raise co-op cap). Effort M (mods only). Watch.
+
+#### 65. Killing Floor 3
+Launched with official servers only; dedicated server files not released as of the latest info. EAC. Revisit when Tripwire ships servers.
+
+#### 66. Dyson Sphere Program
+Single-player game; co-op via the Nebula Multiplayer mod (host-based). Thunderstore + BepInEx (*must match*). Effort S after Valheim.
+
+#### 67. Content Warning
+Host-based, Thunderstore + BepInEx and a Workshop. Effort S after Valheim.
+
+#### 68. Deep Rock Galactic
+Host-based, official mod.io integration in-game (Verified/Approved/Sandbox tiers; sandbox mods disable progression). The game already syncs Verified mods. Little to add beyond share codes. Effort S.
+
+#### 69. Cities: Skylines I / II
+No multiplayer (CSM mod for I). CS1: Steam Workshop + Harmony; CS2: Paradox Mods (Paradox account, in-game). Value is modlist/playset management and save backups. Tools: Skyve, Loading Order Tool. Effort M.
+
+#### 70. Stormworks: Build and Rescue
+SteamCMD 1247090, anonymous, Windows (Wine). Ports 25564-25566/UDP. `server_config.xml`. Workshop vehicles/missions. Effort S.
+
+#### 71. Kerbal Space Program
+Luna Multiplayer server (community, .NET, W/L). Mods from SpaceDock, CurseForge, GitHub; CKAN's open metadata index already describes them. Effort M.
+
+#### 72. Assetto Corsa Competizione
+SteamCMD 1430110, login required, Windows. Ports 9231-9232 (tcp/udp). JSON configs (`configuration.json`, `settings.json`, `event.json`, `eventRules.json`, `entrylist.json`). No mods (liveries only). Effort S, but low demand compared with AC.
+
+#### 73. Assetto Corsa EVO
+Self-hosted servers since v0.6 (server tool app 4564210, requires owning the game), Windows. Official modding is arriving in stages (vetted content, not AC1-style free-for-all). Watch for 1.0; could join the AC module later. Effort M.
+
+#### 74. Team Fortress 2
+SteamCMD 232250, anonymous, W/L. SourceMod plugins (*server-only*), Workshop maps. VAC: no client mods. Effort S with the Source template.
+
+#### 75. Insurgency: Sandstorm
+SteamCMD 581330, anonymous, W/L. Ports 27102 game, 27131 query, RCON 27015. `Game.ini`, `Engine.ini`, `MapCycle.txt`. mod.io mods need a mod.io token on the server and only work on unranked servers. EAC. Effort M.
+
+#### 76. Squad
+SteamCMD 403240, anonymous, W/L. Ports 7787, 27165, RCON 21114. Many `ServerConfig/*.cfg`. Workshop mods. EAC; public listing requires OWI server licensing rules. Effort M; low friend-group fit.
+
+#### 77. SCP: Secret Laboratory
+SteamCMD 996560, anonymous, W/L, via LocalAdmin. Port 7777/UDP. Plugins via LabAPI (official) or EXILED; *server-only*. Effort S.
+
+#### 78. Mordhau
+SteamCMD 629800, anonymous, W/L. Ports 7777, 15000 beacon, 27015. `Game.ini`. mod.io maps/mods. EAC. Effort S.
+
+#### 79. s&box
+Facepunch's Garry's Mod successor, released 28 Apr 2026; servers and games are hosted through the platform (sbox.game). Not a fit for a separate server/mod manager. Watch only.
+
+#### 80. Mount & Blade II: Bannerlord
+Dedicated server SteamCMD 1863440, anonymous, W/L, port 7210, **multiplayer modes only** (no campaign). Campaign co-op is a community mod (BannerlordCoop) still in development. Mods: Nexus + Workshop; BLSE/Harmony; load order matters. Effort M (mods/load order only).
+
+#### 81. Skyrim SE/AE (+ Skyrim Together Reborn)
+Single player with the biggest mod scene; Skyrim Together Reborn adds co-op with its own server. Nexus (needs a registered app; free users download via `nxm://` links, premium users get direct links). SKSE, load order, plugins.txt. Strong competition (Mod Organizer 2, Vortex, Wabbajack). Effort L. Only worth it with a Nexus provider already in place.
+
+#### 82. Fallout 4 / Fallout: New Vegas
+Single player; Nexus; F4SE/NVSE. Same story as Skyrim. Effort L.
+
+#### 83. Cyberpunk 2077
+Single player; Nexus; REDmod, Cyber Engine Tweaks, RED4ext. Effort L. Out of the "with friends" scope.
+
+#### 84. Paradox grand strategy (Stellaris, Hearts of Iron IV, Europa Universalis)
+Host-based multiplayer needs identical checksums (*must match*). Steam Workshop + Paradox Mods; launcher playsets in a SQLite db. A share code = playset. Effort M.
+
+#### 85. Civilization VI / VII
+Host-based multiplayer; Workshop/CivFanatics mods (*must match*). Effort M.
+
+#### 86. Total War: Warhammer III
+Host-based multiplayer campaigns; Workshop packs, load order (*must match*). Effort M.
+
+#### 87. FiveM / RedM
+Community GTA V / RDR2 multiplayer by Cfx.re (owned by Rockstar). Server is `FXServer` (W/L) with a Cfx license key, port 30120, `server.cfg`, resources pushed to clients. Big friend/roleplay scene, but its own ecosystem (txAdmin is the standard tool). Effort L. Do not touch GTA Online.
+
+### Excluded
+
+Online-competitive or anti-cheat games where mods or custom servers risk bans. No mod support; community hosting noted only where officially allowed.
+
+- **88. Elden Ring (Seamless Co-op)**: needs EAC disabled and offline mode; running modded files online risks soft bans. Out under the ground rules.
+- **89. Helldivers 2**: nProtect GameGuard (kernel). No servers, no mods.
+- **90. Escape from Tarkov / SPT**: BattlEye in the live game; SPT is an offline emulator in a grey area with BSG. Do not touch.
+- **91. Battlefield 6**: Javelin kernel anti-cheat; Portal servers are run by EA only.
+- **92. Call of Duty, Valorant, THE FINALS, Arena Breakout, AION 2, Apex, Fortnite, Marvel Rivals, PUBG, Rainbow Six Siege, Deadlock**: kernel or online anti-cheat, no community servers. (Several are already named in VISION.md.)
+- **93. Dead by Daylight**: EAC; any file change is bannable.
+- **94. Chivalry 2**: EAC; private/modded servers exist only through the community "Unchained" launcher.
+- **95. Hell Let Loose**: EAC; servers only through licensed providers.
+- **96. GTA Online, Sea of Thieves, Once Human**: online-only with BattlEye/EAC (GTA Online added BattlEye in 2024).
+
