@@ -614,3 +614,57 @@ mod deploy with a real Workshop item, client-side paths (covered by fake-tree te
 | `serverTemplate.ts` | SteamCMD template, install check, SteamCMD outcome | 4 |
 
 Fixtures are real files: DefaultPalWorldSettings.ini, PalModSettings.ini, appmanifest, stdout capture.
+
+---
+
+## 15. The app (branch palworld-app, 2026-12-03)
+
+Palworld is `status: 'ready'`. Code: `games/palworld/{module.ts, preload.ts, shared, main, ui}`.
+
+What a user gets:
+- **Server tab**: "New server" (name, join password, max players default 8, the console
+  switch off by default), then the ~6 GB download through the core SteamCMD template with
+  progress. Start / Save and stop / Restart. Ready = the "Running Palworld dedicated server on
+  :<port>" line (about 3-4 s on an installed server). Stop = REST save + shutdown with an
+  in-game warning (`shutdownWaitS`, default 10 s), kill only after 75 s. Players polled from
+  REST every 10 s (join/leave events for alerts), with kick, ban (the server's own banlist)
+  and a message to everyone. "Copy admin password" (the app makes it, keeps it in the core
+  secret store, never shows it). Firewall card (UDP game port only; 27015/udp too when console
+  friends is on; never the REST port). Log, command line, update check.
+- **Before you start**: a WorldOption.sav in the active world is an `error` pre-start problem
+  with "Use my settings" (renamed to `WorldOption.sav.disabled-by-gamehub-<stamp>`, never
+  deleted) and an Undo that puts it back (refused if a new one appeared). Also "not installed"
+  and "another of your servers uses that port/folder".
+- **Configs tab**: the core form over PalWorldSettings.ini (six groups), `writeWhen:
+  'stopped'`: a banner with "Save and stop" while it runs; the core refuses saves then. The
+  app puts back AdminPassword, RESTAPIEnabled=True, RESTAPIPort and ServerPlayerMaxNum before
+  every start; everything else is the user's. Name and max players follow saves.
+- **Saves tab**: snapshots of Level.sav, LevelMeta.sav, Players/, WorldOption.sav (if any),
+  the two ini files and the banlist (never the game's own `backup/`, which stays on), taken at
+  stop/crash, every 30 min while players are on, and by hand (a running server saves first).
+  Restore needs the server stopped (the tab stops it after asking) and keeps an undo snapshot.
+  A new world says "nothing to back up yet" until the server's first save.
+- **Bring in a co-op world** (Saves tab): lists worlds under the game's save folder, shows the
+  plan (copy, leave WorldOption/LocalData behind, set DedicatedServerName), the host-character
+  choices, and the community tool as a clearly labeled third-party link. Snapshot first, files
+  through the core plan executor (undoable), never edits the saves.
+- **Mods tab** (Windows server only; Linux shows the core "not on your OS" screen, mods
+  'planned'): copy a subscribed Workshop item into `Mods/Workshop/<id>`, on/off through
+  PalModSettings.ini, remove, "Start once without mods".
+- **Play tab**: start through Steam; friends' servers from share codes (address copy, join
+  password copied from the secret store when the code had one).
+- **Share codes**: address (typed by the host), port, join password only when ticked, the
+  client-safe settings and the enabled mods. Never the admin password (and the core refuses any
+  code holding an app secret).
+
+Real Windows run (`games/palworld/main/__tests__/real.windows.test.ts`, GH_REAL_PALWORLD=
+C:\GHTest\palworld-app, v1.0.5.102999, ports 18211/18212, localhost, not community):
+update check 4 s (build 25247047, up to date); running after 4.3 s; REST info/players/
+metrics (maxplayernum 8); a settings save refused while running; stop `{saved: true,
+killed: false}` in 11 s; save accepted when stopped; WorldOption found, start refused, fixed,
+undone (same bytes), fixed again; restart shows the new name and ExpRate 2.5; snapshot,
+broken Level.sav, restore (same hash), the world loads again and stops with a save.
+
+Linux, still to check on a real box: safeStorage with and without a keyring (the fallback is
+a plain owner-only file and the UI says so), the steamclient.so copy before start, SIGINT/
+SIGTERM (we stop through REST anyway), the Proton client save path for co-op import.

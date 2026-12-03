@@ -8,7 +8,7 @@ Goal: support every game we reasonably can. A full researched catalog lives in `
 | 1 | Project Zomboid | yes | Steam Workshop | yes | backups + rollback | port from Knox Launcher |
 | 2 | WorldBox | no (co-op host) | NeoModLoader + suite mods | yes | slots, map editor | port from WorldBox Studio |
 | 3 | **Valheim** (next: friends play it) | yes (SteamCMD 896660) | Thunderstore / BepInEx | yes | worlds (.db/.fwl) | new |
-| 4+ | Palworld | yes | | | | candidate |
+| 4 | **Palworld** | yes (SteamCMD 2394010) | Steam Workshop (Windows server only) | yes | worlds (Level.sav + Players) | ready (branch palworld-app) |
 | | 7 Days to Die | yes | | | | candidate |
 | | Satisfactory | yes | | | | candidate |
 | | Terraria (tModLoader) | yes | | | | candidate |

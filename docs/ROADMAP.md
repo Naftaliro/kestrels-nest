@@ -13,6 +13,6 @@
 | 9 | Compatibility pages | public pages per game: what works on Windows/Linux, which of our fixes exist | with the website before launch |
 | 10 | Performance presets | one-click tuned settings per game, measured KnoxBench-style | later, per game |
 
-Games: see GAMES.md and GAMES_CATALOG.md. After Valheim: Palworld (brings the generic SteamCMD server template), then Terraria/tModLoader, Lethal Company + R.E.P.O., 7 Days to Die, Satisfactory, Don't Starve Together, Assetto Corsa, Enshrouded, CS2 community servers, Minecraft Java.
+Games: see GAMES.md and GAMES_CATALOG.md. After Valheim: Palworld (ready on branch `palworld-app`, with the generic SteamCMD server template, admin-API stops, pre-start fixes and app-managed secrets), then Terraria/tModLoader, Lethal Company + R.E.P.O., 7 Days to Die, Satisfactory, Don't Starve Together, Assetto Corsa, Enshrouded, CS2 community servers, Minecraft Java.
 
 Also queued: import existing Knox Launcher installs (servers, backups, settings), port WorldBox Studio, rename before first release.
