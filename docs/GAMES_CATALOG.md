@@ -114,3 +114,125 @@ The short, decided order lives in `GAMES.md`; this file is the long list it is p
 | 95 | Hell Let Loose | licensed hosts only | none | n/a | EAC | n/a | Excluded |
 | 96 | GTA Online / Sea of Thieves / Once Human | no | n/a | n/a | BattlEye / EAC, online-only | n/a | Excluded |
 
+## Per-game notes
+
+### Already decided
+
+#### 1. Project Zomboid (Decided)
+- **Server**: SteamCMD 380870, anonymous, W/L. Ports 16261-16262/UDP. `servertest.ini`, `servertest_SandboxVars.lua`, `servertest_spawnregions.lua`. RCON (Source protocol) on 27015 when set.
+- **Mods**: Steam Workshop (`WorkshopItems=` + `Mods=` in the ini). Sync: *server pushes* (clients download Workshop items on join).
+- **Saves**: `Zomboid/Saves/Multiplayer/<server>`, `Zomboid/db/<server>.db`. Covered by Knox's backups/rollback.
+- **Tools we compete with**: Knox Launcher (ours), WindowsGSM, LinuxGSM, AMP.
+
+#### 2. WorldBox (Decided)
+- **Server**: none; co-op is host-based. **Mods**: NeoModLoader + our suite mods, Steam Workshop for some. Port from WorldBox Studio.
+
+#### 3. Valheim (Decided, next)
+- **Server**: SteamCMD 896660, anonymous, W/L. Ports 2456-2457/UDP (+2458 with crossplay). Configured only by launch args (`-name -port -world -password -public -savedir -crossplay -modifier ...`) plus `adminlist.txt`, `bannedlist.txt`, `permittedlist.txt`. No RCON (BepInEx mods add one).
+- **Mods**: Thunderstore (main), Nexus. BepInExPack_Valheim. Public Thunderstore API, no key. Sync: *must match* for most mods; server-side-only mods exist (ServerSync-based mods push config). Crossplay must be off for modded servers.
+- **Configs**: BepInEx `.cfg` files per mod (ini-like), world modifiers via args. **Saves**: `worlds_local/<world>.db` + `.fwl`; the server makes its own rolling backups (`-backups` args).
+- **Tools**: r2modman, Gale, Thunderstore Mod Manager (Overwolf), Vortex, WindowsGSM, LinuxGSM, AMP.
+
+### Tier 1
+
+#### 4. Palworld (Tier 1)
+- **Server**: SteamCMD 2394010, anonymous, W/L. Ports 8211/UDP game, 27015/UDP query, 8212/TCP REST API, 25575/TCP RCON (REST API is the modern admin path). Config `Pal/Saved/Config/<Platform>Server/PalWorldSettings.ini`. Official docs at docs.palworldgame.com (now versioned at 1.0.x). 1.0 (10 July 2026) added server clustering.
+- **Mods**: UE4SS (Lua/C++) and pak mods from Nexus and CurseForge; since 1.0 an official Steam Workshop path, but only on the **Windows** dedicated server and labelled experimental (`Mods/Workshop` + `Mods/PalModSettings.ini`). Pocketpair forbids mods on official servers (account suspension risk), so modded play must be on private/dedicated servers. Sync: *must match* for anything content-bearing; some server-side UE4SS mods are *server-only*.
+- **Configs**: `PalWorldSettings.ini` stores everything in one `OptionSettings=(...)` line with ~80 keys. Very painful by hand; one of the best showcases for the schema editor. Copy from `DefaultPalWorldSettings.ini`.
+- **Saves**: `Pal/Saved/SaveGames/0/<world-guid>/` (`Level.sav`, `Players/*.sav`). Moving a co-op world to a dedicated server needs a GUID fix-up (community tools exist). Back up whole folder while stopped or after REST `save`.
+- **Anti-cheat**: none on Steam; risk is only the official-server mod rule.
+- **Tools**: PalServer GUI tools on Nexus, Palworld Server Manager, PalGuard (anti-cheat plugin), WindowsGSM, LinuxGSM, AMP, Pterodactyl eggs.
+- **Popularity**: very high (still one of the most hosted games). **Effort**: M (REST client + ini schema + Workshop on Windows + UE4SS installer). Named by the user.
+- **Tier 1**: huge friend-group game, painful config, server + mods both valuable.
+
+#### 5. 7 Days to Die (Tier 1)
+- **Server**: SteamCMD 294420, anonymous, W/L. Ports 26900/TCP+UDP, 26901-26903/UDP; web dashboard 8080, telnet 8081 (admin console). `serverconfig.xml` (passed with `-configfile=`), `serveradmin.xml` for admins/whitelist/bans. Game is on the **V3.x** branch in late 2026 (V3.0 "Dead Hot Summer"); modded servers often pin an older branch with `-beta`.
+- **Mods**: Nexus, 7daystodiemods.com, the official forums; overhauls (Darkness Falls, Undead Legacy, Rebirth) are distributed by authors. XML-only "modlets" in `Mods/` are pushed from server to clients; mods with DLLs (Harmony) or custom assets must be installed on every client. Sync: mixed (*server pushes* for XML modlets, *must match* for DLL/asset mods).
+- **Anti-cheat**: EAC. `EACEnabled=false` in `serverconfig.xml` is required for DLL mods; turning it off blocks console crossplay. No ban risk for private servers with EAC off.
+- **Configs**: big XML with dozens of properties; mods are configured by editing their XML. **Saves**: `%APPDATA%/7DaysToDie/Saves/<World>/<GameName>/` and `GeneratedWorlds/` (configurable via `UserDataFolder`/`SaveGameFolder`). Back up while stopped or after `saveworld`.
+- **Tools**: 7D2D Mod Launcher, CSMM / Allocs server fixes (web map), WindowsGSM, LinuxGSM, AMP.
+- **Popularity**: high, a classic friend-group game. **Effort**: M (XML schema, telnet client, branch pinning, overhaul installers). Named by the user.
+
+#### 6. Satisfactory (Tier 1)
+- **Server**: SteamCMD 1690800, anonymous, W/L. Ports 7777/TCP+UDP (game + HTTPS API) and 8888/TCP (reliable port in 1.x). Server is claimed and configured in-game or through the built-in **HTTPS API** (`/api/v1`, bearer token; documented spec at satisfactory-oas.github.io). Engine/Game ini for advanced tuning.
+- **Mods**: ficsit.app (Satisfactory Mod Repository), GraphQL API open for reads (smr-api on GitHub). Loader SML. Dedicated-server mod support exists; SMM can install to a server over SFTP and has a "server compatible" filter. Sync: *must match* (SML refuses mismatched mod sets).
+- **Configs**: mostly API-driven; little ini pain, but the API makes a great "server settings" page. **Saves**: `%LOCALAPPDATA%/FactoryGame/Saved/SaveGames/server` (Win) or `~/.config/Epic/FactoryGame/Saved/SaveGames/server` (Linux); API can download/upload saves.
+- **Anti-cheat**: none. **Tools**: Satisfactory Mod Manager (SMM), the in-game Server Manager, WindowsGSM, LinuxGSM, AMP.
+- **Popularity**: high with co-op builders. **Effort**: M (HTTPS API client, ficsit.app provider). Named by the user.
+
+#### 7. Terraria + tModLoader (Tier 1)
+- **Server**: vanilla server ships with the game and as a free zip on terraria.org (Steam 105600 needs login); TShock (open source) for an admin/plugin layer with a REST API. tModLoader is a separate free Steam app (1281930); its server installs via SteamCMD with a Steam login or from GitHub releases using tML's `DedicatedServerUtils` script. W/L/mac. Port 7777/TCP. `serverconfig.txt` (key=value).
+- **Mods**: tModLoader mods on Steam Workshop (tML app); the in-game mod browser. Sync: *server pushes* (tML clients download the server's enabled mods on join), which makes share codes easy. TShock plugins are *server-only*.
+- **Status note**: Terraria 1.4.5 ("Bigger and Boulder") shipped 27 Jan 2026. As of Nov 2026 tModLoader has **not** been ported to 1.4.5 yet, so modded play stays on tML's 1.4.4 build while vanilla moved on. Plan for two separate installs.
+- **Configs**: simple text config, per-mod JSON configs in `ModConfigs/`. **Saves**: `Documents/My Games/Terraria/Worlds` (`.wld`), tML in `.../Terraria/tModLoader/Worlds` (`.wld` + `.twld`). Small, easy to snapshot.
+- **Anti-cheat**: none. **Tools**: tModLoader itself, TShock, WindowsGSM, LinuxGSM, AMP.
+- **Popularity**: very high and evergreen. **Effort**: S (Workshop and SteamCMD reuse). Named by the user.
+
+#### 8. Minecraft: Java Edition (Tier 1)
+- **Server**: not on Steam. Vanilla jar from Mojang's version manifest; Paper/Purpur (plugins), Fabric/NeoForge/Forge/Quilt (mods) via their installers. W/L/mac, needs a Java runtime (26.1 requires Java 25). Port 25565/TCP, RCON 25575, query optional. `server.properties`, `ops.json`, `whitelist.json`, `banned-*.json`; Paper adds `paper-global.yml` etc.
+- **Version note**: Mojang moved to year-based versions (26.1, snapshots from Dec 2025) and ships **unobfuscated** builds, which simplifies loaders.
+- **Mods**: Modrinth (open REST API, no key, needs a User-Agent; `.mrpack` modpack format is a ready-made share code) and CurseForge (API key by application; must honour authors' `allowModDistribution` opt-out). Sync: *must match* for mods; *server-only* for Paper plugins and server-side Fabric mods.
+- **Configs**: many small files; mod configs in TOML/JSON5/YAML. **Saves**: `world/` (+ `world_nether`, `world_the_end` on Paper). Use `save-off`/`save-all` via RCON for live backups.
+- **Anti-cheat**: none (server plugins only). **Tools**: Prism Launcher, Modrinth App, CurseForge app, ATLauncher, Crafty Controller, MCSManager, PufferPanel, Pterodactyl, AMP. Heavy competition.
+- **Popularity**: the largest friend-group game there is. **Effort**: L (Java runtime manager, several loaders, two mod providers, client instances). Big reach, but we must be clearly better than Prism/Modrinth at "join my setup".
+
+#### 9. Hytale (Tier 1)
+- **Server**: Early Access since Jan 2026. Official `HytaleServer.jar` + `Assets.zip`, fetched with Hypixel's `hytale-downloader` (OAuth login, cached credentials). Java 25, x64 or arm64, W/L/mac. Port 5520/**UDP** (QUIC). First boot needs `/auth login device` (code at accounts.hytale.com/device). LinuxGSM already has `hytserver`.
+- **Mods**: CurseForge is the official mod platform (hytale.curseforge.com). Plugins (`.jar`) and asset packs (`.zip`) go in `mods/`; "early plugins" in `earlyplugins/` need `--accept-early-plugins`. Update 3 added server-side version checks for plugins/asset packs. Hytale is designed around server-side modding (content is sent to clients), so sync is largely *server pushes* (verify per mod type).
+- **Configs**: JSON (`config.json`, permissions, whitelist). **Saves**: universe/world folders under the server directory (verify exact layout per version).
+- **Anti-cheat**: none known. **Tools**: CurseForge app, ModSync (community plugin), hosting panels.
+- **Popularity**: very high at launch, friend-group focused. **Effort**: M (non-Steam downloader with OAuth, Java runtime shared with Minecraft, CurseForge provider). Good fit because the CurseForge block also serves Minecraft and ARK SA.
+
+#### 10. Don't Starve Together (Tier 1)
+- **Server**: SteamCMD 343050, anonymous, W/L/mac. Runs one process per shard (Master + Caves). Ports 10999/11000/UDP per shard plus Steam ports (`master_server_port`, `authentication_port`). Needs `cluster_token.txt` from the player's Klei account. `cluster.ini`, per-shard `server.ini`, `worldgenoverride.lua`, `leveldataoverride.lua`, `modoverrides.lua`, `dedicated_server_mods_setup.lua`, `adminlist.txt`.
+- **Mods**: Steam Workshop. Sync: *server pushes* (clients get Workshop mods on join). Server-only mods are flagged in `modinfo.lua`.
+- **Configs**: Lua tables for world gen and mod options; mod options live in `modinfo.lua` `configuration_options`, which is a schema we can parse for the editor.
+- **Saves**: `Documents/Klei/DoNotStarveTogether/<Cluster>/Master|Caves/save/`; rollback via in-game `c_rollback` or snapshot copies.
+- **Anti-cheat**: none. **Tools**: Klei's in-game host, DST Dedicated Server tool, WindowsGSM, LinuxGSM, AMP.
+- **Popularity**: high and steady. **Effort**: S (two processes, Lua configs; Workshop reuse from PZ). Strong share-code fit.
+
+#### 11. Rust (Tier 1)
+- **Server**: SteamCMD 258550, anonymous, W/L. Ports 28015/UDP game, 28016/TCP WebRCON, 28017 query, 28082 Rust+ app. Configured by `+server.*` launch args and `server/<identity>/cfg/server.cfg`, `users.cfg`. Forced monthly wipes on the first Thursday.
+- **Mods**: server-side only. Oxide/uMod (umod.org, has a public plugin search API) or Carbon (carbonmod.gg; Oxide-compatible; documented on Facepunch's wiki; cannot run alongside Oxide). Codefling for paid plugins. Sync: *server-only* (clients stay vanilla), so share codes are just "server address + password".
+- **Anti-cheat**: EAC on the client. Client mods mean bans; we only manage server plugins.
+- **Configs**: plugin configs are JSON in `oxide/config` or `carbon/configs`; server convars. **Saves**: `server/<identity>/` (`.map`, `.sav`, blueprints db); wipe tooling is a feature (map wipe vs. BP wipe).
+- **Tools**: RustAdmin, Rust Server Manager, Carbon panel, WindowsGSM, LinuxGSM, AMP.
+- **Popularity**: very high; friend groups run PvE/modded servers. **Effort**: M (WebRCON client, Oxide/Carbon provider, wipe scheduler).
+
+#### 12. Enshrouded (Tier 1)
+- **Server**: SteamCMD 2278520, anonymous, Windows only; on Linux use Wine/Proton and `+@sSteamCmdForcePlatformType windows`. Port 15636-15637/UDP (query 15637). `enshrouded_server.json` (name, password roles/groups, slots, game settings presets and custom settings). No RCON.
+- **Status**: 1.0 released 15 Oct 2026. No official mod support or Workshop; community loaders (EML v0.2+, ShroudForge) and mods like Creative Mode work on dedicated servers but are unsupported by Keen.
+- **Configs**: JSON, moderate size; game-setting presets are a good fit for the editor. **Saves**: `savegame/` next to the server (configurable), with the server's own rolling backups.
+- **Anti-cheat**: none. **Tools**: WindowsGSM, AMP, docker images.
+- **Popularity**: high with co-op groups. **Effort**: S (SteamCMD + JSON + Wine runner). Tier 1 for server and config, mods stay "advanced".
+
+#### 13. Factorio (Tier 1)
+- **Server**: headless build downloaded from factorio.com without login (W/L/mac); the Steam app 427520 needs a login. Port 34197/UDP. `server-settings.json`, `map-gen-settings.json`, `map-settings.json`, `server-adminlist.json`, `server-whitelist.json`; RCON via `--rcon-port/--rcon-password`.
+- **Mods**: Factorio Mod Portal (mods.factorio.com) with a public API for search and metadata; downloads need the player's username + token (from their factorio.com account). Sync: *must match*, but the game itself offers "sync mods with server" on join, so share codes are easy.
+- **Configs**: clean JSON; mod settings stored in `mod-settings.dat` (binary, editable with known format). **Saves**: `saves/*.zip`; autosaves built in.
+- **Anti-cheat**: none. **Tools**: in-game mod manager, Factorio Server Manager (OpenFactorioServerManager), LinuxGSM, AMP.
+- **Popularity**: high among builders (2.0/Space Age). **Effort**: S.
+
+#### 14. Lethal Company (Tier 1)
+- **Server**: none; one player hosts. **Mods**: Thunderstore (largest community there), BepInEx. Sync: *must match* for almost everything. r2modman/Gale profile **share codes already exist** (Thunderstore's legacy profile endpoint), which proves the model and gives us a compatible import format.
+- **Configs**: BepInEx `.cfg` per mod. **Saves**: `LocalLow/ZeekerssRBLX/Lethal Company/` (small).
+- **Anti-cheat**: none. **Tools**: r2modman, Gale, Thunderstore App (Overwolf).
+- **Popularity**: very high in the friend-group "chaos co-op" genre. **Effort**: S once the Valheim Thunderstore/BepInEx provider exists. Tier 1 because it is nearly free.
+
+#### 15. R.E.P.O. (Tier 1)
+- Same model as Lethal Company: host-based, Thunderstore + BepInEx, *must match*. Very popular since 2025 with friend groups; ships on the same provider. **Effort**: S after Valheim.
+
+#### 16. Assetto Corsa (Tier 1)
+- **Server**: official `acServer` from SteamCMD 302550 (needs a Steam login that owns AC 244210; the Windows depot also contains a Linux binary). Ports 9600/TCP+UDP and 8081/TCP (HTTP). `cfg/server_cfg.ini`, `cfg/entry_list.ini`. Popular replacement: **AssettoServer** (open source, .NET, W/L) with AI traffic, weather, Lua plugins and extra security, configured via `extra_cfg.yml`; best for free-roam/cruising, while the Kunos server suits race weekends.
+- **Mods**: cars and tracks from RaceDepartment/Overtake.gg, author Patreons, and many paid/closed mods. No central API. Content Manager (CM) + Custom Shaders Patch (CSP) are the de facto client stack; CM can download missing server content when the server publishes download links. Sync: *must match* (server checks car/track checksums).
+- **Configs**: ini files, entry lists per car/skin; CM builds presets. **Saves**: none (results JSON only).
+- **Anti-cheat**: none. **Tools**: Content Manager (Full version for server presets), Assetto Server Manager (JustaPenguin), AssettoServer, emperorservers, LinuxGSM.
+- **Popularity**: very high in sim-racing friend groups. **Effort**: M (two server flavours, content packaging without an API). Named by the user.
+
+#### 17. Abiotic Factor (Tier 1)
+- **Server**: SteamCMD 2857200, anonymous, Windows only (Wine on Linux). Ports 7777/UDP, 27015/UDP. Launch args + `Admin.ini` + `SandboxSettings.ini` (world-specific). 1.0 is out; friend groups of up to six.
+- **Mods**: a hosting guide reports official mod.io support since Community Update #5 with `-Mods=<ids>` and `-ModioToken=<token>` launch args; not confirmed in developer docs, verify. Otherwise pak mods from Nexus. Sync: *must match*.
+- **Configs**: ini, moderate. **Saves**: `AbioticFactor/Saved/SaveGames/Server/Worlds/<World>/`.
+- **Anti-cheat**: none. **Tools**: WindowsGSM, AMP, docker images.
+- **Popularity**: high ("sleeper hit" co-op). **Effort**: S.
+
