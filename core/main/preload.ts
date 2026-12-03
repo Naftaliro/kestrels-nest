@@ -135,6 +135,8 @@ const hub = {
 
   servers: {
     list: (gameId: string) => ipcRenderer.invoke('hub:servers:list', gameId),
+    start: (gameId: string, profileId: string) => ipcRenderer.invoke('hub:servers:start', gameId, profileId),
+    stop: (gameId: string, profileId: string) => ipcRenderer.invoke('hub:servers:stop', gameId, profileId),
   },
 
   saves: {

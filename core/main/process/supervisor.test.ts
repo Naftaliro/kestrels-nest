@@ -111,6 +111,33 @@ describe('process supervisor', () => {
     expect(t.lines).not.toContain('old line from last time')
   })
 
+  it("uses the launch spec's stop method and the game's line parser", async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gh-sup-'))
+    const events: string[] = []
+    const t = track()
+    const sup = new ProcessSupervisor({
+      killTree: async pid => { try { process.kill(pid) } catch { /* gone */ } },
+      onLine: (_id, l) => t.lines.push(l),
+      onEvent: (_id, e) => events.push(e.kind === 'joinable' ? `joinable:${e.joinCode}` : e.kind),
+    })
+    cleanup.push(() => sup.stopAll())
+    const spec = { ...fakeServer(dir, { ready: 'Session "x" registered with join code 123456' }), stop: { method: 'stdin' as const, command: 'quit' } }
+    await sup.start('g', spec, {
+      readyPattern: /never matches/,
+      parseLine: line => {
+        const m = line.match(/join code ([0-9]+)/)
+        return m ? [{ kind: 'ready' }, { kind: 'joinable', joinCode: m[1] }] : null
+      },
+      stopTimeoutMs: 5000,
+    })
+    await until(() => sup.isJoinable('g'))
+    expect(sup.state('g')).toBe('running')
+    expect(events).toEqual(['ready', 'joinable:123456'])
+    await sup.stop('g')
+    expect(t.lines).toContain('got quit')
+    expect(sup.state('g')).toBe('stopped')
+  })
+
   it("won't start one server twice or start a broken command line", async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gh-sup-'))
     const t = track()

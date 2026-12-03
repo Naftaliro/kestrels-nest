@@ -194,12 +194,39 @@ export interface PlayerInfo {
   id?: string
 }
 
+// How a server wants to be asked to stop (it saves first). The supervisor tries this, then
+// kills the process tree after stopTimeoutMs:
+//   stdin   write `command` to its console (most Java/Unity servers: "save", "quit")
+//   sigint  Linux: SIGINT. Windows: same as ctrl-c
+//   ctrl-c  Windows: a Ctrl+C to its own console (Valheim saves on it). Needs needsOwnConsole
+//   rcon    the game's own RCON (the game's stop() does it)
+export type StopMethod =
+  | { method: 'stdin'; command: string }
+  | { method: 'sigint' }
+  | { method: 'ctrl-c' }
+  | { method: 'rcon' }
+
 export interface LaunchSpec {
   exe: string
   args: string[]
   cwd: string
   env?: Record<string, string>
+  // how it's stopped gracefully (from docs/VALHEIM.md section 9). None: the game's stop()
+  stop?: StopMethod
+  // Windows: give it a hidden console of its own (Ctrl+C reaches only that console), never
+  // DETACHED_PROCESS, and don't pass on an inherited "ignore Ctrl+C"
+  needsOwnConsole?: boolean
 }
+
+// What one log line meant, from the game's parseLine. 'ready' = loaded; 'joinable' = players
+// can actually connect (registered with Steam/PlayFab, which can come a while later)
+export type ServerEvent =
+  | { kind: 'ready' }
+  | { kind: 'joinable'; joinCode?: string }
+  | { kind: 'player-joined'; name: string; id?: string }
+  | { kind: 'player-left'; name: string; id?: string }
+  | { kind: 'saved' }
+  | { kind: 'problem'; message: string; fatal?: boolean }
 
 // A running server as the supervisor knows it
 export interface ServerHandle {
@@ -220,10 +247,13 @@ export interface SupervisedServer<P extends ServerProfileBase = ServerProfileBas
   // the game's server profiles (it stores them, the core runs them)
   profiles(ctx: CoreContext): Promise<P[]>
   buildLaunch(profile: P, ctx: CoreContext): LaunchSpec
-  // the log line that means players can join
+  // the log line that means it's loaded (use parseLine for more than that)
   readyPattern: RegExp
   // lines that mean it died even if the process lingers
   crashPatterns?: RegExp[]
+  // every log line, for the game to turn into events (players, join codes, saves). A game
+  // can keep its own log-fed state tracker behind this; players() can read from it
+  parseLine?(line: string, profile: P): ServerEvent | ServerEvent[] | null
   // files to tail besides stdout (games that log to a file)
   logFiles?(profile: P, ctx: CoreContext): string[]
   // graceful stop (save then quit). The supervisor kills the tree after stopTimeoutMs
@@ -252,7 +282,7 @@ export interface ServerController {
 
 // Where mods go. Mods are per server profile on the server side (PZ keeps a list per server)
 // and per install on the client side
-export type ModTarget = { side: 'client' } | { side: 'server'; profileId: string }
+export type ModTarget = { side: 'client'; profileId?: string } | { side: 'server'; profileId: string }
 
 export interface ModRef {
   source: ModSource
@@ -277,16 +307,42 @@ export interface InstalledMod extends ModRef {
   requires?: string[]
 }
 
+// a mod's side with why, so the window can explain "unknown"
+export interface ModSideInfo {
+  side: ModSide
+  reason: string
+  confidence: 'sure' | 'likely' | 'guess'
+}
+
+export type ModFileOp =
+  | { op: 'mkdir'; path: string }
+  | { op: 'write'; path: string; bytesBase64: string }
+  | { op: 'copy'; from: string; to: string }
+  | { op: 'rename'; from: string; to: string }
+  | { op: 'delete'; path: string }
+  | { op: 'chmod'; path: string; mode: number }
+
+export interface ModInstallPlan {
+  // where it lands: the game folder itself, or a mod profile folder (r2modman style) that
+  // leaves the game as it was
+  target: { kind: 'game' | 'profile'; dir: string }
+  ops: ModFileOp[]
+  // what the user should know (a manual Steam launch option, a mod that needs another)
+  notes?: string[]
+}
+
 export interface ModProvider {
   loader?: { install(ctx: CoreContext): Promise<void>; isInstalled(ctx: CoreContext): Promise<boolean> } // BepInEx, NML, tModLoader...
   search?(query: string, page: number, ctx: CoreContext): Promise<ModListing[]>
   list(target: ModTarget, ctx: CoreContext): Promise<InstalledMod[]>
   // resolves dependencies
-  install(ref: ModRef, target: ModTarget, ctx: CoreContext): Promise<void>
+  // resolves dependencies. A game may return a plan of file operations instead of doing them
+  // itself; the core runs the plan through its allowed-path checks
+  install(ref: ModRef, target: ModTarget, ctx: CoreContext): Promise<ModInstallPlan | void>
   uninstall(id: string, target: ModTarget, ctx: CoreContext): Promise<void>
   setEnabled(id: string, enabled: boolean, target: ModTarget, ctx: CoreContext): Promise<void>
   order?: { get(target: ModTarget, ctx: CoreContext): Promise<string[]>; set(ids: string[], target: ModTarget, ctx: CoreContext): Promise<void> }
-  side(mod: ModRef): ModSide
+  side(mod: ModRef, listing?: ModListing): ModSideInfo
 }
 
 // The main side of configs: where each file is. The core reads, parses with the format's
@@ -296,6 +352,9 @@ export interface ConfigProvider {
   resolve(fileId: string, scopeId: string | null, ctx: CoreContext): Promise<string | null>
   // what a server scope can be (server profiles), for the Configs tab's picker
   scopes?(ctx: CoreContext): Promise<Array<{ id: string; label: string }>>
+  // config files that come and go (one per installed mod: BepInEx .cfg files), next to the
+  // descriptor's fixed list. Their schema can be read from the file itself
+  files?(scopeId: string | null, ctx: CoreContext): Promise<ConfigFileDescriptor[]>
   // runs after a save (PZ: keeps the profile's copy of the settings in step)
   afterWrite?(fileId: string, scopeId: string | null, values: Record<string, string>, ctx: CoreContext): Promise<void>
 }
@@ -320,11 +379,39 @@ export interface SnapshotInfo {
 }
 
 export interface SaveProvider {
+  // operations that need the server stopped first (the window says so and offers to stop it)
+  requiresStopped?: Partial<Record<'snapshot' | 'restore' | 'import', boolean>>
   list(ctx: CoreContext): Promise<SaveInfo[]>
   snapshots(saveId: string, ctx: CoreContext): Promise<SnapshotInfo[]>
   snapshot(saveId: string, ctx: CoreContext): Promise<{ success: boolean; message?: string }>
   // always makes an undo snapshot first
   restore(saveId: string, snapshotId: string, ctx: CoreContext): Promise<{ success: boolean; message?: string }>
+  // bring in a world from a file or folder the user picked
+  import?(source: string, ctx: CoreContext, saveId?: string): Promise<{ success: boolean; message?: string }>
+}
+
+// Admin, ban and allow lists, which many servers have
+export type PlayerListKind = 'admin' | 'ban' | 'allow'
+
+export interface PlayerListsProvider {
+  kinds: PlayerListKind[]
+  // how an entry looks ("Steam_<SteamID64>" for Valheim), for the input hint and checks
+  idFormat: string
+  get(profileId: string, kind: PlayerListKind, ctx: CoreContext): Promise<string[]>
+  set(profileId: string, kind: PlayerListKind, ids: string[], ctx: CoreContext): Promise<{ success: boolean; message?: string }>
+}
+
+// Starting the game itself (the Play tab)
+export interface ClientLaunch {
+  via: 'steam' | 'exe'
+  // steam://run/<appid>//<args> or the program
+  url?: string
+  exe?: string
+  args: string[]
+  // Linux: a launch option the user has to put in Steam once (the app shows it, never edits
+  // Steam's files)
+  launchOptionsRequired?: string
+  warnings: string[]
 }
 
 export interface ShareProvider {
@@ -351,6 +438,9 @@ export interface GameMain {
   configs?: ConfigProvider
   saves?: SaveProvider
   share?: ShareProvider
+  playerLists?: PlayerListsProvider
+  // how to start the game (with a mod profile, joining a server)
+  launch?(opts: { profileId?: string; join?: { address: string; port?: number; password?: string } }, ctx: CoreContext): Promise<ClientLaunch>
   // the game's own IPC (custom panels talk to it)
   registerIpc?(ipc: GameIpcMain, ctx: CoreContext): void
   // folders whose config files the window may read and write (allowed paths), and folders

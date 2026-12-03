@@ -19,6 +19,8 @@ import { recordAppError, type GameSection } from './diagnostics'
 import { fixesOn, setFix } from './fixes'
 import { findLibraryArt, imageDataUrl } from './steam/art'
 import { realFs } from './steam/realFs'
+import { supervisedController } from './process/supervisedController'
+import type { ServerController } from '../../shared/games/types'
 import { platform } from './platform/index'
 
 const log = (id: string) => ({
@@ -38,6 +40,24 @@ export function mainOf(id: unknown): GameMain {
   const m = GAME_MAINS.find(g => g.id === id)
   if (!m) throw new Error("That game isn't set up in this version yet.")
   return m
+}
+
+// each game's server controller: its own (custom), or one the core makes around the
+// process supervisor (supervised). Events go to the window on the game's namespace
+const controllers = new Map<string, ServerController>()
+export function controllerOf(main: GameMain): ServerController | null {
+  if (!main.server) return null
+  if (main.server.kind === 'custom') return main.server.controller
+  if (!controllers.has(main.id)) {
+    const ipc = scopedIpc(main.id)
+    controllers.set(main.id, supervisedController(main.server, () => contextFor(main.id), {
+      killTree: pid => platform.killTree(pid),
+      onLine: (id, line) => ipc.send('server:line', id, line),
+      onState: (id, state, detail) => ipc.send('server:state', id, state, detail),
+      onEvent: (id, e) => ipc.send('server:event', id, e),
+    }))
+  }
+  return controllers.get(main.id)!
 }
 
 function windowOf(): BrowserWindow | undefined {
@@ -185,11 +205,23 @@ export function setupGames() {
 
   // ── Servers and saves, the generic view (the library's "running" dots) ──
   ipcMain.handle('hub:servers:list', wrap(async (id: unknown) => {
-    const main = mainOf(id)
-    if (main.server?.kind !== 'custom') return { servers: [] }
-    const c = main.server.controller
+    const c = controllerOf(mainOf(id))
+    if (!c) return { servers: [] }
     const profiles = await c.profiles()
     return { servers: await Promise.all(profiles.map(async p => ({ ...p, state: await c.state(p.id) }))) }
+  }))
+  ipcMain.handle('hub:servers:start', wrap(async (id: unknown, profileId: unknown) => {
+    const c = controllerOf(mainOf(id))
+    if (!c || typeof profileId !== 'string') throw new Error('No server to start.')
+    const r = await c.start(profileId)
+    if (!r.success) throw new Error(r.message || "It didn't start.")
+    return {}
+  }))
+  ipcMain.handle('hub:servers:stop', wrap(async (id: unknown, profileId: unknown) => {
+    const c = controllerOf(mainOf(id))
+    if (!c || typeof profileId !== 'string') throw new Error('No server to stop.')
+    await c.stop(profileId)
+    return {}
   }))
   ipcMain.handle('hub:saves:list', wrap(async (id: unknown) => {
     const main = mainOf(id)

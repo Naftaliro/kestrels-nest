@@ -11,7 +11,7 @@
 // No Electron in here: the tests run real child processes (node) through it.
 
 import { spawn as nodeSpawn, type ChildProcess } from 'child_process'
-import type { LaunchSpec, ServerHandle, ServerState } from '../../../shared/games/types'
+import type { LaunchSpec, ServerEvent, ServerHandle, ServerState } from '../../../shared/games/types'
 import { takeLines } from './logTail'
 import { followFile } from './logTail'
 
@@ -25,6 +25,8 @@ export interface SuperviseOptions {
   // the game's own graceful stop; the supervisor kills the tree after stopTimeoutMs
   gracefulStop?: (handle: ServerHandle) => Promise<void>
   stopTimeoutMs?: number
+  // the game's own reading of each line (players, join codes, saves)
+  parseLine?: (line: string) => ServerEvent | ServerEvent[] | null
 }
 
 export interface SupervisorDeps {
@@ -33,6 +35,9 @@ export interface SupervisorDeps {
   spawn?: typeof nodeSpawn
   onLine?: (profileId: string, line: string) => void
   onState?: (profileId: string, state: ServerState, detail?: string) => void
+  onEvent?: (profileId: string, event: ServerEvent) => void
+  // which OS the stop methods are for (tests pass one)
+  os?: NodeJS.Platform
 }
 
 interface Running {
@@ -43,6 +48,8 @@ interface Running {
   stopping: boolean
   tails: Array<{ stop: () => void }>
   exited: Promise<number | null>
+  spec: LaunchSpec
+  joinable: boolean
 }
 
 const DEFAULT_STOP_TIMEOUT = 30_000
@@ -89,6 +96,13 @@ export class ProcessSupervisor {
     this.deps.onLine?.(profileId, text)
     if (!r || r.stopping) return
     if (r.state === 'starting' && r.opts.readyPattern.test(text)) this.setState(profileId, 'running')
+    let events: ServerEvent[] = []
+    try { const e = r.opts.parseLine?.(text); events = !e ? [] : Array.isArray(e) ? e : [e] } catch { /* a parser bug never stops the server */ }
+    for (const e of events) {
+      if (e.kind === 'ready' && r.state === 'starting') this.setState(profileId, 'running')
+      if (e.kind === 'joinable') { r.joinable = true; if (r.state === 'starting') this.setState(profileId, 'running') }
+      this.deps.onEvent?.(profileId, e)
+    }
     if (r.opts.crashPatterns?.some(p => p.test(text))) {
       this.setState(profileId, 'crashed', text)
       void this.deps.killTree(r.handle.pid)
@@ -123,7 +137,7 @@ export class ProcessSupervisor {
       },
     }
     const exited = new Promise<number | null>(resolve => child.once('exit', code => resolve(code)))
-    const r: Running = { child, handle, state: 'starting', opts, stopping: false, tails: [], exited }
+    const r: Running = { child, handle, state: 'starting', opts, stopping: false, tails: [], exited, spec, joinable: false }
     this.running.set(profileId, r)
     this.setState(profileId, 'starting')
 
@@ -159,6 +173,7 @@ export class ProcessSupervisor {
     const timedOut = new Promise<'timeout'>(resolve => { timer = setTimeout(() => resolve('timeout'), timeout) })
     try {
       if (r.opts.gracefulStop) await Promise.race([r.opts.gracefulStop(r.handle).catch(() => undefined), timedOut])
+      else this.askToStop(profileId, r)
       const result = await Promise.race([r.exited.then(() => 'exited' as const), timedOut])
       if (result === 'timeout') {
         this.deps.onLine?.(profileId, "It didn't stop in time, so it was closed.")
@@ -168,6 +183,24 @@ export class ProcessSupervisor {
     } finally {
       clearTimeout(timer)
     }
+  }
+
+// The launch spec's own stop method, when the game didn't give a stop() of its own
+  private askToStop(profileId: string, r: Running) {
+    const how = r.spec.stop
+    if (!how) return
+    const os = this.deps.os || process.platform
+    if (how.method === 'stdin') { r.handle.write(how.command); return }
+    if (how.method === 'sigint' && os !== 'win32') { try { process.kill(r.handle.pid, 'SIGINT') } catch { /* gone */ } return }
+    if (how.method === 'ctrl-c' || how.method === 'sigint') {
+      // Windows: a Ctrl+C has to go to the server's own console, which needs a small helper
+      // that isn't written yet (docs/CORE_NOTES.txt). Until then it's stopped by force after the timeout
+      this.deps.onLine?.(profileId, 'Asking it to save and stop on Windows is not built yet; it will be closed after the timeout.')
+    }
+  }
+
+  isJoinable(profileId: string): boolean {
+    return !!this.running.get(profileId)?.joinable
   }
 
   // Everything this supervisor started, stopped (the app is quitting)
