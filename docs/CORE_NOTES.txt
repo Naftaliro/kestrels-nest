@@ -20,3 +20,53 @@ Core agent progress log (branch `core`)
   firewall rule name, runtime folder all come from shared/brand.ts. The exe-rename logic
   (runKeyPlan, uninstallersFor) now takes the list of exe names as a parameter so it keeps
   working (and stays tested) for the coming product rename.
+- Contract + registry: shared/games/types.ts (three faces: descriptor / GameMain / GameUi),
+  games/index.ts, games/main.ts, games/ui.ts, games/preload.ts. Config schema engine with
+  ini/kv/json codecs, share codes (GH1.<deflate+base64url>.<sha256>), appmanifest and
+  libraryfolders parsing. SteamCMD's generic half moved to core/main/steam/steamcmd.ts.
+- Process supervisor (no shell, stdout + log tailing, ready/crash lines, graceful stop then
+  kill tree by PID) with tests on real node child processes; supervisedController turns a
+  SupervisedServer into a ServerController.
+- PZ IPC namespaced to game:pz:* with a drop-in ipcMain (games/pz/main/ipc.ts), so Knox's
+  handler code is unchanged. PZ settings/profiles/saved servers moved to <userData>/games/pz;
+  the shared keys (SteamCMD folder, playit, API key, hide IP) live in the core settings.
+  The Knox backup store stays with PZ (it knows PZ's world layout).
+- UPnP check and the firewall runner moved to core/main/net; one firewall rule per game.
+- core/main/games.ts: CoreContext per game, scoped IPC, hub:games:*, hub:configs:*,
+  hub:share:*, hub:servers:*, hub:saves:*, hub:fixes:*. Diagnostics: core app section plus a
+  section per game (PZ: install, firewall, servers, log summaries), scrubbed together.
+- Shell UI: library (search, installed only, Steam art or Mocha placeholder), game page with
+  capability tabs, generic schema config editor (form + raw, history, undo), share dialog,
+  settings page with each game's panel. PZ screens: Play, Server (Knox's pages + server list),
+  Mods and Saves (Knox panels behind a server picker); Configs is the core editor.
+- Linux first-class: per-OS support levels in descriptors (client/server/mods), the "not on
+  your OS" screen with a tunable table of lines, Linux/Flatpak/Snap Steam roots, Proton prefixes,
+  pacman target next to AppImage and .deb, CI on Windows and Linux (not pushed).
+- Labeled compatibility fixes (CompatFix): descriptor data, opt-in state in fixes.json, the
+  game applies/undoes; Valheim has one example stub (Proton mod loader override).
+- Merged main (Valheim shared code, 137 tests): TS target ES2022; Steam roots list and VDF
+  parser moved to shared/steam and re-exported by the Valheim module (no duplicates).
+  Contract updated from docs/VALHEIM.md section 9 (stop methods, own console, log events,
+  mod install plans, side reasons, dynamic config files, save import, player lists, client
+  launch specs).
+- Smoke run: built app launched with --user-data-dir C:\GHTest\core\userdata and a throwaway
+  USERPROFILE/HOME (C:\GHTest\core\home) so nothing reads the real Zomboid folder; screenshots in
+  C:\GHTest\core\shots; stopped by PID tree only.
+
+Still needs a real Linux machine (none available here, everything above is tested on fake trees):
+- Steam detection on a real CachyOS/Arch install: native, Flatpak and Snap roots, symlinked
+  ~/.steam/steam de-duplication, libraryfolders on other disks (/run/media/...).
+- Proton prefix detection for a Windows game, and windowsUserPath into it.
+- steamcmd.sh bootstrap and the 32-bit library check on Arch (lib32-glibc, lib32-gcc-libs).
+- AppImage, .deb and pacman packages: install, desktop entry, autostart, the window frame.
+- PZ's Linux server path (start-server.sh, named pipe console) through the new IPC.
+- Supervisor stop by SIGINT on Linux with a real server (only tested with node children).
+
+Not done / left for later:
+- Windows Ctrl+C stop helper for supervised servers (Valheim needs it); until then a
+  'ctrl-c' stop falls back to the kill after the timeout.
+- Running ModInstallPlans in core (type is there, executor isn't).
+- Valheim main side and screens (still the coming-soon stub); its shared code is merged and
+  compiles under this toolchain.
+- PZ's own settings section still uses some technical words (Knox's screen as it was).
+- Supervised servers aren't stopped when the app quits (PZ's custom ones survive by design).
