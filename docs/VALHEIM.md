@@ -726,7 +726,7 @@ Added by the app branch (all unit-tested with fake trees and a fake `os`, none r
   `logs/server.log`, `mods/` = the server's mod set). Profiles: `profiles/<id>/`. Snapshots:
   `snapshots/<id>/`.
 
-### Real test (Windows 11, `C:\GHTestalheim-app`, 2026-12-03)
+### Real test (Windows 11, `C:\GHTest\valheim-app`, 2026-12-03)
 
 `games/valheim/main/__tests__/real.windows.test.ts` (opt-in: `GH_REAL_VALHEIM=<folder>`), the
 app's own code end to end, `-public 0`, only its own PIDs stopped. Passed in 78 s:
@@ -744,7 +744,7 @@ app's own code end to end, `-public 0`, only its own PIDs stopped. Passed in 78 
 
 The built app (throwaway `--user-data-dir`, HOME/USERPROFILE redirected) started and stopped
 the same server from the window (Ready to join, join code shown on the Server tab and the
-Overview, stop snapshot listed on Saves). Screenshots: `C:\GHTestalheim-app\shots`.
+Overview, stop snapshot listed on Saves). Screenshots: `C:\GHTest\valheim-app\shots`.
 The built worker (`dist-electron/valheimIndex.js`) was run separately: index + search in 2.2 s.
 
 Not tested for real: the firewall rule (needs an admin prompt), launching the game client
