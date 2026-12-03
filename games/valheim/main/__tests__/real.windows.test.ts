@@ -99,7 +99,7 @@ describe.skipIf(!run)('Valheim on a real Windows machine', () => {
     expect(states.filter(x => x.id === s.id).map(x => x.s)).toContain('stopped')
     expect(states.some(x => x.s === 'crashed')).toBe(false)
     const logText = readFileSync(logFileOf(ctx, s.id), 'utf-8')
-    const saveLine = logText.split(/\r?\n/).filter(l => /World saved|Saved world|Saving world/i.test(l))
+    const saveLine = logText.split(/\r?\n/).filter(l => /World saved|World save \(5\/5\) done/i.test(l))
     log(`save lines: ${saveLine.slice(-3).join(' | ')}`)
     expect(saveLine.length).toBeGreaterThan(0)
     expect(logText).toMatch(/OnApplicationQuit|Net scene destroyed|Shuting down|Shutting down/i)
