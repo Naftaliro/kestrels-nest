@@ -196,6 +196,7 @@ export class DiscordQueue {
       this.deps.onResult?.(targetId, true)
     } else if (kind === 'slow-down') {
       l.pending.unshift(...batch)
+      if (l.pending.length > this.o.maxQueue) l.pending.splice(0, l.pending.length - this.o.maxQueue)
       l.attempts++
       l.nextAt = now + Math.max(r.retryAfterMs ?? 0, this.o.minGapMs)
       if (l.attempts > this.o.maxRetries * 2) { l.pending.splice(0, batch.length); l.attempts = 0; this.deps.onResult?.(targetId, false, resultMessage(r)) }
