@@ -69,7 +69,7 @@ export default function UpdateWarning({ gameId, gameName, onCheckMods }: { gameI
         )
       })}
       {undo && (
-        <div className="rounded-xl border border-hub-border bg-hub-surface px-4 py-2 flex items-center gap-3" role="status">
+        <div className="rounded-xl border border-hub-border bg-hub-card px-4 py-2 flex items-center gap-3" role="status">
           <p className="text-sm text-hub-text flex-1">"{undo.name}" is back to its last working setup.</p>
           <Button size="sm" variant="ghost" icon={<Undo2 size={14} />} loading={busy === 'undo'} onClick={async () => {
             setBusy('undo')
