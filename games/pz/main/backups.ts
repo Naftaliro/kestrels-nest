@@ -1,4 +1,5 @@
 import { ipcMain } from './ipc'
+import { alerts } from '../../../core/main/notify/bus'
 import { mkdirSync } from 'fs'
 import { open } from 'fs/promises'
 import { getProfile, listProfiles, patchProfile, getServerName, type ServerProfile, type ModEntry } from './profileManager'
@@ -141,7 +142,14 @@ async function backupNow(profileId: string, reason: BackupReason, opts: { prune?
 }
 
 export function takeBackup(profileId: string, reason: BackupReason, opts: { prune?: boolean } = {}): Promise<StoredBackup | null> {
-  return oneAtATime(profileId, () => backupNow(profileId, reason, opts))
+  const run = oneAtATime(profileId, () => backupNow(profileId, reason, opts))
+  // server alerts (core/main/notify): a backup made or one that didn't work
+  const serverName = getProfile(profileId)?.name
+  run.then(
+    made => { if (made) alerts.publish({ gameId: 'pz', kind: 'backup-done', profileId, serverName }) },
+    e => alerts.publish({ gameId: 'pz', kind: 'backup-failed', profileId, serverName, detail: e instanceof Error ? e.message : String(e) }),
+  )
+  return run
 }
 
 // an old world-only backup is a full copy, measured once and remembered (it never changes)
