@@ -23,6 +23,7 @@ import ErrorBoundary from '../components/ErrorBoundary'
 import { OurFixBadge } from '../components/OurFix'
 import { GuideBanner } from '../guide/Guide'
 import { Badge, Button, IconButton } from '../ds'
+import UpdateWarning from '../mods/UpdateWarning'
 
 export default function GamePage({ gameId }: { gameId: string }) {
   const game = gameById(gameId)!
@@ -74,6 +75,7 @@ export default function GamePage({ gameId }: { gameId: string }) {
 
   const body = (
     <div className="flex-1 overflow-hidden flex flex-col">
+      {game.status === 'ready' && <UpdateWarning gameId={gameId} gameName={game.shortName || game.name} onCheckMods={() => setTab(gameId, 'mods')} />}
       {showGuideHere && <GuideBanner key={`${guide.title}:${guide.target}`} guide={guide} onDismiss={clearGuide} />}
       <div className="flex-1 min-h-0" id="main-content" tabIndex={-1}>
         <ErrorBoundary key={`${gameId}:${tab}`}>{panel}</ErrorBoundary>
