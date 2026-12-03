@@ -710,3 +710,43 @@ Added by the app branch (all unit-tested with fake trees and a fake `os`, none r
   dedup. Live API responses from thunderstore.io / ccdn.thunderstore.io (index, chunks, headers,
   downloads).
 - Real runs and files under `C:\GHTest\valheim` (logs, saves, depots) from this session.
+
+---
+
+## 13. The app side (branch `valheim-app`)
+
+- `games/valheim/main/`: servers (`store.ts`, `server.ts` on the core SupervisedServer; Ctrl+C
+  through the core helper on Windows, SIGINT on Linux), mod sets (`mods.ts`, every file change
+  through the core plan executor), the Thunderstore index in a worker thread
+  (`indexWorker.ts`, `indexService.ts`; lazy, stopped after 10 idle minutes), snapshots and
+  restore (`saves.ts`), share codes and r2modman (`share.ts`, `mods.ts`), configs (`configs.ts`:
+  `server.json` + every `.cfg` in the set, comment-keeping), client launch (`client.ts`).
+- `games/valheim/ui/`: Play, Server, Mods, Configs, Saves, Overview cards, built on `core/ui/ds`.
+- Server data: `<userData>/games/valheim/servers/<id>/` (`server.json`, `save/` = `-savedir`,
+  `logs/server.log`, `mods/` = the server's mod set). Profiles: `profiles/<id>/`. Snapshots:
+  `snapshots/<id>/`.
+
+### Real test (Windows 11, `C:\GHTestalheim-app`, 2026-12-03)
+
+`games/valheim/main/__tests__/real.windows.test.ts` (opt-in: `GH_REAL_VALHEIM=<folder>`), the
+app's own code end to end, `-public 0`, only its own PIDs stopped. Passed in 78 s:
+
+| Step | Result |
+|---|---|
+| SteamCMD + server 896660 into a fresh folder | fresh install 41 s; update check 7 s ("fully installed") |
+| Start (crossplay) | ready +14 s, joinable +28 s, join code at +29 s |
+| Stop (Ctrl+C via helper) | stopped in 4 s; `World save (5/5) done. Total time [41ms]`, "Net scene destroyed", no kill |
+| Stop snapshot | 8 files, 148 KB |
+| Restore after breaking `_main.1.db2` | identical hash; undo snapshot `..._before-restore` made first |
+| Thunderstore index (in process) | 15,170 packages in 2 s, heap 119 MB |
+| Modded server (server's own set: BepInExPack 5.4.2360 + Jotunn 2.30.3) | joinable +15 s, Jotunn in BepInEx's log, clean stop |
+| Share code host -> guest (fake game folder) | 501-character code; new profile with identical versions and loader; compare empty |
+
+The built app (throwaway `--user-data-dir`, HOME/USERPROFILE redirected) started and stopped
+the same server from the window (Ready to join, join code shown on the Server tab and the
+Overview, stop snapshot listed on Saves). Screenshots: `C:\GHTestalheim-app\shots`.
+The built worker (`dist-electron/valheimIndex.js`) was run separately: index + search in 2.2 s.
+
+Not tested for real: the firewall rule (needs an admin prompt), launching the game client
+(Steam), a player joining (no second machine), the r2modman upload (no uploads during tests).
+
