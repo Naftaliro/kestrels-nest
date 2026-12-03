@@ -75,7 +75,12 @@ describe('createPalworldApi', () => {
     await expect(api.metrics()).rejects.toMatchObject({ kind: 'server-error' })
     await expect(api.players()).rejects.toMatchObject({ kind: 'bad-response' })
     await expect(api.announce('  ')).rejects.toMatchObject({ kind: 'bad-request', message: 'Type a message first.' })
-    await expect(api.shutdown(-1)).rejects.toBeInstanceOf(AdminApiError)
+    await expect(api.shutdown(0)).rejects.toMatchObject({ message: 'The wait before shutting down must be at least 1 second.' })
+  })
+
+  it('explains a server whose admin password was wiped by WorldOption.sav (real answer)', async () => {
+    const api = createPalworldApi({ port: 8212, adminPassword: 'ghtest-admin-1', fetch: fakeFetch({ 'GET info': { status: 401, body: 'Unauthorized (AdminPassword is empty)' } }) })
+    await expect(api.info()).rejects.toMatchObject({ kind: 'auth', message: expect.stringContaining('WorldOption.sav') })
   })
 
   it('tells "not answering" from "too slow"', async () => {
@@ -127,7 +132,9 @@ describe('gracefulStop', () => {
   })
 
   it('still asks for shutdown when the save fails, and reports a refused shutdown', async () => {
-    const r = await gracefulStop({ save: async () => { throw new Error('busy') }, shutdown: async () => {} }, { waitSeconds: 0 })
+    const waits: number[] = []
+    const r = await gracefulStop({ save: async () => { throw new Error('busy') }, shutdown: async w => { waits.push(w) } }, { waitSeconds: 0 })
+    expect(waits).toEqual([1])
     expect(r).toEqual({ saved: false, shutdownAccepted: true })
     const r2 = await gracefulStop({ save: async () => {}, shutdown: async () => { throw new AdminApiError('offline', 'The server isn\'t answering.') } }, { waitSeconds: 5, message: 'bye' })
     expect(r2).toEqual({ saved: true, shutdownAccepted: false, message: 'The server isn\'t answering.' })

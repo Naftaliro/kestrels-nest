@@ -20,16 +20,18 @@ export type FetchLike = (url: string, init: { method: string; headers: Record<st
 export type AdminErrorKind = 'offline' | 'timeout' | 'auth' | 'bad-request' | 'not-found' | 'server-error' | 'bad-response' | 'not-allowed'
 
 export class AdminApiError extends Error {
-  constructor(
-    readonly kind: AdminErrorKind,
-    /** For people: what happened and what to do. */
-    message: string,
-    readonly status?: number,
-    /** What the server or the network said, for "Details" and diagnostics. */
-    readonly detail?: string,
-  ) {
+  readonly kind: AdminErrorKind
+  readonly status?: number
+  /** What the server or the network said, for "Details" and diagnostics. */
+  readonly detail?: string
+
+  /** `message` is for people: what happened and what to do. */
+  constructor(kind: AdminErrorKind, message: string, status?: number, detail?: string) {
     super(message)
     this.name = 'AdminApiError'
+    this.kind = kind
+    this.status = status
+    this.detail = detail
   }
 }
 
@@ -40,6 +42,8 @@ export interface JsonAdminClientOptions {
   timeoutMs?: number
   /** Plain messages per HTTP status, per endpoint ("kick:400" or just "400"). */
   messages?: Record<string, string>
+  /** Plain messages for error bodies that contain these strings (checked before the status ones). */
+  bodyMessages?: Record<string, string>
   /** Only talk to loopback / private addresses (the default): admin APIs are plain http. */
   allowPublicHost?: boolean
 }
@@ -108,7 +112,9 @@ export function createJsonAdminClient(o: JsonAdminClientOptions): JsonAdminClien
     const text = await res.text().catch(() => '')
     if (res.status >= 200 && res.status < 300) return text
     const kind: AdminErrorKind = res.status === 401 ? 'auth' : res.status === 404 ? 'not-found' : res.status >= 500 ? 'server-error' : 'bad-request'
-    throw new AdminApiError(kind, messageFor(messages, endpoint, res.status), res.status, text.slice(0, 300))
+    // a server can say why in the body (Palworld: "Unauthorized (AdminPassword is empty)")
+    const special = Object.entries(o.bodyMessages ?? {}).find(([needle]) => text.includes(needle))
+    throw new AdminApiError(kind, special ? special[1] : messageFor(messages, endpoint, res.status), res.status, text.slice(0, 300))
   }
 
   const parse = <T>(text: string, path: string): T => {
@@ -186,7 +192,7 @@ export interface PalworldApi {
   ban(userId: string, message?: string): Promise<void>
   unban(userId: string): Promise<void>
   save(): Promise<void>
-  /** Saves, warns everyone in game, and quits after `waitSeconds`. */
+  /** Warns everyone in game, saves and quits after `waitSeconds` (at least 1). */
   shutdown(waitSeconds: number, message?: string): Promise<void>
   /** Quits at once WITHOUT saving. Only for a server that won't shut down normally. */
   forceStop(): Promise<void>
@@ -203,6 +209,12 @@ export const PALWORLD_REST_MESSAGES: Record<string, string> = {
   'game-data:404': 'Live map data is off on this server (it needs the -enable-gamedata-api start option).',
 }
 
+export const PALWORLD_REST_BODY_MESSAGES: Record<string, string> = {
+  // seen when a WorldOption.sav without an admin password overrides the ini (saves.ts)
+  'AdminPassword is empty': 'The server is running without an admin password, so the app can\'t control it. This usually means the world has a WorldOption.sav that overrides your settings; the Saves tab can set it aside.',
+  'waittime is larger than 1': 'The wait before shutting down must be at least 1 second.',
+}
+
 export function createPalworldApi(o: { host?: string; port: number; adminPassword: string; fetch: FetchLike; timeoutMs?: number }): PalworldApi {
   const host = o.host ?? '127.0.0.1'
   const c = createJsonAdminClient({
@@ -211,6 +223,7 @@ export function createPalworldApi(o: { host?: string; port: number; adminPasswor
     fetch: o.fetch,
     timeoutMs: o.timeoutMs,
     messages: PALWORLD_REST_MESSAGES,
+    bodyMessages: PALWORLD_REST_BODY_MESSAGES,
   })
   const msg = (s?: string) => (s ? { message: s } : {})
   return {
@@ -227,7 +240,8 @@ export function createPalworldApi(o: { host?: string; port: number; adminPasswor
     unban: async userid => { await c.post('unban', { userid }) },
     save: async () => { await c.post('save') },
     shutdown: async (waittime, message) => {
-      if (!Number.isInteger(waittime) || waittime < 0) throw new AdminApiError('bad-request', 'The wait before shutting down must be a whole number of seconds.')
+      // the server refuses 0 ("Bad Request. waittime is larger than 1.")
+      if (!Number.isInteger(waittime) || waittime < 1) throw new AdminApiError('bad-request', 'The wait before shutting down must be at least 1 second.')
       await c.post('shutdown', { waittime, ...msg(message) })
     },
     forceStop: async () => { await c.post('stop') },
@@ -277,7 +291,8 @@ export async function gracefulStop(api: Pick<PalworldApi, 'save' | 'shutdown'>, 
     // keep going; shutdown saves too
   }
   try {
-    await api.shutdown(o.waitSeconds, o.message ?? (o.waitSeconds > 0 ? `Server is shutting down in ${o.waitSeconds} seconds. The world is saved.` : undefined))
+    const wait = Math.max(1, Math.round(o.waitSeconds))
+    await api.shutdown(wait, o.message ?? `Server is shutting down in ${wait} seconds. The world is saved.`)
     return { saved, shutdownAccepted: true }
   } catch (err) {
     return { saved, shutdownAccepted: false, message: err instanceof Error ? err.message : String(err) }

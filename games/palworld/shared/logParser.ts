@@ -170,7 +170,11 @@ export class PalLogTracker {
   readonly lastLines: string[] = []
   readonly problems: string[] = []
 
-  constructor(private readonly keepLines = 200) {}
+  private readonly keepLines: number
+
+  constructor(keepLines = 200) {
+    this.keepLines = keepLines
+  }
 
   feed(raw: string): ServerEvent[] {
     this.lastLines.push(raw)
