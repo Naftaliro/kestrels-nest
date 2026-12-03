@@ -11,6 +11,7 @@ import { setUserDataFolder } from './paths'
 import { setupCoreSettingsHandlers } from './settings'
 import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised } from './games'
 import { guardQuit } from './quitGuard'
+import { setupNotify, hideToTrayOnClose, notifyDiagnostics } from './notify/service'
 import { setupGameFirewallHandlers } from './net/gameFirewall'
 import { lockDownSession } from './security/workshopSession'
 import { STARTUP_ARG, secondLaunch } from './platform/runKey'
@@ -168,15 +169,18 @@ app.whenReady().then(() => {
   // the core's own IPC (app settings, playit, Discord, updates, diagnostics), then each
   // game's on game:<id>:* channels
   setupCoreSettingsHandlers()
-  setupDiagnosticsHandlers(diagnosticSections)
+  setupDiagnosticsHandlers(() => [...diagnosticSections(), notifyDiagnostics])
   setupDiscordHandlers()
   setupPlayitHandlers()
   setupUpdaterHandlers()
+  // server alerts (bell, desktop, Discord, tray) before the games, so nothing they publish is missed
+  setupNotify(() => mainWindow, join(__dirname, '../build/icon.png'))
   setupGames()
   setupGameFirewallHandlers()
   gamesReady()
   // closing with game servers running asks first (stop them, keep them running, or cancel)
-  if (mainWindow) guardQuit(mainWindow, runningSupervised)
+  // (or, with the tray's "keep servers running when the window closes", hides to the tray)
+  if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: hideToTrayOnClose })
 
   ipcMain.handle('network:checkUpnp', async (_event, port: unknown, publicIp: unknown) => {
     const n = Number(port)

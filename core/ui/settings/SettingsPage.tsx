@@ -14,6 +14,7 @@ import { controllerOn, setControllerSupport } from '../gamepad'
 import ErrorBoundary from '../components/ErrorBoundary'
 import { GameIcon } from '../library/GameArt'
 import { useShell } from '../store'
+import AlertsSettings from '../notify/AlertsSettings'
 
 interface CoreSettingsView { steamcmdDir: string; steamApiKey?: string; controllerSupport?: boolean }
 
@@ -75,6 +76,8 @@ export default function SettingsPage() {
             label="Use a controller to move around the app"
             description="D-pad or left stick moves, A clicks, B goes back, LB and RB switch tabs. Turn it off if a pad, wheel or other device moves things by itself." />
         </Section>
+
+        <AlertsSettings />
 
         <Section icon={<Download size={18} />} title="Downloads">
           <p className="text-sm text-hub-subtext">Game servers and mods are downloaded with Steam's free download tool. The app sets it up by itself the first time it's needed.</p>
