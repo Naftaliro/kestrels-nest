@@ -22,6 +22,8 @@ export default function ThunderstoreModsTab({ game, nav }: GameTabProps) {
   const [sel, setSel] = useState<string | null>(null)
   const [naming, setNaming] = useState(false)
   const [importing, setImporting] = useState(false)
+  // the switcher keeps its own list: a change made below (mods added, turned off) reloads it
+  const [switcherRev, setSwitcherRev] = useState(0)
   const load = useCallback(async () => {
     const r = await call<SetsInfo>(gid, 'mods:sets')
     if (!r.success) return
@@ -40,7 +42,7 @@ export default function ThunderstoreModsTab({ game, nav }: GameTabProps) {
             action={{ label: 'Make a mod profile', onClick: () => setNaming(true), icon: <Plus size={16} />, spotlight: 'new-profile' }}
             secondary={{ label: "Use a friend's code", onClick: () => nav.openJoin?.(), icon: <Link2 size={16} /> }} />
         ) : (<>
-          <ProfileSwitcher gameId={gid} gameName={game.name} onChange={load} onEdit={id => setSel(id)}
+          <ProfileSwitcher key={switcherRev} gameId={gid} gameName={game.name} onChange={load} onEdit={id => setSel(id)}
             subtitle="Which profile Play uses. Below, pick a profile to change its mods." />
           <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Mod profiles">
             {sets.profiles.map(p => (
@@ -53,7 +55,7 @@ export default function ThunderstoreModsTab({ game, nav }: GameTabProps) {
             <Button variant="ghost" icon={<Download size={16} />} onClick={() => setImporting(true)}>Import from r2modman</Button>
           </div>
         </>)}
-        {sel && sets.profiles.some(p => p.id === sel) && <ProfilePage key={sel} gid={gid} gameName={game.name} id={sel} sets={sets} reload={load} />}
+        {sel && sets.profiles.some(p => p.id === sel) && <ProfilePage key={sel} gid={gid} gameName={game.name} id={sel} sets={sets} reload={() => { void load(); setSwitcherRev(n => n + 1) }} />}
       </div>
       <NewProfileDialog gid={gid} open={naming} onClose={() => setNaming(false)} onMade={async id => { setNaming(false); await load(); setSel(id) }} />
       <R2ImportDialog gid={gid} open={importing} onClose={() => setImporting(false)} onMade={async id => { setImporting(false); await load(); setSel(id) }} />
