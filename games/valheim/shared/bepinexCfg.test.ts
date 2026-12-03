@@ -134,7 +134,7 @@ describe('sync helpers', () => {
     expect(text).toContain('## Local note kept');
     expect(text).not.toContain('Unknown');
     expect(applyValues(local, host, { addMissing: true }).changed.map((c) => c.key)).toContain('Unknown');
-    expect(applyValues(local, host, { filter: (s, k) => k !== 'Enabled' }).changed).toEqual([]);
+    expect(applyValues(local, host, { filter: (_s, k) => k !== 'Enabled' }).changed).toEqual([]);
   });
   it('converts typed values', () => {
     expect(cfgValueToJs({ type: 'Boolean', value: 'True' })).toBe(true);

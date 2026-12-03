@@ -191,7 +191,7 @@ describe('ThunderstoreClient', () => {
     const fetch: HttpFetch = async (url, init) => {
       calls.push({ url, headers: init?.headers });
       if (url.endsWith('/package-listing-index/')) {
-        if (indexStatus === 304) return { status: 304, headers: {}, body: new Uint8Array(), url };
+        if (indexStatus === 304) return { status: 304, headers: {} as Record<string, string>, body: new Uint8Array(), url };
         return { status: 200, headers: { 'last-modified': 'Thu, 03 Dec 2026 17:41:57 GMT' }, body: gz([chunkA, chunkB]), url: 'https://ccdn.thunderstore.io/live/blob-storage/sha256/idx.blob' };
       }
       if (url === chunkA) return { status: 200, headers: {}, body: gz([rawPkg('A-One')]), url };
