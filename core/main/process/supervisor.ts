@@ -331,11 +331,12 @@ export class ProcessSupervisor {
     return true
   }
 
-  // Gracefully, then by force. Resolves once the process is gone
-  async stop(profileId: string): Promise<void> {
+  // Gracefully, then by force. Resolves once the process is gone; killed: it didn't stop in
+  // time and was closed by force
+  async stop(profileId: string): Promise<{ killed: boolean }> {
     const r = this.running.get(profileId)
-    if (!r) { if (this.state(profileId) !== 'stopped') this.setState(profileId, 'stopped'); return }
-    if (r.stopping) { await r.exited; return }
+    if (!r) { if (this.state(profileId) !== 'stopped') this.setState(profileId, 'stopped'); return { killed: false } }
+    if (r.stopping) { await r.exited; return { killed: false } }
     r.stopping = true
     this.setState(profileId, 'stopping')
     const timeout = r.opts.stopTimeoutMs ?? DEFAULT_STOP_TIMEOUT
@@ -349,7 +350,9 @@ export class ProcessSupervisor {
         this.deps.onLine?.(profileId, "It didn't stop in time, so it was closed.")
         await this.deps.killTree(r.handle.pid)
         await Promise.race([r.exited, new Promise(resolve => setTimeout(resolve, 5000))])
+        return { killed: true }
       }
+      return { killed: false }
     } finally {
       clearTimeout(timer)
     }

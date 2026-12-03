@@ -153,6 +153,17 @@ const hub = {
     list: (gameId: string) => ipcRenderer.invoke('hub:servers:list', gameId),
     start: (gameId: string, profileId: string) => ipcRenderer.invoke('hub:servers:start', gameId, profileId),
     stop: (gameId: string, profileId: string) => ipcRenderer.invoke('hub:servers:stop', gameId, profileId),
+    // checks before a start (each may have a one-click fix), the fixes and their undo
+    checks: (gameId: string, profileId: string) => ipcRenderer.invoke('hub:servers:checks', gameId, profileId),
+    fix: (gameId: string, profileId: string, problemId: string) => ipcRenderer.invoke('hub:servers:fix', gameId, profileId, problemId),
+    undoFix: (gameId: string, profileId: string, undoId: string) => ipcRenderer.invoke('hub:servers:undoFix', gameId, profileId, undoId),
+  },
+
+  // secrets the app keeps for a game (admin passwords): copied to the clipboard by the main
+  // side, never sent to the window
+  secrets: {
+    copy: (gameId: string, key: string) => ipcRenderer.invoke('hub:secrets:copy', gameId, key),
+    status: (gameId: string) => ipcRenderer.invoke('hub:secrets:status', gameId),
   },
 
   saves: {

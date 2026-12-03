@@ -3,7 +3,7 @@
 // servers, saves). The window only ever names a game by id; anything else (paths, which
 // file) is worked out here from the game's own providers.
 
-import { BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, ipcMain, clipboard, safeStorage, type IpcMainInvokeEvent } from 'electron'
 import { mkdirSync } from 'fs'
 import type { CoreContext, GameMain, GameSummary, GameIpcMain, ShareBundle } from '../../shared/games/types'
 import { gameChannel } from '../../shared/games/ipc'
@@ -25,6 +25,8 @@ import { processPath } from './process/processPath'
 import type { ServerController } from '../../shared/games/types'
 import { platform } from './platform/index'
 import { join } from 'path'
+import { createSecretStore, electronCipher, secretsFile, allSecretValues, leaksSecret, copySecret } from './security/secrets'
+import type { GameSecrets } from '../../shared/games/types'
 
 const log = (id: string) => ({
   info: (msg: string) => console.log(`[${id}] ${msg}`),
@@ -32,11 +34,18 @@ const log = (id: string) => ({
   error: (msg: string, err?: unknown) => { console.error(`[${id}] ${msg}`, err ?? ''); recordAppError(id, err ?? msg) },
 })
 
+// each game's own secret store (<game data>/secrets.json, OS-protected where possible)
+const secretStores = new Map<string, GameSecrets>()
+export function secretsOf(id: string): GameSecrets {
+  if (!secretStores.has(id)) secretStores.set(id, createSecretStore(secretsFile(gameDataDir(id)), electronCipher(safeStorage)))
+  return secretStores.get(id)!
+}
+
 export function contextFor(id: string): CoreContext {
   const s = loadCoreSettings()
   const dataDir = gameDataDir(id)
   mkdirSync(dataDir, { recursive: true })
-  return { os: HOST_OS === 'windows' ? 'win32' : 'linux', dataDir, steamcmdDir: s.steamcmdDir, ...(s.steamApiKey ? { steamApiKey: s.steamApiKey } : {}), log: log(id) }
+  return { os: HOST_OS === 'windows' ? 'win32' : 'linux', dataDir, steamcmdDir: s.steamcmdDir, ...(s.steamApiKey ? { steamApiKey: s.steamApiKey } : {}), log: log(id), secrets: secretsOf(id) }
 }
 
 export function mainOf(id: unknown): GameMain {
@@ -62,6 +71,8 @@ export function controllerOf(main: GameMain): ServerController | null {
       onEvent: (id, e) => ipc.send('server:event', id, e),
       // servers that may outlive the app leave their run records here
       runDir: join(gameDataDir(main.id), 'run'),
+      // undo points of pre-start fixes
+      preStartDir: join(gameDataDir(main.id), 'prestart'),
       processPath: pid => processPath(pid),
     })
     controllers.set(main.id, c)
@@ -102,7 +113,13 @@ export function allOpenFolders(): string[] {
 export function diagnosticSections(): GameSection[] {
   return GAME_MAINS.filter(g => g.diagnostics).map(g => ({
     title: gameById(g.id)?.name || g.id,
-    run: () => g.diagnostics!(contextFor(g.id)),
+    run: async () => {
+      const r = await g.diagnostics!(contextFor(g.id))
+      // every secret the app keeps for the game is scrubbed too, whatever the game listed
+      let kept: string[] = []
+      try { kept = allSecretValues(secretsOf(g.id)) } catch { /* no store */ }
+      return { lines: r.lines, secrets: [...r.secrets, ...kept] }
+    },
   }))
 }
 
@@ -111,7 +128,11 @@ function configDeps(id: unknown): ConfigDeps {
   const game = gameById(main.id)!
   if (!main.configs) throw new Error(`${game.name} has no config files here yet.`)
   const ctx = contextFor(main.id)
-  return { game, provider: main.configs, ctx, allowedFolders: () => main.allowedFolders?.(ctx).config || [] }
+  const ctl = main.server ? controllerOf(main) : null
+  return {
+    game, provider: main.configs, ctx, allowedFolders: () => main.allowedFolders?.(ctx).config || [],
+    ...(ctl ? { serverState: (scopeId: string) => ctl.state(scopeId) } : {}),
+  }
 }
 
 const detected = new Map<string, GameSummary>()
@@ -189,6 +210,8 @@ export function setupGames() {
       ...(typeof o.address === 'string' && o.address.trim() ? { address: o.address.trim() } : {}),
       includePassword: o.includePassword === true,
     }, contextFor(main.id))
+    // a secret the app keeps (an admin password) never leaves in a share code
+    if (leaksSecret(bundle, allSecretValues(secretsOf(main.id)))) throw new Error("The code would have held the server's admin password, so it wasn't made. Please report this.")
     return { code: await encodeShareCode(bundle), summary: describeBundle(bundle, gameById(main.id)!.name) }
   }))
   // what a code would do, before using it: which game, and the game's own preview
@@ -233,19 +256,56 @@ export function setupGames() {
     const profiles = await c.profiles()
     return { servers: await Promise.all(profiles.map(async p => ({ ...p, state: await c.state(p.id) }))) }
   }))
-  ipcMain.handle('hub:servers:start', wrap(async (id: unknown, profileId: unknown) => {
-    const c = controllerOf(mainOf(id))
-    if (!c || typeof profileId !== 'string') throw new Error('No server to start.')
-    const r = await c.start(profileId)
-    if (!r.success) throw new Error(r.message || "It didn't start.")
-    return {}
-  }))
+  ipcMain.handle('hub:servers:start', async (_e, id: unknown, profileId: unknown) => {
+    try {
+      const c = controllerOf(mainOf(id))
+      if (!c || typeof profileId !== 'string') throw new Error('No server to start.')
+      const r = await c.start(profileId)
+      if (!r.success) return { success: false, message: r.message || "It didn't start.", ...(r.problems ? { problems: r.problems } : {}) }
+      return { success: true }
+    } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+  })
   ipcMain.handle('hub:servers:stop', wrap(async (id: unknown, profileId: unknown) => {
     const c = controllerOf(mainOf(id))
     if (!c || typeof profileId !== 'string') throw new Error('No server to stop.')
-    await c.stop(profileId)
+    const r = await c.stop(profileId)
+    return { ...(r.saved !== undefined ? { saved: r.saved } : {}), ...(r.killed ? { killed: true } : {}), ...(r.message ? { message: r.message } : {}) }
+  }))
+  // checks before a start, their one-click fixes and the fixes' undo points
+  const ctlFor = (id: unknown, profileId: unknown) => {
+    const c = controllerOf(mainOf(id))
+    if (!c || typeof profileId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(profileId)) throw new Error('Pick a server first.')
+    return c
+  }
+  ipcMain.handle('hub:servers:checks', wrap(async (id: unknown, profileId: unknown) => {
+    const c = ctlFor(id, profileId)
+    return { problems: c.preStartChecks ? await c.preStartChecks(profileId as string) : [], undos: c.preStartUndos ? await c.preStartUndos(profileId as string) : [] }
+  }))
+  ipcMain.handle('hub:servers:fix', async (_e, id: unknown, profileId: unknown, problemId: unknown) => {
+    try {
+      const c = ctlFor(id, profileId)
+      if (!c.fixPreStart || typeof problemId !== 'string') return { success: false, message: 'Nothing to fix here.' }
+      return await c.fixPreStart(profileId as string, problemId)
+    } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+  })
+  ipcMain.handle('hub:servers:undoFix', async (_e, id: unknown, profileId: unknown, undoId: unknown) => {
+    try {
+      const c = ctlFor(id, profileId)
+      if (!c.undoPreStartFix || typeof undoId !== 'string') return { success: false, message: 'Nothing to undo.' }
+      return await c.undoPreStartFix(profileId as string, undoId)
+    } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+  })
+
+  // ── Secrets the app keeps for a game: copied from here, never sent to the window ──
+  ipcMain.handle('hub:secrets:copy', wrap(async (id: unknown, key: unknown) => {
+    const main = mainOf(id)
+    if (typeof key !== 'string') throw new Error('Nothing to copy.')
+    const value = secretsOf(main.id).get(key)
+    if (!value) throw new Error("There's no such password yet.")
+    copySecret(value, { write: t => clipboard.writeText(t), read: () => clipboard.readText() })
     return {}
   }))
+  ipcMain.handle('hub:secrets:status', wrap(async (id: unknown) => ({ protectedByOs: secretsOf(mainOf(id).id).protectedByOs() })))
   ipcMain.handle('hub:saves:list', wrap(async (id: unknown) => {
     const main = mainOf(id)
     if (!main.saves) return { saves: [] }

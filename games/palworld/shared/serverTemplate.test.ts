@@ -10,7 +10,7 @@ const ACF = readFileSync(join(__dirname, 'fixtures', 'appmanifest_2394010.acf'),
 describe('Palworld server template', () => {
   it('describes app, ports and stop', () => {
     expect(T).toMatchObject({ appId: 2394010, anonymous: true, platforms: ['win32', 'linux'], stop: { method: 'admin-api' } })
-    expect(T.ports.map(p => `${p.port}/${p.protocol}${p.public ? ' public' : ''}`)).toEqual(['8211/udp public', '27015/udp public', '8212/tcp'])
+    expect(T.ports.map(p => `${p.port}/${p.protocol}${p.public ? ' public' : ''}${p.localOnly ? ' local-only' : ''}`)).toEqual(['8211/udp public', '27015/udp public', '8212/tcp local-only'])
     expect(T.readyPattern.test('[2026.12.03-12.05.40:123][  0]LogTemp: Running Palworld dedicated server on :8211')).toBe(true)
   })
 
@@ -34,6 +34,6 @@ describe('Palworld server template', () => {
     expect(installOutcome(8, ["ERROR! Failed to install app '2394010' (Missing configuration)"], 2394010).message).toMatch(/second go/)
     expect(installOutcome(7, ['Steam Console Client (c) Valve Corporation'], 2394010).message).toMatch(/second go/)
     expect(installOutcome(8, ["Error! App '2394010' state is 0x202 after update job."], 2394010).message).toMatch(/free space/)
-    expect(installOutcome(1, ['something else'], 2394010).message).toBe('SteamCMD stopped without finishing (code 1).')
+    expect(installOutcome(1, ['something else'], 2394010).message).toBe('The download tool stopped without finishing (code 1).')
   })
 })

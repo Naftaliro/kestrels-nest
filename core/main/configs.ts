@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, renameSync } from 'fs'
 import { dirname, join } from 'path'
-import type { ConfigDocument, ConfigFileDescriptor, ConfigProvider, ConfigSaveResult, CoreContext, GameDescriptor } from '../../shared/games/types'
+import type { ConfigDocument, ConfigFileDescriptor, ConfigProvider, ConfigSaveResult, CoreContext, GameDescriptor, ServerState } from '../../shared/games/types'
 import { changedValues, validateAll, type ConfigValues } from '../../shared/config/schema'
 import { codecFor, type ConfigCodec } from '../../shared/config/formats'
 import { insideRoots } from './security/allowedPaths'
@@ -18,6 +18,17 @@ export interface ConfigDeps {
   ctx: CoreContext
   // folders the game allows config files in (its allowedFolders().config); empty = no check
   allowedFolders: () => string[]
+  // the state of the server a scope belongs to (for writeWhen 'stopped' files)
+  serverState?: (scopeId: string) => Promise<ServerState>
+}
+
+// Why a file can't be saved right now, in plain words (null: it can). A writeWhen 'stopped'
+// file is rewritten by the game while its server runs, so an edit made now would be lost
+export async function lockedReason(deps: ConfigDeps, file: ConfigFileDescriptor, scope: string | null): Promise<string | null> {
+  if (file.writeWhen !== 'stopped' || !scope || !deps.serverState) return null
+  const st = await deps.serverState(scope).catch(() => 'stopped' as ServerState)
+  if (st === 'stopped' || st === 'crashed') return null
+  return `${deps.game.name} rewrites these settings while the server runs, so a change made now would be lost. Stop the server, then save.`
 }
 
 const HISTORY_KEEP = 10
@@ -71,7 +82,8 @@ export async function readConfig(deps: ConfigDeps, fileId: unknown, scopeId: unk
   const text = exists ? readFileSync(path!, 'utf-8') : ''
   if (text.length > MAX_CONFIG_BYTES) throw new Error('That file is too big to edit here.')
   const codec = codecOf(deps, file, scope)
-  return { fileId: file.id, scopeId: scope, path, exists, text, values: codec ? codec.read(text) : null }
+  const locked = await lockedReason(deps, file, scope)
+  return { fileId: file.id, scopeId: scope, path, exists, text, values: codec ? codec.read(text) : null, ...(locked ? { lockedReason: locked } : {}) }
 }
 
 // <game data>/config-history/<file id>/<scope>/<stamp>.txt, newest HISTORY_KEEP kept
@@ -108,6 +120,7 @@ export async function writeConfigValues(deps: ConfigDeps, fileId: unknown, scope
   if (Object.keys(problems).length) return { success: false, message: 'Some settings need fixing first.', problems }
 
   const doc = await readConfig(deps, file.id, scopeId)
+  if (doc.lockedReason) return { success: false, message: doc.lockedReason }
   if (!doc.path) return { success: false, message: "There's no file for that yet. Start the server once so the game makes it." }
   const changes = changedValues(file.schema, doc.values || {}, values)
   if (!Object.keys(changes).length) return { success: true, written: [] }
@@ -122,6 +135,7 @@ export async function writeConfigRaw(deps: ConfigDeps, fileId: unknown, scopeId:
   if (typeof text !== 'string' || text.length > MAX_CONFIG_BYTES) return { success: false, message: 'Nothing to save.' }
   const file = await fileOf(deps, fileId, scopeId)
   const doc = await readConfig(deps, file.id, scopeId)
+  if (doc.lockedReason) return { success: false, message: doc.lockedReason }
   if (!doc.path) return { success: false, message: "There's no file for that yet." }
   if (doc.text === text) return { success: true, written: [] }
   if (doc.exists) keepHistory(deps, file, doc.scopeId, doc.text)
@@ -145,6 +159,8 @@ export async function undoLastConfigSave(deps: ConfigDeps, fileId: unknown, scop
   const scope = scopeOf(file, scopeId)
   const [last] = await configHistory(deps, file.id, scope)
   if (!last) return { success: false, message: 'Nothing to undo.' }
+  const locked = await lockedReason(deps, file, scope)
+  if (locked) return { success: false, message: locked }
   const dir = join(deps.ctx.dataDir, 'config-history', file.id, scope || 'client')
   const text = readFileSync(join(dir, last), 'utf-8')
   const path = await resolvePath(deps, file, scope)

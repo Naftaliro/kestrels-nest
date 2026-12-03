@@ -59,6 +59,9 @@ export interface PortSpec {
   purpose: string
   // only players connecting from outside need it (it's what the firewall and UPnP open)
   public?: boolean
+  // never opened to the outside: the firewall and UPnP helpers refuse it and screens never
+  // say "forward this" (an admin API on plain http, like Palworld's REST port 8212)
+  localOnly?: boolean
 }
 
 // What the library shows before there's art for a game: a tile in one Catppuccin colour
@@ -91,6 +94,10 @@ export interface ConfigFileDescriptor {
   // a schema means the core's form editor can show it; without one it opens in the raw editor
   schema?: ConfigSchema
   help?: string
+  // 'stopped': the game rewrites this file while its server runs (Palworld writes
+  // PalWorldSettings.ini back at shutdown), so the core refuses to save it while the scope's
+  // server is starting, running or stopping, with a plain message instead of losing the edit
+  writeWhen?: 'stopped'
 }
 
 // A workaround WE provide for something that normally doesn't work on an OS or setup (a
@@ -162,6 +169,22 @@ export interface CoreContext {
   steamcmdDir: string
   steamApiKey?: string
   log: CoreLog
+  // secrets the app makes and keeps for the game (admin passwords): stored with the OS's
+  // protection where there is one, never in share codes or diagnostics, copied to the
+  // clipboard by the main side only (hub.secrets.copy). See core/main/security/secrets.ts
+  secrets?: GameSecrets
+}
+
+export interface GameSecrets {
+  // the value, made (random, letters and digits) and stored the first time
+  getOrCreate(key: string, length?: number): string
+  get(key: string): string | undefined
+  set(key: string, value: string): void
+  remove(key: string): void
+  // keys under a prefix ("server/s-123/")
+  keys(prefix?: string): string[]
+  // true when the OS protects them (Windows DPAPI, the Linux keyring); false: plain file
+  protectedByOs(): boolean
 }
 
 export interface GameInstall {
@@ -193,6 +216,8 @@ export type ServerState = 'stopped' | 'starting' | 'running' | 'stopping' | 'cra
 export interface PlayerInfo {
   name: string
   id?: string
+  // what the game knows besides (level, ping), for the player list
+  info?: Record<string, string | number>
 }
 
 // How a server wants to be asked to stop (it saves first). The supervisor tries this, then
@@ -201,11 +226,14 @@ export interface PlayerInfo {
 //   sigint  Linux: SIGINT. Windows: same as ctrl-c
 //   ctrl-c  Windows: a Ctrl+C to its own console (Valheim saves on it). Needs needsOwnConsole
 //   rcon    the game's own RCON (the game's stop() does it)
+//   admin-api  the game's HTTP admin API (SupervisedServer.adminApi): save, then shut down
+//           with an in-game countdown; the result says whether the save was confirmed
 export type StopMethod =
   | { method: 'stdin'; command: string }
   | { method: 'sigint' }
   | { method: 'ctrl-c' }
   | { method: 'rcon' }
+  | { method: 'admin-api' }
 
 export interface LaunchSpec {
   exe: string
@@ -272,6 +300,60 @@ export interface SupervisedServer<P extends ServerProfileBase = ServerProfileBas
   beforeStart?(profile: P, ctx: CoreContext): Promise<string | void>
   // every state change of one of its servers (snapshots on stop, timers while running)
   onState?(profile: P, state: ServerState, ctx: CoreContext, detail?: string): void
+  // the game's admin API for a running server (null: none for this profile). With it the core
+  // stops a server whose LaunchSpec.stop is 'admin-api' through gracefulStop, and polls
+  // players() while it runs: joins and leaves become 'player-joined'/'player-left' events
+  adminApi?(profile: P, ctx: CoreContext): AdminApiProvider | null
+  // how often players() is asked while the server runs (default 10 s)
+  playerPollMs?: number
+  // checks before every start, each with an optional one-click fix the game can undo. A
+  // problem with level 'error' stops the start (the window shows it with its fix)
+  preStart?: PreStartProvider<P>
+}
+
+// An HTTP (or similar) admin API the core drives for a server: how it stops, who is on, and
+// the admin buttons. Transport: shared/net/adminApi.ts (createJsonAdminClient)
+export interface AdminApiProvider {
+  // resolves when the API answers (rejects after its own timeout)
+  waitUntilUp?(signal?: AbortSignal): Promise<void>
+  // save, then shut down after an in-game countdown. saved: the save request was confirmed
+  gracefulStop(o?: { waitSeconds?: number; message?: string }): Promise<{ saved: boolean; shutdownAccepted: boolean; message?: string }>
+  save?(): Promise<void>
+  announce?(message: string): Promise<void>
+  players?(): Promise<PlayerInfo[]>
+  kick?(playerId: string, message?: string): Promise<void>
+  ban?(playerId: string, message?: string): Promise<void>
+  unban?(playerId: string): Promise<void>
+}
+
+// Something to sort out before a server starts (a file that overrides its settings), in
+// plain words, with what the one-click fix does
+export interface PreStartProblem {
+  // [a-z0-9-], unique per check run
+  id: string
+  level: 'error' | 'warning'
+  title: string
+  message: string
+  // more lines (what it overrides), shown under the message
+  details?: string[]
+  fix?: { label: string; explain: string; undoExplain: string }
+}
+
+// What a fix left behind so it can be undone (the core keeps these per server)
+export interface PreStartUndo {
+  id: string
+  problemId: string
+  label: string
+  at: string
+  // the game's own data for undoing it (a file name)
+  data?: Record<string, string>
+}
+
+export interface PreStartProvider<P extends ServerProfileBase = ServerProfileBase> {
+  check(profile: P, ctx: CoreContext): Promise<PreStartProblem[]>
+  // runs the fix (the server is stopped: the core checks). Returns what undo needs
+  fix(profile: P, problemId: string, ctx: CoreContext): Promise<{ success: boolean; message?: string; undo?: Omit<PreStartUndo, 'id' | 'at'> }>
+  undo(profile: P, undo: PreStartUndo, ctx: CoreContext): Promise<{ success: boolean; message?: string }>
 }
 
 export interface CustomServer {
@@ -285,9 +367,17 @@ export type ServerProvider<P extends ServerProfileBase = ServerProfileBase> = Su
 export interface ServerController {
   profiles(): Promise<ServerProfileBase[]>
   state(profileId: string): Promise<ServerState>
-  start(profileId: string): Promise<{ success: boolean; message?: string }>
-  stop(profileId: string): Promise<{ success: boolean; message?: string }>
+  // problems: the pre-start checks that stopped it (each may have a fix)
+  start(profileId: string): Promise<{ success: boolean; message?: string; problems?: PreStartProblem[] }>
+  // saved: the game confirmed a save before stopping (admin-api stops); killed: it didn't stop
+  // in time and was closed by force
+  stop(profileId: string): Promise<{ success: boolean; message?: string; saved?: boolean; killed?: boolean }>
   players?(profileId: string): Promise<PlayerInfo[]>
+  // the pre-start checks without starting, their fixes and the fixes' undo points
+  preStartChecks?(profileId: string): Promise<PreStartProblem[]>
+  fixPreStart?(profileId: string, problemId: string): Promise<{ success: boolean; message?: string; undo?: PreStartUndo }>
+  undoPreStartFix?(profileId: string, undoId: string): Promise<{ success: boolean; message?: string }>
+  preStartUndos?(profileId: string): Promise<PreStartUndo[]>
 }
 
 // Where mods go. Mods are per server profile on the server side (PZ keeps a list per server)
@@ -507,6 +597,9 @@ export interface ConfigDocument {
   text: string
   // every key's raw string, for the form (null: the format has no form codec)
   values: Record<string, string> | null
+  // why it can't be saved right now, in plain words (a writeWhen 'stopped' file while its
+  // server runs); the editor shows it and saves are refused until it's gone
+  lockedReason?: string
 }
 
 export interface ConfigSaveResult {

@@ -102,3 +102,31 @@ describe('config editor (main side)', () => {
     await expect(readConfig(d, 'cfg-1', 'other')).rejects.toThrow(/no config file/)
   })
 })
+
+describe("config files the game rewrites while its server runs (writeWhen: 'stopped')", () => {
+  const locked = { ...pz, configs: { files: pz.configs!.files.map(f => (f.id === 'server-ini' ? { ...f, writeWhen: 'stopped' as const } : f)) } }
+  it('refuses saves, raw saves and undo while the server runs, with a plain reason', async () => {
+    const { deps, ini } = setup(INI)
+    let state: 'running' | 'stopped' = 'stopped'
+    const d = { ...deps, game: locked, serverState: async () => state }
+    expect((await writeConfigValues(d, 'server-ini', 'p1', { PVP: false })).success).toBe(true)
+    state = 'running'
+    const doc = await readConfig(d, 'server-ini', 'p1')
+    expect(doc.lockedReason).toMatch(/Stop the server, then save/)
+    const before = readFileSync(ini, 'utf-8')
+    const r = await writeConfigValues(d, 'server-ini', 'p1', { MaxPlayers: 4 })
+    expect(r).toMatchObject({ success: false })
+    expect(r.message).toMatch(/rewrites these settings while the server runs/)
+    expect((await writeConfigRaw(d, 'server-ini', 'p1', 'x=1')).success).toBe(false)
+    expect((await undoLastConfigSave(d, 'server-ini', 'p1')).success).toBe(false)
+    expect(readFileSync(ini, 'utf-8')).toBe(before)
+    state = 'stopped'
+    expect((await readConfig(d, 'server-ini', 'p1')).lockedReason).toBeUndefined()
+    expect((await undoLastConfigSave(d, 'server-ini', 'p1')).success).toBe(true)
+  })
+  it('leaves files without the flag alone', async () => {
+    const { deps } = setup(INI)
+    const d = { ...deps, serverState: async () => 'running' as const }
+    expect((await writeConfigValues(d, 'server-ini', 'p1', { PVP: false })).success).toBe(true)
+  })
+})
