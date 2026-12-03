@@ -6,8 +6,9 @@ import { Play, Link2, Copy, FolderSearch, Gamepad2, KeyRound, Terminal } from 'l
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
 import { Button, Card, CardHeader, Details, ErrorPanel, toast } from '../../../core/ui/ds'
-import { call, copyText, hub, FIELD, LABEL, HELP } from './api'
+import { call, copyText, hub, HELP } from './api'
 import type { ProfileView } from './types'
+import ProfileSwitcher from '../../../core/ui/mods/ProfileSwitcher'
 
 interface PlayInfo {
   install: { gameDir: string; runtime: 'windows' | 'linux-native' | 'proton'; flavor: string } | null
@@ -32,12 +33,6 @@ export default function PlayTab({ nav }: GameTabProps) {
   }, [])
   useEffect(() => { void load() }, [load])
 
-  const choose = async (id: string | null) => {
-    await call('mods:setActive', id)
-    setActive(id)
-    const r = await call<PlayInfo>('play:info', id)
-    if (r.success) setInfo(r)
-  }
   const play = async (join?: PlayInfo['join']) => {
     setBusy(true); setErr(null)
     const r = await call('play:launch', active, join?.address ? join : undefined)
@@ -61,14 +56,8 @@ export default function PlayTab({ nav }: GameTabProps) {
         <Card>
           <CardHeader level={2} icon={<Gamepad2 size={20} />} title="Play Valheim"
             subtitle={info.install ? 'Found Valheim on this computer.' : "Valheim wasn't found. If it's installed somewhere unusual, show where."} />
-          <div className="max-w-md">
-            <label className={LABEL} htmlFor="vh-play-profile">Mods</label>
-            <select id="vh-play-profile" className={FIELD} value={active || ''} onChange={e => choose(e.target.value || null)}>
-              <option value="">No mods (the normal game)</option>
-              {profiles.map(p => <option key={p.id} value={p.id}>{p.name} ({p.mods} mod{p.mods === 1 ? '' : 's'})</option>)}
-            </select>
-            <p className={HELP}>Mods are loaded from the profile; switching back to the normal game needs nothing removed.</p>
-          </div>
+          {prof ? <p className="text-sm text-hub-subtext">Play starts Valheim with the mod profile <span className="text-hub-text font-medium">{prof.name}</span>. Pick another below.</p>
+            : <p className="text-sm text-hub-subtext">Play starts the normal game, without mods. Pick a mod profile below to play with mods.</p>}
           <div className="flex gap-2 mt-4 flex-wrap">
             <Button variant="primary" size="lg" icon={<Play size={18} />} spotlight={SPOTLIGHT.play} loading={busy} disabled={!info.install} onClick={() => play()}>Play</Button>
             {join?.address && <Button size="lg" icon={<Link2 size={18} />} onClick={() => play(join)}>Play and join {join.title || 'the server'}</Button>}
@@ -78,6 +67,9 @@ export default function PlayTab({ nav }: GameTabProps) {
           {!info.install && <Button className="mt-3" icon={<FolderSearch size={16} />} onClick={pickFolder}>Show where Valheim is</Button>}
           {info.install && <Details label="Wrong folder?"><p className="text-sm text-hub-subtext break-all">{info.install.gameDir}</p><Button size="sm" className="mt-2" icon={<FolderSearch size={14} />} onClick={pickFolder}>Pick another folder</Button></Details>}
         </Card>
+
+        <ProfileSwitcher gameId="valheim" gameName="Valheim" onChange={load} onEdit={() => nav.openTab('mods')}
+          subtitle="What Play starts Valheim with. Each profile keeps its own mods and settings; switching never deletes anything." />
 
         {prof && info.launch?.launchOptionsRequired && (
           <Card tone="warn">

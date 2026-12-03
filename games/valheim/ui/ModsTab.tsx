@@ -9,6 +9,7 @@ import { Badge, Button, Card, CardHeader, Details, Dialog, EmptyState, ErrorPane
 import ConfirmDialog from '../../../core/ui/components/ConfirmDialog'
 import { call, copyText, FIELD, HELP, LABEL } from './api'
 import { useVh } from './store'
+import ProfileSwitcher from '../../../core/ui/mods/ProfileSwitcher'
 import { sideLabel } from './logic'
 import type { PackageSummary, ProfileView, SetFile, SetRef } from './types'
 
@@ -41,7 +42,9 @@ export default function ModsTab({ nav }: GameTabProps) {
             body="A mod profile is a set of mods you play with. Make one and add mods from Thunderstore; everything they need comes along, and your normal game stays untouched."
             action={{ label: 'Make a mod profile', onClick: () => setNaming(true), icon: <Plus size={16} />, spotlight: 'new-profile' }}
             secondary={{ label: "Use a friend's code", onClick: () => nav.openJoin?.(), icon: <Link2 size={16} /> }} />
-        ) : (
+        ) : (<>
+          {sets.profiles.length > 0 && <ProfileSwitcher gameId="valheim" gameName="Valheim" onChange={load} onEdit={id => setRef({ kind: 'client', id })}
+            subtitle="Which profile Play uses. Below, pick a profile or a server to change its mods." />}
           <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Mod sets">
             {sets.profiles.map(p => (
               <SetButton key={p.id} active={ref?.kind === 'client' && ref.id === p.id} onClick={() => setRef({ kind: 'client', id: p.id })}
@@ -54,7 +57,7 @@ export default function ModsTab({ nav }: GameTabProps) {
             <Button variant="ghost" icon={<Plus size={16} />} onClick={() => setNaming(true)} spotlight="new-profile">New profile</Button>
             <Button variant="ghost" icon={<Download size={16} />} onClick={() => setImporting(true)}>Import from r2modman</Button>
           </div>
-        )}
+        </>)}
         {ref && <SetPage key={refKey(ref)} ref_={ref} sets={sets} reload={load} />}
       </div>
       <NewProfileDialog open={naming} onClose={() => setNaming(false)} onMade={async id => { setNaming(false); await load(); setRef({ kind: 'client', id }) }} />
