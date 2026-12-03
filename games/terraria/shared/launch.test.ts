@@ -15,7 +15,11 @@ describe('command lines (what the real runs used)', () => {
     expect(spec.args).toEqual([
       '-config', `${W}\\serverconfig.txt`, '-savedirectory', `${W}\\data`, '-world', `${W}\\data\\Worlds\\Our_World.wld`,
       '-port', '7777', '-players', '8', '-autocreate', '2', '-worldname', 'Our World', '-seed', '2.2.2.555', '-banlist', `${W}\\banlist.txt`,
+      '-noupnp',
     ])
+    const plain = { platform: 'win32' as const, variant: 'vanilla' as const, programDir: 'C:\\s', dataDir: 'C:\\d', configFile: 'C:\\c', worldFile: 'C:\\w.wld', port: 7777, players: 8 }
+    expect(buildLaunch({ ...plain, upnp: true, language: 'en-US' }).args.slice(-2)).toEqual(['-language', 'en-US'])
+    expect(buildLaunch({ ...plain, language: 'x; rm' }).args).not.toContain('-language')
     expect(spec.stop).toEqual({ method: 'stdin', command: 'exit' })
     expect(spec.stdinEncoding).toBeUndefined()
   })

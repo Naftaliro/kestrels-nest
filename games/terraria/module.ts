@@ -1,0 +1,56 @@
+// Terraria: dedicated servers in two kinds, picked when the server is made: "Vanilla" (Re-Logic's
+// own server from terraria.org, Terraria 1.4.5+) and "Modded (tModLoader)" (tModLoader's own
+// release from GitHub, still on Terraria 1.4.4, with the .NET runtime it asks for). New worlds
+// (size, difficulty, evil, seed) or one from your game; start, stop with "exit" (saves first),
+// players from the console; serverconfig.txt in forms; world snapshots (.wld and .twld);
+// tModLoader Workshop mods on the server, your own tModLoader matched to it; share codes with
+// the exact mod list. Pure logic in games/terraria/shared, the main side in
+// games/terraria/main, the screens in games/terraria/ui. Research: docs/TERRARIA.md.
+
+import type { GameDescriptor } from '../../shared/games/types'
+import { SERVERCONFIG_SCHEMA } from './shared/configSchema'
+import { DEFAULT_PORT, TERRARIA_APP_ID } from './shared/constants'
+
+export const terrariaGame: GameDescriptor = {
+  id: 'terraria',
+  name: 'Terraria',
+  status: 'ready',
+  art: { accent: 'green', initials: 'TR', tagline: 'Dig, fight, explore, build. Vanilla or modded with tModLoader.' },
+  steamAppId: TERRARIA_APP_ID,
+  // neither server comes from SteamCMD (see docs/TERRARIA.md): no serverSteamAppId
+  platforms: {
+    win32: { client: 'native', server: 'native', mods: 'native' },
+    linux: { client: 'native', server: 'native', mods: 'native' },
+  },
+  capabilities: ['launch', 'server', 'mods', 'configs', 'saves', 'share'],
+  detect: {
+    steamFolder: 'Terraria',
+    markers: { win32: ['Terraria.exe'], linux: ['Terraria.bin.x86_64', 'Terraria'] },
+  },
+  server: { defaultPorts: [{ port: DEFAULT_PORT, protocol: 'tcp', purpose: 'Players join on this port', public: true }] },
+  mods: { sources: ['workshop'], loader: { id: 'tmodloader', name: 'tModLoader' } },
+  configs: {
+    files: [{
+      id: 'serverconfig', label: 'Server settings', format: 'kv', scope: 'server', schema: SERVERCONFIG_SCHEMA,
+      help: "The server's serverconfig.txt: join password, message of the day, Journey powers and more. The server reads it when it starts. World, port and players are on the Server tab.",
+    }],
+  },
+  compatFixes: [{
+    id: 'portable-server',
+    capability: 'server',
+    platforms: ['win32'],
+    title: 'Run the vanilla server without Microsoft XNA',
+    explanation: "Terraria's Windows server needs Microsoft XNA Framework 4.0, which Steam installs with the game. On a PC without it the server can't start. Our fix runs the build Re-Logic ships for Linux (it doesn't need XNA, and comes in the same official download) on Windows.",
+    status: 'experimental',
+    changes: ['Starts portable\\TerrariaServer.exe (from the official download) instead of TerrariaServer.exe, with -nogns (the older networking: players join by IP as usual; Steam and crossplay joining are not available)'],
+    undo: 'Turning it off starts the normal Windows server again. Nothing else is changed.',
+  }],
+  roadmap: {
+    launch: 'Start Terraria or tModLoader and join your friends.',
+    server: 'Host a vanilla or modded world for friends.',
+    mods: 'tModLoader mods from the Steam Workshop, on the server and for your friends.',
+    configs: 'Server settings in simple forms.',
+    saves: 'Snapshots of your world you can go back to.',
+    share: 'One code with the address and the exact mod list.',
+  },
+}

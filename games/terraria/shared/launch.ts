@@ -40,6 +40,10 @@ export interface LaunchInput {
   /** tModLoader on Linux: which encoding its console reads (see docs/TERRARIA.md) */
   stdinEncoding?: 'utf8' | 'utf16le'
   banlist?: string
+  /** UPnP port forwarding on the router (off unless the host turns it on: -noupnp) */
+  upnp?: boolean
+  /** the server's language: English keeps the lines the app reads the same ("en-US") */
+  language?: string
   extraArgs?: string[]
 }
 
@@ -79,6 +83,8 @@ export function buildLaunch(i: LaunchInput): { spec: LaunchSpec; args: string[] 
     if (i.autocreate.seed) args.push('-seed', i.autocreate.seed)
   }
   if (i.banlist) args.push('-banlist', i.banlist)
+  if (!i.upnp) args.push('-noupnp')
+  if (i.language && /^[a-z]{2}-[A-Z]{2}$/.test(i.language)) args.push('-language', i.language)
   if (i.variant === 'tmodloader') {
     // no Steam lobby (it would ask about friends), mods from our own Workshop folder
     args.push('-nosteam')

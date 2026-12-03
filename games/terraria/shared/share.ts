@@ -10,7 +10,11 @@ export interface TerrariaShareExtra {
   /** tModLoader release ("2026.10.3.1") */
   tml?: string
   world?: { name: string; difficulty?: string; size?: string }
+  /** Workshop id -> the mod's internal name (what enabled.json lists) */
+  modNames?: Record<string, string>
 }
+
+const MOD_NAME = /^[A-Za-z0-9_]{1,64}$/
 
 export function buildShareBundle(o: {
   title: string
@@ -23,8 +27,10 @@ export function buildShareBundle(o: {
   motd?: string
   mods: ShareMod[]
   world?: TerrariaShareExtra['world']
+  modNames?: Record<string, string>
 }): ShareBundle {
-  const extra: TerrariaShareExtra = { variant: o.variant, ...(o.tml ? { tml: o.tml } : {}), ...(o.world ? { world: o.world } : {}) }
+  const names = o.variant === 'tmodloader' && o.modNames ? Object.fromEntries(Object.entries(o.modNames).filter(([id, n]) => /^\d{1,20}$/.test(id) && MOD_NAME.test(n)).slice(0, 300)) : {}
+  const extra: TerrariaShareExtra = { variant: o.variant, ...(o.tml ? { tml: o.tml } : {}), ...(o.world ? { world: o.world } : {}), ...(Object.keys(names).length ? { modNames: names } : {}) }
   return {
     v: 1,
     game: TERRARIA_GAME_ID,
@@ -42,10 +48,12 @@ export function buildShareBundle(o: {
 export function readExtra(b: ShareBundle): TerrariaShareExtra {
   const e = (b.extra && typeof b.extra === 'object' ? b.extra : {}) as Record<string, unknown>
   const w = e.world && typeof e.world === 'object' ? e.world as Record<string, unknown> : null
+  const mn = e.modNames && typeof e.modNames === 'object' ? Object.entries(e.modNames as Record<string, unknown>).filter((x): x is [string, string] => /^\d{1,20}$/.test(x[0]) && typeof x[1] === 'string' && MOD_NAME.test(x[1])).slice(0, 300) : []
   return {
     variant: e.variant === 'tmodloader' ? 'tmodloader' : 'vanilla',
     ...(typeof e.tml === 'string' && /^\d{4}\.\d{1,2}\.\d{1,3}\.\d{1,3}$/.test(e.tml) ? { tml: e.tml } : {}),
     ...(w && typeof w.name === 'string' ? { world: { name: w.name.slice(0, 40), ...(typeof w.difficulty === 'string' ? { difficulty: w.difficulty.slice(0, 20) } : {}), ...(typeof w.size === 'string' ? { size: w.size.slice(0, 20) } : {}) } } : {}),
+    ...(mn.length ? { modNames: Object.fromEntries(mn) } : {}),
   }
 }
 
@@ -53,8 +61,9 @@ export function readExtra(b: ShareBundle): TerrariaShareExtra {
 export function enabledNamesFrom(b: ShareBundle, nameOfWorkshopId: (id: string) => string | undefined): { names: string[]; unknown: ShareMod[] } {
   const names: string[] = []
   const unknown: ShareMod[] = []
+  const given = readExtra(b).modNames || {}
   for (const m of b.mods) {
-    const n = m.source === 'workshop' ? nameOfWorkshopId(m.id) : (/^[A-Za-z0-9_]{1,64}$/.test(m.id) ? m.id : undefined)
+    const n = m.source === 'workshop' ? (nameOfWorkshopId(m.id) || given[m.id]) : (MOD_NAME.test(m.id) ? m.id : undefined)
     if (n) names.push(n)
     else unknown.push(m)
   }

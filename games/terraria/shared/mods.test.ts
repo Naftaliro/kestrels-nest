@@ -149,14 +149,15 @@ describe('reading zips', () => {
 
 describe('share codes', () => {
   it('a modded server: exact list, variant, no password unless asked', () => {
-    const b = buildShareBundle({ title: 'Friday', variant: 'tmodloader', version: '1.4.4.9', tml: '2026.10.3.1', address: 'play.example.net', port: 7777, motd: 'hi', mods: [{ source: 'workshop', id: '2565540604', side: 'both', name: 'Auto Trash', version: '0.8.1.1' }], world: { name: 'Mod Test', size: 'Small' } })
+    const b = buildShareBundle({ title: 'Friday', variant: 'tmodloader', version: '1.4.4.9', tml: '2026.10.3.1', address: 'play.example.net', port: 7777, motd: 'hi', mods: [{ source: 'workshop', id: '2565540604', side: 'both', name: 'Auto Trash', version: '0.8.1.1' }, { source: 'workshop', id: '2687866031', side: 'both', name: 'Census' }], world: { name: 'Mod Test', size: 'Small' }, modNames: { '2687866031': 'Census', '1': 'bad name' } })
     expect(b.server).toEqual({ address: 'play.example.net', port: 7777 })
-    expect(readExtra(b)).toEqual({ variant: 'tmodloader', tml: '2026.10.3.1', world: { name: 'Mod Test', size: 'Small' } })
+    expect(readExtra(b)).toEqual({ variant: 'tmodloader', tml: '2026.10.3.1', world: { name: 'Mod Test', size: 'Small' }, modNames: { '2687866031': 'Census' } })
     const lines = previewLines(b, { haveTml: false })
     expect(lines.join('\n')).toMatch(/Modded \(tModLoader\) Terraria 1\.4\.4\.9 \(tModLoader 2026\.10\.3\.1\)/)
     expect(lines.join('\n')).toMatch(/Auto Trash 0\.8\.1\.1/)
     expect(lines.join('\n')).toMatch(/need tModLoader/)
-    expect(enabledNamesFrom(b, id => (id === '2565540604' ? 'AutoTrash' : undefined))).toEqual({ names: ['AutoTrash'], unknown: [] })
+    expect(enabledNamesFrom(b, id => (id === '2565540604' ? 'AutoTrash' : undefined))).toEqual({ names: ['AutoTrash', 'Census'], unknown: [] })
+    expect(enabledNamesFrom({ ...b, extra: { variant: 'tmodloader' } }, () => undefined).unknown).toHaveLength(2)
   })
   it('vanilla: no mods even if handed some; odd extras are ignored', () => {
     const b = buildShareBundle({ title: 'V', variant: 'vanilla', port: 7777, password: 'x', mods: [{ source: 'workshop', id: '1', side: 'both' }] })
