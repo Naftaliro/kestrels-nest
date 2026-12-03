@@ -31,7 +31,7 @@ describe('parseLogLine', () => {
     expect(evs[4].event).toEqual({ type: 'worldLoading', world: 'ExploreWorld', requested: 'ExploreWorld' });
     expect(evs[5].event).toEqual({ type: 'ready' });
     expect(evs[6].event).toEqual({ type: 'worldGenerating' });
-    expect(evs[7].event).toEqual({ type: 'listening' });
+    expect(evs[7].event).toEqual({ type: 'listening', backend: 'steam' });
     expect(evs[8].event).toEqual({ type: 'worldLoaded', seconds: 20.2539029 });
   });
 
@@ -60,6 +60,17 @@ describe('parseLogLine', () => {
     expect(parseLogLine('02/14/2025 20:00:02: Peer 76561198000000002 has wrong password').event).toEqual({ type: 'wrongPassword', id: '76561198000000002' });
     expect(parseLogLine('02/14/2025 20:00:02: Peer 76561198000000003 has incompatible version, mine:42 remote 41').event)
       .toEqual({ type: 'incompatibleVersion', id: '76561198000000003', detail: 'mine:42 remote 41' });
+  });
+
+  it('parses real crossplay lines (IP replaced with a documentation address)', () => {
+    expect(parseLogLine('12/03/2026 12:32:16: Opened PlayFab server').event).toEqual({ type: 'listening', backend: 'playfab' });
+    expect(parseLogLine('12/03/2026 12:32:16: New session server "GHTest Valheim" that has join code , now 0 player(s)').event)
+      .toEqual({ type: 'playerCount', count: 0, source: 'playfab' });
+    expect(parseLogLine('12/03/2026 12:32:18: Session "GHTest Valheim" registered with join code 340930').event)
+      .toEqual({ type: 'joinCode', code: '340930', players: 0 });
+    expect(parseLogLine('12/03/2026 12:32:18: Session "GHTest Valheim" with join code 340930 and IP 203.0.113.7:2456 is active with 0 player(s)').event)
+      .toEqual({ type: 'joinCode', code: '340930', address: '203.0.113.7:2456', players: 0 });
+    expect(JOINABLE_PATTERN.test('12/03/2026 12:32:16: Opened PlayFab server')).toBe(true);
   });
 
   it('parses crossplay session and player count lines', () => {

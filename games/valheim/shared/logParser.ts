@@ -9,8 +9,8 @@ export type ValheimLogEvent =
   | { type: 'logfile'; path: string }
   /** "Game server connected": the manual's "up and running" line. A brand-new world still generates locations after this. */
   | { type: 'ready' }
-  /** Steam backend registered; joinable over Steam. */
-  | { type: 'listening' }
+  /** Backend registered ("Opened Steam server" / "Opened PlayFab server" with -crossplay). */
+  | { type: 'listening'; backend: 'steam' | 'playfab' }
   /** "Loading: Done. Total seconds sinze ZNet start: N" (world fully loaded / generated). */
   | { type: 'worldLoaded'; seconds?: number }
   | { type: 'worldLoading'; world: string; requested: string; saveNumber?: number }
@@ -58,7 +58,8 @@ type Rule = [RegExp, (m: RegExpMatchArray) => ValheimLogEvent | undefined];
 
 const RULES: Rule[] = [
   [/^Game server connected\s*$/, () => ({ type: 'ready' })],
-  [/^Opened Steam server\s*$/, () => ({ type: 'listening' })],
+  [/^Opened (Steam|PlayFab) server\s*$/, (m) => ({ type: 'listening', backend: m[1] === 'Steam' ? 'steam' : 'playfab' })],
+  [/^Session "(.*)" registered with join code (\S+)/, (m) => ({ type: 'joinCode', code: m[2], players: 0 })],
   [/^Loading: Done\. Total seconds sinze ZNet start: ([\d.]+)/, (m) => ({ type: 'worldLoaded', seconds: Number(m[1]) })],
   [/^Loading: Generating locations\s*$/, () => ({ type: 'worldGenerating' })],
   [/^Valheim version: (\S+) \(network version (\d+)\)/, (m) => ({ type: 'version', version: m[1], network: Number(m[2]) })],
@@ -67,7 +68,8 @@ const RULES: Rule[] = [
   [/^ZNet\.LoadWorld: (.+) \((.+)\), save number (\d+)/, (m) => ({ type: 'worldLoading', world: m[1], requested: m[2], saveNumber: Number(m[3]) })],
   [/^Load world: (.+) \((.+)\)\s*$/, (m) => ({ type: 'worldLoading', world: m[1], requested: m[2] })],
   [/^Session "(.*)" with join code (\S+) and IP (\S+) is active with (\d+) player\(s\)/, (m) => ({ type: 'joinCode', code: m[2], address: m[3], players: Number(m[4]) })],
-  [/^Player (?:joined|connection lost) server "(.*)" that has join code (\S+), now (\d+) player\(s\)/, (m) => ({ type: 'playerCount', count: Number(m[3]), source: 'playfab' })],
+  // "{event} server \"{name}\" that has join code {code}, now {n} player(s)" (event: New session / Player joined / Player connection lost)
+  [/^(.+?) server "(.*)" that has join code (\S*), now (\d+) player\(s\)/, (m) => ({ type: 'playerCount', count: Number(m[4]), source: 'playfab' })],
   [/^Connections (\d+) ZDOS:/, (m) => ({ type: 'playerCount', count: Number(m[1]), source: 'connections' })],
   [/^Got connection SteamID (\S+)/, (m) => ({ type: 'playerConnecting', id: m[1] })],
   [/^Got handshake from client (\S+)/, (m) => ({ type: 'handshake', id: m[1] })],
@@ -131,7 +133,7 @@ export function parseLogLine(raw: string): ParsedLogLine {
 /** Pattern for core's readiness check: the manual's line. Prefer `isJoinable` with events for the stricter signal. */
 export const READY_PATTERN = /Game server connected/;
 /** Stricter: world finished loading/generating and the backend is registered. */
-export const JOINABLE_PATTERN = /Opened Steam server|Session ".*" with join code|Loading: Done\. Total seconds/;
+export const JOINABLE_PATTERN = /Opened (?:Steam|PlayFab) server|Session ".*" with join code|Loading: Done\. Total seconds/;
 
 /** Splits a growing text buffer into complete lines; returns the leftover partial line. */
 export function splitLines(buffer: string): { lines: string[]; rest: string } {
@@ -192,7 +194,10 @@ export class ServerStateTracker {
       case 'version': s.version = ev.version; s.network = ev.network; break;
       case 'ready': s.ready = true; break;
       case 'listening': case 'worldLoaded': s.ready = true; s.joinable = true; break;
-      case 'joinCode': s.ready = true; s.joinable = true; s.joinCode = ev.code; s.publicAddress = ev.address; s.reportedPlayerCount = ev.players; break;
+      case 'joinCode':
+        s.ready = true; s.joinable = true; s.joinCode = ev.code; s.reportedPlayerCount = ev.players;
+        if (ev.address) s.publicAddress = ev.address;
+        break;
       case 'playerCount': s.reportedPlayerCount = ev.count; break;
       case 'playerConnecting': case 'handshake': {
         if (!s.players.some((p) => p.id === ev.id)) s.players.push({ id: ev.id, connectedAt: this.now(), deaths: 0 });
