@@ -26,9 +26,11 @@ export interface CoreSettings {
   libraryInstalledOnly?: boolean
   // the first-run setup guide was finished or skipped (Settings can open it again)
   setupGuideDone?: boolean
+  // a game controller works the app (Settings > Controller). Missing = on
+  controllerSupport?: boolean
 }
 
-export const CORE_SETTING_KEYS: Array<keyof CoreSettings> = ['steamcmdDir', 'steamApiKey', 'playitEnabled', 'hidePublicIp', 'lastGameId', 'libraryInstalledOnly', 'setupGuideDone']
+export const CORE_SETTING_KEYS: Array<keyof CoreSettings> = ['steamcmdDir', 'steamApiKey', 'playitEnabled', 'hidePublicIp', 'lastGameId', 'libraryInstalledOnly', 'setupGuideDone', 'controllerSupport']
 
 const home = () => process.env.HOME || os.homedir()
 const dataHome = () => process.env.XDG_DATA_HOME || join(home(), '.local', 'share')
@@ -65,6 +67,7 @@ export function cleanCorePatch(patch: unknown): Partial<CoreSettings> {
   if (typeof p.lastGameId === 'string' && /^[a-z0-9-]{1,32}$/.test(p.lastGameId)) out.lastGameId = p.lastGameId
   if (typeof p.libraryInstalledOnly === 'boolean') out.libraryInstalledOnly = p.libraryInstalledOnly
   if (typeof p.setupGuideDone === 'boolean') out.setupGuideDone = p.setupGuideDone
+  if (typeof p.controllerSupport === 'boolean') out.controllerSupport = p.controllerSupport
   return out
 }
 

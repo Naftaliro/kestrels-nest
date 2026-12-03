@@ -20,13 +20,13 @@ export default function PzOverviewCards({ nav }: GameTabProps) {
       {profiles.length > 0 && (
         <Card>
           <CardHeader icon={<Package size={18} />} title="Mods" subtitle="Each server has its own mod list." />
-          <ul className="divide-y divide-pz-border -mx-1">
+          <ul className="divide-y divide-hub-border -mx-1">
             {profiles.slice(0, 4).map(p => (
               <li key={p.id}>
-                <button className="w-full flex items-center gap-3 px-1 py-2 min-h-[44px] rounded-lg text-left hover:bg-pz-border/40"
+                <button className="w-full flex items-center gap-3 px-1 py-2 min-h-[44px] rounded-lg text-left hover:bg-hub-border/40"
                   onClick={() => { openServer(p.id, 'mods'); nav.openTab('server') }}>
-                  <span className="flex-1 min-w-0 text-sm text-pz-text truncate">{p.name}</span>
-                  <span className="text-sm text-pz-subtext">{p.mods.length ? `${p.mods.length} mod${p.mods.length === 1 ? '' : 's'}` : 'No mods'}</span>
+                  <span className="flex-1 min-w-0 text-sm text-hub-text truncate">{p.name}</span>
+                  <span className="text-sm text-hub-subtext">{p.mods.length ? `${p.mods.length} mod${p.mods.length === 1 ? '' : 's'}` : 'No mods'}</span>
                 </button>
               </li>
             ))}

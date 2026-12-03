@@ -8,6 +8,7 @@ import AppSettings from './pages/AppSettings'
 import PzOverviewCards from './components/PzOverviewCards'
 import { useAppStore } from './store/useAppStore'
 import { pzUiOnboarding } from './onboarding'
+import { needsServerSetup } from './lib/serverSetup'
 
 export const pzUi: GameUi = {
   id: 'pz',
@@ -25,7 +26,7 @@ export const pzUi: GameUi = {
     createServer: () => {
       const s = useAppStore.getState()
       s.setActiveProfileId(null)
-      s.setActiveView(s.settings?.setupComplete ? 'create' : 'setup')
+      s.setActiveView(needsServerSetup(s.settings, s.profiles.length) ? 'setup' : 'create')
     },
     openServer: (profileId) => useAppStore.getState().openServer(profileId),
   },

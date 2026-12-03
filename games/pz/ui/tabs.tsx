@@ -1,13 +1,14 @@
-// Project Zomboid's tabs on the game page. Play and Server are Knox Launcher's screens as
-// they were; Mods and Saves put Knox's per-server panels behind a server picker. Configs uses
-// the core's schema editor (no PZ code), with Knox's full editors still on the Server tab.
+// Project Zomboid's tabs on the game page. Play and Server are Knox Launcher's screens moved
+// onto the shared components; Mods and Saves put the per-server panels behind a server picker.
+// Configs uses the core's schema editor (no PZ code), with the full editors on the Server tab.
+// The Server tab has no server list column: "All servers" is its first page, and each server
+// page has a back button and a switcher (three columns of navigation didn't fit 1280 px).
 
 import { useEffect, useState } from 'react'
 import { Archive, RotateCcw, Plus, Package } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { useAppStore } from './store/useAppStore'
 import { pzApi } from './api'
-import Sidebar from './components/Sidebar'
 import ModsPanel from './components/ModsPanel'
 import RollbackDialog from './components/RollbackDialog'
 import Setup from './pages/Setup'
@@ -19,20 +20,25 @@ import SandboxEditor from './pages/SandboxEditor'
 import RawFileEditor from './pages/RawFileEditor'
 import Play from './pages/Play'
 import ErrorBoundary from '../../../core/ui/components/ErrorBoundary'
-import { EmptyState, Button } from '../../../core/ui/ds'
+import { EmptyState, Button, Card, inputClass } from '../../../core/ui/ds'
+import { needsServerSetup } from './lib/serverSetup'
+import { REASON_LABELS, isBackupReason } from '../shared/backups'
 
 export function PlayTab({ nav }: GameTabProps) {
   return <div className="h-full overflow-hidden"><Play onPasteCode={() => nav.openJoin?.()} /></div>
 }
 
 export function ServerTab() {
-  const { activeView, setActiveView, settings } = useAppStore()
+  const { activeView, setActiveView, settings, profiles } = useAppStore()
+  const setup = needsServerSetup(settings, profiles.length)
   // Play and App settings aren't pages of this tab
   useEffect(() => {
-    if (activeView === 'play' || activeView === 'appsettings') setActiveView(settings?.setupComplete ? 'home' : 'setup')
+    if (activeView === 'play' || activeView === 'appsettings') setActiveView(setup ? 'setup' : 'home')
   }, [activeView])
 
   const page = (() => {
+    // whoever opens the Server tab wants to host: no server files yet means getting them first
+    if (setup && (activeView === 'home' || activeView === 'create')) return <Setup />
     switch (activeView) {
       case 'setup': return <Setup />
       case 'create': return <CreateServer />
@@ -43,13 +49,9 @@ export function ServerTab() {
       default: return <Home />
     }
   })()
-  const showList = !!settings?.setupComplete && activeView !== 'setup'
   return (
-    <div className="flex h-full overflow-hidden">
-      {showList && <Sidebar embedded />}
-      <div className="flex-1 overflow-hidden">
-        <ErrorBoundary key={activeView}>{page}</ErrorBoundary>
-      </div>
+    <div className="h-full overflow-hidden">
+      <ErrorBoundary key={activeView}>{page}</ErrorBoundary>
     </div>
   )
 }
@@ -74,13 +76,13 @@ function ServerPicker({ label, pick }: { label: string; pick: ReturnType<typeof 
     const t = NO_SERVER[label]
     return (
       <EmptyState icon={t?.icon} title="No server yet" body={t?.body}
-        action={{ label: 'Create a server', icon: <Plus size={16} />, spotlight: 'create-server', onClick: () => setActiveView(settings?.setupComplete ? 'create' : 'setup') }} />
+        action={{ label: 'Create a server', icon: <Plus size={18} />, spotlight: 'create-server', onClick: () => setActiveView(needsServerSetup(settings, 0) ? 'setup' : 'create') }} />
     )
   }
   return (
-    <label className="flex items-center gap-2 text-sm text-pz-subtext">
+    <label className="flex items-center gap-3 text-sm text-hub-subtext">
       Server
-      <select className="input h-10 w-64" value={pick.profile?.id || ''} onChange={e => pick.setPicked(e.target.value)}>
+      <select className={inputClass('w-64')} value={pick.profile?.id || ''} onChange={e => pick.setPicked(e.target.value)}>
         {pick.profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
     </label>
@@ -124,35 +126,66 @@ export function SavesTab(_props: GameTabProps) {
   }
 
   if (!pick.profiles.length) return <ServerPicker label="Saves" pick={pick} />
+  const empty = backups?.length === 0
   return (
-    <div className="h-full overflow-y-auto p-6 space-y-4">
-      <ServerPicker label="Saves" pick={pick} />
-      {profile && (
-        <>
-          <div className="flex items-center gap-2 flex-wrap">
-            <Button variant="primary" loading={working} icon={<Archive size={16} />} onClick={backupNow}>Back up now</Button>
-            <Button disabled={!backups?.length} icon={<RotateCcw size={16} />} onClick={() => setRollback(true)}>Go back to a backup...</Button>
-            {message && <span className="text-sm text-pz-subtext" role="status">{message}</span>}
+    <div className="h-full overflow-y-auto px-6 py-6 max-[1279px]:px-4 fade-in">
+      <div className="max-w-5xl mx-auto space-y-4">
+        <div className="flex items-end justify-between gap-4 flex-wrap">
+          <div>
+            <h1 className="text-2xl font-semibold text-hub-text">Backups</h1>
+            <p className="text-sm text-hub-subtext mt-0.5">A copy of the world is made every time the server starts. Go back to one if something goes wrong.</p>
           </div>
-          <div className="card divide-y divide-pz-border">
-            {backups === null && <p className="p-4 text-sm text-pz-muted">Looking for backups...</p>}
-            {backups?.length === 0 && (
-              <EmptyState compact icon={<Archive size={22} />} title="No backups of this world yet"
-                body="One is made every time the server starts. Or make one right now."
-                action={{ label: 'Back up now', icon: <Archive size={16} />, onClick: backupNow, disabled: working }} />
-            )}
-            {backups?.map(b => (
-              <div key={b.name} className="flex items-center gap-3 px-4 py-2 text-sm">
-                <span className="text-pz-text w-44">{new Date(b.createdAt).toLocaleString()}</span>
-                <span className="text-pz-subtext flex-1">{b.reason.replace(/-/g, ' ')}{b.game?.label ? `, ${b.game.label}` : ''}</span>
-                <span className="text-pz-muted text-xs">{b.modCount} mods</span>
-                <span className="text-pz-muted text-xs w-20 text-right">{b.sizeMb} MB</span>
+          {pick.profiles.length > 1 && <ServerPicker label="Saves" pick={pick} />}
+        </div>
+        {profile && (
+          <>
+            {!empty && (
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button variant="primary" loading={working} icon={<Archive size={16} />} onClick={backupNow}>Back up now</Button>
+                <Button disabled={!backups?.length} icon={<RotateCcw size={16} />} onClick={() => setRollback(true)}>Go back to a backup...</Button>
+                {message && <span className="text-sm text-hub-subtext" role="status">{message}</span>}
               </div>
-            ))}
-          </div>
-          {rollback && <RollbackDialog profile={profile} startWith="list" onClose={() => { setRollback(false); load() }} />}
-        </>
-      )}
+            )}
+            <Card padding="none" className="overflow-hidden">
+              {backups === null && <p className="p-5 text-sm text-hub-muted">Looking for backups...</p>}
+              {empty && (
+                <EmptyState compact icon={<Archive size={22} />} title={`No backups of ${profile.name} yet`}
+                  body={message || 'One is made every time the server starts. Or make one right now.'}
+                  action={{ label: 'Back up now', icon: <Archive size={16} />, onClick: backupNow, disabled: working }} />
+              )}
+              {!!backups?.length && (
+                <table className="w-full text-sm">
+                  <caption className="sr-only">Backups of {profile.name}, newest first</caption>
+                  <thead>
+                    <tr className="text-left text-xs text-hub-muted border-b border-hub-border">
+                      <th scope="col" className="font-medium px-5 py-2.5">When</th>
+                      <th scope="col" className="font-medium px-3 py-2.5">Why</th>
+                      <th scope="col" className="font-medium px-3 py-2.5 text-right">Mods</th>
+                      <th scope="col" className="font-medium px-5 py-2.5 text-right">Size</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-hub-border">
+                    {backups.map(b => (
+                      <tr key={b.name}>
+                        <td className="px-5 py-2.5 text-hub-text whitespace-nowrap">{new Date(b.createdAt).toLocaleString()}</td>
+                        <td className="px-3 py-2.5 text-hub-subtext">{backupReason(b.reason)}{b.game?.label ? `, ${b.game.label}` : ''}</td>
+                        <td className="px-3 py-2.5 text-hub-subtext text-right tabular-nums">{b.modCount}</td>
+                        <td className="px-5 py-2.5 text-hub-subtext text-right tabular-nums whitespace-nowrap">{b.sizeMb} MB</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Card>
+            {rollback && <RollbackDialog profile={profile} startWith="list" onClose={() => { setRollback(false); load() }} />}
+          </>
+        )}
+      </div>
     </div>
   )
+}
+
+// the backup store's reason in words (an unknown one shows as it is, dashes as spaces)
+function backupReason(reason: string): string {
+  return isBackupReason(reason) ? REASON_LABELS[reason] : reason.replace(/-/g, ' ')
 }

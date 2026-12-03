@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Save, ArrowLeft, RotateCcw, Download, Upload, Loader, CheckCircle, AlertTriangle, Skull } from 'lucide-react'
+import { RotateCcw, Download, Upload, Loader, Skull } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import GameSettingsEditor from '../components/GameSettingsEditor'
 import ConfirmDialog from '../../../../core/ui/components/ConfirmDialog'
@@ -15,6 +15,8 @@ import {
 } from '../../shared/gameConfig'
 import type { SettingValue, SettingsTree } from '../../shared/gameConfig'
 import { pzApi } from '../api'
+import { Button, Card, PageHeader } from '../../../../core/ui/ds'
+import SaveBar from '../components/SaveBar'
 
 // World & zombies: every sandbox setting, read from the game's own SandboxVars.lua
 export default function SandboxEditor() {
@@ -105,12 +107,12 @@ export default function SandboxEditor() {
   const notice = (
     <>
       {running && (
-        <p className="text-xs text-pz-yellow bg-pz-yellow/10 border border-pz-yellow/30 rounded-lg px-3 py-2">
+        <p className="text-xs text-hub-warn bg-hub-warn/10 border border-hub-warn/30 rounded-lg px-3 py-2">
           The server is running. Changes apply the next time it starts.
         </p>
       )}
       {schema && schema.source !== 'server' && (
-        <p className="text-xs text-pz-subtext bg-pz-blue/10 border border-pz-blue/30 rounded-lg px-3 py-2">
+        <p className="text-xs text-hub-subtext bg-hub-info/10 border border-hub-info/30 rounded-lg px-3 py-2">
           This server hasn't been started yet, so the list comes from {schema.source === 'template' ? 'another of your servers' : "the game's presets"}.
           {' '}Anything you don't change here gets the game's default, and mod settings show up after the first start.
         </p>
@@ -121,41 +123,40 @@ export default function SandboxEditor() {
   const intro = (
     <>
       {presetKeys.length > 0 && (
-        <div className="card p-4">
-          <div className="text-sm font-semibold text-pz-text mb-2 flex items-center gap-1.5"><Skull size={13} className="text-pz-muted" /> Start from one of the game's presets</div>
-          <div className="grid grid-cols-2 gap-2">
+        <Card>
+          <h2 className="text-base font-semibold text-hub-text mb-3 flex items-center gap-2"><Skull size={16} className="text-hub-accent" aria-hidden /> Start from one of the game's presets</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
             {presetKeys.map(k => (
-              <button key={k} onClick={() => setConfirm({ kind: 'preset', key: k })} className="bg-pz-darker border border-pz-border rounded-lg p-2.5 text-left hover:border-pz-green transition-colors">
-                <div className="text-sm font-medium text-pz-text">{PRESETS[k].label}</div>
-                <div className="text-xs text-pz-subtext">{PRESETS[k].blurb}</div>
+              <button key={k} onClick={() => setConfirm({ kind: 'preset', key: k })} className="bg-hub-mantle border border-hub-border rounded-lg p-3 text-left hover:border-hub-accent transition-colors">
+                <div className="text-sm font-medium text-hub-text">{PRESETS[k].label}</div>
+                <div className="text-xs text-hub-subtext">{PRESETS[k].blurb}</div>
               </button>
             ))}
           </div>
-        </div>
+        </Card>
       )}
     </>
   )
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex items-center gap-4 px-6 py-4 border-b border-pz-border bg-pz-darker flex-shrink-0">
-        <button onClick={back} className="btn-ghost p-1.5" title="Back"><ArrowLeft size={16} /></button>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-semibold text-pz-text">World & zombies</h1>
-          <p className="text-xs text-pz-muted truncate">{profile.name} · {profile.buildVersion === 'b41' ? 'Build 41' : 'Build 42'} · how the world plays</p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap justify-end">
-          <button onClick={importFile} className="btn-outline text-xs" title="Load settings from a SandboxVars.lua file"><Upload size={12} /> Load from file</button>
-          <button onClick={exportFile} className="btn-outline text-xs" title="Save these settings as a SandboxVars.lua file"><Download size={12} /> Save to file</button>
-          <button onClick={() => setConfirm({ kind: 'reset' })} disabled={!schema} className="btn-outline text-xs"><RotateCcw size={12} /> Game defaults</button>
-        </div>
-      </div>
+      <PageHeader
+        onBack={back}
+        backLabel={`Back to ${profile.name}`}
+        title="World & zombies"
+        subtitle={<>{profile.name} · {profile.buildVersion === 'b41' ? 'Build 41' : 'Build 42'} · how the world plays</>}
+        actions={<>
+          <Button size="sm" icon={<Upload size={14} />} title="Load settings from a world settings file" onClick={importFile}>Load from file</Button>
+          <Button size="sm" icon={<Download size={14} />} title="Save these settings as a file" onClick={exportFile}>Save to file</Button>
+          <Button size="sm" icon={<RotateCcw size={14} />} disabled={!schema} onClick={() => setConfirm({ kind: 'reset' })}>Game defaults</Button>
+        </>}
+      />
 
       <div className="flex-1 min-h-0">
         {loadError ? (
-          <p className="p-6 text-sm text-pz-red">{loadError}</p>
+          <p className="p-6 text-sm text-hub-danger">{loadError}</p>
         ) : !schema ? (
-          <p className="p-6 text-sm text-pz-muted flex items-center gap-2"><Loader size={14} className="animate-spin" /> Reading the game's settings...</p>
+          <p className="p-6 text-sm text-hub-muted flex items-center gap-2"><Loader size={14} className="animate-spin" /> Reading the game's settings...</p>
         ) : (
           <GameSettingsEditor
             defs={schema.defs}
@@ -172,24 +173,8 @@ export default function SandboxEditor() {
         )}
       </div>
 
-      {(changed.size > 0 || note) && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 card px-4 py-3 shadow-2xl flex items-center gap-4 border-pz-green/40 max-w-xl">
-          {note && (
-            <span className={`text-sm flex items-center gap-2 ${note.tone === 'ok' ? 'text-pz-green' : 'text-pz-red'}`}>
-              {note.tone === 'ok' ? <CheckCircle size={14} /> : <AlertTriangle size={14} />} {note.text}
-            </span>
-          )}
-          {changed.size > 0 && (
-            <>
-              {!note && <span className="text-sm text-pz-text">{changed.size} unsaved change{changed.size === 1 ? '' : 's'}</span>}
-              <button onClick={() => setEdits({})} className="btn-ghost text-xs">Undo</button>
-              <button onClick={save} disabled={saving} className="btn-primary">
-                {saving ? <Loader size={14} className="animate-spin" /> : <Save size={14} />} Save
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      <SaveBar note={note} dirty={changed.size > 0} dirtyLabel={`${changed.size} unsaved change${changed.size === 1 ? '' : 's'}`}
+        saving={saving} onSave={save} onUndo={() => setEdits({})} />
 
       <ConfirmDialog
         isOpen={!!confirm}

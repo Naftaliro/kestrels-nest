@@ -107,7 +107,7 @@ export default function PzRoot({ children, nav }: { children: ReactNode; nav: Ga
 
   return (
     <>
-      {ready ? children : <div className="p-8 text-sm text-pz-muted">Loading your servers...</div>}
+      {ready ? children : <div className="p-8 text-sm text-hub-muted">Loading your servers...</div>}
       <LoadingOverlay />
     </>
   )

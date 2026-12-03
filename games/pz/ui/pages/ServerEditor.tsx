@@ -14,6 +14,8 @@ import type { SettingValue, SettingsTree } from '../../shared/gameConfig'
 import { INI_GUIDE, INI_POPULAR, INI_TABS, INI_HIDDEN } from '../../shared/settingsGuide'
 import { osPath, osFacts } from '../lib/platform'
 import { pzApi } from '../api'
+import { Button, Card, Details, PageHeader, Segmented, Field as DsField } from '../../../../core/ui/ds'
+import SaveBar from '../components/SaveBar'
 
 type AppFields = Pick<ServerProfile, 'name' | 'description' | 'buildVersion' | 'serverInstallPath' | 'worldSavePath' | 'memory' | 'adminPassword' | 'serverPassword' | 'launchMode'>
 
@@ -141,19 +143,21 @@ export default function ServerEditor() {
   const danger = () => (
     <Section title="Wipe the world">
       <div className="flex items-start gap-3">
-        <AlertTriangle size={18} className="text-pz-red flex-shrink-0 mt-0.5" />
+        <AlertTriangle size={18} className="text-hub-danger flex-shrink-0 mt-0.5" />
         <div className="flex-1">
-          <p className="text-sm text-pz-subtext">
+          <p className="text-sm text-hub-subtext">
             Deletes the saved world: characters, bases and everything explored. Settings and mods stay.
             The Overview page's "Wipe world" makes a backup first, this one doesn't.
           </p>
-          <p className="text-xs text-pz-muted mt-1">
-            <code className="text-pz-text">{osPath(form.worldSavePath || osFacts().dataFolder, 'Saves', 'Multiplayer', getServerName(profile))}</code>
-          </p>
+          <div className="mt-2">
+            <Details label="Which folder">
+              <p className="font-mono select-text break-all">{osPath(form.worldSavePath || osFacts().dataFolder, 'Saves', 'Multiplayer', getServerName(profile))}</p>
+            </Details>
+          </div>
         </div>
-        <button onClick={() => setConfirm('wipe')} disabled={running} className="btn-danger flex-shrink-0 disabled:opacity-40" title={running ? 'Stop the server first' : ''}>
-          <Trash2 size={14} /> Wipe
-        </button>
+        <Button variant="danger" className="flex-shrink-0" disabled={running} title={running ? 'Stop the server first' : undefined} icon={<Trash2 size={16} />} onClick={() => setConfirm('wipe')}>
+          Wipe
+        </Button>
       </div>
     </Section>
   )
@@ -161,12 +165,12 @@ export default function ServerEditor() {
   const notice = (
     <>
       {running && (
-        <p className="text-xs text-pz-yellow bg-pz-yellow/10 border border-pz-yellow/30 rounded-lg px-3 py-2">
+        <p className="text-xs text-hub-warn bg-hub-warn/10 border border-hub-warn/30 rounded-lg px-3 py-2">
           The server is running. Changes apply the next time it starts.
         </p>
       )}
       {schema && schema.source !== 'server' && (
-        <p className="text-xs text-pz-subtext bg-pz-blue/10 border border-pz-blue/30 rounded-lg px-3 py-2">
+        <p className="text-xs text-hub-subtext bg-hub-info/10 border border-hub-info/30 rounded-lg px-3 py-2">
           This server hasn't been started yet, so {schema.source === 'template' ? 'the descriptions come from another of your servers' : 'only the settings the app knows about are listed'}.
           {' '}The game adds the rest the first time it starts.
         </p>
@@ -176,23 +180,22 @@ export default function ServerEditor() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex items-center gap-4 px-6 py-4 border-b border-pz-border bg-pz-darker flex-shrink-0">
-        <button onClick={back} className="btn-ghost p-1.5" title="Back"><ArrowLeft size={16} /></button>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-semibold text-pz-text">Server options</h1>
-          <p className="text-xs text-pz-muted truncate">{profile.name} · everything in the server's settings file</p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap justify-end">
-          <button onClick={importIni} className="btn-outline text-xs" title="Load settings from another server's .ini file"><Upload size={12} /> Load from file</button>
-          <button onClick={exportIni} className="btn-outline text-xs" title="Save these settings as a .ini file"><Download size={12} /> Save to file</button>
-        </div>
-      </div>
+      <PageHeader
+        onBack={back}
+        backLabel={`Back to ${profile.name}`}
+        title="Server options"
+        subtitle={<>{profile.name} · every setting of the server</>}
+        actions={<>
+          <Button size="sm" icon={<Upload size={14} />} title="Load settings from another server's settings file" onClick={importIni}>Load from file</Button>
+          <Button size="sm" icon={<Download size={14} />} title="Save these settings as a file" onClick={exportIni}>Save to file</Button>
+        </>}
+      />
 
       <div className="flex-1 min-h-0">
         {loadError ? (
-          <p className="p-6 text-sm text-pz-red">{loadError}</p>
+          <p className="p-6 text-sm text-hub-danger">{loadError}</p>
         ) : !schema ? (
-          <p className="p-6 text-sm text-pz-muted flex items-center gap-2"><Loader size={14} className="animate-spin" /> Reading the server's settings...</p>
+          <p className="p-6 text-sm text-hub-muted flex items-center gap-2"><Loader size={14} className="animate-spin" /> Reading the server's settings...</p>
         ) : (
           <GameSettingsEditor
             defs={schema.defs}
@@ -210,24 +213,8 @@ export default function ServerEditor() {
         )}
       </div>
 
-      {(dirtyCount > 0 || note) && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 card px-4 py-3 shadow-2xl flex items-center gap-4 border-pz-green/40 max-w-xl">
-          {note && (
-            <span className={`text-sm flex items-center gap-2 ${note.tone === 'ok' ? 'text-pz-green' : 'text-pz-red'}`}>
-              {note.tone === 'ok' ? <CheckCircle size={14} /> : <AlertTriangle size={14} />} {note.text}
-            </span>
-          )}
-          {dirtyCount > 0 && (
-            <>
-              {!note && <span className="text-sm text-pz-text">Unsaved changes</span>}
-              <button onClick={() => { setEdits({}); setForm(appFields(profile)); setErrors({}) }} className="btn-ghost text-xs">Undo</button>
-              <button onClick={save} disabled={saving} className="btn-primary">
-                {saving ? <Loader size={14} className="animate-spin" /> : <Save size={14} />} Save
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      <SaveBar note={note} dirty={dirtyCount > 0} saving={saving} onSave={save}
+        onUndo={() => { setEdits({}); setForm(appFields(profile)); setErrors({}) }} />
 
       <ConfirmDialog
         isOpen={!!confirm}
@@ -281,20 +268,13 @@ function BasicsTab({ profile, form, set, errors }: {
         <Field label="Game version" hint={form.buildVersion === 'b41'
           ? 'Build 41 is the old version on the legacy41 Steam branch. Players have to switch to that branch to join.'
           : 'Build 42, the current version.'}>
-          <div className="flex gap-2">
-            {(['b42', 'b41'] as BuildVersion[]).map(v => (
-              <button key={v} onClick={() => set('buildVersion', v)} className={`flex-1 py-2 rounded-md border text-sm font-semibold transition-colors ${
-                form.buildVersion === v ? 'bg-pz-green/20 border-pz-green text-pz-green' : 'border-pz-border text-pz-muted hover:border-pz-text'
-              }`}>
-                {v === 'b42' ? 'Build 42' : 'Build 41 (legacy)'}
-              </button>
-            ))}
-          </div>
+          <Segmented<BuildVersion> label="Game version" value={form.buildVersion} onChange={v => set('buildVersion', v)}
+            options={[{ id: 'b42', label: 'Build 42' }, { id: 'b41', label: 'Build 41 (legacy)' }]} />
         </Field>
       </Section>
 
       <Section title="Passwords">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <Field label="Admin password" hint={'Log in as "admin" with this to be the admin in-game.'}>
             <input type="password" value={form.adminPassword} onChange={e => set('adminPassword', e.target.value)} className="input" />
           </Field>
@@ -305,45 +285,36 @@ function BasicsTab({ profile, form, set, errors }: {
       </Section>
 
       <Section title="Who writes the settings files">
-        <div className="flex gap-3">
-          {(['managed', 'passthrough'] as LaunchMode[]).map(mode => (
-            <button key={mode} onClick={() => set('launchMode', mode)} className={`flex-1 py-3 px-4 rounded-md border text-sm transition-colors text-left ${
-              form.launchMode === mode ? 'bg-pz-green/20 border-pz-green text-pz-green' : 'border-pz-border text-pz-muted hover:border-pz-text'
-            }`}>
-              <div className="font-semibold">{mode === 'managed' ? 'The app (recommended)' : 'Me, by hand'}</div>
-              <div className="text-xs mt-0.5 opacity-80">
-                {mode === 'managed'
-                  ? 'Your settings from the app go into the files every time the server starts. Anything else in them is left alone.'
-                  : "The app starts the server without touching the files. Edit them yourself in Raw files."}
-              </div>
-            </button>
-          ))}
-        </div>
-        <button onClick={() => { setActiveProfileId(profile.id); setActiveView('raweditor') }} className="btn-outline text-xs w-full">
-          <FileCode2 size={13} /> Raw files (edit the .ini and SandboxVars.lua directly)
-        </button>
+        <Segmented<LaunchMode> label="Who writes the settings files" value={form.launchMode} onChange={m => set('launchMode', m)}
+          options={[
+            { id: 'managed', label: 'The app (recommended)', description: 'Your settings from the app go into the files every time the server starts. Anything else in them is left alone.' },
+            { id: 'passthrough', label: 'Me, by hand', description: 'The app starts the server without touching the files. Edit them yourself in Raw files.' },
+          ]} />
+        <Button block icon={<FileCode2 size={16} />} onClick={() => { setActiveProfileId(profile.id); setActiveView('raweditor') }}>
+          Edit the raw files
+        </Button>
       </Section>
 
       <Section title="Files">
         <Field label="Server installed at" error={errors.serverInstallPath}>
           <div className="flex gap-2">
             <input value={form.serverInstallPath} onChange={e => { set('serverInstallPath', e.target.value); setPathStatus('idle') }} onBlur={e => checkPath(e.target.value)} className="input" />
-            <button onClick={() => browse('serverInstallPath')} className="btn-outline flex-shrink-0" title="Pick the folder"><FolderOpen size={14} /></button>
+            <Button className="flex-shrink-0" icon={<FolderOpen size={16} />} onClick={() => browse('serverInstallPath')}>Pick</Button>
           </div>
-          {pathStatus === 'checking' && <p className="text-xs text-pz-muted mt-1 flex items-center gap-1"><Loader size={12} className="animate-spin" /> Checking...</p>}
-          {pathStatus === 'ok' && <p className="text-xs text-pz-green mt-1 flex items-center gap-1"><CheckCircle size={12} /> The server is there.</p>}
+          {pathStatus === 'checking' && <p className="text-xs text-hub-muted mt-1 flex items-center gap-1"><Loader size={12} className="animate-spin" /> Checking...</p>}
+          {pathStatus === 'ok' && <p className="text-xs text-hub-success mt-1 flex items-center gap-1"><CheckCircle size={12} /> The server is there.</p>}
           {pathStatus === 'found' && (
-            <p className="text-xs text-pz-yellow mt-1 flex items-center gap-2">
-              Found it one folder down: <code className="text-pz-text">{pathFoundAt}</code>
-              <button onClick={() => { set('serverInstallPath', pathFoundAt); setPathStatus('ok') }} className="btn-primary text-xs py-0.5 px-2">Use that</button>
+            <p className="text-xs text-hub-warn mt-1 flex items-center gap-2">
+              Found it one folder down: <code className="text-hub-text">{pathFoundAt}</code>
+              <Button size="sm" variant="primary" onClick={() => { set('serverInstallPath', pathFoundAt); setPathStatus('ok') }}>Use that</Button>
             </p>
           )}
-          {pathStatus === 'notfound' && <p className="text-xs text-pz-red mt-1 flex items-center gap-1"><XCircle size={12} /> No {osFacts().serverLauncher} in that folder.</p>}
+          {pathStatus === 'notfound' && <p className="text-xs text-hub-danger mt-1 flex items-center gap-1"><XCircle size={12} /> No {osFacts().serverLauncher} in that folder.</p>}
         </Field>
         <Field label="Data folder" hint={`Where the world, settings, players and log live. New servers get their own in ${osPath('Zomboid', 'Knox servers')}. Empty = the shared ${osFacts().dataFolder}. Changing it doesn't move the world, use "Give this server its own folder" on the Settings tab for that.`}>
           <div className="flex gap-2">
             <input value={form.worldSavePath || ''} onChange={e => set('worldSavePath', e.target.value)} className="input" placeholder={osFacts().dataFolder} />
-            <button onClick={() => browse('worldSavePath')} className="btn-outline flex-shrink-0" title="Pick the folder"><FolderOpen size={14} /></button>
+            <Button className="flex-shrink-0" icon={<FolderOpen size={16} />} onClick={() => browse('worldSavePath')}>Pick</Button>
           </div>
         </Field>
         <Field label={`Memory: ${form.memory} MB`} error={errors.memory} hint="8192 MB is good for most servers, more with lots of mods.">
@@ -356,20 +327,11 @@ function BasicsTab({ profile, form, set, errors }: {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="card p-5 space-y-4">
-      <h2 className="section-title border-b border-pz-border pb-2">{title}</h2>
+    <Card className="space-y-4">
+      <h2 className="text-base font-semibold text-hub-text">{title}</h2>
       {children}
-    </div>
+    </Card>
   )
 }
 
-function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="label">{label}</label>
-      {children}
-      {hint && <p className="text-xs text-pz-muted mt-1">{hint}</p>}
-      {error && <p className="text-xs text-pz-red mt-1">{error}</p>}
-    </div>
-  )
-}
+const Field = DsField

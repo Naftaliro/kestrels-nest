@@ -2,20 +2,21 @@
 // "Details"), then each game's own section.
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { FolderOpen, Power, LifeBuoy, Info, RefreshCw, Download, Sparkles } from 'lucide-react'
+import { FolderOpen, Power, LifeBuoy, Info, RefreshCw, Download, Sparkles, Gamepad2 } from 'lucide-react'
 import { GAMES, gameById } from '../../../games/index'
 import { GAME_UIS } from '../../../games/ui'
 import { BRAND } from '../../../shared/brand'
 import { triggerManualUpdateCheck } from '../components/UpdateBanner'
 import CopyDiagnosticsButton from '../components/CopyDiagnosticsButton'
 import { Details } from '../ds/Details'
-import { Button, Card, CardHeader } from '../ds'
+import { Button, Card, CardHeader, Switch } from '../ds'
+import { controllerOn, setControllerSupport } from '../gamepad'
 import ErrorBoundary from '../components/ErrorBoundary'
 import { GameIcon } from '../library/GameArt'
 import { useShell } from '../store'
 import AlertsSettings from '../notify/AlertsSettings'
 
-interface CoreSettingsView { steamcmdDir: string; steamApiKey?: string }
+interface CoreSettingsView { steamcmdDir: string; steamApiKey?: string; controllerSupport?: boolean }
 
 // moved to the shared components; still exported from here for older imports
 export { Details }
@@ -60,13 +61,18 @@ export default function SettingsPage() {
         </Section>
 
         <Section icon={<Power size={18} />} title="Startup">
-          <label className="flex items-center gap-3 min-h-[40px] text-sm text-hub-text cursor-pointer">
-            <input type="checkbox" className="w-4 h-4 accent-[#cba6f7]" checked={!!startup} disabled={startup === null || !!startupProblem}
-              onChange={async e => setStartup(await window.hub.system.startWithWindows(e.target.checked))} />
-            Start {BRAND.shortName} when I log in to {isLinux ? 'my computer' : 'Windows'}
-          </label>
-          <p className="text-xs text-hub-muted">Handy if you host servers that should come back after a restart. It starts minimized.</p>
+          <Switch checked={!!startup} disabled={startup === null || !!startupProblem}
+            onChange={async on => setStartup(await window.hub.system.startWithWindows(on))}
+            label={<>Start {BRAND.shortName} when I log in to {isLinux ? 'my computer' : 'Windows'}</>}
+            description="Handy if you host servers that should come back after a restart. It starts minimized." />
           {startupProblem && <p className="text-xs text-hub-yellow">{startupProblem}</p>}
+        </Section>
+
+        <Section icon={<Gamepad2 size={18} />} title="Controller">
+          <Switch checked={controllerOn(s)} disabled={!s}
+            onChange={async on => { setControllerSupport(on); setS(await window.hub.appSettings.set({ controllerSupport: on })) }}
+            label="Use a controller to move around the app"
+            description="D-pad or left stick moves, A clicks, B goes back, LB and RB switch tabs. Turn it off if a pad, wheel or other device moves things by itself." />
         </Section>
 
         <AlertsSettings />
