@@ -2,10 +2,11 @@
 // so the tests can build them exactly like the app does and run the real thing.
 
 import { win32 } from 'path'
+import { BRAND } from '../../../shared/brand'
 
 // cmd reads a .bat in the console's old code page, not UTF-8, so a path like
 // C:\Users\José came out garbled. 65001 is UTF-8, and it has to come before any path.
-const UTF8 = 'chcp 65001 > nul'
+export const UTF8 = 'chcp 65001 > nul'
 
 // Text going into a .bat line, which cmd reads once: %% is the only way to get a
 // literal %. None of these scripts turn on delayed expansion, so ! needs nothing.
@@ -19,65 +20,10 @@ export function quotedValue(s: string): string {
   return s.replace(/(\\+)$/, '$1$1')
 }
 
-// Our copy of StartServer64.bat, made fresh every start so Steam updates to the real one still apply:
-//  - the stock bat only forwards %1 %2, so everything after -servername got dropped
-//  - the admin password comes from a variable the launcher sets, read here in a single pass.
-//    As an argument it went through `call`, which reads % a second time (50%off became 50off)
-//  - the profile's memory replaces -Xms / -Xmx (stock B42 hardcodes 16g, which fails on smaller PCs)
-//  - no PAUSE at the end, it left a "press any key" window behind after every stop
-export function patchStartBat(original: string, memoryMb?: number): string {
-  let patched = original
-    .replace(/%1 %2(?: %3)?(?: %4)?(?: %5)?(?: %6)?/g, '%* -adminpassword "%PZM_ADMINPW%"')
-    .replace(/^\s*PAUSE\s*$/gim, '')
-  if (memoryMb && memoryMb >= 1024) {
-    patched = patched
-      .replace(/-Xms\d+[mMgG]?/g, `-Xms${memoryMb}m`)
-      .replace(/-Xmx\d+[mMgG]?/g, `-Xmx${memoryMb}m`)
-  }
-  return patched
-}
-
-export interface LauncherOptions {
-  // letters, digits, _ and - only (getServerName)
-  serverName: string
-  serverDir: string
-  // file name of the start bat inside serverDir
-  startBat: string
-  // can't contain " (checked before starting)
-  adminPassword: string
-  // -cachedir: the server's data folder (the app always passes it)
-  cacheDir?: string
-}
-
-// What the server window runs
-export function launcherScript(o: LauncherOptions): string {
-  return [
-    '@echo off',
-    UTF8,
-    `title PZ Server - ${o.serverName}`,
-    `cd /d "${batText(o.serverDir)}"`,
-    'echo ================================================',
-    `echo  Project Zomboid Server: ${o.serverName}`,
-    'echo  Managed by Knox Launcher - use the app to stop it',
-    'echo ================================================',
-    `set "PZM_ADMINPW=${batText(quotedValue(o.adminPassword))}"`,
-    ...(o.cacheDir ? [`set "PZM_CACHEDIR=${batText(quotedValue(o.cacheDir))}"`] : []),
-    // .\ on purpose: with NoDefaultCurrentDirectoryInExePath set (some dev tools set it)
-    // cmd won't look in the current folder and says the bat "is not recognized".
-    // %%PZM_CACHEDIR%% is still a variable after the first read, so `call` swaps in the
-    // folder on its second one and nothing in the folder name gets read twice
-    `call ".\\${o.startBat}" -servername "${o.serverName}"${o.cacheDir ? ' -cachedir="%%PZM_CACHEDIR%%"' : ''}`,
-    // close the window after a clean quit (in-game /quit, typed in the window),
-    // but leave it open after a crash so the error can still be read
-    'if not errorlevel 1 exit',
-  ].join('\r\n')
-}
-
-// The app's exe. It's still "PZ Server Manager.exe" in 1.6 (1.5.1 and older update from the zip
-// and only look for their own name), and a later version renames it to "Knox Launcher.exe".
-// A copy can then be running under either name, so the updater and the installer check look
-// for both. The new name first
-export const APP_EXE_NAMES = ['Knox Launcher.exe', 'PZ Server Manager.exe']
+// The app's exe (package.json build.executableName). The updater and the installer check look
+// for every name in this list, the current one first; when the exe is renamed (the product
+// rename), the old name goes second so copies still running under it update too
+export const APP_EXE_NAMES = [`${BRAND.exeName}.exe`]
 
 export interface UpdateScriptOptions {
   // the unpacked update, already checked (the app's exe and its signature are in it)
@@ -102,9 +48,9 @@ export function updateScript(o: UpdateScriptOptions): string {
   return [
     '@echo off',
     UTF8,
-    'title Knox Launcher - Updating...',
+    `title ${BRAND.shortName} - Updating...`,
     'echo ================================================',
-    'echo  Knox Launcher Auto-Updater',
+    `echo  ${BRAND.shortName} Auto-Updater`,
     'echo ================================================',
     'echo.',
     'echo Waiting for the app to fully close...',
@@ -139,7 +85,7 @@ export function updateScript(o: UpdateScriptOptions): string {
     ...(renamed ? [`if exist "${appDir}\\${exe}" del /f /q "${batText(o.appExe)}" > nul 2> nul`] : []),
     '',
     'echo.',
-    'echo Update complete! Relaunching Knox Launcher...',
+    `echo Update complete! Relaunching ${BRAND.shortName}...`,
     'timeout /t 2 /nobreak > nul',
     `start "" "${appDir}\\${exe}"`,
     ':: clean up this batch file',
@@ -149,7 +95,7 @@ export function updateScript(o: UpdateScriptOptions): string {
     ':failed',
     'echo.',
     "echo ERROR: The update didn't finish. Get the new version from",
-    'echo https://github.com/Naftaliro/pz-server-manager/releases/latest',
+    `echo ${BRAND.releases ? `https://github.com/${BRAND.releases.owner}/${BRAND.releases.repo}/releases/latest` : 'the download page'}`,
     'pause',
     'exit /b 1',
   ].join('\r\n')
@@ -164,19 +110,10 @@ export interface CmdLaunch {
   env: Record<string, string>
 }
 
-// The server's own console window, minimized. `start` names the window, which is what
-// the QuickEdit setting is keyed on, and /k keeps it open if the server crashes.
-export function serverWindowCommand(title: string, serverDir: string, launcherPath: string): CmdLaunch {
-  return {
-    args: `/d /c start "${title}" /min /D "%PZM_DIR%" cmd.exe /d /k call "%PZM_LAUNCHER%"`,
-    env: { PZM_DIR: serverDir, PZM_LAUNCHER: launcherPath },
-  }
-}
-
 // The updater's window. Through `start` so it gets a console of its own and outlives the app.
 export function updaterWindowCommand(scriptPath: string): CmdLaunch {
   return {
-    args: '/d /c start "Knox Launcher Updater" cmd.exe /d /c call "%PZM_UPDATER%"',
+    args: `/d /c start "${BRAND.shortName} Updater" cmd.exe /d /c call "%PZM_UPDATER%"`,
     env: { PZM_UPDATER: scriptPath },
   }
 }
@@ -193,9 +130,10 @@ export function sendKeysScript(windowTitle: string, text: string): string {
 
 // ── Windows Firewall ─────────────────────────────────────────────────────────
 
-export const FIREWALL_RULE = 'Knox Launcher - Project Zomboid server'
-// what older versions added: every port, TCP and UDP, which also opened RCON to the network
-export const OLD_FIREWALL_RULE = 'PZ Server Manager - Project Zomboid server'
+export const FIREWALL_RULE = `${BRAND.shortName} - game servers`
+// an older all-ports rule format (Knox Launcher had one); none of this app's versions add it,
+// the check stays so a rule like it is cleaned up instead of left open
+export const OLD_FIREWALL_RULE = `${BRAND.shortName} - all ports`
 
 export interface FirewallEntry {
   // the server install's java.exe, the rule only covers that program
@@ -270,8 +208,7 @@ export function firewallState(needed: FirewallEntry[], rules: FirewallRuleInfo[]
 // ── Installer updates ────────────────────────────────────────────────────────
 
 // The installed (NSIS) copy has electron-builder's uninstaller next to the exe, named after
-// the exe ("Uninstall ${productFilename}.exe", and productFilename comes from executableName,
-// so "Uninstall PZ Server Manager.exe" now, "Uninstall Knox Launcher.exe" after the rename).
+// the exe ("Uninstall ${productFilename}.exe", and productFilename comes from executableName).
 // The portable zip doesn't have one
 export function uninstallerFor(appExe: string): string {
   const name = win32.basename(appExe).replace(/\.exe$/i, '')
@@ -279,10 +216,10 @@ export function uninstallerFor(appExe: string): string {
 }
 
 // Every uninstaller an installed copy could have: its own name's, and the other names' (a copy
-// installed as "PZ Server Manager" that a pre-1.6 zip update put the new exe next to)
-export function uninstallersFor(appExe: string): string[] {
+// installed under an older exe name that a zip update put the new exe next to)
+export function uninstallersFor(appExe: string, exeNames: string[] = APP_EXE_NAMES): string[] {
   const dir = win32.dirname(appExe)
-  return [...new Set([uninstallerFor(appExe), ...APP_EXE_NAMES.map(n => uninstallerFor(win32.join(dir, n)))])]
+  return [...new Set([uninstallerFor(appExe), ...exeNames.map(n => uninstallerFor(win32.join(dir, n)))])]
 }
 
 // electron-builder's NSIS switches: silent, an update (waits for the app to close and skips

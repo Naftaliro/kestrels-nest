@@ -4,6 +4,7 @@
 import { win32, posix } from 'path'
 import { APP_EXE_NAMES } from './winScripts'
 import type { HostOS } from '../../../shared/platform'
+import { BRAND } from '../../../shared/brand'
 
 // what Windows passes when it starts the app at login
 export const STARTUP_ARG = '--started-with-windows'
@@ -16,12 +17,13 @@ export function secondLaunch(argv: string[]): 'show' | 'ignore' {
 
 // ── Start with Windows ───────────────────────────────────────────────────────
 // A value in HKCU\...\Run. It's what Task Manager's Startup tab and Windows Settings show,
-// so it gets the app's name. Versions up to 1.6.0 left the name to Electron, which used the
-// app's internal id: "electron.app.Knox Launcher"
+// so it gets the app's name (Knox Launcher up to 1.6.0 left the name to Electron, which used
+// the app's internal id, "electron.app.<name>"; such a value is moved over to the real name)
 
 export const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
-export const RUN_VALUE = 'Knox Launcher'
-export const OLD_RUN_VALUES = ['electron.app.Knox Launcher']
+export const RUN_VALUE = BRAND.runKeyValue
+// what Electron names it when the app leaves the name to Electron
+export const OLD_RUN_VALUES = [`electron.app.${BRAND.name}`]
 
 export interface RunValue { name: string; command: string }
 
@@ -54,11 +56,11 @@ const inside = (p: string, dir: string) => !!dir && win32.normalize(p).toLowerCa
  *           other app exe name in this folder) or an exe that's gone
  *  remove:  old-style values to delete once that's done
  */
-export function runKeyPlan(values: RunValue[], exe: string, exists: (p: string) => boolean): { on: boolean; migrate: boolean; remove: string[] } {
+export function runKeyPlan(values: RunValue[], exe: string, exists: (p: string) => boolean, exeNames: string[] = APP_EXE_NAMES): { on: boolean; migrate: boolean; remove: string[] } {
   const current = values.filter(v => v.name === RUN_VALUE)
   const on = current.some(v => samePath(commandExe(v.command), exe))
   const renamed = (target: string) => samePath(win32.dirname(target), win32.dirname(exe))
-    && APP_EXE_NAMES.some(n => n.toLowerCase() === win32.basename(target).toLowerCase())
+    && exeNames.some(n => n.toLowerCase() === win32.basename(target).toLowerCase())
   const stale = !on && current.some(v => {
     const target = commandExe(v.command)
     return renamed(target) || !exists(target)
@@ -77,12 +79,12 @@ export function startupProblem(exe: string, tempDirs: string[], os: HostOS = 'wi
   if (os === 'linux') {
     const under = (dir: string) => { const d = posix.resolve(dir); return exe === d || exe.startsWith(`${d.replace(/\/+$/, '')}/`) }
     if (tempDirs.some(under)) {
-      return "Knox Launcher is running from a temporary folder, so it can't start from there when you log in. Move it into a folder of its own (like ~/Applications), start it from there, then turn this on."
+      return `${BRAND.shortName} is running from a temporary folder, so it can't start from there when you log in. Move it into a folder of its own (like ~/Applications), start it from there, then turn this on.`
     }
     return null
   }
   if (tempDirs.some(d => inside(exe, d))) {
-    return "Knox Launcher is running from a temporary folder (Windows does that when you open it straight from the zip), so it can't start from there with Windows. Unzip it into a folder of its own, start it from there, then turn this on."
+    return `${BRAND.shortName} is running from a temporary folder (Windows does that when you open it straight from the zip), so it can't start from there with Windows. Unzip it into a folder of its own, start it from there, then turn this on.`
   }
   return null
 }

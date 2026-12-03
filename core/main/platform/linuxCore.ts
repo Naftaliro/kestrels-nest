@@ -1,8 +1,8 @@
-// The Linux side's text and parsing: /proc, the server's ProjectZomboid64.json, autostart
-// entries, the AppImage update. No Electron and no file access in here, so the tests can
+// The Linux side's text and parsing: /proc, autostart entries, the AppImage update.
+// (Project Zomboid's own parts are in games/pz/main/platform/linuxPz.ts.) No Electron and no file access in here, so the tests can
 // check all of it on any PC. linux.ts does the reading and running.
 
-import { posix } from 'path'
+import { BRAND } from '../../../shared/brand'
 
 // ── Processes (/proc) ────────────────────────────────────────────────────────
 
@@ -34,32 +34,6 @@ export function parseCmdline(raw: string | Buffer): string[] {
   return s.split('\0').filter((a, i, all) => a !== '' || i < all.length - 1)
 }
 
-// What the game server's process is called: the launcher start-server.sh runs, or java
-// itself in setups that start it directly. Never the shell running start-server.sh, which
-// has the same -servername on its command line
-export const SERVER_PROGRAMS = ['ProjectZomboid64', 'ProjectZomboid32', 'java']
-
-export function serverNameOf(args: string[]): string | null {
-  if (!args.length || !SERVER_PROGRAMS.includes(posix.basename(args[0]))) return null
-  for (let i = 1; i < args.length; i++) {
-    const a = args[i]
-    if (/^-servername$/i.test(a)) return args[i + 1] || null
-    const eq = a.match(/^-servername=(.+)$/i)
-    if (eq) return eq[1]
-  }
-  return null
-}
-
-// With two copies of one server running, the one that started first got the ports
-export function pickServerPids(procs: Array<{ pid: number; name: string; startTime: number }>): Map<string, number> {
-  const best = new Map<string, { pid: number; startTime: number }>()
-  for (const p of procs) {
-    const had = best.get(p.name)
-    if (!had || p.startTime < had.startTime) best.set(p.name, { pid: p.pid, startTime: p.startTime })
-  }
-  return new Map([...best].map(([name, p]) => [name, p.pid]))
-}
-
 // Every process a process started, and what those started, the deepest first (so nothing
 // gets a new parent before it's stopped)
 export function descendantsOf(pid: number, rows: Array<{ pid: number; ppid: number }>): number[] {
@@ -80,29 +54,6 @@ export function descendantsOf(pid: number, rows: Array<{ pid: number; ppid: numb
   }
   walk(pid)
   return out
-}
-
-// ── The server's memory (ProjectZomboid64.json) ──────────────────────────────
-// On Linux start-server.sh runs ProjectZomboid64, which starts java with the vmArgs in
-// ProjectZomboid64.json. That's where the memory goes, the way the PZ wiki says to set it.
-// The file is the game's own, so Steam puts its version back on an update and the app sets
-// the memory again on the next start. Only -Xms and -Xmx change, the rest stays as it is.
-// null when the file isn't what's expected (the game's own setting stays then)
-export function patchVmMemory(json: string, memoryMb: number): string | null {
-  if (!Number.isInteger(memoryMb) || memoryMb < 1024) return null
-  let parsed: { vmArgs?: unknown }
-  try { parsed = JSON.parse(json) } catch { return null }
-  if (!parsed || !Array.isArray(parsed.vmArgs) || !parsed.vmArgs.every(a => typeof a === 'string')) return null
-  if ((parsed.vmArgs as string[]).some(a => /^-Xmx\d+[mMgGkK]?$/.test(a))) {
-    // in place, so the file looks the same apart from the numbers
-    const out = json
-      .replace(/"-Xms\d+[mMgGkK]?"/g, `"-Xms${memoryMb}m"`)
-      .replace(/"-Xmx\d+[mMgGkK]?"/g, `"-Xmx${memoryMb}m"`)
-    try { JSON.parse(out) } catch { return null }
-    return out
-  }
-  const vmArgs = [...(parsed.vmArgs as string[]).filter(a => !/^-Xm[sx]/.test(a)), `-Xms${memoryMb}m`, `-Xmx${memoryMb}m`]
-  return `${JSON.stringify({ ...parsed, vmArgs }, null, '\t')}\n`
 }
 
 // ── What the app's processes hand on ─────────────────────────────────────────
@@ -129,7 +80,7 @@ export function childEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 // A .desktop file in ~/.config/autostart, which GNOME, KDE (Steam Deck's desktop mode too),
 // Xfce, Cinnamon and the rest start at login
 
-export const AUTOSTART_FILE = 'knox-launcher.desktop'
+export const AUTOSTART_FILE = BRAND.desktopFile
 
 // One argument on a .desktop Exec line: quoted, with " ` $ \ escaped inside the quotes, %
 // doubled (a single one is a field code), and then every \ doubled again because the whole
@@ -143,8 +94,8 @@ export function autostartEntry(exec: string, args: string[]): string {
   return [
     '[Desktop Entry]',
     'Type=Application',
-    'Name=Knox Launcher',
-    'Comment=Host Project Zomboid servers',
+    `Name=${BRAND.name}`,
+    'Comment=Game servers, mods and configs',
     `Exec=${[exec, ...args].map(desktopExecArg).join(' ')}`,
     'Terminal=false',
     'X-GNOME-Autostart-enabled=true',
@@ -210,25 +161,7 @@ export function looksLikeMissingLibs(output: string[]): boolean {
   return output.some(l => /error while loading shared libraries|linux32\/steamcmd: (No such file or directory|cannot execute)|ld-linux\.so\.2/i.test(l))
 }
 
-// ── The player's Zomboid folder ──────────────────────────────────────────────
-// The game keeps it in ~/Zomboid, but Steam from Flatpak or Snap runs it with a home folder of
-// its own, and the Windows game through Proton keeps it inside the Proton prefix. null =
-// the usual ~/Zomboid
-export function gameDataFolderFor(o: { gameDir: string; library: string; home: string; nativeGame: boolean }): string | null {
-  const under = (p: string, dir: string) => p === dir || p.startsWith(`${dir}/`)
-  if (!o.nativeGame) return posix.join(o.library, 'steamapps', 'compatdata', '108600', 'pfx', 'drive_c', 'users', 'steamuser', 'Zomboid')
-  const flatpak = posix.join(o.home, '.var', 'app', 'com.valvesoftware.Steam')
-  if (under(o.gameDir, flatpak) || under(o.library, flatpak)) return posix.join(flatpak, 'Zomboid')
-  const snap = posix.join(o.home, 'snap', 'steam')
-  if (under(o.gameDir, snap) || under(o.library, snap)) return posix.join(snap, 'common', 'Zomboid')
-  return null
-}
-
 // ── The server's output ──────────────────────────────────────────────────────
-
-// What a Linux server prints goes in this file next to its install (the game's own log,
-// server-console.txt, starts a bit later and misses errors from before java is up)
-export const outputFileName = (serverName: string) => `_pzm_output_${serverName}.txt`
 
 // The last few lines worth showing
 export function lastLines(text: string, count: number): string[] {

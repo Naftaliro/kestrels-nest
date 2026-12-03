@@ -11,6 +11,7 @@ import { getProfile, getServerName, type ServerProfile } from './profileManager'
 import { resolveDataPath } from './serverManager'
 import { loadSettings, saveSettings } from './appSettings'
 import { platform, facts } from '../../../core/main/platform/index'
+import { pzPlatform } from './platform'
 import { enabledIds, orderModIds, orderedModMaps } from '../shared/modCore'
 import { parseIni, parseSandbox, deepMerge, type SettingsTree } from '../shared/gameConfig'
 import { steamImageUrl } from '../../../shared/steam/workshopItem'
@@ -69,7 +70,7 @@ export function searchDrives(): string[] {
 export function playerDataDir(): string {
   const picked = loadSettings().clientDataDir
   if (picked) return resolveDataPath(picked)
-  return (lastGame && platform.gameDataFolder(lastGame.gameDir, lastGame.library)) || resolveDataPath()
+  return (lastGame && pzPlatform.gameDataFolder(lastGame.gameDir, lastGame.library)) || resolveDataPath()
 }
 const clientDataDir = playerDataDir
 

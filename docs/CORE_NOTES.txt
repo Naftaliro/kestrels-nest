@@ -10,3 +10,13 @@ Core agent progress log (branch `core`)
   rewrites relative imports: electron/ipc generic files -> core/main/{security,process,
   backups,fs,net,updater,platform}, PZ files -> games/pz/{main,shared,ui}. All 476 Knox tests
   pass unchanged in the new places.
+- Platform split: core/main/platform keeps what every game needs (PIDs, kill a process tree,
+  folder sizes, SteamCMD running/unpacking, Steam library spots, start at login, the updater's
+  scripts, firewall scripts). Project Zomboid's server launching (StartServer64.bat console
+  window + QuickEdit + SendKeys on Windows; start-server.sh + named pipe + /proc lookup by
+  -servername on Linux; ProjectZomboid64.json memory; the Proton/Flatpak Zomboid folder) moved
+  to games/pz/main/platform (PzServerPlatform), tests split the same way.
+- Brand strings out of core: autostart entry, Run-key value, updater window/script text,
+  firewall rule name, runtime folder all come from shared/brand.ts. The exe-rename logic
+  (runKeyPlan, uninstallersFor) now takes the list of exe names as a parameter so it keeps
+  working (and stays tested) for the coming product rename.

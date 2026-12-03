@@ -28,6 +28,7 @@ import { takeLines } from '../../../core/main/process/logTail'
 import { resolveDataPath, setupDataFolderHandlers, sharingWith, sameFolder } from './dataFolder'
 import { syncLocalMods } from './localMods'
 import { platform, facts, text } from '../../../core/main/platform/index'
+import { pzPlatform } from './platform'
 import { StartWatch, quotedScriptLine, startFailureHint, requiredModHint, isProgressLine, type StartFailure } from './serverLog'
 import { startBlocker } from '../../../core/main/process/busy'
 import { folderSize } from '../../../core/main/fs/folderSize'
@@ -143,7 +144,7 @@ function writeProfileSandbox(serverName: string, dataPath: string, profile: Serv
 // Process helpers. Finding, watching and stopping the server's process is done differently
 // on each OS (electron/platform): always by PID, never by a program's name
 // ---------------------------------------------------------------------------
-const findServerPids = () => platform.findServerPids()
+const findServerPids = () => pzPlatform.findServerPids()
 
 async function findServerPid(serverName: string): Promise<number | null> {
   // exact match so "Server1" doesn't grab "Server10"
@@ -154,10 +155,10 @@ const isPidAlive = (pid: number) => platform.isPidAlive(pid)
 const killProcessTree = (pid: number) => platform.killTree(pid)
 
 // Close this server's old console windows (after a crash or a failed start), so they don't pile up
-const closeLauncherWindows = (serverName: string) => platform.closeConsoleWindows(serverName)
+const closeLauncherWindows = (serverName: string) => pzPlatform.closeConsoleWindows(serverName)
 
 // Last resort when RCON isn't answering: type into the server's console
-const sendKeysToWindow = (serverName: string, command: string) => platform.sendConsoleCommand(serverName, command)
+const sendKeysToWindow = (serverName: string, command: string) => pzPlatform.sendConsoleCommand(serverName, command)
 
 function rconFor(profileId: string, command: string, timeoutMs?: number): Promise<string> {
   const profile = getProfile(profileId)
@@ -319,10 +320,10 @@ function attach(profileId: string, srv: ServerProcess, pid: number) {
       if (srv.status === 'starting') {
         const last = srv.watch.lastError()
         // where there's no window to read it in (Linux), what it printed goes in the console
-        const printed = platform.lastOutput(srv.serverName, srv.serverDir)
+        const printed = pzPlatform.lastOutput(srv.serverName, srv.serverDir)
         printed.forEach(l => emitConsoleOutput(profileId, l))
         void failStart(profileId, srv, {
-          hint: `The server closed while it was starting${last ? `. The last error in its log: ${last.text}` : ''}. ${platform.outputHint(srv.serverName, srv.serverDir, 'closed')}`,
+          hint: `The server closed while it was starting${last ? `. The last error in its log: ${last.text}` : ''}. ${pzPlatform.outputHint(srv.serverName, srv.serverDir, 'closed')}`,
           line: last?.text || printed[printed.length - 1] || srv.lastNote,
           fix: 'open-console',
           keepWindow: true,
@@ -334,7 +335,7 @@ function attach(profileId: string, srv: ServerProcess, pid: number) {
       if (crashed) handleCrash(profileId)
       return
     }
-    platform.trimOutput(srv.serverName, srv.serverDir)
+    pzPlatform.trimOutput(srv.serverName, srv.serverDir)
     if (srv.status !== 'starting') return
     if (++rconChecks % 3 === 0) {
       try {
@@ -904,7 +905,7 @@ async function startServer(profileId: string, opts: { withoutBackup?: boolean } 
     const adminPassword = profile.adminPassword || 'admin'
     const dataPath = resolveDataPath(profile.worldSavePath)
     // what can't go on the server's command line (Windows: a " in either, see winScripts)
-    const cantLaunch = platform.launchProblem({ adminPassword, dataPath })
+    const cantLaunch = pzPlatform.launchProblem({ adminPassword, dataPath })
     if (cantLaunch) return { success: false, message: cantLaunch }
     const launchMode = profile.launchMode || 'managed'
     emitConsoleOutput(profileId, `[Knox] Launch mode: ${launchMode}`)
@@ -970,7 +971,7 @@ async function startServer(profileId: string, opts: { withoutBackup?: boolean } 
     // Windows: a patched copy of StartServer64.bat in a minimized window of its own.
     // Linux: start-server.sh in the background (electron/platform). -cachedir always, so the
     // game uses this server's data folder (world, db, log, its own backups) and nothing else
-    await platform.launchServer({
+    await pzPlatform.launchServer({
       serverName, serverDir, dataPath, adminPassword,
       memoryMb: launchMode === 'managed' ? profile.memory : undefined,
       log: (line) => emitConsoleOutput(profileId, line),
@@ -996,8 +997,8 @@ async function startServer(profileId: string, opts: { withoutBackup?: boolean } 
       } else if (attempts < 45) {
         setTimeout(pollForPid, 2000)
       } else {
-        platform.lastOutput(serverName, serverDir).forEach(l => emitConsoleOutput(profileId, l))
-        emitConsoleOutput(profileId, `[Knox] The server never started. ${platform.outputHint(serverName, serverDir, 'never-started')}`)
+        pzPlatform.lastOutput(serverName, serverDir).forEach(l => emitConsoleOutput(profileId, l))
+        emitConsoleOutput(profileId, `[Knox] The server never started. ${pzPlatform.outputHint(serverName, serverDir, 'never-started')}`)
         emitProblem(profileId, 'The server process never started.', 'Java process not found after 90 seconds')
         cleanup(profileId)
       }
@@ -1038,7 +1039,7 @@ async function stopServer(profileId: string): Promise<{ success: boolean; messag
 
   if (srv.pid) {
     // look it up now, once java is gone its parent can't be found anymore
-    const windowPid = await platform.consoleWindowOf(srv.pid)
+    const windowPid = await pzPlatform.consoleWindowOf(srv.pid)
     try {
       await rconFor(profileId, 'quit', 4000)
     } catch {

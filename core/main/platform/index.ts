@@ -7,7 +7,7 @@ import { windowsPlatform } from './windows'
 import { linuxPlatform } from './linux'
 import type { Platform } from './types'
 
-export type { Platform, ServerLaunch } from './types'
+export type { Platform } from './types'
 export type { HostOS } from '../../../shared/platform'
 
 export const HOST_OS: HostOS = hostOS(process.platform)

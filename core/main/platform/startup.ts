@@ -1,4 +1,4 @@
-// Starting the app when the user logs in, so servers set to "Start when Knox Launcher opens"
+// Starting the app when the user logs in, so servers set to "Start when the app opens"
 // come back after a reboot. Windows: a value in HKCU\...\Run (see ipc/startup.ts). Linux: an
 // XDG autostart entry in ~/.config/autostart, which every desktop starts at login (Steam
 // Deck's desktop mode too)
@@ -11,6 +11,7 @@ import os from 'os'
 import { STARTUP_ARG, RUN_KEY, RUN_VALUE, parseRunKey, runKeyPlan, startupProblem, type RunValue } from './runKey'
 import { AUTOSTART_FILE, autostartEntry, autostartExec } from './linuxCore'
 import { IS_WINDOWS, HOST_OS } from './index'
+import { BRAND } from '../../../shared/brand'
 
 // The file that starts this copy: inside an AppImage the running program is in a temporary
 // mount that's gone after it closes, the AppImage itself is what to start
@@ -73,7 +74,7 @@ function setAutostart(on: boolean): boolean {
     writeFileSync(file, autostartEntry(selfExe(), [STARTUP_ARG]), 'utf-8')
   } else if (existsSync(file)) {
     // only the app's own entry: it's the app's file name, but still
-    if (/^Name=Knox Launcher$/m.test(readAutostart() || '')) unlinkSync(file)
+    if ((readAutostart() || '').split(/\r?\n/).includes(`Name=${BRAND.name}`)) unlinkSync(file)
   }
   return autostartOn()
 }

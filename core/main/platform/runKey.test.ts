@@ -4,20 +4,20 @@ import { secondLaunch, parseRunKey, commandExe, runKeyPlan, startupProblem, runC
 const REG = `
 HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run
     OneDrive    REG_SZ    "C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe" /background
-    electron.app.Knox Launcher    REG_SZ    "C:\\Users\\Me\\AppData\\Local\\Programs\\pz-server-manager\\PZ Server Manager.exe" --started-with-windows
+    electron.app.GameHub (working name)    REG_SZ    "C:\\Users\\Me\\AppData\\Local\\Programs\\pz-server-manager\\PZ Server Manager.exe" --started-with-windows
 `
 const NEW_EXE = 'C:\\Users\\Me\\AppData\\Local\\Programs\\pz-server-manager\\Knox Launcher.exe'
 
 describe('the Run key', () => {
-  it('is called Knox Launcher and starts the exe with the startup flag', () => {
-    expect(RUN_VALUE).toBe('Knox Launcher')
+  it('is called by the brand name and starts the exe with the startup flag', () => {
+    expect(RUN_VALUE).toBe('GameHub')
     expect(runCommand(NEW_EXE)).toBe(`"${NEW_EXE}" --started-with-windows`)
   })
 
   it('reads reg query output', () => {
     expect(parseRunKey(REG)).toEqual([
       { name: 'OneDrive', command: '"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe" /background' },
-      { name: 'electron.app.Knox Launcher', command: '"C:\\Users\\Me\\AppData\\Local\\Programs\\pz-server-manager\\PZ Server Manager.exe" --started-with-windows' },
+      { name: 'electron.app.GameHub (working name)', command: '"C:\\Users\\Me\\AppData\\Local\\Programs\\pz-server-manager\\PZ Server Manager.exe" --started-with-windows' },
     ])
     expect(commandExe('"C:\\A B\\x.exe" --y')).toBe('C:\\A B\\x.exe')
     expect(commandExe('C:\\x.exe /y')).toBe('C:\\x.exe')
@@ -25,7 +25,7 @@ describe('the Run key', () => {
 
   it('moves the value 1.6.0 wrote to the new name, also after the exe got renamed', () => {
     const plan = runKeyPlan(parseRunKey(REG), NEW_EXE, () => false)
-    expect(plan).toEqual({ on: true, migrate: true, remove: ['electron.app.Knox Launcher'] })
+    expect(plan).toEqual({ on: true, migrate: true, remove: ['electron.app.GameHub (working name)'] })
   })
 
   it("leaves another copy's value alone while that copy is still there", () => {
@@ -34,7 +34,7 @@ describe('the Run key', () => {
   })
 
   it('is on once the new value points at this exe', () => {
-    const values = [{ name: 'Knox Launcher', command: `"${NEW_EXE}" --started-with-windows` }]
+    const values = [{ name: 'GameHub', command: `"${NEW_EXE}" --started-with-windows` }]
     expect(runKeyPlan(values, NEW_EXE.toLowerCase(), () => true)).toEqual({ on: true, migrate: false, remove: [] })
   })
 })
@@ -66,6 +66,8 @@ describe('secondLaunch', () => {
 })
 
 describe('the Run value after a later exe rename', () => {
+  // the exe names a renamed app knows (APP_EXE_NAMES then has both)
+  const NAMES = ['Knox Launcher.exe', 'PZ Server Manager.exe']
   const dir = 'C:\\Users\\me\\AppData\\Local\\Programs\\Knox Launcher'
   const old = `${dir}\\PZ Server Manager.exe`
   const now = `${dir}\\Knox Launcher.exe`
@@ -73,9 +75,9 @@ describe('the Run value after a later exe rename', () => {
   it('moves a value that starts the old exe name in the same folder to the new one', () => {
     const values = [{ name: RUN_VALUE, command: runCommand(old) }]
     // the update deleted the old exe
-    expect(runKeyPlan(values, now, p => p !== old)).toEqual({ on: true, migrate: true, remove: [] })
+    expect(runKeyPlan(values, now, p => p !== old, NAMES)).toEqual({ on: true, migrate: true, remove: [] })
     // or it's still lying around
-    expect(runKeyPlan(values, now, () => true)).toEqual({ on: true, migrate: true, remove: [] })
+    expect(runKeyPlan(values, now, () => true, NAMES)).toEqual({ on: true, migrate: true, remove: [] })
   })
 
   it('moves a value whose exe is gone', () => {

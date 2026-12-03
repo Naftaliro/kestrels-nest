@@ -49,7 +49,7 @@ vi.mock('fs', () => {
     statSync: (p: string) => ({ isFile: () => fake.files.has(p), size: Buffer.from(read(p)).length, mode: fake.modes.get(p) ?? 0o644 }),
     lstatSync: (p: string) => {
       if (fake.fifos.has(p)) return { isFIFO: () => true, isDirectory: () => false, isSymbolicLink: () => false }
-      if (children(p).length || p.endsWith('knox-launcher')) return { isFIFO: () => false, isDirectory: () => true, isSymbolicLink: () => false, uid: fake.dirUid, mode: 0o40700 }
+      if (children(p).length || p.endsWith('/gamehub')) return { isFIFO: () => false, isDirectory: () => true, isSymbolicLink: () => false, uid: fake.dirUid, mode: 0o40700 }
       throw enoent(p)
     },
     mkdirSync: () => undefined,
@@ -118,19 +118,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('finding the server', () => {
-  it("finds this user's game servers by -servername, not the shell or anyone else's", async () => {
-    proc(100, ['bash', '/srv/pz/start-server.sh', '-servername', 'Friday'])
-    proc(101, ['./ProjectZomboid64', '-servername', 'Friday', '-adminpassword', 'pw'], { ppid: 100, start: 500 })
-    proc(102, ['./ProjectZomboid64', '-servername', 'Other'], { uid: 1001 })
-    proc(103, ['/srv/pz/jre64/bin/java', '-servername', 'Dead'], { state: 'Z' })
-    proc(104, ['./ProjectZomboid64', '-servername', 'Friday'], { start: 900 })
-    proc(105, ['/usr/bin/vim', '-servername', 'Friday'])
-    const pids = await linux.findServerPids()
-    expect([...pids]).toEqual([['Friday', 101]])
-  })
-})
-
 describe('stopping it', () => {
   it('kills the process and everything under it by PID, deepest first', async () => {
     proc(1, ['/sbin/init'], { ppid: 0 })
@@ -160,73 +147,6 @@ describe('stopping it', () => {
     expect(await linux.isPidAlive(400)).toBe(false)
     expect(await linux.isPidAlive(401)).toBe(true)
     expect(await linux.isPidAlive(0)).toBe(false)
-  })
-})
-
-describe('starting it', () => {
-  const dir = '/home/me/PZ Server'
-  beforeEach(() => {
-    fake.files.set(`${dir}/start-server.sh`, '#!/bin/bash\n')
-    fake.modes.set(`${dir}/start-server.sh`, 0o644)
-    fake.files.set(`${dir}/ProjectZomboid64`, 'ELF')
-    fake.modes.set(`${dir}/ProjectZomboid64`, 0o755)
-    fake.files.set(`${dir}/ProjectZomboid64.json`, '{\n\t"vmArgs": [\n\t\t"-Xmx8g",\n\t\t"-Dzomboid.steam=1"\n\t]\n}\n')
-  })
-
-  it('runs start-server.sh with every argument as it is, in the background, its output in a file', async () => {
-    const log: string[] = []
-    await linux.launchServer({ serverName: 'Friday', serverDir: dir, dataPath: '/home/me/Zomboid/Knox servers/Friday', adminPassword: 'p a$s"`', memoryMb: 6144, log: l => log.push(l) })
-    expect(fake.spawned).toHaveLength(1)
-    const s = fake.spawned[0]
-    expect(s.command).toBe('bash')
-    expect(s.args).toEqual([`${dir}/start-server.sh`, '-servername', 'Friday', '-adminpassword', 'p a$s"`', '-cachedir=/home/me/Zomboid/Knox servers/Friday'])
-    expect(s.options).toMatchObject({ cwd: dir, detached: true })
-    // memory went into the game's own file, the rest of it as it was
-    expect(fake.files.get(`${dir}/ProjectZomboid64.json`)).toBe('{\n\t"vmArgs": [\n\t\t"-Xmx6144m",\n\t\t"-Dzomboid.steam=1"\n\t]\n}\n')
-    expect(log).toContain('[Knox] Memory: 6144 MB')
-    // the script lost its program flag (copied from somewhere): it gets it back
-    expect(fake.chmods).toEqual([{ path: `${dir}/start-server.sh`, mode: 0o755 }])
-    // a fresh output file, and a private named pipe for its console
-    expect(fake.files.get(`${dir}/_pzm_output_Friday.txt`)).toBe('')
-    expect(fake.execed).toContainEqual({ command: 'mkfifo', args: ['-m', '600', '/run/user/1000/knox-launcher/Friday.console'] })
-  })
-
-  it("leaves the memory alone when the server's own setting is used", async () => {
-    await linux.launchServer({ serverName: 'Friday', serverDir: dir, dataPath: '/d', adminPassword: 'x', log: () => undefined })
-    expect(fake.files.get(`${dir}/ProjectZomboid64.json`)).toMatch(/-Xmx8g/)
-  })
-
-  it('only refuses what no argument can hold', () => {
-    expect(linux.launchProblem({ adminPassword: 'a"b & c', dataPath: '/x' })).toBeNull()
-    expect(linux.launchProblem({ adminPassword: 'a\0b', dataPath: '/x' })).not.toBeNull()
-  })
-})
-
-describe('its console', () => {
-  it("types a command into the server's pipe, one line", async () => {
-    fake.fifos.add('/run/user/1000/knox-launcher/Friday.console')
-    expect(await linux.sendConsoleCommand('Friday', 'servermsg "hi"\nquit')).toBe(true)
-    expect(fake.written.map(w => w.text)).toEqual(['servermsg "hi" quit\n'])
-    expect(fake.opened[fake.opened.length - 1]).toEqual({ path: '/run/user/1000/knox-launcher/Friday.console', flags: 1 | 2048 })
-  })
-
-  it("won't use a pipe folder somebody else owns", async () => {
-    fake.fifos.add('/run/user/1000/knox-launcher/Friday.console')
-    fake.dirUid = 0
-    expect(await linux.sendConsoleCommand('Friday', 'quit')).toBe(false)
-    expect(fake.written).toEqual([])
-  })
-
-  it("says so when there's no pipe", async () => {
-    expect(await linux.sendConsoleCommand('Nobody', 'quit')).toBe(false)
-    expect(fake.written).toEqual([])
-  })
-
-  it('shows the last lines it printed', () => {
-    fake.files.set('/srv/pz/_pzm_output_Friday.txt', 'one\ntwo\n\nException in thread "main"\n')
-    expect(linux.lastOutput('Friday', '/srv/pz')).toEqual(['one', 'two', 'Exception in thread "main"'])
-    expect(linux.lastOutput('Nope', '/srv/pz')).toEqual([])
-    expect(linux.outputHint('Friday', '/srv/pz', 'closed')).toBe('Everything it printed is in /srv/pz/_pzm_output_Friday.txt.')
   })
 })
 

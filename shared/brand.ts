@@ -15,6 +15,8 @@ export const BRAND = {
   dataFolderName: 'gamehub',
   // custom URL scheme for share codes opened from a browser (registered later)
   protocol: 'gamehub',
+  // the exe's file name without .exe (package.json build.executableName)
+  exeName: 'gamehub',
   // the Linux .desktop file name (autostart and the AppImage's own)
   desktopFile: 'gamehub.desktop',
   // the value under HKCU\...\Run for "start with Windows"

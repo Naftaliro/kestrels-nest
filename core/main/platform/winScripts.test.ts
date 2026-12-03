@@ -4,21 +4,13 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, copyFi
 import { tmpdir } from 'os'
 import { join } from 'path'
 import {
-  batText, quotedValue, patchStartBat, launcherScript, updateScript,
-  serverWindowCommand, updaterWindowCommand, sendKeysScript,
+  batText, quotedValue, updateScript,
+  updaterWindowCommand, sendKeysScript,
   firewallScript, firewallRemoveScript, firewallQueryScript, firewallState, FIREWALL_RULE, OLD_FIREWALL_RULE,
   type FirewallRuleInfo, uninstallerFor, uninstallersFor, APP_EXE_NAMES, INSTALLER_UPDATE_ARGS, isNsisInstaller, folderSizeArgs, parseFolderSize,
   RELEASE_SIGNER, signatureQueryScript, signedByUs, type SignatureInfo,
   folderSignaturesScript, updatePackageProblem, expandArchiveScript, ARTIFACT_SIGNING_EKU, CODE_SIGNING_EKU, PS_UTF8_OUTPUT, psJson,
 } from './winScripts'
-
-const STOCK_BAT = [
-  '@setlocal enableextensions',
-  '@cd /d "%~dp0"',
-  'SET PZ_CLASSPATH=java/;java/projectzomboid.jar',
-  '".\\jre64\\bin\\java.exe" -Djava.awt.headless=true -Xms16g -Xmx16g -cp %PZ_CLASSPATH% zombie.network.GameServer -statistic 0 %1 %2',
-  'PAUSE',
-].join('\r\n')
 
 describe('batText / quotedValue', () => {
   it('doubles % so cmd keeps it', () => {
@@ -28,45 +20,6 @@ describe('batText / quotedValue', () => {
   it('doubles backslashes only right before the closing quote', () => {
     expect(quotedValue('C:\\dir\\')).toBe('C:\\dir\\\\')
     expect(quotedValue('a\\b')).toBe('a\\b')
-  })
-})
-
-describe('patchStartBat', () => {
-  it('forwards every argument plus the admin password variable and drops PAUSE', () => {
-    const out = patchStartBat(STOCK_BAT)
-    expect(out).toContain('-statistic 0 %* -adminpassword "%PZM_ADMINPW%"')
-    expect(out).not.toMatch(/PAUSE/i)
-    expect(out).toContain('-Xmx16g')
-  })
-
-  it('swaps in the memory setting, but not anything under 1 GB', () => {
-    expect(patchStartBat(STOCK_BAT, 6144)).toContain('-Xms6144m -Xmx6144m')
-    expect(patchStartBat(STOCK_BAT, 512)).toContain('-Xms16g -Xmx16g')
-  })
-})
-
-describe('launcherScript', () => {
-  const lines = launcherScript({
-    serverName: 'Main', serverDir: 'C:\\Users\\José\\100% PZ', startBat: '_pzm_StartServer64_Main.bat',
-    adminPassword: '50%off\\', cacheDir: 'D:\\Zomboid',
-  }).split('\r\n')
-
-  it('switches to UTF-8 before the first path', () => {
-    expect(lines.indexOf('chcp 65001 > nul')).toBeLessThan(lines.findIndex(l => l.startsWith('cd /d')))
-    expect(lines).toContain('cd /d "C:\\Users\\José\\100%% PZ"')
-  })
-
-  it('keeps the password and data folder out of the call line', () => {
-    expect(lines).toContain('set "PZM_ADMINPW=50%%off\\\\"')
-    expect(lines).toContain('set "PZM_CACHEDIR=D:\\Zomboid"')
-    expect(lines).toContain('call ".\\_pzm_StartServer64_Main.bat" -servername "Main" -cachedir="%%PZM_CACHEDIR%%"')
-    expect(lines.join('\n')).not.toMatch(/delayedexpansion/i)
-  })
-
-  it('leaves -cachedir off for the default data folder', () => {
-    const out = launcherScript({ serverName: 'Main', serverDir: 'C:\\PZServer', startBat: 's.bat', adminPassword: 'pw' })
-    expect(out).not.toContain('cachedir')
-    expect(out).toContain('call ".\\s.bat" -servername "Main"\r\n')
   })
 })
 
@@ -126,9 +79,6 @@ describe('updateScript', () => {
 
 describe('window commands', () => {
   it('only reach paths through variables', () => {
-    const server = serverWindowCommand('PZ Server - Main', 'C:\\a (x86) & b', 'C:\\a (x86) & b\\_pzm_launch_Main.bat')
-    expect(server.args).toBe('/d /c start "PZ Server - Main" /min /D "%PZM_DIR%" cmd.exe /d /k call "%PZM_LAUNCHER%"')
-    expect(server.env).toEqual({ PZM_DIR: 'C:\\a (x86) & b', PZM_LAUNCHER: 'C:\\a (x86) & b\\_pzm_launch_Main.bat' })
     expect(updaterWindowCommand('C:\\x\\u.bat').args).not.toContain('C:\\')
   })
 })
@@ -184,45 +134,6 @@ function legacyConsole(title: string): () => void {
 }
 
 describe.runIf(process.platform === 'win32')('on Windows', () => {
-  it('starts the server with the password, data folder and memory intact', async () => {
-    const base = join(mkdtempSync(join(tmpdir(), 'pzm-')), TRICKY)
-    const serverDir = join(base, 'server')
-    const cacheDir = join(base, 'Zomboid ^data')
-    mkdirSync(serverDir, { recursive: true })
-    mkdirSync(cacheDir, { recursive: true })
-    // stands in for java: writes down exactly what it was started with
-    writeFileSync(join(serverDir, 'record.js'),
-      "require('fs').writeFileSync(require('path').join(__dirname, 'argv.json'), JSON.stringify(process.argv.slice(2)))")
-    writeFileSync(join(serverDir, 'StartServer64.bat'),
-      STOCK_BAT.replace('".\\jre64\\bin\\java.exe"', `"${process.execPath}" record.js`))
-
-    const password = 'p@ss 50%off ^c! &|<>\u0141\u00f3d\u017a\\'
-    writeFileSync(join(serverDir, '_pzm_StartServer64_pzmtest.bat'),
-      patchStartBat(readFileSync(join(serverDir, 'StartServer64.bat'), 'utf-8'), 2048))
-    const launcherPath = join(serverDir, '_pzm_launch_pzmtest.bat')
-    writeFileSync(launcherPath, launcherScript({
-      serverName: 'pzmtest', serverDir, startBat: '_pzm_StartServer64_pzmtest.bat', adminPassword: password, cacheDir,
-    }))
-
-    const restore = legacyConsole('PZ Server - pzmtest')
-    try {
-      const cmd = serverWindowCommand('PZ Server - pzmtest', serverDir, launcherPath)
-      spawn('cmd.exe', [cmd.args], {
-        cwd: serverDir, env: { ...process.env, ...cmd.env }, detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true,
-      }).unref()
-
-      const argvPath = join(serverDir, 'argv.json')
-      expect(await waitFor(() => existsSync(argvPath))).toBe(true)
-      const argv: string[] = JSON.parse(readFileSync(argvPath, 'utf-8'))
-      expect(argv).toContain('-Xms2048m')
-      expect(argv.slice(argv.indexOf('-servername'))).toEqual([
-        '-servername', 'pzmtest', `-cachedir=${cacheDir}`, '-adminpassword', password,
-      ])
-    } finally {
-      restore()
-    }
-  }, 60000)
-
   it('puts the update in place and starts the app again', async () => {
     const base = join(mkdtempSync(join(tmpdir(), 'pzm-')), TRICKY)
     const appDir = join(base, 'Programs', 'Knox Launcher')
@@ -355,8 +266,9 @@ describe('installer updates', () => {
 
   it('knows the uninstaller under both exe names (the 1.6 rename)', () => {
     const dir = 'C:\\Users\\Me\\AppData\\Local\\Programs\\pz-server-manager'
-    for (const exe of APP_EXE_NAMES) {
-      expect(uninstallersFor(`${dir}\\${exe}`).sort()).toEqual([`${dir}\\Uninstall Knox Launcher.exe`, `${dir}\\Uninstall PZ Server Manager.exe`])
+    const names = ['Knox Launcher.exe', 'PZ Server Manager.exe']
+    for (const exe of names) {
+      expect(uninstallersFor(`${dir}\\${exe}`, names).sort()).toEqual([`${dir}\\Uninstall Knox Launcher.exe`, `${dir}\\Uninstall PZ Server Manager.exe`])
     }
   })
 
