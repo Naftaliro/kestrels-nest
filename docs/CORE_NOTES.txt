@@ -136,3 +136,23 @@ Mod profiles, update warnings, find the broken mod (branch `profiles`, roadmap #
   Zomboid folder). Update warning, switcher, share code, wizard from log culprits to "Found it",
   restore, turn off / back on, PZ "Your game" list. Screenshots in C:\GHTest\profiles\shots.
   No game or server started.
+
+Knox Launcher import (branch `knox-import`, 2026-12-03)
+- PZ: detect a Knox install (Windows + Linux paths, from the environment), offer it in the setup
+  guide and on PZ's Overview, import by reference (worlds, backups, server install, SteamCMD) and
+  by copy (profiles, friends' servers, builds, settings), Discord through the alerts migration,
+  report, undo. Details in ARCHITECTURE.md, "Importing a Knox Launcher install".
+- Shared files touched (additive): shared/games/ui.ts (ImportOffer), shared/games/types.ts
+  (ConfigDocument.lockedAction), core/ui/game/Overview.tsx (offer + card reload),
+  core/ui/wizard/SetupWizard.tsx (offer on the first page), core/main/settings.ts
+  (removeCoreSettings), core/main/notify/state.ts (removeWebhookTargets), core/main/notify/store.ts
+  (links in the secret store), core/main/configs.ts, core/ui/configs/ConfigsPanel.tsx,
+  core/main/mods/hub.ts + diagnose.ts, core/main/preload.ts, core/ui/mods/*, shared/mods/halving.ts,
+  core/ui/ds/logic.ts, games/palworld/ui/ServerTab.tsx (card tone only).
+- Smoke: built app, --user-data-dir and HOME/USERPROFILE/APPDATA/LOCALAPPDATA under
+  C:\GHTest\knox-import\run1 with a fake Knox install seeded there (fixtures + Knox-format
+  backups). Offer (guide + Overview), progress, report, Server tab with the imported servers,
+  undo confirm, undo report, offer back after undo. Knox's fake files unchanged afterwards.
+  Screenshots: C:\GHTest\knox-import\shots. No game or server started.
+Not tested here: a real Knox install (none on this PC), Linux paths on a real Linux box (tested
+with Linux-style env on fake trees), the locked-config banner with a really running server.

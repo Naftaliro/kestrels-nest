@@ -350,3 +350,64 @@ Generic pieces made for Palworld, usable by any SteamCMD game.
 - **UI** (`core/ui/mods/`): `ProfileSwitcher` (any game's Play or Mods tab), `UpdateWarning`
   (top of the game page, added in `GamePage.tsx`), `DiagnoseWizard` (opened from the switcher).
 - **Contract change**: one optional member, `GameMain.profiles?: ModProfilesAdapter`.
+
+## Importing a Knox Launcher install (branch `knox-import`)
+`games/pz/shared/knoxImport.ts` (pure, tested) + `games/pz/main/knoxImport.ts` (main) +
+`games/pz/ui/components/KnoxImport.tsx` (window). Contract change: one optional member,
+`GameUi.ImportOffer({ where: 'guide' | 'overview', onDone?, onChanged? })`, rendered on the setup
+guide's first page and at the top of a game's Overview (renders nothing when there's nothing to offer).
+
+- **Where Knox is**: Electron's userData from Knox's package name (no top-level productName, so
+  `%APPDATA%\pz-server-manager`, `~/.config/pz-server-manager`; `Knox Launcher` checked too).
+  Found from the environment (APPDATA / XDG_CONFIG_HOME / HOME), never Electron's own lookup,
+  so a test run with those redirected can't see the real one. Its SteamCMD folder comes from its
+  settings (default `C:\PZServerManager\steamcmd`, `~/.local/share/knox-launcher/steamcmd`).
+- **Reference, not copy**: a PZ server keeps its world, ini/sandbox files, player db and the
+  backups (`pzm-backups/<server>`, Knox's manifest format, same code here) in its data folder.
+  The imported profile keeps Knox's `id`, `serverName` (locked, as Knox does on save) and
+  `worldSavePath`, so it points at the same folder: nothing is duplicated and every backup shows
+  up as is. The server install, the mod backups folder and (only when GameHub has none of its
+  own) SteamCMD are referenced the same way. Copied: profiles, friends' servers
+  (play-servers.json, with saved logins), learned builds (game-builds.json), settings.
+  Why referencing is safe: the import never writes there, and these folders were always the
+  game's data, not Knox's private files. The risk is both apps running the same server at once;
+  the report says to use one app at a time, and "start with the app" is turned off on the copy
+  (reported) so a reboot never starts it twice.
+- **Formats**: Knox's load-time migrations run on the copy only (`withValidWorkshopIds`,
+  `dropOldSandboxDefaults` below `SANDBOX_SETTINGS_VERSION`). A profile with a newer
+  `sandboxSettingsVersion`, a backup manifest newer than `MANIFEST_VERSION`, a pack newer than
+  `PACK_VERSION` or a damaged file is left with Knox and listed under "Didn't come over".
+- **Settings**: Knox's PZ keys go to `games/pz/settings.json`, the shared ones (Steam API key,
+  playit, hide IP, SteamCMD) to the core settings, only where GameHub has nothing of its own
+  (a value equal to GameHub's built-in default counts as nothing). Discord links go through the
+  alerts migration (`importLegacyDiscord`), so they end up encrypted in the secret store.
+  Knox's firewall rule stays (GameHub keeps its own per game); both noted in the report.
+- **Idempotent**: same id, or same server name in the same data folder = already here; same name
+  in another folder = skipped (two servers with one name share a console and a world). A second
+  run only adds what's new. "Not now" remembers which items were offered; something new in Knox
+  brings the offer back.
+- **Undo**: `<game data>/knox-import.json` lists the ids and setting changes (earliest "before"
+  wins across runs; written after every step). Undo removes exactly those servers, friends'
+  servers, builds and webhook targets, and puts a setting back only if it still has the value
+  the import gave it. Refused while an imported server runs. Knox's files and the data folders
+  are never touched (tests hash the whole fake tree before and after).
+- **IPC**: `game:pz:knox:scan|import|undo|dismiss`, progress events `knox:progress (step, state)`;
+  preload `window.hub.games.pz.knox`. Diagnostics: one line ("imported from Knox Launcher ...").
+- **Tests**: `games/pz/main/knoxFixture.ts` seeds a fake install from
+  `games/pz/shared/fixtures/knox/*.json` (Knox 1.6.2 formats: an old profile without serverName
+  in the shared folder, version-1 sandbox values, a Discord link, an invalid Workshop id, a
+  profile from a "newer" Knox, a broken friends' entry) with backups made by the backup store.
+
+Also on this branch:
+- Webhook links moved from `notification-secrets.json` to the core secret store
+  (`<userData>/secrets.json`, keys `notify/webhook/<target id>`, `createSecretStore`), once, the
+  first time links are read; the old file is deleted after. Masking and scrubbing unchanged.
+- `ConfigDocument.lockedAction` (`{ kind: 'stop-server', label }`): the core editor shows
+  `lockedReason` as a banner next to "File details" with that button; Save is off while locked.
+- "Play anyway" (`hub:updates:ack(gameId, key, { launch: true })`) also starts the game with the
+  active profile for client warnings; server warnings just dismiss ("Use it anyway").
+- Halving: `startHalving(mods, 'quick')` (wizard choice, thorough stays the default): one start
+  a round, then a final start with only the mod found; if that works the result is
+  `{ kind: 'many', quickMiss: true }` ("try Thorough"), never a wrong single culprit.
+- `problemsTone(levels)` (ds): "Before you start" cards are danger with an error, warn with
+  warnings only (Palworld ServerTab, PZ OverviewPanel).

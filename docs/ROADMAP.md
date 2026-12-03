@@ -16,3 +16,5 @@
 Games: see GAMES.md and GAMES_CATALOG.md. After Valheim: Palworld (ready on branch `palworld-app`, with the generic SteamCMD server template, admin-API stops, pre-start fixes and app-managed secrets), then Terraria/tModLoader, Lethal Company + R.E.P.O., 7 Days to Die, Satisfactory, Don't Starve Together, Assetto Corsa, Enshrouded, CS2 community servers, Minecraft Java.
 
 Also queued: import existing Knox Launcher installs (servers, backups, settings), port WorldBox Studio, rename before first release.
+
+Knox import: built on `knox-import` (offer in the setup guide and on PZ's Overview, servers and backups by reference, settings, Discord, undo; see ARCHITECTURE.md).
