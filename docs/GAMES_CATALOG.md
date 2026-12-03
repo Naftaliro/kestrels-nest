@@ -236,3 +236,129 @@ The short, decided order lives in `GAMES.md`; this file is the long list it is p
 - **Anti-cheat**: none. **Tools**: WindowsGSM, AMP, docker images.
 - **Popularity**: high ("sleeper hit" co-op). **Effort**: S.
 
+### Tier 2
+
+#### 18. Minecraft: Bedrock Edition (Tier 2)
+- **Server**: Bedrock Dedicated Server zip from minecraft.net (W/L, no Steam). Ports 19132/19133/UDP. `server.properties`, `allowlist.json`, `permissions.json`. No RCON; admin through stdin.
+- **Mods**: add-ons (behavior/resource packs) from CurseForge (Bedrock section) and MCPEDL; Marketplace content is DRM'd and cannot be redistributed. Sync: *server pushes* resource/behavior packs.
+- **Saves**: `worlds/<name>/` (LevelDB). Use `save hold`/`save query`/`save resume` for live backups.
+- **Tools**: hosting panels, MCSManager, Crafty, AMP. **Effort**: M. Popular with console/mobile friends; Tier 2 because Java is the bigger PC scene.
+
+#### 19. ARK: Survival Ascended (Tier 2)
+- **Server**: SteamCMD 2430930, anonymous, Windows only; no native Linux build (Wine/Proton works, community installers exist). Port 7777/UDP, RCON 27020/TCP. `GameUserSettings.ini` + `Game.ini` (very large; Game.ini overrides are a pain by hand). Crossplay with consoles.
+- **Mods**: CurseForge (in-game browser; ASA is not in the CurseForge desktop app). Server lists mod ids with `-mods=`, downloads them itself; clients download in-game. Mixed console servers need console-flagged mods. Server plugins via AsaApi (community). Sync: *server pushes*.
+- **Saves**: `ShooterGame/Saved/SavedArks/<Map>/`; cluster data for transfers.
+- **Anti-cheat**: BattlEye (servers can run `-NoBattlEye`); modding is official, so no ban risk using CurseForge mods.
+- **Tools**: ASA Server Manager (community), Ark Server Manager, AMP, WindowsGSM.
+- **Popularity**: high. **Effort**: L (huge ini schema, multi-map clusters, Wine on Linux, heavy RAM). Strong value but expensive.
+
+#### 20. ARK: Survival Evolved (Tier 2)
+- **Server**: SteamCMD 376030, anonymous, W/L. Ports 7777-7778/UDP, 27015 query, RCON 27020. Same ini files as ASA. Steam Workshop mods (`ActiveMods=`, `-automanagedmods`). Sync: *must match* via Workshop subscriptions. BattlEye. **Effort**: M once ASA's ini schema exists. Still played by older friend groups.
+
+#### 21. Conan Exiles (Tier 2)
+- **Server**: SteamCMD 443030, anonymous. Since **Conan Exiles Enhanced (May 2026)** the server ships a native Linux build alongside Windows (the `conan-exiles-legacy` branch stays UE4/Windows only). Ports 7777/UDP game, 7778/UDP, 27015 query, 25575 RCON. `ServerSettings.ini`, `Engine.ini`, `Game.ini`.
+- **Mods**: Steam Workshop; `Mods/modlist.txt` order matters. Sync: *must match* (clients must subscribe; mismatch kicks). BattlEye optional on server.
+- **Saves**: `ConanSandbox/Saved/game.db` (SQLite) + backups. **Tools**: WindowsGSM, AMP, Conan Exiles Server Manager (community). **Effort**: M.
+
+#### 22. V Rising (Tier 2)
+- **Server**: SteamCMD 1829350, anonymous, Windows only (Wine on Linux). Ports 9876-9877/UDP. `ServerHostSettings.json`, `ServerGameSettings.json` (clean JSON, nice for the editor). RCON optional (enable in host settings).
+- **Mods**: Thunderstore, BepInExPack V Rising (IL2CPP); VampireCommandFramework for admin commands. Most mods are *server-only*; client mods need EAC off and break on every patch.
+- **Saves**: `.../VRisingServer/Saves/v4/<name>/` (or `-persistentDataPath`). Autosaves rolling.
+- **Anti-cheat**: EAC on the client. **Tools**: r2modman/Gale, WindowsGSM, AMP. **Effort**: M (Wine + BepInEx on Wine). Good second Thunderstore server game after Valheim.
+
+#### 23. Core Keeper (Tier 2)
+- **Server**: SteamCMD 1963720, anonymous, W/L. Joins by Game ID over Steam relay, or direct IP with `-port` (LinuxGSM uses 1234). `ServerConfig.json` (world name, seed, mode, max players).
+- **Mods**: mod.io (official) and Steam Workshop since 1.3 (Sept 2026). The dedicated server has **no** mod.io/Workshop integration: mod files must be copied into `CoreKeeperServer_Data/StreamingAssets/Mods`. Sync: *must match*. The hub can fix the manual copy step.
+- **Saves**: `AppData/LocalLow/Pugstorm/Core Keeper/DedicatedServer/worlds/`. **Effort**: S.
+
+#### 24. Sons of the Forest (Tier 2)
+- **Server**: SteamCMD 2465200, anonymous, Windows only (Wine). Ports 8766/UDP game, 27016/UDP query, 9700/UDP blob sync. `dedicatedserver.cfg` (JSON) + `ownerswhitelist.txt`, `-userdatapath`.
+- **Mods**: RedLoader (sotf-mods.com, Nexus). Few server-side mods; RedLoader ≥0.8 reportedly freezes under Wine. Sync: *must match*.
+- **Saves**: `<userdata>/Saves/`. **Effort**: M. Popular, but the mod side is weak.
+
+#### 25. Icarus (Tier 2)
+- **Server**: SteamCMD 2089300, anonymous, Windows only (Wine). Ports 17777/UDP game, 27015 query. `ServerSettings.ini`; prospects are JSON. Weekly patches.
+- **Mods**: unofficial pak mods (Icarus Mod Manager, Nexus) in `Icarus/Content/Paks/mods`. Sync: *must match*. **Saves**: `Icarus/Saved/PlayerData/DedicatedServer/Prospects/`. **Effort**: M.
+
+#### 26. Soulmask (Tier 2)
+- **Server**: SteamCMD 3017300 (Linux) / 3017310 (Windows), anonymous. Ports 8777/UDP game, 27015 query, 18888 echo/telnet admin port. Launch args (`-PSW`, `-adminpsw`, `-MaxPlayers`, `-backup` options) + game settings. 1.0 shipped 10 Apr 2026.
+- **Mods**: Steam Workshop (Modkits); `-mod="id1,id2"`; server prompts clients to download. Sync: *server pushes* (Workshop only). **Saves**: `WS/Saved/Worlds/Dedicated/<level>/world.db`. **Effort**: M.
+
+#### 27. Necesse (Tier 2)
+- **Server**: SteamCMD 1169370, anonymous, W/L (Java bundled). Port 14159/UDP. Launch args + `cfg/server.cfg`. 1.0 since Oct 2025.
+- **Mods**: Steam Workshop. Server refuses clients with a different mod list. Sync: *must match*. **Saves**: `%APPDATA%/Necesse/saves` (or `-localdir`). **Effort**: S.
+
+#### 28. Vintage Story (Tier 2)
+- **Server**: own download (public CDN, W/L/mac, .NET). Port 42420/TCP+UDP. `serverconfig.json`; RCON-like console; whitelist/roles in config.
+- **Mods**: VS ModDB (mods.vintagestory.at) with an open v1 API (list, search, by mod id). Clients download missing mods from the server on join. Sync: *server pushes*.
+- **Saves**: `Saves/*.vcdbs` (SQLite). **Tools**: VS Launcher, in-game mod manager, LinuxGSM. **Effort**: S. Niche but very friend-group oriented.
+
+#### 29. Unturned (Tier 2)
+- **Server**: SteamCMD 1110390, anonymous, W/L. Ports 27015-27017. `Servers/<name>/Server/Commands.dat`, `Config.json`, `WorkshopDownloadConfig.json`. GSLT for internet listing.
+- **Mods**: Steam Workshop (maps, items) with *server pushes*; RocketMod/OpenMod plugins are *server-only*. BattlEye on clients. **Saves**: `Servers/<name>/Level`, `Players`. **Effort**: M.
+
+#### 30. DayZ (Tier 2)
+- **Server**: SteamCMD 223350, **login required** (account owning DayZ), W/L (Linux server is experimental). Ports 2302-2305/UDP. `serverDZ.cfg`; mission files in `mpmissions/`; BattlEye RCON in `battleye/beserver_x64.cfg`.
+- **Mods**: Steam Workshop; `-mod=@A;@B`, keys copied to `keys/`. Sync: *must match* (DZSA Launcher automates this on the client). BattlEye: mods are official and allowed.
+- **Saves**: `mpmissions/<mission>/storage_1/`. **Effort**: M (keys, load order, mission files).
+
+#### 31. Barotrauma (Tier 2)
+- **Server**: SteamCMD 1026340, anonymous, W/L. Ports 27015-27016/UDP. `serversettings.xml`, `clientpermissions.xml`. Mods from Steam Workshop; clients download required mods on join (*server pushes*). LuaCsForBarotrauma for scripted mods. **Saves**: campaign saves in `Multiplayer/`. **Effort**: S.
+
+#### 32. Space Engineers (Tier 2)
+- **Server**: SteamCMD 298740, anonymous, Windows only (Wine). Port 27016/UDP; remote API 8080. `SpaceEngineers-Dedicated.cfg` (XML), world `Sandbox_config.sbc`.
+- **Mods**: Steam Workshop and mod.io (mod.io needs crossplay on). Torch server wrapper adds plugins. Sync: *server pushes*. **Saves**: world folders (`Sandbox.sbc`, `.sbs`). **Effort**: M. Space Engineers 2 has no dedicated server yet (Early Access since Jan 2025; mod.io-first).
+
+#### 33. PEAK (Tier 2)
+- Host-based, Thunderstore + BepInEx, *must match*. Popular in 2025-26 friend groups. **Effort**: S after Valheim.
+
+#### 34. Risk of Rain 2 (Tier 2)
+- Dedicated server exists (SteamCMD 1180760, anonymous, Windows) but most groups host in-game. Thunderstore (one of its largest communities) + BepInEx; *must match*. **Effort**: S after Valheim.
+
+#### 35. Schedule I (Tier 2)
+- Host-based co-op, no dedicated server. MelonLoader; Thunderstore and Nexus. Two game branches (IL2CPP main vs. Mono alternate) need different mod builds; avoid MelonLoader 0.7.1. Sync: *must match*. **Effort**: M (MelonLoader installer + branch detection; Thunderstore reuse).
+
+#### 36. RimWorld (Tier 2)
+- No server; the community Multiplayer mod (rwmt) does host-based co-op. Steam Workshop + GitHub mods; Harmony. Load order in `ModsConfig.xml` is the main pain. Sync: *must match* (Multiplayer checks). **Tools**: RimSort, RimPy. **Effort**: M (load-order sorter). Good share-code fit for modlists even without multiplayer.
+
+#### 37. Stardew Valley (Tier 2)
+- No official server (hosted "servers" run the full game as host with SMAPI mods). SMAPI; Nexus (main), ModDrop, CurseForge. Content Patcher packs. Sync: *must match* for content mods. 1.7 expected 2027 and will break SMAPI mods until updated. **Tools**: Stardrop, Vortex. **Effort**: M (Nexus provider).
+
+#### 38. Farming Simulator 25 (Tier 2)
+- **Server**: GIANTS dedicated server, installed with a dedicated-server licence key from the game purchase, Windows (Wine on Linux unsupported). Game port 10823; web admin 8080/HTTP, 8443/HTTPS. `dedicatedServer.xml`, `dedicatedServerConfig.xml`.
+- **Mods**: official ModHub (activate from the web UI) or uploaded zips. Clients download mods from the server in the join dialog (*server pushes*). **Saves**: `savegame1..20` in the profile. **Effort**: M (web admin wrapper or own UI).
+
+#### 39. BeamNG.drive via BeamMP (Tier 2)
+- **Server**: BeamMP server (open source, GitHub releases, W/L), port 30814/TCP+UDP, `ServerConfig.toml`, AuthKey from BeamMP Keymaster for public listing. Free for non-commercial use.
+- **Mods**: BeamNG repository (no public API known) and BeamMP resources. Client mods in `Resources/Client` are pushed to players on join (*server pushes*); Lua server plugins in `Resources/Server`. **Effort**: M.
+
+#### 40. Euro Truck Simulator 2 / American Truck Simulator (Tier 2)
+- **Server**: SteamCMD 1948160 (ETS2) / 2239530 (ATS), anonymous, W/L. Convoy servers; `server_config.sii` plus `server_packages.sii/.dat` exported from a client (`export_server_packages`) so DLC/mod set match. Ports 27015/27016.
+- **Mods**: Steam Workshop + SCS forum + sites. Sync: *must match*. TruckersMP is a separate, unrelated multiplayer. **Effort**: M.
+
+#### 41. Counter-Strike 2, community server only (Tier 2)
+- **Server**: SteamCMD 730 (same id as the game), anonymous, W/L. Port 27015, GSLT required. `cfg/server.cfg`, gamemode cfgs, `+host_workshop_map`/collections.
+- **Mods**: server-side only: Metamod:Source + CounterStrikeSharp (C#) or SwiftlyS2. SourceMod does not support CS2. Sync: *server-only* (Workshop maps are pushed).
+- **Anti-cheat / policy**: VAC. **No client mods** (excluded). Valve GSLT-bans operators whose plugins hand out unowned skins/knives/ranks ("fake inventories"); those operators also get a matchmaking cooldown. We must not ship or suggest such plugins.
+- **Tools**: LinuxGSM, WindowsGSM, AMP, DatHost-style hosts. **Effort**: S with a generic Source/SteamCMD template. Named by the user.
+
+#### 42. Garry's Mod (Tier 2)
+- **Server**: SteamCMD 4020, anonymous, W/L. Port 27015. `server.cfg`, `+host_workshop_collection`, `+gamemode`. Lua addons; ULX/ULib admin. Workshop content pushed to clients (*server pushes*), FastDL for non-Workshop. VAC (server Lua is fine). Successor s&box launched Apr 2026 to mixed reviews (reportedly going free-to-play). **Effort**: M.
+
+#### 43. Left 4 Dead 2 (Tier 2)
+- **Server**: SteamCMD 222860, anonymous, W/L. Port 27015. `server.cfg`; SourceMod/Metamod plugins (*server-only*); Workshop VPKs must be copied to the server `addons/` and clients subscribe (*must match* for maps). VAC. **Effort**: S with the Source template.
+
+#### 44. Killing Floor 2 (Tier 2)
+- **Server**: SteamCMD 232130, anonymous, W/L. Ports 7777/UDP, 27015 query, 8080 web admin. `KFGame.ini`, `KFEngine.ini` (Workshop subscriptions under `[OnlineSubsystemSteamworks.KFWorkshopSteamworks]`); clients get Workshop maps on join. VAC. Killing Floor 3 has no dedicated servers yet. **Effort**: S.
+
+#### 45. Arma 3 (Tier 2)
+- **Server**: SteamCMD 233780, **login required**, W/L. Ports 2302-2306/UDP. `server.cfg`, `basic.cfg`, `-mod=`/`-servermod=`, keys in `keys/`. BattlEye RCON.
+- **Mods**: Steam Workshop (ACE, CBA, RHS, Antistasi...). Sync: *must match*; modpack HTML presets from the launcher are an existing share format. BattlEye; mods are official. **Tools**: Arma 3 Launcher, FAST2, Swifty, A3Sync. **Effort**: M.
+
+#### 46. Arma Reforger (Tier 2)
+- **Server**: SteamCMD 1874900, anonymous, W/L. Ports 2001/UDP game, 17777 A2S, RCON configurable. Single JSON config (`-config`), `mods` array with id/name/version.
+- **Mods**: Bohemia's own Workshop (reforger.armaplatform.com), downloaded automatically by server and clients (*server pushes*). BattlEye. Arma 4 is not out (fan listings say ~2027). **Effort**: S.
+
+#### 47. Baldur's Gate 3 (Tier 2)
+- Host-based co-op, no server. In-game mod manager (mod.io, since Patch 7) plus Nexus mods and the BG3 Script Extender; `modsettings.lsx` load order. Sync: *must match* (co-op checks mod list). **Tools**: BG3 Mod Manager, Vortex. **Effort**: M. Good share-code fit for co-op campaigns.
+
