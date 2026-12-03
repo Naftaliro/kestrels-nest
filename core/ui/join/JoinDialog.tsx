@@ -2,27 +2,20 @@
 // own "paste a code" button, or a clicked join link (the main process hands the link over and
 // the dialog opens with the code filled in; the person still has to click "Add it").
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link2 } from 'lucide-react'
 import { useShell } from '../store'
 import { Dialog } from '../ds'
 import { JoinFlow } from './JoinFlow'
 
 export default function JoinDialog() {
-  const { join, closeJoin, openJoin, openGame } = useShell()
-  const [fromLink, setFromLink] = useState(false)
+  const { join, joinFromLink: fromLink, closeJoin, openGame } = useShell()
 
-  // links: one that started the app, and any clicked while it's open
-  useEffect(() => {
-    const take = async () => {
-      const code = await window.hub.links.take().catch(() => null)
-      if (code) { setFromLink(true); openJoin(code) }
-    }
-    void take()
-    return window.hub.links.onJoin(() => void take())
-  }, [])
+  // links clicked while the app is open (the one that started it is taken by the shell, before
+  // it decides whether to open the setup guide)
+  useEffect(() => window.hub.links.onJoin(() => void takeJoinLink()), [])
 
-  const close = () => { setFromLink(false); closeJoin() }
+  const close = closeJoin
 
   return (
     <Dialog open={join !== null} onClose={close} size="md" initialFocus="#join-code"
@@ -34,4 +27,11 @@ export default function JoinDialog() {
       )}
     </Dialog>
   )
+}
+
+// the link the main process is holding, if any, into the Join dialog. True when there was one
+export async function takeJoinLink(): Promise<boolean> {
+  const code = await window.hub.links.take().catch(() => null)
+  if (code) useShell.getState().openJoin(code, true)
+  return !!code
 }

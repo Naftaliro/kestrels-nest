@@ -24,6 +24,8 @@ interface ShellState {
   guide: ActiveGuide | null
   // the Join dialog: null = closed, '' = open for pasting, else a code to check
   join: string | null
+  // the Join dialog's code came from a clicked link (it says so)
+  joinFromLink: boolean
   openLibrary: () => void
   openGame: (id: string, tab?: GameTab) => void
   setTab: (id: string, tab: GameTab) => void
@@ -37,7 +39,7 @@ interface ShellState {
   // opens the game on the step's tab and points at its target
   showGuide: (gameId: string, step: GuideStep) => void
   clearGuide: () => void
-  openJoin: (code?: string) => void
+  openJoin: (code?: string, fromLink?: boolean) => void
   closeJoin: () => void
 }
 
@@ -52,6 +54,7 @@ export const useShell = create<ShellState>((set) => ({
   wizardOpen: false,
   guide: null,
   join: null,
+  joinFromLink: false,
   openLibrary: () => set({ view: 'library' }),
   openGame: (id, tab) => {
     set(s => ({ view: 'game', gameId: id, tabs: tab ? { ...s.tabs, [id]: tab } : s.tabs }))
@@ -71,6 +74,6 @@ export const useShell = create<ShellState>((set) => ({
   closeWizard: () => set({ wizardOpen: false }),
   showGuide: (gameId, step) => set(s => ({ view: 'game', gameId, tabs: { ...s.tabs, [gameId]: step.tab }, guide: { ...step, gameId } })),
   clearGuide: () => set({ guide: null }),
-  openJoin: (code = '') => set({ join: code }),
-  closeJoin: () => set({ join: null }),
+  openJoin: (code = '', fromLink = false) => set({ join: code, joinFromLink: fromLink }),
+  closeJoin: () => set({ join: null, joinFromLink: false }),
 }))

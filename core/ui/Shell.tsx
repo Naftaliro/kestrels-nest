@@ -11,7 +11,7 @@ import LibraryHome from './library/LibraryHome'
 import GamePage from './game/GamePage'
 import SettingsPage from './settings/SettingsPage'
 import SetupWizard from './wizard/SetupWizard'
-import JoinDialog from './join/JoinDialog'
+import JoinDialog, { takeJoinLink } from './join/JoinDialog'
 import { Toaster } from './ds'
 import { useShell } from './store'
 import { shouldOpenGuide } from './wizard/wizardLogic'
@@ -30,11 +30,11 @@ export default function Shell() {
     void detect()
     // where the last session was, and whether this is the first start
     ;(async () => {
+      // a join link that started the app goes first; the guide waits for the next start
+      const linkWaiting = await takeJoinLink()
       const s = await window.hub.appSettings.get().catch(() => null) as { lastGameId?: string; libraryInstalledOnly?: boolean; setupGuideDone?: boolean } | null
       if (s?.libraryInstalledOnly) useShell.setState({ installedOnly: true })
       if (s?.lastGameId && gameById(s.lastGameId)) useShell.setState({ view: 'game', gameId: s.lastGameId })
-      // a join link that started the app goes first (the Join dialog takes it); the guide waits
-      const linkWaiting = useShell.getState().join !== null
       if (shouldOpenGuide(s, linkWaiting)) useShell.getState().openWizard()
     })()
   }, [])
