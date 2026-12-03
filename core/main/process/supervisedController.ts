@@ -183,6 +183,10 @@ export function supervisedController<P extends ServerProfileBase>(
       return r
     },
     preStartUndos: async (id) => (deps.preStartDir ? listUndos(deps.preStartDir, id) : []),
+    command: async (id, line) => {
+      const h = supervisor.handle(id)
+      return !!h && h.write(line)
+    },
     // servers an earlier run of the app left running (the user chose "keep running"):
     // followed again. Returns their profile ids
     adoptRunning: async () => {

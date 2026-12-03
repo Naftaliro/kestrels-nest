@@ -5,7 +5,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { mkdtempSync, writeFileSync, appendFileSync, mkdirSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { ProcessSupervisor, launchProblem } from './supervisor'
+import { ProcessSupervisor, launchProblem, stdinBytes } from './supervisor'
 import type { ServerState } from '../../../shared/games/types'
 
 const NODE = process.execPath
@@ -136,6 +136,42 @@ describe('process supervisor', () => {
     await sup.stop('g')
     expect(t.lines).toContain('got quit')
     expect(sup.state('g')).toBe('stopped')
+  })
+
+  it('types console lines as UTF-16 + CRLF for a server whose console reads UTF-16', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gh-sup-'))
+    const script = join(dir, 'utf16.js')
+    // like tModLoader on Windows: reads its console as UTF-16LE, lines end in CRLF
+    writeFileSync(script, `
+      console.log('Server started')
+      let buf = ''
+      process.stdin.setEncoding('utf16le')
+      process.stdin.on('data', d => {
+        buf += d
+        let i
+        while ((i = buf.indexOf('\\r\\n')) >= 0) {
+          const line = buf.slice(0, i); buf = buf.slice(i + 2)
+          console.log('got ' + line)
+          if (line === 'exit') setTimeout(() => process.exit(0), 20)
+        }
+      })
+      setInterval(() => {}, 1000)
+    `)
+    const t = track()
+    cleanup.push(() => t.sup.stopAll())
+    await t.sup.start('u', { exe: NODE, args: [script], cwd: dir, stop: { method: 'stdin', command: 'exit' }, stdinEncoding: 'utf16le' }, { readyPattern: /Server started/, stopTimeoutMs: 5000 })
+    await until(() => t.sup.state('u') === 'running')
+    expect(t.sup.handle('u')!.write('say héllo\nthere')).toBe(true)
+    await until(() => t.lines.includes('got say héllo there'))
+    const r = await t.sup.stop('u')
+    expect(r.killed).toBe(false)
+    expect(t.lines).toContain('got exit')
+  })
+
+  it('stdinBytes: UTF-8 + LF by default, UTF-16LE + CRLF on request, never a second line', () => {
+    expect(stdinBytes('save')).toEqual(Buffer.from('save\n'))
+    expect(stdinBytes('help', 'utf16le')).toEqual(Buffer.from('h\0e\0l\0p\0\r\0\n\0', 'binary'))
+    expect(stdinBytes('a\r\nexit')).toEqual(Buffer.from('a exit\n'))
   })
 
   it("won't start one server twice or start a broken command line", async () => {

@@ -285,7 +285,7 @@ export class ProcessSupervisor {
       pid,
       write: (text: string) => {
         if (!child.stdin || child.stdin.destroyed) return false
-        child.stdin.write(`${text.replace(/[\r\n]+/g, ' ')}\n`)
+        child.stdin.write(stdinBytes(text, spec.stdinEncoding))
         return true
       },
     }
@@ -394,6 +394,13 @@ export class ProcessSupervisor {
     r.release?.()
     this.running.delete(profileId)
   }
+}
+
+// One console line as the bytes the server reads: UTF-8 + LF, or UTF-16LE + CRLF for servers
+// whose console reads UTF-16 (LaunchSpec.stdinEncoding)
+export function stdinBytes(text: string, encoding: LaunchSpec['stdinEncoding'] = 'utf8'): Buffer {
+  const line = text.replace(/[\r\n]+/g, ' ')
+  return encoding === 'utf16le' ? Buffer.from(`${line}\r\n`, 'utf16le') : Buffer.from(`${line}\n`, 'utf-8')
 }
 
 function samePathLoose(a: string, b: string, os: NodeJS.Platform): boolean {
