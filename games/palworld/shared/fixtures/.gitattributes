@@ -1,0 +1,2 @@
+# Real files from the server depot: keep their bytes (CRLF) on every OS
+* -text
