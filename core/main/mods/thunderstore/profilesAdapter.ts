@@ -33,6 +33,9 @@ export interface BepInExProfilesOptions {
   clientProcessNames(os: HostPlatform): string[]
   cleanMinutes?: { client: number; server: number }
   updateAdvice?: ModProfilesAdapter['updateAdvice']
+  // a profile that came in with a code becomes the one Play uses (client-hosted games: the
+  // code is "the lobby's mods", and the next thing anyone does is play with them)
+  activateOnImport?: boolean
 }
 
 // what a mod needs, from the manifest.json Thunderstore ships in its plugin folder (the
@@ -168,7 +171,8 @@ export function bepinexProfiles(o: BepInExProfilesOptions): ModProfilesAdapter &
         if (loose.length) await installMods(o.depsOf(ctx), { kind: 'client', id }, loose.map(m => m.id), 'latest')
         const merged = mergeConfigs(dir, spec.configs || {})
         writeSet(dir, { ...readSet(dir), name: spec.name })
-        return { id, notes: [...r.notes, ...(merged ? [`Settings for ${merged} mod${merged === 1 ? '' : 's'} came along.`] : [])] }
+        if (o.activateOnImport) o.setActive(ctx, id)
+        return { id, notes: [...r.notes, ...(merged ? [`Settings for ${merged} mod${merged === 1 ? '' : 's'} came along.`] : []), ...(o.activateOnImport ? ['Play now uses it.'] : [])] }
       } catch (e) {
         rmSync(dir, { recursive: true, force: true })
         throw e

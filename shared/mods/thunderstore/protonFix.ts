@@ -107,3 +107,23 @@ export function manualSteps(gameName: string, appId: number): string[] {
     `Or, with protontricks: protontricks ${appId} winecfg > Libraries > add "winhttp" > Edit > "Native then Builtin".`,
   ]
 }
+
+// The descriptor's CompatFix for a BepInEx game played through Proton (the core applies it:
+// core/main/mods/thunderstore/protonFix.ts). The Mods tab works on Linux while it's on
+export function protonFixFor(gameName: string, appId: number) {
+  return {
+    id: 'proton-mod-loader',
+    capability: 'mods' as const,
+    platforms: ['linux' as const],
+    title: `Load mods when ${gameName} runs through Proton`,
+    explanation: `Mods don't normally load under Proton: Wine uses its own copy of winhttp.dll, the file the mod loader starts from, so BepInEx never runs. Our fix tells this game's own Proton setup to use the mod loader's copy first.`,
+    status: 'experimental' as const,
+    changes: [
+      `Adds one line, "winhttp"="native,builtin", under [Software\\Wine\\DllOverrides] in ${gameName}'s Proton prefix (steamapps/compatdata/${appId}/pfx/user.reg). The file as it was is kept next to it (user.reg.gamehub-backup).`,
+      `Only while ${gameName} is closed, and only once it has run through Proton at least once (that makes the prefix). Steam's own files are never changed.`,
+      ...manualSteps(gameName, appId).map((s, i) => (i === 0 ? `To do it yourself instead: ${s}` : s)),
+    ],
+    undo: 'Turning it off takes that line out again, or puts back the value that was there before. If you changed it yourself since, it is left alone.',
+    gives: 'proton' as const,
+  }
+}

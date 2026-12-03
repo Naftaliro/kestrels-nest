@@ -14,7 +14,7 @@ export default function ShareDialog({ game, onClose, onCreateServer }: { game: G
   return (
     <Dialog open onClose={onClose} size="md" title="Share my setup"
       icon={<div className="w-10 h-10 rounded-full bg-hub-accent/15 text-hub-accent flex items-center justify-center"><Share2 size={20} /></div>}
-      description="Friends paste the code (or click the link) and get the same mods and your server's address.">
+      description={game.capabilities.includes('server') ? "Friends paste the code (or click the link) and get the same mods and your server's address." : "Friends paste the code (or click the link) and get exactly the same mods as you."}>
       <MakeCode game={game} onCreateServer={onCreateServer} />
       <p className="text-sm text-hub-subtext mt-5 pt-4 border-t border-hub-border">
         Got a code from a friend instead?{' '}
@@ -42,6 +42,68 @@ function CopyRow({ label, value, mono = true }: { label: string; value: string; 
 }
 
 function MakeCode({ game, onCreateServer }: { game: GameDescriptor; onCreateServer?: () => void }) {
+  // games hosted from inside the game (a lobby): the code is a mod profile
+  if (!game.capabilities.includes('server')) return <MakeProfileCode game={game} />
+  return <MakeServerCode game={game} onCreateServer={onCreateServer} />
+}
+
+function CodeResult({ result }: { result: { code: string; summary: string[] } }) {
+  return (
+    <div className="space-y-4 fade-in">
+      <CopyRow label="Code to paste" value={result.code} />
+      <CopyRow label="Or a link to click" value={joinLink(result.code)} />
+      <div>
+        <p className="text-sm text-hub-subtext mb-1">It gives your friends:</p>
+        <ul className="text-sm text-hub-text list-disc pl-5 space-y-0.5">{result.summary.map(l => <li key={l}>{l}</li>)}</ul>
+      </div>
+    </div>
+  )
+}
+
+function MakeProfileCode({ game }: { game: GameDescriptor }) {
+  const [profiles, setProfiles] = useState<Array<{ id: string; name: string; mods: number }> | null>(null)
+  const [profileId, setProfileId] = useState('')
+  const [result, setResult] = useState<{ code: string; summary: string[] } | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    window.hub.profiles.list(game.id).then((r: { success: boolean; active?: string; profiles?: Array<{ id: string; name: string; mods: number; vanilla?: boolean }> }) => {
+      const list = r.success ? (r.profiles || []).filter(p => !p.vanilla) : []
+      setProfiles(list)
+      setProfileId(list.some(p => p.id === r.active) ? r.active! : list[0]?.id || '')
+    }).catch(() => setProfiles([]))
+  }, [game.id])
+
+  const make = async () => {
+    setError(''); setResult(null); setBusy(true)
+    const r = await window.hub.share.export(game.id, { profileId })
+    setBusy(false)
+    if (!r.success) { setError(r.message || "Couldn't make a code."); return }
+    setResult({ code: r.code, summary: r.summary })
+  }
+
+  if (profiles && !profiles.length) {
+    return <EmptyState compact icon={<Share2 size={22} />} title="Make a mod profile first"
+      body={`A code shares the mods everyone in your ${game.shortName || game.name} lobby needs. Add some on the Mods tab, then come back.`} />
+  }
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-hub-subtext">Everyone in the lobby needs the same mods. Friends who use the code get these mods at the exact same versions, with the settings that matter, as a new profile ready to play.</p>
+      <label className="space-y-1.5 block">
+        <span className="block text-sm font-medium text-hub-text">Which mod profile</span>
+        <select className="input h-10" value={profileId} onChange={e => setProfileId(e.target.value)}>
+          {profiles?.map(p => <option key={p.id} value={p.id}>{p.name} ({p.mods} mod{p.mods === 1 ? '' : 's'})</option>)}
+        </select>
+      </label>
+      <Button variant="primary" onClick={make} disabled={!profileId} loading={busy} icon={<Link2 size={16} />}>Make the code</Button>
+      {error && <ErrorPanel compact title="Couldn't make a code" body={error} onRetry={make} />}
+      {result && <CodeResult result={result} />}
+    </div>
+  )
+}
+
+function MakeServerCode({ game, onCreateServer }: { game: GameDescriptor; onCreateServer?: () => void }) {
   const [servers, setServers] = useState<Array<{ id: string; name: string }> | null>(null)
   const [profileId, setProfileId] = useState('')
   const [address, setAddress] = useState('')

@@ -55,3 +55,18 @@ export const CFG_CODEC: ConfigCodec = {
 export function cfgFileId(fileName: string): string | null {
   return /^[A-Za-z0-9._ -]{1,120}\.cfg$/i.test(fileName) ? `cfg-${fileName.replace(/ /g, '_')}` : null;
 }
+
+// The mod loader's own settings file (BepInEx/config/BepInEx.cfg in a profile), for games that
+// list it as a fixed config file: the few settings players change, the rest stays in the raw
+// editor. Keys as BepInEx 5.4 writes them
+export const BEPINEX_CFG_FILE_ID = 'bepinex';
+export const BEPINEX_CFG_SCHEMA: ConfigSchema = {
+  categories: ['Logging.Console', 'Logging.Disk', 'Chainloader'],
+  fields: [
+    { key: 'Logging.Console.Enabled', label: 'Show the mod loader\'s console window', category: 'Logging.Console', type: 'bool', default: false, help: 'A black window next to the game with what the mods say. Handy when something breaks; most people turn it off.' },
+    { key: 'Logging.Console.LogLevels', label: 'What the console shows', category: 'Logging.Console', type: 'string', default: 'Fatal, Error, Warning, Message, Info', advanced: true },
+    { key: 'Logging.Disk.Enabled', label: 'Write LogOutput.log', category: 'Logging.Disk', type: 'bool', default: true, help: 'The log "Find the broken mod" and crash reports read. Leave it on.' },
+    { key: 'Logging.Disk.LogLevels', label: 'What the log file holds', category: 'Logging.Disk', type: 'string', default: 'All', advanced: true },
+    { key: 'Chainloader.HideManagerGameObject', label: 'Hide the mod loader from the game', category: 'Chainloader', type: 'bool', default: false, advanced: true, help: 'Only if a mod\'s page says so.' },
+  ],
+};
