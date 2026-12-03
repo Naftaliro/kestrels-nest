@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   RotateCcw, Copy, CheckCircle, Users, Globe, Home as HomeIcon, Lock, Shield, ChevronDown, ChevronRight,
   AlertTriangle, X, FolderOpen, Trash2, Loader, Wifi, Package, MemoryStick, MessageSquare, Zap,
-  UserX, Ban, Crown, Archive, History, Radar, Download, Eye, EyeOff,
+  UserX, Ban, Crown, Archive, History, Radar, Download, Eye, EyeOff, XCircle,
 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import type { ServerProfile } from '../store/useAppStore'
@@ -16,7 +16,7 @@ import { PLAYIT_INTEGRATION } from '../lib/features'
 import { steamSwitchSteps } from '../../shared/gameVersion'
 import { useBusyFor } from '../lib/leaveGuard'
 import { pzApi } from '../api'
-import { buttonClass } from '../../../../core/ui/ds'
+import { buttonClass, problemsTone } from '../../../../core/ui/ds'
 
 export default function OverviewPanel({ profile }: { profile: ServerProfile }) {
   const { serverStatuses, players, problems, clearProblems, openServer, modUpdates, setModUpdates, settings, setActiveView } = useAppStore()
@@ -170,12 +170,16 @@ export default function OverviewPanel({ profile }: { profile: ServerProfile }) {
 
         {/* Pre-start check results */}
         {status === 'stopped' && issues.length > 0 && (
-          <div className="bg-hub-card border border-hub-border rounded-xl p-4 space-y-2">
-            <h3 className="text-sm font-semibold text-hub-text">Before you start</h3>
+          <div className={`border rounded-xl p-4 space-y-2 ${problemsTone(issues.map(x => x.level)) === 'danger' ? 'bg-hub-danger/5 border-hub-danger/40' : 'bg-hub-warn/5 border-hub-warn/40'}`}>
+            <h3 className={`text-sm font-semibold flex items-center gap-2 ${problemsTone(issues.map(x => x.level)) === 'danger' ? 'text-hub-danger' : 'text-hub-warn'}`}>
+              {problemsTone(issues.map(x => x.level)) === 'danger' ? <XCircle size={14} aria-hidden /> : <AlertTriangle size={14} aria-hidden />} Before you start
+            </h3>
             {issues.map((issue, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <AlertTriangle size={14} className={`flex-shrink-0 mt-0.5 ${issue.level === 'error' ? 'text-hub-danger' : 'text-hub-warn'}`} />
-                <p className="text-sm text-hub-subtext flex-1">{issue.message}</p>
+              <div key={i} className="flex items-start gap-3" data-level={issue.level}>
+                {issue.level === 'error'
+                  ? <XCircle size={14} className="flex-shrink-0 mt-0.5 text-hub-danger" aria-label="Stops the start" />
+                  : <AlertTriangle size={14} className="flex-shrink-0 mt-0.5 text-hub-warn" aria-label="Warning" />}
+                <p className={`text-sm flex-1 ${issue.level === 'error' ? 'text-hub-text' : 'text-hub-subtext'}`}>{issue.message}</p>
                 {issue.fix && <button onClick={() => fix(issue)} className={`${buttonClass('secondary', 'sm')} flex-shrink-0`}>Fix</button>}
               </div>
             ))}
