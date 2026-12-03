@@ -14,12 +14,15 @@ import SetupWizard from './wizard/SetupWizard'
 import JoinDialog, { takeJoinLink } from './join/JoinDialog'
 import { Toaster } from './ds'
 import { useShell } from './store'
+import { useGamepad } from './gamepad'
 import { shouldOpenGuide } from './wizard/wizardLogic'
 import { GAMES, gameById } from '../../games/index'
 import type { GameSummary } from '../../shared/games/types'
 
 export default function Shell() {
   const { view, gameId, setSummaries, setDetecting, wizardOpen } = useShell()
+  // a controller drives the app like a keyboard (Steam Deck)
+  useGamepad()
 
   const detect = async () => {
     setDetecting(true)
