@@ -7,11 +7,12 @@ import { accountProblem, suggestPassword } from '../../shared/serverPack'
 import { osPath } from '../lib/platform'
 import { playerVersionCheck, type ClientGame } from '../../shared/gameVersion'
 import { pzApi } from '../api'
+import { Button, EmptyState, Details } from '../../../../core/ui/ds'
 
 // Play mode: join a friend's server with the same mods. The host sends a server pack
 // (made in their Mods tab), this page compares it with this PC, installs the host's
 // fix mods and starts the game.
-export default function Play() {
+export default function Play({ onPasteCode }: { onPasteCode?: () => void } = {}) {
   const [servers, setServers] = useState<PlayServer[]>([])
   const [gameDir, setGameDir] = useState<string | undefined>()
   const [game, setGame] = useState<ClientGame | null>(null)
@@ -58,19 +59,35 @@ export default function Play() {
   return (
     <div className="h-full overflow-y-auto p-6">
       <div className="max-w-2xl mx-auto space-y-4">
-        <div>
-          <h1 className="text-xl font-semibold text-pz-text flex items-center gap-2"><Gamepad2 size={20} /> Play</h1>
-          <p className="text-sm text-pz-subtext mt-1">Join a friend's server with exactly the mods and fixes they use.</p>
+        <div className="flex items-end gap-3 flex-wrap">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-xl font-semibold text-pz-text flex items-center gap-2"><Gamepad2 size={20} /> Play</h1>
+            <p className="text-sm text-pz-subtext mt-1">Join a friend's server with exactly the mods and fixes they use.</p>
+          </div>
+          {servers.length > 0 && onPasteCode && <Button variant="primary" data-spotlight="join-code" onClick={onPasteCode}>Paste a code</Button>}
+          {servers.length > 0 && <Button icon={<FileUp size={16} />} onClick={openPack}>Open a server pack</Button>}
         </div>
+
+        {/* friends' servers first: it's what this page is for */}
+        {msg && <p className={`text-sm ${msg.tone === 'ok' ? 'text-pz-green' : 'text-pz-red'}`} role="status">{msg.text}</p>}
+        {!loading && servers.length === 0 && (
+          <div className="card">
+            <EmptyState compact icon={<Gamepad2 size={24} />} title="No friends' servers yet"
+              body={<>Ask whoever hosts for their code (they make it with Share on this game's page) and paste it here. Got a server pack file from them instead? Open that.</>}
+              action={onPasteCode ? { label: 'Paste a code', onClick: onPasteCode, spotlight: 'join-code' } : undefined}
+              secondary={{ label: 'Open a server pack', icon: <FileUp size={16} />, onClick: openPack }} />
+          </div>
+        )}
+        {servers.map(s => <ServerCard key={s.id} server={s} gameFound={!!gameDir} game={game} onChange={refresh} />)}
 
         {/* the game itself */}
         <div className="card p-5 space-y-3">
-          <h3 className="section-title">Your game</h3>
+          <h3 className="text-base font-semibold text-pz-text">Your game</h3>
           {loading ? (
             <p className="text-sm text-pz-muted flex items-center gap-2"><Loader size={14} className="animate-spin" /> Looking for Project Zomboid...</p>
           ) : gameDir ? (
             <>
-              <p className="text-sm text-pz-green flex items-center gap-2"><CheckCircle size={14} /> Found it: <span className="text-pz-subtext truncate">{gameDir}</span></p>
+              <p className="text-sm text-pz-green flex items-center gap-2"><CheckCircle size={14} /> Found Project Zomboid on this computer.</p>
               {game && (
                 <p className="text-xs text-pz-subtext">
                   Version: {game.branch === 'public' ? 'the normal one' : <>the "{game.branch}" branch</>}
@@ -81,12 +98,19 @@ export default function Play() {
           ) : (
             <p className="text-sm text-pz-yellow flex items-center gap-2"><AlertTriangle size={14} /> Couldn't find Project Zomboid through Steam.</p>
           )}
-          <div className="flex gap-2 flex-wrap">
-            <button onClick={findIt} disabled={searching} className="btn-outline text-xs">
-              {searching ? <Loader size={12} className="animate-spin" /> : <Search size={12} />} Find it on my drives
-            </button>
-            <button onClick={pickFolder} className="btn-ghost text-xs"><FolderOpen size={12} /> Pick the folder myself</button>
-          </div>
+          {/* found: the folder and "wrong one?" go behind a disclosure; not found: the buttons are the point */}
+          {(() => {
+            const buttons = (
+              <div className="flex gap-2 flex-wrap">
+                <Button size="sm" variant={gameDir ? 'secondary' : 'primary'} loading={searching} icon={<Search size={14} />} onClick={findIt}>Find it on my drives</Button>
+                <Button size="sm" variant="ghost" icon={<FolderOpen size={14} />} onClick={pickFolder}>Pick the folder myself</Button>
+              </div>
+            )
+            const note = <p className="text-xs text-pz-muted mt-2">"Find it" only looks in the usual Steam folders on each drive, nothing else on your PC.</p>
+            return gameDir && !loading
+              ? <Details label="Wrong folder?"><p className="font-mono select-text break-all mb-2">{gameDir}</p>{buttons}{note}</Details>
+              : <>{buttons}{note}</>
+          })()}
           {found && (
             found.length === 0 ? (
               <p className="text-xs text-pz-muted">Not in the usual Steam folders on any drive. Use "Pick the folder myself" and choose the ProjectZomboid folder.</p>
@@ -99,28 +123,11 @@ export default function Play() {
               </div>
             )
           )}
-          <p className="text-xs text-pz-muted">"Find it" only looks in the usual Steam folders on each drive, nothing else on your PC.</p>
-        </div>
-
-        {/* servers from packs */}
-        <div className="card p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <h3 className="section-title flex-1">Servers</h3>
-            <button onClick={openPack} className="btn-primary text-xs"><FileUp size={12} /> Open a server pack</button>
-          </div>
-          {msg && <p className={`text-xs ${msg.tone === 'ok' ? 'text-pz-green' : 'text-pz-red'}`}>{msg.text}</p>}
-          {!loading && servers.length === 0 && (
-            <div className="text-sm text-pz-subtext space-y-1">
-              <p>No servers yet. Ask whoever hosts for their <b>server pack</b> (a <code>.pzpack</code> file).</p>
-              <p className="text-xs text-pz-muted">They make it in this app: their server → Mods → Import / Export → Share with players.</p>
-            </div>
-          )}
-          {servers.map(s => <ServerCard key={s.id} server={s} gameFound={!!gameDir} game={game} onChange={refresh} />)}
         </div>
 
         <p className="text-xs text-pz-muted flex items-start gap-1.5">
-          <Info size={12} className="mt-0.5 flex-shrink-0" />
-          Only open server packs from people you trust: the fix mods inside run in your game like any other mod.
+          <Info size={14} className="flex-shrink-0" aria-hidden />
+          Only use codes and server packs from people you trust: a pack's fix mods run in your game like any other mod.
         </p>
       </div>
     </div>

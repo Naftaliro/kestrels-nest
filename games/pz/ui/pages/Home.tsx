@@ -17,7 +17,7 @@ export default function Home() {
           <h2 className="text-xl font-semibold text-pz-text mb-2">No servers yet</h2>
           <p className="text-pz-subtext max-w-sm">Make your first one, it takes about a minute.</p>
         </div>
-        <button onClick={() => setActiveView('create')} className="btn-primary px-6 py-3">
+        <button data-spotlight="create-server" onClick={() => setActiveView('create')} className="btn-primary px-6 py-3">
           <Plus size={16} /> Create a server
         </button>
       </div>
@@ -36,7 +36,7 @@ export default function Home() {
             {running > 0 && <span className="text-pz-green ml-2">· {running} running</span>}
           </p>
         </div>
-        <button onClick={() => setActiveView('create')} className="btn-primary"><Plus size={16} /> New server</button>
+        <button data-spotlight="create-server" onClick={() => setActiveView('create')} className="btn-primary"><Plus size={16} /> New server</button>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">

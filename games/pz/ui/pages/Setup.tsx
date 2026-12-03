@@ -86,7 +86,7 @@ export default function Setup() {
                 <p className="text-pz-text font-medium">Play on a friend's server</p>
                 <p className="text-xs text-pz-subtext">Get the same mods and fixes they use, then join. Nothing to install.</p>
               </button>
-              <button onClick={() => { setStep('install'); checkExisting() }} className="card p-4 space-y-2 text-left hover:border-pz-green transition-colors">
+              <button data-spotlight="create-server" onClick={() => { setStep('install'); checkExisting() }} className="card p-4 space-y-2 text-left hover:border-pz-green transition-colors">
                 <Server size={22} className="text-pz-green" />
                 <p className="text-pz-text font-medium">Host my own server</p>
                 <p className="text-xs text-pz-subtext">Get the server (free, about 7 GB, once), pick mods, hit Start, invite friends.</p>
