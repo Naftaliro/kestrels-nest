@@ -19,6 +19,7 @@
 import type { ConfigFormat, ConfigSchema, ConfigValues } from '../config/schema'
 import type { ConfigCodec } from '../config/formats'
 import type { ModSide, ModSource, ShareBundle } from '../share/shareCode'
+import type { AlertInput } from '../notify/events'
 
 export type { ModSide, ModSource } from '../share/shareCode'
 
@@ -162,6 +163,11 @@ export interface CoreContext {
   steamcmdDir: string
   steamApiKey?: string
   log: CoreLog
+  // server alerts (shared/notify/events.ts): tell the user, their tray and their Discord what
+  // happened. The core fills in the game id. Supervised servers get started/ready/stopped/
+  // crashed, players and saves without calling this; custom servers, backups, update checks
+  // and mod checks publish their own
+  notify?(alert: AlertInput): void
 }
 
 export interface GameInstall {
