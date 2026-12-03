@@ -1,0 +1,23 @@
+Setting breakpad minidump AppID = 1623730
+[2026.12.03-19.07.15:724][  0]LogMemory: Platform Memory Stats for WindowsServer
+[2026.12.03-19.07.15:724][  0]LogMemory: Process Physical Memory: 181.32 MB used, 218.17 MB peak
+[2026.12.03-19.07.15:724][  0]LogMemory: Process Virtual Memory: 181.70 MB used, 205.04 MB peak
+[2026.12.03-19.07.15:724][  0]LogMemory: Physical Memory: 18959.05 MB used,  45941.82 MB free, 64900.87 MB total
+[2026.12.03-19.07.15:724][  0]LogMemory: Virtual Memory: 23497.00 MB used,  45499.87 MB free, 68996.87 MB total
+慇敭瘠牥楳湯椠⁳ㅶ〮㔮ㄮ㈰㤹ਹ[2026.12.03-19.07.16:766][  0]r.NGX.DLSS.AutoExposure = "0"
+REST API started on port 8212
+Running Palworld dedicated server on :8211
+[2026.12.03-19.07.18:217][  0]net.ParallelTickNetConnection = "1"
+[2026-12-03 13:07:18] [LOG] REST accessed endpoint /v1/api/info OK
+[2026-12-03 13:07:24] [LOG] REST accessed endpoint /v1/api/save OK
+[2026-12-03 13:07:24] [LOG] REST accessed endpoint /v1/api/announce OK
+[2026-12-03 13:07:24] [LOG] REST accessed endpoint / Unauthorized
+[2026-12-03 13:07:25] [LOG] steam_76561190000000000(8B68F076000000000000000000000000) unbanned by REST.
+[2026-12-03 13:07:25] [LOG] REST accessed endpoint /v1/api/unban OK
+[2026-12-03 13:07:25] [LOG] steam_76561190000000000(8B68F076000000000000000000000000) banned by REST. t
+[2026-12-03 13:07:25] [LOG] REST accessed endpoint /v1/api/ban OK
+[2026-12-03 13:07:25] [LOG] steam_76561190000000000(8B68F076000000000000000000000000) unbanned by REST.
+[2026-12-03 13:07:25] [LOG] REST accessed endpoint /v1/api/unban OK
+[2026-12-03 13:07:34] [LOG] REST accessed endpoint /v1/api/shutdown OK
+REST API stopped
+REST API stopped
