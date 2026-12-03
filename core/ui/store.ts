@@ -1,41 +1,79 @@
-// The shell's own state: which game is open on which tab, the library filter, what detection
-// found. Each game keeps its own store for its screens.
+// The shell's own state: the library, which game is open on which tab, what detection found,
+// the setup guide, the "Next step" pointer and the Join dialog. Each game keeps its own store
+// for its screens.
 
 import { create } from 'zustand'
-import type { Capability, GameSummary } from '../../shared/games/types'
+import type { GameSummary } from '../../shared/games/types'
+import type { GameTab, GuideStep } from '../../shared/games/ui'
 
-export type ShellView = 'game' | 'settings'
+export type ShellView = 'library' | 'game' | 'settings'
+
+// a "Next step" for one game: shown on its page above the tab it names
+export interface ActiveGuide extends GuideStep { gameId: string }
 
 interface ShellState {
   view: ShellView
   gameId: string
-  tabs: Record<string, Capability>
+  tabs: Record<string, GameTab>
   query: string
   installedOnly: boolean
   summaries: Record<string, GameSummary>
   detecting: boolean
-  openGame: (id: string, tab?: Capability) => void
-  setTab: (id: string, tab: Capability) => void
+  // the first-run setup guide is open
+  wizardOpen: boolean
+  guide: ActiveGuide | null
+  // the Join dialog: null = closed, '' = open for pasting, else a code to check
+  join: string | null
+  // the Join dialog's code came from a clicked link (it says so)
+  joinFromLink: boolean
+  openLibrary: () => void
+  openGame: (id: string, tab?: GameTab) => void
+  setTab: (id: string, tab: GameTab) => void
   openSettings: () => void
   setQuery: (q: string) => void
   setInstalledOnly: (on: boolean) => void
   setSummaries: (list: GameSummary[]) => void
   setDetecting: (on: boolean) => void
+  openWizard: () => void
+  closeWizard: () => void
+  // opens the game on the step's tab and points at its target
+  showGuide: (gameId: string, step: GuideStep) => void
+  clearGuide: () => void
+  openJoin: (code?: string, fromLink?: boolean) => void
+  closeJoin: () => void
 }
 
 export const useShell = create<ShellState>((set) => ({
-  view: 'game',
+  view: 'library',
   gameId: 'pz',
   tabs: {},
   query: '',
   installedOnly: false,
   summaries: {},
   detecting: false,
-  openGame: (id, tab) => set(s => ({ view: 'game', gameId: id, tabs: tab ? { ...s.tabs, [id]: tab } : s.tabs })),
+  wizardOpen: false,
+  guide: null,
+  join: null,
+  joinFromLink: false,
+  openLibrary: () => set({ view: 'library' }),
+  openGame: (id, tab) => {
+    set(s => ({ view: 'game', gameId: id, tabs: tab ? { ...s.tabs, [id]: tab } : s.tabs }))
+    // opened again on the next start
+    void window.hub?.appSettings.set({ lastGameId: id }).catch(() => undefined)
+  },
   setTab: (id, tab) => set(s => ({ tabs: { ...s.tabs, [id]: tab } })),
   openSettings: () => set({ view: 'settings' }),
   setQuery: (query) => set({ query }),
-  setInstalledOnly: (installedOnly) => set({ installedOnly }),
+  setInstalledOnly: (installedOnly) => {
+    set({ installedOnly })
+    void window.hub?.appSettings.set({ libraryInstalledOnly: installedOnly }).catch(() => undefined)
+  },
   setSummaries: (list) => set(s => ({ summaries: { ...s.summaries, ...Object.fromEntries(list.map(g => [g.id, g])) } })),
   setDetecting: (detecting) => set({ detecting }),
+  openWizard: () => set({ wizardOpen: true }),
+  closeWizard: () => set({ wizardOpen: false }),
+  showGuide: (gameId, step) => set(s => ({ view: 'game', gameId, tabs: { ...s.tabs, [gameId]: step.tab }, guide: { ...step, gameId } })),
+  clearGuide: () => set({ guide: null }),
+  openJoin: (code = '', fromLink = false) => set({ join: code, joinFromLink: fromLink }),
+  closeJoin: () => set({ join: null, joinFromLink: false }),
 }))

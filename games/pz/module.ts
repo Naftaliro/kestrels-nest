@@ -43,7 +43,7 @@ export const pzGame: GameDescriptor = {
     files: [
       {
         id: 'server-ini',
-        label: 'Server settings (.ini)',
+        label: 'Server settings',
         format: 'ini',
         scope: 'server',
         schema: PZ_SERVER_INI_SCHEMA,
@@ -51,7 +51,7 @@ export const pzGame: GameDescriptor = {
       },
       {
         id: 'sandbox',
-        label: 'Sandbox options (SandboxVars.lua)',
+        label: 'World rules (sandbox)',
         format: 'lua',
         scope: 'server',
         help: 'Zombies, loot, time and the rest of the world rules. The Server tab has a full editor for these; here it opens as text.',

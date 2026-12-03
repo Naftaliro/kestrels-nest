@@ -5,13 +5,16 @@
 import { useState } from 'react'
 import { Wrench, ChevronDown } from 'lucide-react'
 import type { CompatFix } from '../../../shared/games/types'
+import { Badge } from '../ds/Badge'
+import { Button } from '../ds/Button'
 
+// the one "Our fix" badge (peach, the `fix` tone). Same props as before
 export function OurFixBadge({ fix }: { fix: CompatFix }) {
   return (
-    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-hub-peach/15 text-hub-peach border border-hub-peach/30"
+    <Badge tone="fix" icon={<Wrench size={12} aria-hidden />}
       title={`${fix.title} (${fix.status}). This is a fix we made, not something the game supports by itself.`}>
-      <Wrench size={10} /> Our fix{fix.status === 'experimental' ? ' · experimental' : ''}
-    </span>
+      Our fix{fix.status === 'experimental' ? ' · experimental' : ''}
+    </Badge>
   )
 }
 
@@ -29,14 +32,14 @@ export function FixCard({ gameId, fix, on, onChange }: { gameId: string; fix: Co
   }
 
   return (
-    <div className="text-left rounded-lg border border-hub-peach/30 bg-hub-peach/5 p-4 space-y-2">
+    <div className="text-left rounded-xl border border-hub-fix/30 bg-hub-fix/5 p-4 space-y-3">
       <div className="flex items-center gap-2 flex-wrap">
         <OurFixBadge fix={fix} />
         <span className="text-sm font-medium text-hub-text">{fix.title}</span>
       </div>
       <p className="text-sm text-hub-subtext">{fix.explanation}</p>
-      <button className="text-xs text-hub-muted hover:text-hub-text flex items-center gap-1" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        <ChevronDown size={12} className={`transition-transform ${open ? 'rotate-180' : ''}`} /> What it changes
+      <button className="h-8 -ml-1 px-1 rounded-md text-xs text-hub-muted hover:text-hub-text flex items-center gap-1" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} /> What it changes
       </button>
       {open && (
         <div className="text-xs text-hub-subtext space-y-1 pl-4">
@@ -46,9 +49,9 @@ export function FixCard({ gameId, fix, on, onChange }: { gameId: string; fix: Co
         </div>
       )}
       <div className="flex items-center gap-3">
-        <button className={on ? 'btn-outline text-xs py-1' : 'btn-primary text-xs py-1'} disabled={busy} onClick={flip}>
+        <Button variant={on ? 'secondary' : 'primary'} loading={busy} onClick={flip}>
           {on ? 'Turn the fix off' : 'Try our fix'}
-        </button>
+        </Button>
         {message && <span className={`text-xs ${message.ok ? 'text-hub-green' : 'text-hub-yellow'}`}>{message.text}</span>}
       </div>
     </div>

@@ -122,6 +122,13 @@
   }
 }
 
+/* "Skip to content" for keyboard users: invisible until focused */
+.skip-link {
+  position: absolute; left: 8px; top: -48px; z-index: 70;
+  padding: 8px 12px; border-radius: 8px; background: #cba6f7; color: #11111b; font-weight: 600;
+}
+.skip-link:focus { top: 8px; }
+
 /* Console output styling */
 .console-output {
   font-family: 'JetBrains Mono', 'Consolas', monospace;
@@ -181,19 +188,35 @@ input[type="range"]::-webkit-slider-runnable-track {
 
 /* Keyboard: a clear ring on whatever has focus from the keyboard, nothing on mouse clicks */
 @layer base {
-  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  /* not on tabindex="-1": headings and the page get focus from code (new step, skip link), no ring */
+  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
     outline: 2px solid #cba6f7; /* Mauve */
     outline-offset: 2px;
   }
 }
 
-/* Restrained motion: panels fade in, and nothing moves for people who asked for less motion */
+/* The setup guide's "next step" pointer: a ring around the thing to click (see core/ui/guide) */
+@keyframes hub-spotlight {
+  0%, 100% { box-shadow: 0 0 0 2px #cba6f7, 0 0 0 6px #cba6f733; }
+  50% { box-shadow: 0 0 0 2px #cba6f7, 0 0 0 10px #cba6f711; }
+}
+.spotlight-on {
+  box-shadow: 0 0 0 2px #cba6f7, 0 0 0 6px #cba6f733;
+  animation: hub-spotlight 1.6s ease-in-out 3;
+}
+
+/* Restrained motion: panels fade in, and nothing moves for people who asked for less motion
+   (that includes spinners and pulsing dots: they stop, the state is still in the words) */
 @keyframes hub-fade-in {
   from { opacity: 0; transform: translateY(2px); }
   to { opacity: 1; transform: none; }
 }
 .fade-in { animation: hub-fade-in 160ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .fade-in { animation: none; }
-  * { transition-duration: 0ms !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }

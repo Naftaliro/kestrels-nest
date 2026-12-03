@@ -13,7 +13,8 @@ export const BRAND = {
   // the folder under %APPDATA% / ~/.config the app keeps its own settings in (Electron's
   // userData), and under %LOCALAPPDATA% / ~/.local/share for tools it downloads (SteamCMD)
   dataFolderName: 'gamehub',
-  // custom URL scheme for share codes opened from a browser (registered later)
+  // custom URL scheme for join links (<protocol>://join/<share code>, shared/links.ts). Also in
+  // package.json build.protocols (the Linux .desktop MimeType); a test checks they match
   protocol: 'gamehub',
   // the exe's file name without .exe (package.json build.executableName)
   exeName: 'gamehub',

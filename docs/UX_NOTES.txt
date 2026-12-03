@@ -1,0 +1,208 @@
+UX notes (branch `ux`)
+======================
+
+Design review, 2026-12-03
+-------------------------
+Ran the built app with a throwaway profile (--user-data-dir and HOME/USERPROFILE under
+C:\GHTest\ux), screenshots of every screen at 1920x1080 and 1280x800 in
+C:\GHTest\ux\shots\before. Findings, roughly by how much they hurt a stranger:
+
+First run and flow
+ F1  No first run at all. The app opens straight on Project Zomboid's Play tab, which is about
+     joining a friend's server with a ".pzpack" file. Someone who wanted to host, or who doesn't
+     own PZ, has no idea where to start.
+ F2  No library landing page. The games exist only as a 240px list; there's nowhere that shows
+     what you own, what's coming and what doesn't work on your OS at a glance.
+ F3  No game overview. Every game opens on its first capability tab; there's no single place
+     that says "your server is running / your mods / your last backup / do this next".
+ F4  "Not installed" is plain grey text with no action (no "Get it on Steam").
+ F5  Valheim (coming soon): five tabs that all lead to the same dead end; nothing says
+     what you can do today.
+
+Empty states without an action
+ F6  Configs with no server: "Create a server first: its config files show up here." No button,
+     and a disabled "No servers yet" dropdown next to it.
+ F7  Share dialog with no server: "Make a server first..." No button.
+ F8  Library search with no hits: "No games match." No way to clear it.
+ F9  PZ Saves "No backups of this world yet" sits under the buttons, as a muted line in a card.
+ F10 Mods and Saves empty states are left-aligned cards at the top of the page while Server's
+     is a centered hero: same situation, two looks.
+
+Jargon
+ F11 Play: ".pzpack", "server pack", "their server -> Mods -> Import / Export -> Share with
+     players" as primary text. The share code (which the app now has) isn't offered here.
+ F12 Configs: file tabs named after files ("Server settings (.ini)", "Sandbox options
+     (SandboxVars.lua)").
+ F13 Play "Your game" card leads with a raw lowercase path (c:\program files (x86)\...) and
+     always shows "Find it on my drives / Pick the folder myself", even when it was found.
+
+Hierarchy and consistency
+ F14 Two vocabularies of colour classes (pz-* from Knox, hub-* for the shell) for the same
+     Mocha colours; no semantic names for success/warning/error/info, so each screen picks.
+ F15 Section titles: uppercase tracked (Knox cards) next to sentence case (shell). Card padding
+     p-4 / p-5 / p-6, page padding p-6 / p-8 at random.
+ F16 Title bar: "Check for updates" sits dead centre of the title bar, the most prominent
+     spot in the app, for something done once a month (it's in Settings too).
+ F17 Game header: the art runs behind the Share and folder buttons and lowers their contrast;
+     the folder button is a bare 13px icon with only a tooltip.
+ F18 Server tab at 1280x800: three columns of navigation (library, PZ server list, page) leave
+     ~830px; "Home" in the PZ list duplicates the tab itself; "Create your first server" link
+     and the big "Create a server" button say the same thing twice.
+
+Hit targets and keyboard
+ F19 Tiny targets: "Installed only" checkbox and "Rescan" (12px text, ~18px tall), dialog
+     close buttons (14px icon, ~22px), PZ list "+" (20px), title bar update link (~20px).
+ F20 Dialogs (Share codes, ConfirmDialog) have no role="dialog", no Escape to close, no focus
+     trap and don't put focus back where it was. The share dialog's two modes are plain
+     buttons, not a tab list.
+ F21 Library list: no arrow-key movement; every game is a Tab stop.
+ F22 Reduced motion: transitions are turned off, but the spinning and pulsing animations
+     (animate-spin, pulse-green) still run.
+
+Join links
+ F23 Share codes only work by copy and paste into a dialog two clicks deep; a friend who gets
+     a code in chat has to know to open the game page and press Share -> Use a code.
+
+
+What changed (fixes by finding)
+-------------------------------
+After screenshots: C:\GHTest\ux\shots\after (each at 1920x1080 and 1280x800; 30/31 at the
+narrowest window, 1024x640).
+
+ F1  First start opens a setup guide (core/ui/wizard): finds your games, asks "What do you want
+     to do?" (Play with mods / Host a server for friends / Join a friend with a share code),
+     picks the game (or asks, if more than one fits), lands on the right tab with a "Next step"
+     banner and a pulsing ring on the button to press. Skippable at every step (Escape too);
+     reopen it from Settings > Setup guide. Never opens when a join link started the app.
+ F2  Library page (core/ui/library/LibraryHome): a card per game with Steam art when installed
+     and a Mocha placeholder (accent glow + initials) otherwise; arrow keys move between cards.
+ F3  Every game opens on an Overview tab: hero with Play / Host a server, your servers (live
+     status, polled every 5 s), last backup, Play together (share / I have a code), what works
+     on this OS, where it's installed (behind Details), plus the game's own cards.
+ F4  "Not installed" has "Get it on Steam" (steam://store/<id>, store web page as fallback).
+     Only app ids from the game registry can be opened (main-process check).
+ F5  Coming-soon and not-on-your-OS games get a plain card and an Overview with what's coming,
+     never a dead tab.
+ F6-F9 Every empty state is the shared EmptyState with one primary action: Configs ("No server
+     yet" -> Create a server), Share ("Make a server first" -> Create a server), Saves
+     ("Back up now" / Create a server), Mods, library search ("Show all games"), Play's
+     friends' servers ("Paste a code" / "Open a server pack").
+ F10-F12 Plain words: "Server settings", "World rules (sandbox)", ".pzpack" -> "server pack",
+     the game folder shows "Found Project Zomboid on this computer" with the path behind
+     "Wrong folder?".
+ F13-F15 One set of tokens and components (below); section titles, card padding (p-5) and page
+     padding unified on the screens that moved over.
+ F16 "Check for updates" removed from the title bar (still in Settings > About).
+ F17 Header art fades out before the header buttons.
+ F19 Hit targets: buttons 32/40/48 px, sidebar rows >= 36 px, icon buttons 32+ px with labels.
+ F20 Dialogs: role=dialog, aria-modal, Escape, focus trap that only the topmost dialog holds,
+     focus returns to what opened it; first focus goes to the first field, else the primary
+     button, else the first control that isn't Close.
+ F21 Sidebar game list is one Tab stop with arrow keys; game tabs have arrows + Home/End;
+     Ctrl+0 library, Ctrl+1..9 games, Ctrl+, Settings; "Skip to content" link. Focus rings on
+     everything focusable by keyboard, none on headings focused by code.
+ F22 prefers-reduced-motion stops every animation (spinners, pulses, toasts, the spotlight).
+ F23 Join links: gamehub://join/<code> opens the Join dialog (first start or into the running
+     copy), which shows what the code adds; nothing changes until "Add it". "Join a friend" is
+     always in the sidebar and on the library page. Share dialog gives the code and the link.
+ New: controller support (d-pad/stick = arrows, A = click, B = Escape, LB/RB = tabs). Only pads
+     with the standard mapping count: a racing wheel and pedals on this PC were moving focus by
+     themselves (their axes rest at -1) until that check went in.
+ New: under 1100 px wide the sidebar folds to an icon rail, so 1280x800 (Steam Deck) and the
+     1024 px minimum keep the content wide.
+
+Not fixed: F18 (the PZ Server tab still has three columns of navigation at 1280: the shell
+sidebar, PZ's server list and the content).
+
+
+Shared components (core/ui/ds) - API for Valheim and future games
+-----------------------------------------------------------------
+Import from 'core/ui/ds'. These props are the stable API; additions will be optional props.
+
+Tokens (core/ui/design/tokens.ts, palette in mocha.json)
+  MOCHA (all Catppuccin Mocha colours), SURFACE, TEXT (muted = overlay2, faint = overlay0 for
+  non-text only), TONE_HEX, ACCENT_HEX, SPACE, TYPE, HIT, contrast(), over().
+  Tailwind: hub-* (base, mantle, surface, border, text, subtext, muted, faint, accent) plus
+  hub-success / hub-warn / hub-danger / hub-info / hub-fix and the full `mocha-*` palette.
+  Tone = 'neutral' | 'accent' | 'success' | 'warn' | 'danger' | 'info' | 'fix'.
+
+Button({ variant: 'primary'|'secondary'|'ghost'|'danger'|'link' = 'secondary',
+         size: 'sm'|'md'|'lg' = 'md' (32/40/48 px), icon, iconRight, loading, block,
+         spotlight?: string, ...button props })   ref forwarded; renders data-variant.
+  buttonClass(variant, size, block) for links styled as buttons.
+IconButton({ label (required, becomes aria-label + title), icon, size: 'sm'|'md',
+             variant: 'ghost'|'secondary' })
+Card({ padding: 'none'|'sm'|'md'|'lg' = 'md', tone?, as? }), CardHeader({ icon, title,
+  subtitle, actions, level })
+Badge({ tone, icon, dot, pulse, title }) - 10% tint, every tone passes 4.5:1.
+  OurFixBadge (core/ui/components/OurFix) is Badge tone "fix".
+EmptyState({ icon, title, body, action: ActionSpec, secondary?: ActionSpec, compact })
+  ActionSpec = { label, onClick, icon?, spotlight?, disabled? }. Always give `action`.
+Dialog({ open, onClose, title, description, icon, children, footer, size: 'sm'|'md'|'lg',
+         dismissable = true, initialFocus?: css selector })
+  useFocusTrap(ref, active, initialFocus) for full-screen overlays of your own.
+  ConfirmDialog (core/ui/components) keeps its old props, built on Dialog.
+toast({ tone, title, body?, action?: { label, onClick } }) -> id; dismissToast(id).
+  At most 3, duplicates merge; danger stays until closed, with an action 8 s, else 5 s.
+  <Toaster/> is mounted by the shell; games just call toast().
+Stepper({ steps: string[], current, onStep? })
+ProgressRow({ title, state, pct, bytesDone, bytesTotal, startedAt, message, onCancel, onRetry })
+  Writes the human line ("12.4 MB of 80 MB, about 2 min left") via progressText().
+ErrorPanel({ title, body, detail?, actions?, onRetry?, diagnostics?, compact })
+  role=alert; raw error text only behind "Details", with Copy diagnostics.
+Details({ label = 'Details', defaultOpen, children })
+Pure helpers (core/ui/ds/logic.ts, tested): trapIndex, listIndex, pushToast, toastTimeout,
+  stepStates, humanBytes, humanDuration, progressText.
+
+Game contract additions (shared/games/ui.ts, all optional)
+  GameTab = 'home' | Capability. The shell adds the Overview ('home') tab to every game.
+  GameUi.OverviewCards: component(GameTabProps) - extra cards on the Overview grid.
+  GameUi.actions: { createServer?(), openServer?(profileId) } - the shell's "Create a server"
+    and server rows call these, then switch to the server tab.
+  GameUi.onboarding: Partial<Record<SetupGoal, GuideStep>> - where the setup guide lands for
+    play / host / join. GuideStep = { tab, target?, title, body? }. Without it the shell uses
+    defaults (host -> server tab, target 'create-server'; play/join -> launch tab).
+  GameNav.openJoin?(code?) opens the shell's Join dialog; GameNav.showGuide?(step).
+  Spotlight targets: put data-spotlight="<id>" (or Button spotlight="<id>") on the control;
+    SPOTLIGHT = { createServer: 'create-server', joinCode: 'join-code', play: 'play' }.
+    The ring clears on the first click of that control.
+
+Design rules
+  - Mocha dark only. Body text `text`, secondary `subtext0/1`, muted `overlay2`; never overlay0
+    for words (2.6:1 on surface0).
+  - One primary button per view. Every empty state has an action. Errors say what happened
+    and what to do; raw text behind Details.
+  - Plain words: no file names, extensions or paths up front.
+  - Spacing: cards p-5, gaps 4, page px-6/py-6, max width 5xl. Headings 2xl page, base card.
+  - Motion: 150-200 ms fades/slides only; nothing loops except progress; all of it off under
+    reduced motion.
+  - Everything reachable by keyboard and controller; nothing hover-only.
+
+
+Remaining UX issues
+-------------------
+  - F18: three navigation columns on the PZ Server tab. Needs PZ's server list to move into
+    the Overview / a picker; bigger change to PZ's inner screens.
+  - PZ's inner Knox screens (server dashboard, mod browser, create wizard) still use pz-* and
+    btn-* classes. They look consistent (same palette) but aren't on ds components.
+  - PZ's own Setup page asks "play or host?" again after the guide. Harmless, redundant.
+  - Join links in Discord: Discord (and most chat apps) don't make custom schemes clickable.
+    The Share dialog gives the code as the main thing to send for this reason.
+  - Windows uninstall (NSIS) does not remove the gamehub:// registry key; the link then shows
+    a "no app" prompt. electron-builder has no switch for it; needs a custom uninstall step.
+  - The protocol is only registered by the installed app (not dev runs) by design.
+  - Linux: .desktop MimeType comes from build.protocols, checked in electron-builder's code,
+    not tested on a real Linux desktop or a Steam Deck.
+  - Controller: tested with unit tests and with non-standard devices (wheel, pedals) only; no
+    Xbox/Deck pad was available here.
+
+
+Decisions for the user
+----------------------
+  1. Clickable invites: host a tiny https page (e.g. <site>/join#<code>) that forwards to
+     gamehub://join/<code>, so links work in Discord/Steam chat. Needs a domain.
+  2. "Check for updates" was removed from the title bar (it's in Settings). Keep it that way?
+  3. Muted text moved from overlay0 to overlay2 everywhere for contrast; slightly brighter
+     look than before.
+  4. Sidebar folds to an icon rail under 1100 px. Alternative: a hamburger drawer.
+  5. Controller support is on by default for standard pads. Want a setting to turn it off?

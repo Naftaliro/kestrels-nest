@@ -4,14 +4,15 @@
 // before, so "Undo last save" puts it back.
 
 import { useEffect, useMemo, useState } from 'react'
-import { Save, Undo2, FileCode, SlidersHorizontal, Search, AlertTriangle } from 'lucide-react'
+import { Save, Undo2, FileCode, SlidersHorizontal, Search, AlertTriangle, Plus } from 'lucide-react'
+import { EmptyState } from '../ds/EmptyState'
 import type { ConfigDocument, ConfigFileDescriptor, GameDescriptor } from '../../../shared/games/types'
 import { buildForm, validateValue, type ConfigField, type ConfigValue, type ConfigValues } from '../../../shared/config/schema'
 import { FORM_FORMATS } from '../../../shared/config/formats'
 
 type Mode = 'form' | 'raw'
 
-export default function ConfigsPanel({ game }: { game: GameDescriptor }) {
+export default function ConfigsPanel({ game, onCreateServer }: { game: GameDescriptor; onCreateServer?: () => void }) {
   const files = game.configs?.files || []
   const [fileId, setFileId] = useState(files[0]?.id || '')
   const file = files.find(f => f.id === fileId)
@@ -40,7 +41,7 @@ export default function ConfigsPanel({ game }: { game: GameDescriptor }) {
             </button>
           ))}
         </div>
-        {needsScope && (
+        {needsScope && !!scopes?.length && (
           <label className="flex items-center gap-2 text-sm text-hub-subtext ml-auto">
             Server
             <select className="input py-1 w-56" value={scopeId || ''} onChange={e => setScopeId(e.target.value)} disabled={!scopes?.length}>
@@ -52,7 +53,11 @@ export default function ConfigsPanel({ game }: { game: GameDescriptor }) {
       </div>
       {file && (!needsScope || scopeId)
         ? <ConfigEditor key={`${file.id}:${scopeId}`} gameId={game.id} file={file} scopeId={needsScope ? scopeId : null} />
-        : <p className="p-6 text-sm text-hub-muted">{scopes === null ? 'Loading...' : 'Create a server first: its config files show up here.'}</p>}
+        : scopes === null
+          ? <p className="p-6 text-sm text-hub-muted">Loading...</p>
+          : <EmptyState icon={<FileCode size={28} />} title="No server yet"
+              body="These settings belong to a server. Make one and its settings show up here, ready to change."
+              action={onCreateServer ? { label: 'Create a server', icon: <Plus size={16} />, onClick: onCreateServer } : undefined} />}
     </div>
   )
 }
