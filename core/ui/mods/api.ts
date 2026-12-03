@@ -74,7 +74,8 @@ export const profilesApi = {
 
 export const updatesApi = {
   status: (g: string): Promise<Result & { warnings: UpdateWarning[] }> => hub().updates.status(g),
-  playAnyway: (g: string, key: string): Promise<Result> => hub().updates.playAnyway(g, key),
+  // launch: also start the game with the active profile (client warnings only)
+  playAnyway: (g: string, key: string, launch = false): Promise<Result & { launched?: boolean; launchMessage?: string }> => hub().updates.playAnyway(g, key, launch),
   rollback: (g: string, key: string): Promise<Result & { notes?: string[] }> => hub().updates.rollback(g, key),
   undoRollback: (g: string, profileId: string): Promise<Result> => hub().updates.undoRollback(g, profileId),
   check: (g?: string): Promise<Result> => hub().updates.check(g),

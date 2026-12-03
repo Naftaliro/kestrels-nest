@@ -224,7 +224,7 @@ const hub = {
   updates: {
     status: (gameId: string) => ipcRenderer.invoke('hub:updates:status', gameId),
     check: (gameId?: string) => ipcRenderer.invoke('hub:updates:check', gameId),
-    playAnyway: (gameId: string, targetKey: string) => ipcRenderer.invoke('hub:updates:ack', gameId, targetKey),
+    playAnyway: (gameId: string, targetKey: string, launch = false) => ipcRenderer.invoke('hub:updates:ack', gameId, targetKey, { launch }),
     rollback: (gameId: string, targetKey: string) => ipcRenderer.invoke('hub:updates:rollback', gameId, targetKey),
     undoRollback: (gameId: string, profileId: string) => ipcRenderer.invoke('hub:updates:undoRollback', gameId, profileId),
   },
