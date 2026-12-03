@@ -5,6 +5,7 @@ import { parseSteamProgress, gbDone } from '../lib/steamProgress'
 import CommandBox from './CommandBox'
 import { isLinux, osPath } from '../lib/platform'
 import { pzApi } from '../api'
+import { Button } from '../../../../core/ui/ds'
 
 type Phase = 'idle' | 'steamcmd' | 'server' | 'done' | 'error'
 
@@ -14,11 +15,13 @@ interface Props {
   buildVersion: BuildVersion
   mode: 'install' | 'update'
   onDone?: () => void
+  // the setup guide's id for the install button (see core/ui/ds Button.spotlight)
+  spotlight?: string
 }
 
 // Runs SteamCMD to install or update the dedicated server and shows a friendly progress view.
 // The raw SteamCMD output is tucked away behind "Show details".
-export default function InstallRunner({ steamcmdDir, serverDir, buildVersion, mode, onDone }: Props) {
+export default function InstallRunner({ steamcmdDir, serverDir, buildVersion, mode, onDone, spotlight }: Props) {
   const [phase, setPhase] = useState<Phase>('idle')
   const [logs, setLogs] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -85,26 +88,25 @@ export default function InstallRunner({ steamcmdDir, serverDir, buildVersion, mo
   return (
     <div className="space-y-3">
       {phase === 'idle' || phase === 'error' ? (
-        <button onClick={run} className="btn-primary w-full justify-center py-3">
-          {mode === 'install' ? <Download size={16} /> : <RefreshCw size={16} />}
+        <Button variant="primary" size="lg" block spotlight={spotlight} onClick={run} icon={mode === 'install' ? <Download size={18} /> : <RefreshCw size={18} />}>
           {phase === 'error' ? 'Try again' : mode === 'install' ? 'Install server' : 'Update server'}
-        </button>
+        </Button>
       ) : null}
 
       {running && (
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm text-pz-text">
-            <Loader size={14} className="animate-spin text-pz-green" />
-            {phase === 'steamcmd' ? 'Getting SteamCMD...' : mode === 'install' ? 'Downloading the game server (about 7 GB, this takes a while)...' : 'Checking for server updates...'}
+          <div className="flex items-center gap-2 text-sm text-hub-text">
+            <Loader size={14} className="animate-spin text-hub-accent" />
+            {phase === 'steamcmd' ? "Getting Steam's download tool..." : mode === 'install' ? 'Downloading the game server (about 7 GB, this takes a while)...' : 'Checking for server updates...'}
           </div>
-          <div className="h-2 bg-pz-darker rounded-full overflow-hidden">
+          <div className="h-2 bg-hub-mantle rounded-full overflow-hidden">
             <div
-              className={`h-full bg-pz-green transition-all duration-500 ${pct === null ? 'w-1/3 animate-pulse' : ''}`}
+              className={`h-full bg-hub-accent transition-all duration-500 ${pct === null ? 'w-1/3 animate-pulse' : ''}`}
               style={pct !== null ? { width: `${pct}%` } : undefined}
             />
           </div>
           {pct !== null && (
-            <p className="text-xs text-pz-muted">
+            <p className="text-xs text-hub-muted">
               {stage === 'downloading' ? 'Downloading' : stage === 'committing' ? 'Installing files' : /^verifying/.test(stage) ? 'Checking files' : /^preallocating/.test(stage) ? 'Making room' : stage || 'Working'}: {pct.toFixed(0)}%
               {bytes && bytes.total > 0 && ` (${gbDone(bytes.done, bytes.total)})`}
             </p>
@@ -113,13 +115,13 @@ export default function InstallRunner({ steamcmdDir, serverDir, buildVersion, mo
       )}
 
       {phase === 'done' && (
-        <div className="flex items-center gap-2 text-sm text-pz-green">
-          <CheckCircle size={16} /> {mode === 'install' ? 'Server installed!' : 'Server is up to date!'}
+        <div className="flex items-center gap-2 text-sm text-hub-success" role="status">
+          <CheckCircle size={16} aria-hidden /> {mode === 'install' ? 'Server installed!' : 'Server is up to date!'}
         </div>
       )}
 
       {phase === 'error' && (
-        <div className="flex items-start gap-2 text-sm text-pz-red">
+        <div className="flex items-start gap-2 text-sm text-hub-danger" role="alert">
           <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
           {/* a full sentence is the app saying what to do (stop a server first...) or what went wrong, shown as it is */}
           <span>{fixCommand || /[.!]$/.test(error) ? error : <>Something went wrong: {error}.</>}</span>
@@ -129,11 +131,11 @@ export default function InstallRunner({ steamcmdDir, serverDir, buildVersion, mo
 
       {logs.length > 0 && (
         <div>
-          <button onClick={() => setShowLog(s => !s)} className="text-xs text-pz-muted hover:text-pz-text flex items-center gap-1">
+          <button onClick={() => setShowLog(s => !s)} className="text-xs text-hub-muted hover:text-hub-text flex items-center gap-1">
             {showLog ? <ChevronDown size={12} /> : <ChevronRight size={12} />} {showLog ? 'Hide' : 'Show'} details
           </button>
           {showLog && (
-            <div className="mt-2 max-h-56 overflow-y-auto bg-pz-darker border border-pz-border rounded-md p-3 console-output text-pz-subtext select-text">
+            <div className="mt-2 max-h-56 overflow-y-auto bg-hub-mantle border border-hub-border rounded-md p-3 console-output text-hub-subtext select-text">
               {logs.map((l, i) => <div key={i}>{l}</div>)}
               <div ref={endRef} />
             </div>

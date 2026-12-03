@@ -1,28 +1,45 @@
 import { useEffect, useState } from 'react'
-import { Server, FolderOpen, ArrowRight, CheckCircle, HardDrive, Shield, Globe, Loader, Gamepad2 } from 'lucide-react'
+import { FolderOpen, ArrowRight, CheckCircle, HardDrive, Shield, Globe, Gamepad2 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import InstallRunner from '../components/InstallRunner'
 import PlayitSetup from '../components/PlayitSetup'
 import { isLinux, fallbackServerDir, fallbackSteamCmdDir } from '../lib/platform'
 import { pzApi } from '../api'
+import { Button, Card, CardHeader, Details, Field, Stepper, inputClass } from '../../../../core/ui/ds'
+import { SPOTLIGHT } from '../../../../shared/games/ui'
 
-type Step = 'welcome' | 'install' | 'finish'
+type Step = 'install' | 'finish'
 
-// First launch: explain, get the server files (or find them in Steam), then two
-// optional "make it reachable" bits. Everything here can be redone in App settings.
+const STEPS: Array<{ id: Step | 'create'; label: string }> = [
+  { id: 'install', label: 'Get the server' },
+  { id: 'finish', label: 'Let friends in' },
+  { id: 'create', label: 'Create your server' },
+]
+
+// Before the first server: get the server program (or use the one in the Steam library), then
+// two optional "make it reachable" bits, then on to "Create a server". Being on the Server tab
+// already means hosting (the setup guide asked "play, host or join?"), so this doesn't ask again.
+// Everything here can be redone in Settings.
 export default function Setup() {
   const { settings, setSettings, setActiveView } = useAppStore()
-  const [step, setStep] = useState<Step>('welcome')
+  const [step, setStep] = useState<Step>('install')
   const [serverDir, setServerDir] = useState(settings?.serverInstallPath || fallbackServerDir())
   const [alreadyThere, setAlreadyThere] = useState(false)
   const [steamDir, setSteamDir] = useState<string | null>(null)
-  const [checking, setChecking] = useState(false)
+  const [checking, setChecking] = useState(true)
   const [firewallDone, setFirewallDone] = useState(false)
   const [fwBusy, setFwBusy] = useState(false)
   const [fwMsg, setFwMsg] = useState('')
   const [showPlayit, setShowPlayit] = useState(false)
 
   useEffect(() => { pzApi.steamcmd.findSteamInstall().then(setSteamDir).catch(() => undefined) }, [])
+
+  const checkExisting = async (dir = serverDir) => {
+    setChecking(true)
+    setAlreadyThere(await pzApi.steamcmd.checkInstalled(dir).catch(() => false))
+    setChecking(false)
+  }
+  useEffect(() => { void checkExisting() }, [])
 
   const pickFolder = async () => {
     const folder = await pzApi.dialog.openFolder()
@@ -31,12 +48,6 @@ export default function Setup() {
     const found = await pzApi.fs.findServerBat(folder)
     setServerDir(found.success && found.path ? found.path : folder)
     setAlreadyThere(!!found.success)
-  }
-
-  const checkExisting = async () => {
-    setChecking(true)
-    setAlreadyThere(await pzApi.steamcmd.checkInstalled(serverDir))
-    setChecking(false)
   }
 
   const useServer = async (dir: string, steamManaged: boolean) => {
@@ -52,143 +63,112 @@ export default function Setup() {
     const r = await pzApi.network.addFirewallRule(serverDir)
     setFwBusy(false)
     setFirewallDone(r.success)
-    if (!r.success) setFwMsg(r.message || "That didn't work, you can try again later in App settings.")
+    if (!r.success) setFwMsg(r.message || "That didn't work, you can try again later in Settings.")
   }
 
   const finish = async () => {
     setSettings(await pzApi.settings.set({ setupComplete: true, role: 'host' }))
-    setActiveView('home')
+    setActiveView('create')
   }
 
-  // friends who only join someone else's server don't need any of the server setup
-  const justPlay = async () => {
-    setSettings(await pzApi.settings.set({ setupComplete: true, role: 'player' }))
-    setActiveView('play')
-  }
+  // the one button the setup guide points at ("Next step: Create your server") on this page
+  const spot = SPOTLIGHT.createServer
 
   return (
-    <div className="h-full overflow-y-auto flex items-center justify-center p-8">
-      <div className="max-w-lg w-full">
-        {step === 'welcome' && (
-          <div className="text-center space-y-6">
-            <div className="w-20 h-20 mx-auto rounded-2xl bg-pz-green/15 border border-pz-green/30 flex items-center justify-center">
-              <Server size={38} className="text-pz-green" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-semibold text-pz-text">Set up Project Zomboid</h1>
-              <p className="text-pz-subtext mt-2">
-                Play Project Zomboid with friends, with mods, without touching a single config file. What do you want to do?
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 text-left">
-              <button onClick={justPlay} className="card p-4 space-y-2 text-left hover:border-pz-green transition-colors">
-                <Gamepad2 size={22} className="text-pz-green" />
-                <p className="text-pz-text font-medium">Play on a friend's server</p>
-                <p className="text-xs text-pz-subtext">Get the same mods and fixes they use, then join. Nothing to install.</p>
-              </button>
-              <button data-spotlight="create-server" onClick={() => { setStep('install'); checkExisting() }} className="card p-4 space-y-2 text-left hover:border-pz-green transition-colors">
-                <Server size={22} className="text-pz-green" />
-                <p className="text-pz-text font-medium">Host my own server</p>
-                <p className="text-xs text-pz-subtext">Get the server (free, about 7 GB, once), pick mods, hit Start, invite friends.</p>
-              </button>
-            </div>
-            <p className="text-xs text-pz-muted">You can do the other one later too.</p>
-          </div>
-        )}
+    <div className="h-full overflow-y-auto px-6 py-8 max-[1279px]:px-4 fade-in">
+      <div className="max-w-xl mx-auto space-y-6">
+        <Stepper steps={STEPS} current={step} onStep={id => { if (id === 'install') setStep('install') }} />
 
         {step === 'install' && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-xl font-semibold text-pz-text">Get the game server</h1>
-              <p className="text-sm text-pz-subtext mt-1">
-                This is the program that actually runs your world. It's separate from the game you play.
+              <h1 className="text-2xl font-semibold text-hub-text">First, get the game server</h1>
+              <p className="text-sm text-hub-subtext mt-1">
+                It's the free program that runs your world, separate from the game you play. You only do this once.
               </p>
             </div>
 
             {steamDir && (
-              <div className="card p-4 border-pz-green/40 space-y-3">
-                <p className="text-sm text-pz-green flex items-center gap-2"><Gamepad2 size={16} /> You already have it in your Steam library!</p>
-                <p className="text-xs text-pz-muted font-mono break-all">{steamDir}</p>
-                <button onClick={() => useServer(steamDir, true)} className="btn-primary w-full justify-center">Use that one (no download) <ArrowRight size={14} /></button>
-                <p className="text-xs text-pz-muted">Steam keeps it updated for you.</p>
-              </div>
+              <Card tone="success" className="space-y-3">
+                <CardHeader icon={<Gamepad2 size={20} />} title="It's already in your Steam library"
+                  subtitle="Use that one: no download, and Steam keeps it updated for you." />
+                <Button variant="primary" size="lg" block spotlight={spot} iconRight={<ArrowRight size={18} />} onClick={() => useServer(steamDir, true)}>Use that one</Button>
+                <Details label="Where it is"><p className="font-mono select-text break-all">{steamDir}</p></Details>
+              </Card>
             )}
 
-            <div className="card p-4 space-y-2">
-              {steamDir && <p className="text-xs text-pz-subtext mb-1">Or download a separate copy:</p>}
-              <label className="label">Where to put it</label>
-              <div className="flex gap-2">
-                <input value={serverDir} onChange={e => { setServerDir(e.target.value); setAlreadyThere(false) }} onBlur={checkExisting} className="input" />
-                <button onClick={pickFolder} className="btn-outline flex-shrink-0" title="Pick a folder"><FolderOpen size={14} /></button>
-              </div>
-              <p className="text-xs text-pz-muted flex items-center gap-1.5">
-                <HardDrive size={12} /> Needs about 7 GB, plus room for mods. The default is fine for most people.
-              </p>
-            </div>
-
-            {checking ? null : alreadyThere ? (
-              <div className="card p-4 space-y-3">
-                <p className="text-sm text-pz-green flex items-center gap-2"><CheckCircle size={16} /> Found a server that's already installed here.</p>
-                <button onClick={() => useServer(serverDir, false)} className="btn-primary w-full justify-center">Use it <ArrowRight size={14} /></button>
-              </div>
-            ) : (
-              <div className="card p-4">
+            <Card className="space-y-4">
+              <CardHeader icon={<HardDrive size={20} />} title={steamDir ? 'Or download a separate copy' : 'Download it'}
+                subtitle="About 7 GB, plus room for mods. Takes a while on a slow connection." />
+              {checking ? null : alreadyThere ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-hub-success flex items-center gap-2" role="status"><CheckCircle size={16} aria-hidden /> There's a server installed there already.</p>
+                  <Button variant={steamDir ? 'secondary' : 'primary'} size="lg" block spotlight={steamDir ? undefined : spot} iconRight={<ArrowRight size={18} />} onClick={() => useServer(serverDir, false)}>Use it</Button>
+                </div>
+              ) : (
                 <InstallRunner
                   steamcmdDir={settings?.steamcmdDir || fallbackSteamCmdDir()}
                   serverDir={serverDir}
                   buildVersion="b42"
                   mode="install"
+                  spotlight={steamDir ? undefined : spot}
                   onDone={() => useServer(serverDir, false)}
                 />
-              </div>
-            )}
+              )}
+              <Details label="Put it somewhere else">
+                <Field label="Folder for the server">
+                  {id => (
+                    <div className="flex gap-2">
+                      <input id={id} value={serverDir} onChange={e => { setServerDir(e.target.value); setAlreadyThere(false) }} onBlur={() => checkExisting()} className={inputClass('font-mono text-xs')} />
+                      <Button icon={<FolderOpen size={16} />} onClick={pickFolder}>Pick</Button>
+                    </div>
+                  )}
+                </Field>
+                <p className="text-hub-muted">The default is fine for most people.</p>
+              </Details>
+            </Card>
 
-            <button onClick={() => setStep('welcome')} className="text-xs text-pz-muted hover:text-pz-text">Back</button>
+            <p className="text-sm text-hub-subtext">
+              Only want to join a friend?{' '}
+              <Button variant="link" onClick={() => setActiveView('play')}>Go to Play</Button>, nothing to install.
+            </p>
           </div>
         )}
 
         {step === 'finish' && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-xl font-semibold text-pz-text">Almost done!</h1>
-              <p className="text-sm text-pz-subtext mt-1">Two quick things so your friends can actually get in. You can skip both and do them later in App settings.</p>
+              <h1 className="text-2xl font-semibold text-hub-text">Almost done</h1>
+              <p className="text-sm text-hub-subtext mt-1">Two quick things so your friends can actually get in. You can skip both and do them later in Settings.</p>
             </div>
 
             {isLinux() ? (
-              <div className="card p-4 space-y-2">
-                <h3 className="text-sm font-semibold text-pz-text flex items-center gap-2"><Shield size={14} /> Firewall</h3>
-                <p className="text-xs text-pz-subtext">Most Linux desktops don't block the server, so there's usually nothing to do. If you turned on a firewall, App settings has the command that opens the server's ports.</p>
-              </div>
-            ) : <div className="card p-4 space-y-2">
-              <h3 className="text-sm font-semibold text-pz-text flex items-center gap-2"><Shield size={14} /> Allow it through Windows Firewall</h3>
-              {firewallDone ? (
-                <p className="text-sm text-pz-green flex items-center gap-2"><CheckCircle size={14} /> Done</p>
-              ) : (
-                <>
-                  <p className="text-xs text-pz-subtext">Windows blocks new programs from the internet until you say it's OK. Click this and choose <b>Yes</b> when Windows asks.</p>
-                  <button onClick={allowFirewall} disabled={fwBusy} className="btn-primary">
-                    {fwBusy ? <Loader size={14} className="animate-spin" /> : <Shield size={14} />} Allow the server
-                  </button>
-                  {fwMsg && <p className="text-xs text-pz-yellow">{fwMsg}</p>}
-                </>
-              )}
-            </div>}
+              <Card>
+                <CardHeader icon={<Shield size={20} />} title="Firewall"
+                  subtitle="Most Linux desktops don't block the server, so there's usually nothing to do. If you turned on a firewall, Settings has the command that opens the server's ports." />
+              </Card>
+            ) : (
+              <Card className="space-y-3">
+                <CardHeader icon={<Shield size={20} />} title="Allow it through Windows Firewall"
+                  subtitle={firewallDone ? undefined : <>Windows blocks new programs from the internet until you say it's OK. Click this and choose <b className="text-hub-text">Yes</b> when Windows asks.</>} />
+                {firewallDone ? (
+                  <p className="text-sm text-hub-success flex items-center gap-2" role="status"><CheckCircle size={16} aria-hidden /> Done</p>
+                ) : (
+                  <>
+                    <Button loading={fwBusy} icon={<Shield size={16} />} onClick={allowFirewall}>Allow the server</Button>
+                    {fwMsg && <p className="text-sm text-hub-warn" role="alert">{fwMsg}</p>}
+                  </>
+                )}
+              </Card>
+            )}
 
-            <div className="card p-4 space-y-2">
-              <h3 className="text-sm font-semibold text-pz-text flex items-center gap-2"><Globe size={14} /> Friends outside your house?</h3>
-              {showPlayit ? (
-                <PlayitSetup />
-              ) : (
-                <>
-                  <p className="text-xs text-pz-subtext">
-                    Normally that means changing settings on your router. playit.gg (free) skips all of that and gives you an address that just works.
-                  </p>
-                  <button onClick={() => setShowPlayit(true)} className="btn-outline">Set up playit.gg</button>
-                </>
-              )}
-            </div>
+            <Card className="space-y-3">
+              <CardHeader icon={<Globe size={20} />} title="Friends outside your house?"
+                subtitle={showPlayit ? undefined : 'Normally that means changing settings on your router. playit.gg (free) skips all of that and gives you an address that just works.'} />
+              {showPlayit ? <PlayitSetup /> : <Button onClick={() => setShowPlayit(true)}>Set up playit.gg</Button>}
+            </Card>
 
-            <button onClick={finish} className="btn-primary w-full justify-center py-3">Let's make a server <ArrowRight size={16} /></button>
+            <Button variant="primary" size="lg" block spotlight={spot} iconRight={<ArrowRight size={18} />} onClick={finish}>Create your server</Button>
           </div>
         )}
       </div>
