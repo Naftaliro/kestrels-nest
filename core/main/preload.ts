@@ -61,6 +61,27 @@ const hub = {
     test: (url: string, serverName: string) => ipcRenderer.invoke('discord:test', url, serverName),
   },
 
+  // server alerts: the bell's history, the alert settings, Discord webhooks (links go in,
+  // only masked ones come back), and the events the window listens to
+  notify: {
+    get: () => ipcRenderer.invoke('hub:notify:get'),
+    set: (patch: unknown) => ipcRenderer.invoke('hub:notify:set', patch),
+    history: () => ipcRenderer.invoke('hub:notify:history'),
+    markRead: (ids?: number[]) => ipcRenderer.invoke('hub:notify:read', ids),
+    clear: () => ipcRenderer.invoke('hub:notify:clear'),
+    example: () => ipcRenderer.invoke('hub:notify:example'),
+    addWebhook: (input: { url: string; gameId: string; profileId?: string; label?: string }) => ipcRenderer.invoke('hub:notify:webhook:add', input),
+    updateWebhook: (id: string, patch: unknown) => ipcRenderer.invoke('hub:notify:webhook:update', id, patch),
+    replaceWebhook: (id: string, url: string) => ipcRenderer.invoke('hub:notify:webhook:replace', id, url),
+    removeWebhook: (id: string) => ipcRenderer.invoke('hub:notify:webhook:remove', id),
+    testWebhook: (ref: { id: string } | { url: string; label?: string }) => ipcRenderer.invoke('hub:notify:webhook:test', ref),
+    on: (channel: 'new' | 'open' | 'settings', callback: (data: any) => void) => {
+      const handler = (_e: unknown, data: unknown) => callback(data)
+      ipcRenderer.on(`hub:notify:${channel}`, handler)
+      return () => { ipcRenderer.removeListener(`hub:notify:${channel}`, handler) }
+    },
+  },
+
   diagnostics: {
     copy: () => ipcRenderer.invoke('diagnostics:copy'),
     reportError: (where: string, message: string) => ipcRenderer.send('diagnostics:reportError', where, message),

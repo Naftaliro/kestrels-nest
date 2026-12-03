@@ -27,6 +27,8 @@ import { platform } from './platform/index'
 import { join } from 'path'
 import { isProfileBundle } from '../../shared/mods/profiles'
 import { ProfileService } from './mods/profileService'
+import { alerts } from './notify/bus'
+import { serverAlertTap } from './notify/serverAlerts'
 
 const log = (id: string) => ({
   info: (msg: string) => console.log(`[${id}] ${msg}`),
@@ -38,7 +40,10 @@ export function contextFor(id: string): CoreContext {
   const s = loadCoreSettings()
   const dataDir = gameDataDir(id)
   mkdirSync(dataDir, { recursive: true })
-  return { os: HOST_OS === 'windows' ? 'win32' : 'linux', dataDir, steamcmdDir: s.steamcmdDir, ...(s.steamApiKey ? { steamApiKey: s.steamApiKey } : {}), log: log(id) }
+  return {
+    os: HOST_OS === 'windows' ? 'win32' : 'linux', dataDir, steamcmdDir: s.steamcmdDir, ...(s.steamApiKey ? { steamApiKey: s.steamApiKey } : {}), log: log(id),
+    notify: (alert) => { alerts.publish({ ...alert, gameId: id }) },
+  }
 }
 
 export function mainOf(id: unknown): GameMain {
@@ -59,14 +64,17 @@ export function controllerOf(main: GameMain): ServerController | null {
   if (main.server.kind === 'custom') return main.server.controller
   if (!controllers.has(main.id)) {
     const ipc = scopedIpc(main.id)
+    // every supervised server's starts, stops, crashes, players and saves go to the alert bus
+    const tap = serverAlertTap(main.id, e => { alerts.publish(e) }, id => c.labelOf(id))
     const c = supervisedController(main.server, () => contextFor(main.id), {
       killTree: pid => platform.killTree(pid),
       onLine: (id, line) => ipc.send('server:line', id, line),
       onState: (id, state, detail) => {
         ipc.send('server:state', id, state, detail)
+        tap.onState(id, state, detail)
         for (const l of serverStateListeners) { try { l(main.id, id, state) } catch { /* a listener's problem */ } }
       },
-      onEvent: (id, e) => ipc.send('server:event', id, e),
+      onEvent: (id, e) => { ipc.send('server:event', id, e); tap.onEvent(id, e) },
       // servers that may outlive the app leave their run records here
       runDir: join(gameDataDir(main.id), 'run'),
       processPath: pid => processPath(pid),

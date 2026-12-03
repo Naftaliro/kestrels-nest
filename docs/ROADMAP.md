@@ -7,7 +7,7 @@
 | 3 | Mod profiles | per game: Vanilla / Friends' server / Solo modded, one-click switch, "turn off all mods" | Valheim in progress; generalize to core + PZ next |
 | 4 | Find the broken mod | read crash logs for known culprits, then guided halving (disable half, relaunch) to find it in a few launches | next wave |
 | 5 | Game update warnings | detect game updates (Steam buildid), warn that mods may break, keep "last working setup" to roll back to | next wave |
-| 6 | Server alerts | Discord webhook (+ in-app/tray): server up/down/crash, player joined/left, backup done, update available | next wave (reuse Knox discord.ts) |
+| 6 | Server alerts | Discord webhook (+ in-app/tray): server up/down/crash, player joined/left, backup done, update available | built on `alerts` (bell, desktop, Discord, tray; see ARCHITECTURE.md "Server alerts") |
 | 7 | Steam Deck | controller navigation, 1280x800 layout, Game Mode friendly | 1280x800 in progress; controller nav later |
 | 8 | Headless server mode | run the server side on a Linux box without a screen; manage from a browser page or from the app on another PC | later (needs auth design) |
 | 9 | Compatibility pages | public pages per game: what works on Windows/Linux, which of our fixes exist | with the website before launch |

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Minus, Square, X, Gamepad2 } from 'lucide-react'
 import { BRAND } from '../../../shared/brand'
+import NotificationBell from '../notify/NotificationBell'
 
 export default function TitleBar() {
   const [version, setVersion] = useState('')
@@ -29,8 +30,9 @@ export default function TitleBar() {
           Settings: it's a once-a-month thing, not worth the most visible spot in the app */}
       <div className="flex-1" />
 
-      {/* Right: Window controls */}
+      {/* Right: server alerts, then the window controls */}
       <div className="flex items-center no-drag">
+        <NotificationBell />
         <button
           onClick={() => window.hub.window.minimize()}
           className="w-10 h-10 flex items-center justify-center text-pz-muted hover:text-pz-text hover:bg-pz-border transition-colors"

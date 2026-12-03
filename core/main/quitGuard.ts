@@ -20,8 +20,10 @@ export interface RunningServer {
   label?: string
 }
 
-// The window's close button and app.quit() both come through here
-export function guardQuit(win: BrowserWindow, running: () => RunningServer[]) {
+// The window's close button and app.quit() both come through here. hideInstead: the user
+// turned on "keep servers running when the window closes" (tray, core/main/notify): the close
+// button then hides the window to the tray while servers run; quitting still asks
+export function guardQuit(win: BrowserWindow, running: () => RunningServer[], opts: { hideInstead?: () => boolean } = {}) {
   let decided = false
   let asking = false
 
@@ -53,6 +55,7 @@ export function guardQuit(win: BrowserWindow, running: () => RunningServer[]) {
   win.on('close', (e) => {
     if (decided || !running().length) return
     e.preventDefault()
+    if (opts.hideInstead?.()) { win.hide(); return }
     void ask().then(ok => { if (ok) { decided = true; app.quit() } })
   })
   app.on('before-quit', (e) => {

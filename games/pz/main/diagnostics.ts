@@ -4,7 +4,7 @@ import { listProfiles } from './profileManager'
 import { serverDiagnostics } from './serverManager'
 import { installedBuild } from './steamcmd'
 import { firewallRuleExists } from './network'
-import { lastDiscordError } from '../../../core/main/net/discord'
+import { webhookSummary } from '../../../core/main/notify/state'
 import { logSummary } from './serverLog'
 import { IS_WINDOWS } from '../../../core/main/platform/index'
 
@@ -68,7 +68,7 @@ export async function pzDiagnostics(): Promise<{ lines: string[]; secrets: strin
       `build: ${p.buildVersion}, ports: ${p.port}/${p.udpPort}, memory: ${p.memory} MB, launch: ${p.launchMode || 'managed'}`,
       `auto restart: ${p.autoRestart !== false}, restart on mod update: ${p.restartOnModUpdate !== false}, backups: ${p.backupsEnabled !== false} (every ${p.backupEveryMinutes ?? 30} min, limit ${p.backupCapGb ? `${p.backupCapGb} GB` : 'none'}), last run on build ${p.lastRunGame?.buildId || '?'} (${p.lastRunGame?.branch || '?'})`,
       `daily restart: ${p.dailyRestartHour == null ? 'off' : `${p.dailyRestartHour}:00`}`,
-      `discord: ${p.discordWebhook ? `on${p.discordPlayerEvents ? ' (with joins)' : ''}${lastDiscordError.has(p.discordWebhook) ? `, last error: ${lastDiscordError.get(p.discordWebhook)}` : ''}` : 'off'}`,
+      `discord: ${webhookSummary('pz', p.id)}`,
       `last successful start: ${p.lastStarted || 'none yet'}`,
       `mods (${p.mods.length}): ${p.mods.map(m => `${m.workshopId} [${m.modId || '?'}]`).join(', ') || 'none'}`,
     )

@@ -21,7 +21,8 @@ import { formatModIds, orderModIds, buildMapLine, enabledIds, wrongBuildMods, is
 import { loadSettings } from './appSettings'
 import { ensurePlayitRunning, PLAYIT_INTEGRATION } from '../../../core/main/net/playit'
 import { firewallStatus } from './network'
-import { notify, escapeDiscord, DISCORD_COLORS } from '../../../core/main/net/discord'
+import { alerts } from '../../../core/main/notify/bus'
+import type { AlertInput } from '../../../shared/notify/events'
 import { backupBeforeStart, serverUp, serverDown, whileDownForRestart } from './backups'
 import { mergeIni, mergeSandbox, isGameWritten, type SettingsTree } from '../shared/gameConfig'
 import { takeLines } from '../../../core/main/process/logTail'
@@ -69,6 +70,12 @@ interface ServerProcess {
   failed?: boolean
   // the mod ids it was started with
   modIds: string[]
+}
+
+// Server alerts (bell, desktop, Discord, see core/main/notify): PZ runs its own servers, so it
+// says what happened itself, under the name the host gave the server
+function alert(profileId: string, a: AlertInput, serverName?: string) {
+  alerts.publish({ ...a, gameId: 'pz', profileId, serverName: getProfile(profileId)?.name || serverName })
 }
 
 const runningServers = new Map<string, ServerProcess>()
@@ -245,10 +252,9 @@ function markRunning(profileId: string, srv: ServerProcess) {
   emitConsoleOutput(profileId, `[App] Server is up, players can join now.`)
   const profile = patchProfile(profileId, { lastStarted: new Date().toISOString() })
   if (!srv.reattached) {
-    const name = `**${escapeDiscord(profile?.name || srv.serverName)}**`
     const back = restarting.delete(profileId)
     const addressFor = async () => profile?.playitAddress || (await getPublicIp().then(ip => ip && `${ip}:${profile?.port || 16261}`))
-    void addressFor().then(address => notify(profile, `🟢 ${name} is ${back ? 'back ' : ''}online${address ? `\nJoin at \`${address}\`` : ''}`, DISCORD_COLORS.green))
+    void addressFor().catch(() => null).then(address => alert(profileId, { kind: 'server-ready', ...(address ? { address } : {}), ...(back ? { back } : {}) }, srv.serverName))
   }
 
   // keep the player list fresh while it's running
@@ -260,9 +266,8 @@ function markRunning(profileId: string, srv: ServerProcess) {
       const names = out.split(/\r?\n/).filter(l => l.trim().startsWith('-')).map(l => l.trim().slice(1))
       // the first poll is everyone already on, not people joining
       if (polledOnce) {
-        const profile = getProfile(profileId)
-        for (const n of names.filter(n => !srv.players.includes(n))) notify(profile, `➡️ ${escapeDiscord(n)} joined (${names.length} online)`, DISCORD_COLORS.blue, 'players')
-        for (const n of srv.players.filter(n => !names.includes(n))) notify(profile, `⬅️ ${escapeDiscord(n)} left (${names.length} online)`, DISCORD_COLORS.gray, 'players')
+        for (const n of names.filter(n => !srv.players.includes(n))) alert(profileId, { kind: 'player-joined', player: n, online: names.length }, srv.serverName)
+        for (const n of srv.players.filter(n => !names.includes(n))) alert(profileId, { kind: 'player-left', player: n, online: names.length }, srv.serverName)
       }
       polledOnce = true
       srv.players = names
@@ -293,11 +298,9 @@ function cleanup(profileId: string) {
   serverDown(profileId)
   runningServers.delete(profileId)
   if (srv.failed) {
-    const profile = getProfile(profileId)
-    notify(profile, `⚠️ **${escapeDiscord(profile?.name || srv.serverName)}** couldn't start. The host needs to take a look.`, DISCORD_COLORS.red)
+    alert(profileId, { kind: 'server-crashed', how: 'start-failed' }, srv.serverName)
   } else if (srv.status === 'stopping' && !restarting.has(profileId)) {
-    const profile = getProfile(profileId)
-    notify(profile, `🔴 **${escapeDiscord(profile?.name || srv.serverName)}** was stopped`, DISCORD_COLORS.gray)
+    alert(profileId, { kind: 'server-stopped' }, srv.serverName)
   }
   emitPlayers(profileId, [])
   emitStatusChange(profileId, 'stopped')
@@ -459,22 +462,21 @@ function handleCrash(profileId: string) {
   recent.push(Date.now())
   crashTimes.set(profileId, recent)
 
-  const name = `**${escapeDiscord(profile.name)}**`
   if (profile.autoRestart === false) {
     emitProblem(profileId, 'The server stopped unexpectedly. Check the console log to see why.', 'Server process exited')
-    notify(profile, `💥 ${name} crashed`, DISCORD_COLORS.red)
+    alert(profileId, { kind: 'server-crashed', how: 'crashed' })
     return
   }
   if (recent.length > 3) {
     emitProblem(profileId, 'The server keeps crashing, so it was not restarted again. The console log should say why (often a broken mod).', 'Crashed 3 times in 30 minutes')
-    notify(profile, `💥 ${name} keeps crashing, so it was left off. The host needs to take a look.`, DISCORD_COLORS.red)
+    alert(profileId, { kind: 'server-crashed', how: 'gave-up' })
     return
   }
   restarting.add(profileId)
   // the crashed server's window would stay at a prompt next to the new one's. It's only left
   // open when nothing restarts it, in case the crash is in there
   void closeLauncherWindows(getServerName(profile))
-  notify(profile, `💥 ${name} crashed, restarting it...`, DISCORD_COLORS.red)
+  alert(profileId, { kind: 'server-crashed', how: 'restarting' })
   emitProblem(profileId, 'The server crashed, restarting it automatically...', 'Server process exited unexpectedly')
   emitConsoleOutput(profileId, `[App] Server crashed, restarting in 10 seconds (${recent.length}/3)...`)
   setTimeout(() => { if (!runningServers.has(profileId)) void startAfterRestart(profileId) }, 10000)
@@ -509,6 +511,7 @@ async function checkModUpdates(profileId: string, srv: ServerProcess) {
 
   const names = updated.map(u => u.name)
   emitModUpdates(profileId, names)
+  alert(profileId, { kind: 'update-available', what: 'mods', names })
   emitConsoleOutput(profileId, `[App] Mods updated on the Workshop: ${names.join(', ')}`)
   if (profile.restartOnModUpdate !== false) scheduleRestart(profileId, srv, 5, 'to update mods', 'mod-update')
 }
@@ -527,8 +530,7 @@ function scheduleRestart(profileId: string, srv: ServerProcess, minutes: number,
   const say = (msg: string) => rconFor(profileId, `servermsg "${msg}"`).catch(() => undefined)
   say(`Server restarting in ${minutes} minutes ${reason}`)
   emitConsoleOutput(profileId, `[App] Restarting in ${minutes} minutes ${reason}.`)
-  const profile = getProfile(profileId)
-  notify(profile, `🔄 **${escapeDiscord(profile?.name || srv.serverName)}** restarts in ${minutes} minutes ${reason}`, DISCORD_COLORS.yellow)
+  alert(profileId, { kind: 'server-restarting', minutes, reason }, srv.serverName)
   const oneMinuteLeft = setTimeout(() => say(`Server restarting in 1 minute ${reason}`), (minutes - 1) * 60 * 1000)
   srv.pendingRestart = setTimeout(async () => {
     clearTimeout(oneMinuteLeft)
