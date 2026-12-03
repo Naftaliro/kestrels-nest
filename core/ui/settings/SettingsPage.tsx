@@ -13,6 +13,7 @@ import { Button, Card, CardHeader } from '../ds'
 import ErrorBoundary from '../components/ErrorBoundary'
 import { GameIcon } from '../library/GameArt'
 import { useShell } from '../store'
+import AlertsSettings from '../notify/AlertsSettings'
 
 interface CoreSettingsView { steamcmdDir: string; steamApiKey?: string }
 
@@ -67,6 +68,8 @@ export default function SettingsPage() {
           <p className="text-xs text-hub-muted">Handy if you host servers that should come back after a restart. It starts minimized.</p>
           {startupProblem && <p className="text-xs text-hub-yellow">{startupProblem}</p>}
         </Section>
+
+        <AlertsSettings />
 
         <Section icon={<Download size={18} />} title="Downloads">
           <p className="text-sm text-hub-subtext">Game servers and mods are downloaded with Steam's free download tool. The app sets it up by itself the first time it's needed.</p>
