@@ -254,3 +254,51 @@ config-history (the last 10 versions of each edited file).
   asking when servers run; quitting still asks.
 - IPC `hub:notify:*` (get/set/history/read/clear/example, webhook add/update/replace/remove/test),
   `window.hub.notify` in the preload.
+
+## Mod profiles, update warnings, find the broken mod (branch `profiles`, roadmap #3 #4 #5)
+`shared/mods/` (pure, tested) + `core/main/mods/` and `core/main/updates/` (main) +
+`core/ui/mods/` (window). A game takes part by giving `GameMain.profiles`, a
+`ModProfilesAdapter` (`shared/mods/types.ts`); the core does everything else.
+
+- **Adapter** (per game): list / active / activate(id or null = Vanilla) / create / rename /
+  duplicate (`{ temporary }` for the wizard's copy) / remove / mods / setEnabled / exportSpec /
+  importSpec / snapshot / restoreSnapshot. Optional: `watchTargets` (servers the app manages,
+  each with its `appmanifest_<id>.acf`), `clientProcessNames(os)`, `cleanMinutes`,
+  `readCrash(target, since)` (log heuristics -> `CrashReport { crashed, summary, suspects }`),
+  `updateAdvice(target)` (what can and can't be rolled back, in plain words).
+- **ProfileService** (`core/main/mods/profileService.ts`): the rules every game shares. Vanilla
+  is always first and can't be renamed or deleted; names are cleaned and made unique ("X copy");
+  "Turn off all mods" = switch to Vanilla and remember the previous profile ("Turn mods back
+  on"); share codes are the core's `GH1.` codes with `extra.kind = 'profile'` (the Share
+  dialog's paste box takes them too); last working setups (`last-good/<id>.json`) and rollback
+  with undo (`<id>.before-rollback.json`). State: `<game data>/mod-profiles-state.json`.
+- **UpdateWatcher** (`core/main/updates/updateWatch.ts`): reads the Steam `buildid` of the game
+  (`<library>/steamapps/appmanifest_<appId>.acf`) and of each adapter watch target, at app start,
+  every 15 minutes and when a session ends. Sessions: the game's process (tasklist on Windows,
+  /proc on Linux, polled every 20 s, or Play from the app) and the core's supervised servers
+  (`serverStateListeners` in `core/main/games.ts`). A session is clean when it ran long enough
+  (client 10 min, server 20 min, per game overridable), didn't crash and the game's log shows no
+  failed mod; then the profile's snapshot becomes its last working setup for that target and
+  build. Warning rule (`shared/mods/watch.ts`): the target's build changed, the profile has mods
+  and its last working setup is on another build (or none yet), until "Play anyway" or a clean
+  session on the new build. State: `<game data>/update-watch.json`.
+- **Events** for other modules (`core/main/updates/events.ts`, `modEvents.on(fn)`): typed
+  `game-updated`, `session-ended`, `last-good-saved`. The watcher also publishes alerts through
+  `ctx.notify`: `update-available` (what: game/server, once per new build) and `mod-problem`
+  (a session whose log points at a mod).
+- **Find the broken mod** (`shared/mods/halving.ts` + `core/main/mods/diagnose.ts`): the log's
+  likely culprits first, then halving on a hidden temporary copy of the profile (the real one is
+  never touched). Step 1 is Vanilla (if it breaks without mods it's not a mod); each step turns
+  on half (plus everything it needs: dependencies are always on together), the user answers
+  "Still broken" / "Works now" (the game's log suggests an answer after a test run); both halves
+  fine -> it looks for a clashing pair. Ends with one mod (and what it needs), a pair, "several
+  together" or "not a mod". "Restore my mods" at every step; "Turn it off in my profile" is the
+  only change to the real profile, and only on that click. State: `<game data>/diagnose.json`
+  (survives a restart). Profile changes are refused while it runs.
+- **IPC**: `hub:profiles:*` (games, list, create, rename, duplicate, delete, switch, turnOff,
+  turnOn, export, preview, import), `hub:updates:*` (status, check, ack, rollback, undoRollback),
+  `hub:diagnose:*` (view, suspects, start, answer, back, launch, restore); window event
+  `hub:mods:changed` (gameId). Preload: `window.hub.profiles / updates / diagnose`.
+- **UI** (`core/ui/mods/`): `ProfileSwitcher` (any game's Play or Mods tab), `UpdateWarning`
+  (top of the game page, added in `GamePage.tsx`), `DiagnoseWizard` (opened from the switcher).
+- **Contract change**: one optional member, `GameMain.profiles?: ModProfilesAdapter`.

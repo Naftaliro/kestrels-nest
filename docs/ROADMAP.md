@@ -4,9 +4,9 @@
 |---|---------|---------------|--------|
 | 1 | Join links | `<scheme>://join/<code>` or pasted code: install the friend's mods + configs, launch, connect; always confirm first | in progress (ux agent) |
 | 2 | Setup wizard | detect games, ask "play with mods / host for friends / join a friend", land on the right tab | in progress (ux agent) |
-| 3 | Mod profiles | per game: Vanilla / Friends' server / Solo modded, one-click switch, "turn off all mods" | Valheim in progress; generalize to core + PZ next |
-| 4 | Find the broken mod | read crash logs for known culprits, then guided halving (disable half, relaunch) to find it in a few launches | next wave |
-| 5 | Game update warnings | detect game updates (Steam buildid), warn that mods may break, keep "last working setup" to roll back to | next wave |
+| 3 | Mod profiles | per game: Vanilla / Friends' server / Solo modded, one-click switch, "turn off all mods" | built on `profiles`: core service + switcher; Valheim (client profiles + server sets) and PZ (the game's own mod list) |
+| 4 | Find the broken mod | read crash logs for known culprits, then guided halving (disable half, relaunch) to find it in a few launches | built on `profiles`: Valheim (BepInEx log), PZ (console.txt) |
+| 5 | Game update warnings | detect game updates (Steam buildid), warn that mods may break, keep "last working setup" to roll back to | built on `profiles` (see ARCHITECTURE.md "Mod profiles") |
 | 6 | Server alerts | Discord webhook (+ in-app/tray): server up/down/crash, player joined/left, backup done, update available | built on `alerts` (bell, desktop, Discord, tray; see ARCHITECTURE.md "Server alerts") |
 | 7 | Steam Deck | controller navigation, 1280x800 layout, Game Mode friendly | 1280x800 in progress; controller nav later |
 | 8 | Headless server mode | run the server side on a Linux box without a screen; manage from a browser page or from the app on another PC | later (needs auth design) |
