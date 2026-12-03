@@ -1,0 +1,9 @@
+// Each game's preload API, for core/main/preload.ts. The core hands every game an ipcRenderer
+// scoped to game:<id>:* and exposes what it returns as window.hub.games.<id>.
+
+import type { GameIpcRenderer } from '../shared/games/types'
+import { pzPreload } from './pz/preload'
+
+export const GAME_PRELOADS: Record<string, (ipc: GameIpcRenderer) => unknown> = {
+  pz: pzPreload,
+}

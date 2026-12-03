@@ -1,35 +1,27 @@
 import { app, BrowserWindow, ipcMain, dialog, shell, session } from 'electron'
 import { join } from 'path'
-import { existsSync } from 'fs'
 import { pathToFileURL } from 'url'
-import { setupSteamCmdHandlers, checkServerUpdate, isServerInstalled } from '../../games/pz/main/steamcmd'
-import { setupServerHandlers } from '../../games/pz/main/serverManager'
-import { setupBackupHandlers } from '../../games/pz/main/backups'
-import { setupProfileHandlers } from '../../games/pz/main/profileManager'
-import { setupFileHandlers } from '../../games/pz/main/fileManager'
-import { setupModHandlers } from '../../games/pz/main/modManager'
-import { setupLocalModHandlers } from '../../games/pz/main/localMods'
-import { setupModBackupHandlers } from '../../games/pz/main/modBackups'
-import { setupClientHandlers } from '../../games/pz/main/client'
-import { setupWorkshopHandlers } from '../../games/pz/main/workshop'
-import { setupWorldHandlers } from '../../games/pz/main/worldManager'
 import { setupUpdaterHandlers } from './updater/updater'
-import { setupAppSettingsHandlers, loadSettings, steamcmdExe } from '../../games/pz/main/appSettings'
 import { setupPlayitHandlers } from './net/playit'
-import { setupNetworkHandlers, firewallStatus } from '../../games/pz/main/network'
-import { setupDiagnosticsHandlers } from '../../games/pz/main/diagnostics'
+import { setupDiagnosticsHandlers } from './diagnostics'
 import { setupDiscordHandlers } from './net/discord'
+import { checkUpnp } from './net/upnp'
 import { allowedFile, allowedFolder, localPath, rememberPickedFolder, pickedKey } from './security/allowedPaths'
-import { configFolders, appFolders } from '../../games/pz/main/appFolders'
+import { setUserDataFolder } from './paths'
+import { setupCoreSettingsHandlers } from './settings'
+import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections } from './games'
 import { lockDownSession } from './security/workshopSession'
 import { STARTUP_ARG, secondLaunch } from './platform/runKey'
 import { startAtLogin, loginStartProblem, migrateLoginStart } from './platform/startup'
-import { facts, IS_WINDOWS } from './platform/index'
+import { IS_WINDOWS } from './platform/index'
 
 // vite-plugin-electron passes the dev server address when running `npm run dev`
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
 
 let mainWindow: BrowserWindow | null = null
+
+// before anything reads a path: the data folder is the brand's (see paths.ts)
+setUserDataFolder()
 
 
 // One copy of the app at a time. A second one (another click on the shortcut, or the installed
@@ -164,35 +156,21 @@ app.whenReady().then(() => {
   lockDownWorkshopSession()
   createWindow()
 
-  // Register all IPC handlers
-  setupDiagnosticsHandlers()
+  // the core's own IPC (app settings, playit, Discord, updates, diagnostics), then each
+  // game's on game:<id>:* channels
+  setupCoreSettingsHandlers()
+  setupDiagnosticsHandlers(diagnosticSections)
   setupDiscordHandlers()
-  setupAppSettingsHandlers()
   setupPlayitHandlers()
-  setupNetworkHandlers()
-  setupSteamCmdHandlers()
-  setupServerHandlers(mainWindow)
-  setupBackupHandlers(mainWindow)
-  setupProfileHandlers()
-  setupFileHandlers()
-  setupModHandlers()
-  setupLocalModHandlers()
-  setupModBackupHandlers()
-  setupClientHandlers(mainWindow)
-  setupWorkshopHandlers()
-  setupWorldHandlers()
   setupUpdaterHandlers()
+  setupGames()
+  gamesReady()
 
-  // Get the slow answers the pre-start check needs (is the server out of date: SteamCMD, a
-  // few seconds; the firewall rules: PowerShell, about one) while the host looks around,
-  // so pressing Start doesn't wait on them. Hosts only, and only if SteamCMD is already
-  // there (the check would download it otherwise)
-  setTimeout(() => {
-    const s = loadSettings()
-    if (!s.setupComplete || s.role === 'player' || !isServerInstalled(s.serverInstallPath)) return
-    void firewallStatus().catch(() => undefined)
-    if (existsSync(steamcmdExe(s))) void checkServerUpdate(s.serverInstallPath).catch(() => undefined)
-  }, 4000)
+  ipcMain.handle('network:checkUpnp', async (_event, port: unknown, publicIp: unknown) => {
+    const n = Number(port)
+    if (!Number.isInteger(n) || n < 1 || n > 65535) return { routerFound: false, routerExternalIp: null, cgnat: false, portOpen: null, summary: 'That port number is not valid.' }
+    return checkUpnp(n, typeof publicIp === 'string' ? publicIp : null)
+  })
 
   // Window control IPC
   ipcMain.on('window:minimize', () => mainWindow?.minimize())
@@ -225,13 +203,12 @@ app.whenReady().then(() => {
   // Open a folder in Explorer (env vars like %USERPROFILE% allowed). Only the app's own
   // folders, and never a file: a file would open with whatever program it belongs to
   ipcMain.handle('shell:openPath', async (_event, p: string) => {
-    const folder = allowedFolder(p, appFolders())
+    const folder = allowedFolder(p, [app.getPath('userData'), ...allOpenFolders()])
     if (!folder) return "That isn't one of the app's folders."
     return shell.openPath(folder)
   })
 
-  // The app's own data folder (settings, servers, logs): %APPDATA%\pz-server-manager on Windows,
-  // ~/.config/pz-server-manager on Linux
+  // The app's own data folder (settings, each game's servers and logs), named in shared/brand.ts
   ipcMain.handle('shell:openAppData', async () => shell.openPath(app.getPath('userData')))
 
   // Open folder dialog
@@ -258,7 +235,7 @@ app.whenReady().then(() => {
   ipcMain.handle('fs:readFile', async (_event, filePath: string) => {
     try {
       const { readFileSync } = await import('fs')
-      const resolved = allowedFile(filePath, configFolders(), pickedFiles)
+      const resolved = allowedFile(filePath, allConfigFolders(), pickedFiles)
       if (!resolved) return { success: false, message: "The app can't open that file." }
       const content = readFileSync(resolved, 'utf-8')
       return { success: true, content }
@@ -273,46 +250,11 @@ app.whenReady().then(() => {
     try {
       const { writeFileSync, mkdirSync } = await import('fs')
       const { dirname } = await import('path')
-      const resolved = allowedFile(filePath, configFolders(), pickedFiles)
+      const resolved = allowedFile(filePath, allConfigFolders(), pickedFiles)
       if (!resolved) return { success: false, message: "The app can't save to that file." }
       mkdirSync(dirname(resolved), { recursive: true })
       writeFileSync(resolved, String(content), 'utf-8')
       return { success: true }
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : String(error)
-      return { success: false, message: msg }
-    }
-  })
-
-  // Search a directory (and one level of subdirectories) for StartServer64.bat (start-server.sh
-  // on Linux). This helps users who point at a Steam library folder instead of the server root
-  ipcMain.handle('fs:findServerBat', async (_event, dir: string) => {
-    try {
-      const { readdirSync, existsSync, statSync } = await import('fs')
-      const { join } = await import('path')
-      const targets = [...facts.serverMarkers, ...(IS_WINDOWS ? ['start-server.sh'] : [])]
-
-      // Check the dir itself first
-      for (const t of targets) {
-        if (existsSync(join(dir, t))) return { success: true, path: dir }
-      }
-
-      // Search one level deep
-      try {
-        const entries = readdirSync(dir)
-        for (const entry of entries) {
-          const sub = join(dir, entry)
-          try {
-            if (statSync(sub).isDirectory()) {
-              for (const t of targets) {
-                if (existsSync(join(sub, t))) return { success: true, path: sub }
-              }
-            }
-          } catch { /* skip */ }
-        }
-      } catch { /* skip */ }
-
-      return { success: false, message: `${facts.serverLauncher} not found in selected directory or immediate subdirectories.` }
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error)
       return { success: false, message: msg }

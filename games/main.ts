@@ -1,0 +1,7 @@
+// The main-process side of each game (GameMain), for core/main. Games marked 'coming-soon'
+// in games/index.ts have no main side yet: the core shows their tabs as "coming soon".
+
+import type { GameMain } from '../shared/games/types'
+import { pzMain } from './pz/main'
+
+export const GAME_MAINS: readonly GameMain[] = [pzMain]

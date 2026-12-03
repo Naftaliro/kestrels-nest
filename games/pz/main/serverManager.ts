@@ -1,4 +1,3 @@
-import { BrowserWindow } from 'electron'
 import { ipcMain } from './ipc'
 import { join } from 'path'
 import { existsSync, writeFileSync, mkdirSync, readFileSync, statSync, openSync, readSync, closeSync, unlinkSync } from 'fs'
@@ -77,7 +76,6 @@ const runningServers = new Map<string, ServerProcess>()
 const restarting = new Set<string>()
 // last few problems per server, kept for the diagnostics report
 const recentProblems = new Map<string, Array<{ hint: string; line: string; at: number }>>()
-let mainWindowRef: BrowserWindow | null = null
 
 // ---------------------------------------------------------------------------
 // Paths: each server's data folder (world, settings, db, log), see dataFolder.ts
@@ -1106,8 +1104,7 @@ function getLanIps(): string[] {
 // ---------------------------------------------------------------------------
 // IPC
 // ---------------------------------------------------------------------------
-export function setupServerHandlers(mainWindow: BrowserWindow | null) {
-  mainWindowRef = mainWindow
+export function setupServerHandlers() {
 
   ipcMain.handle('server:start', async (_event, profileId: string, opts?: { withoutBackup?: unknown }) => startServer(profileId, { withoutBackup: opts?.withoutBackup === true }))
   ipcMain.handle('server:stop', async (_event, profileId: string) => stopServer(profileId))
@@ -1221,27 +1218,19 @@ export function setupServerHandlers(mainWindow: BrowserWindow | null) {
 }
 
 function emitConsoleOutput(profileId: string, line: string) {
-  if (mainWindowRef && !mainWindowRef.isDestroyed()) {
-    ipcMain.send(`server:console:${profileId}`, line)
-  }
+  ipcMain.send(`server:console:${profileId}`, line)
 }
 
 function emitStatusChange(profileId: string, status: Status) {
-  if (mainWindowRef && !mainWindowRef.isDestroyed()) {
-    ipcMain.send('server:statusChange', profileId, status)
-  }
+  ipcMain.send('server:statusChange', profileId, status)
 }
 
 function emitPlayers(profileId: string, players: string[]) {
-  if (mainWindowRef && !mainWindowRef.isDestroyed()) {
-    ipcMain.send('server:players', profileId, players)
-  }
+  ipcMain.send('server:players', profileId, players)
 }
 
 function emitModUpdates(profileId: string, names: string[]) {
-  if (mainWindowRef && !mainWindowRef.isDestroyed()) {
-    ipcMain.send('server:modUpdates', profileId, names)
-  }
+  ipcMain.send('server:modUpdates', profileId, names)
 }
 
 // what the button next to a problem on the Overview opens
@@ -1251,7 +1240,5 @@ function emitProblem(profileId: string, hint: string, line: string, fix?: Proble
   const list = recentProblems.get(profileId) || []
   list.push({ hint, line, at: Date.now() })
   recentProblems.set(profileId, list.slice(-10))
-  if (mainWindowRef && !mainWindowRef.isDestroyed()) {
-    ipcMain.send('server:problem', profileId, { hint, line, at: Date.now(), fix })
-  }
+  ipcMain.send('server:problem', profileId, { hint, line, at: Date.now(), fix })
 }

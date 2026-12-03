@@ -1,0 +1,184 @@
+// The games at run time: each registered GameMain with its CoreContext, its namespaced IPC,
+// and the generic IPC the core offers for every game (detection, configs, share codes,
+// servers, saves). The window only ever names a game by id; anything else (paths, which
+// file) is worked out here from the game's own providers.
+
+import { BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { mkdirSync } from 'fs'
+import type { CoreContext, GameMain, GameSummary, GameIpcMain, ShareBundle } from '../../shared/games/types'
+import { gameChannel } from '../../shared/games/ipc'
+import { GAMES, gameById } from '../../games/index'
+import { GAME_MAINS } from '../../games/main'
+import { HOST_OS } from './platform/index'
+import { gameDataDir } from './paths'
+import { loadCoreSettings } from './settings'
+import { detectFromDescriptor } from './steam/detect'
+import { readConfig, writeConfigValues, writeConfigRaw, undoLastConfigSave, configHistory, type ConfigDeps } from './configs'
+import { encodeShareCode, decodeShareCode, describeBundle } from '../../shared/share/shareCode'
+import { recordAppError, type GameSection } from './diagnostics'
+
+const log = (id: string) => ({
+  info: (msg: string) => console.log(`[${id}] ${msg}`),
+  warn: (msg: string) => console.warn(`[${id}] ${msg}`),
+  error: (msg: string, err?: unknown) => { console.error(`[${id}] ${msg}`, err ?? ''); recordAppError(id, err ?? msg) },
+})
+
+export function contextFor(id: string): CoreContext {
+  const s = loadCoreSettings()
+  const dataDir = gameDataDir(id)
+  mkdirSync(dataDir, { recursive: true })
+  return { os: HOST_OS === 'windows' ? 'win32' : 'linux', dataDir, steamcmdDir: s.steamcmdDir, ...(s.steamApiKey ? { steamApiKey: s.steamApiKey } : {}), log: log(id) }
+}
+
+export function mainOf(id: unknown): GameMain {
+  const m = GAME_MAINS.find(g => g.id === id)
+  if (!m) throw new Error("That game isn't set up in this version yet.")
+  return m
+}
+
+function windowOf(): BrowserWindow | undefined {
+  return BrowserWindow.getAllWindows().find(w => !w.isDestroyed())
+}
+
+function scopedIpc(id: string): GameIpcMain {
+  return {
+    handle: (channel, fn) => ipcMain.handle(gameChannel(id, channel), fn as (e: IpcMainInvokeEvent, ...a: any[]) => unknown),
+    on: (channel, fn) => ipcMain.on(gameChannel(id, channel), fn as (e: Electron.IpcMainEvent, ...a: any[]) => void),
+    send: (channel, ...args) => { const w = windowOf(); if (w && !w.webContents.isDestroyed()) w.webContents.send(gameChannel(id, channel), ...args) },
+  }
+}
+
+// every game's folders, for the core's allowed-path checks (fs:readFile, shell:openPath)
+export function allConfigFolders(): string[] {
+  return GAME_MAINS.flatMap(g => { try { return g.allowedFolders?.(contextFor(g.id)).config || [] } catch { return [] } })
+}
+export function allOpenFolders(): string[] {
+  return GAME_MAINS.flatMap(g => { try { return g.allowedFolders?.(contextFor(g.id)).open || [] } catch { return [] } })
+}
+
+export function diagnosticSections(): GameSection[] {
+  return GAME_MAINS.filter(g => g.diagnostics).map(g => ({
+    title: gameById(g.id)?.name || g.id,
+    run: () => g.diagnostics!(contextFor(g.id)),
+  }))
+}
+
+function configDeps(id: unknown): ConfigDeps {
+  const main = mainOf(id)
+  const game = gameById(main.id)!
+  if (!main.configs) throw new Error(`${game.name} has no config files here yet.`)
+  const ctx = contextFor(main.id)
+  return { game, provider: main.configs, ctx, allowedFolders: () => main.allowedFolders?.(ctx).config || [] }
+}
+
+const detected = new Map<string, GameSummary>()
+
+async function detectOne(id: string): Promise<GameSummary> {
+  const desc = gameById(id)!
+  const main = GAME_MAINS.find(g => g.id === id)
+  const ctx = contextFor(id)
+  try {
+    const install = main ? await main.detect(ctx) : await detectFromDescriptor(desc, ctx.os)
+    const summary: GameSummary = { id, installed: !!install, ...(install ? { install } : {}) }
+    detected.set(id, summary)
+    return summary
+  } catch (e) {
+    return { id, installed: false, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => async (_e: unknown, ...args: A) => {
+  try { return { success: true, ...(await fn(...args)) } } catch (e) {
+    return { success: false, message: e instanceof Error ? e.message : String(e) }
+  }
+}
+
+export function setupGames() {
+  for (const g of GAME_MAINS) {
+    try { g.registerIpc?.(scopedIpc(g.id), contextFor(g.id)) } catch (e) { recordAppError(`${g.id} setup`, e) }
+  }
+
+  ipcMain.handle('hub:games:detect', async (_e, id?: unknown) => {
+    const ids = typeof id === 'string' && gameById(id) ? [id] : GAMES.map(g => g.id)
+    return Promise.all(ids.map(detectOne))
+  })
+  ipcMain.handle('hub:games:cached', async () => [...detected.values()])
+
+  // ── Configs ──
+  ipcMain.handle('hub:configs:scopes', wrap(async (id: unknown) => {
+    const d = configDeps(id)
+    return { scopes: (await d.provider.scopes?.(d.ctx)) || [] }
+  }))
+  ipcMain.handle('hub:configs:read', wrap(async (id: unknown, fileId: unknown, scopeId: unknown) => ({ doc: await readConfig(configDeps(id), fileId, scopeId) })))
+  ipcMain.handle('hub:configs:writeValues', async (_e, id: unknown, fileId: unknown, scopeId: unknown, values: unknown) => {
+    try { return await writeConfigValues(configDeps(id), fileId, scopeId, values) } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+  })
+  ipcMain.handle('hub:configs:writeRaw', async (_e, id: unknown, fileId: unknown, scopeId: unknown, text: unknown) => {
+    try { return await writeConfigRaw(configDeps(id), fileId, scopeId, text) } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+  })
+  ipcMain.handle('hub:configs:undo', async (_e, id: unknown, fileId: unknown, scopeId: unknown) => {
+    try { return await undoLastConfigSave(configDeps(id), fileId, scopeId) } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+  })
+  ipcMain.handle('hub:configs:history', wrap(async (id: unknown, fileId: unknown, scopeId: unknown) => ({ history: configHistory(configDeps(id), fileId, scopeId) })))
+
+  // ── Share codes ──
+  ipcMain.handle('hub:share:export', wrap(async (id: unknown, opts: unknown) => {
+    const main = mainOf(id)
+    if (!main.share) throw new Error('This game has no share codes yet.')
+    const o = (opts && typeof opts === 'object' ? opts : {}) as Record<string, unknown>
+    const bundle = await main.share.exportBundle({
+      ...(typeof o.profileId === 'string' ? { profileId: o.profileId } : {}),
+      ...(typeof o.address === 'string' && o.address.trim() ? { address: o.address.trim() } : {}),
+      includePassword: o.includePassword === true,
+    }, contextFor(main.id))
+    return { code: await encodeShareCode(bundle), summary: describeBundle(bundle, gameById(main.id)!.name) }
+  }))
+  // what a code would do, before using it: which game, and the game's own preview
+  ipcMain.handle('hub:share:preview', wrap(async (code: unknown) => {
+    const decoded = await decodeShareCode(String(code ?? ''))
+    if (!decoded.ok) throw new Error(decoded.error)
+    const bundle: ShareBundle = decoded.bundle
+    const game = gameById(bundle.game)
+    if (!game) throw new Error("That code is for a game this app doesn't know.")
+    const main = GAME_MAINS.find(g => g.id === bundle.game)
+    if (!main?.share) throw new Error(`${game.name} can't use share codes yet.`)
+    const lines = main.share.previewImport ? await main.share.previewImport(bundle, contextFor(main.id)) : describeBundle(bundle, game.name)
+    return { gameId: game.id, gameName: game.name, lines }
+  }))
+  ipcMain.handle('hub:share:import', async (_e, code: unknown) => {
+    try {
+      const decoded = await decodeShareCode(String(code ?? ''))
+      if (!decoded.ok) return { success: false, message: decoded.error }
+      const main = GAME_MAINS.find(g => g.id === decoded.bundle.game)
+      if (!main?.share) return { success: false, message: "That code is for a game this app can't use codes for yet." }
+      return { ...(await main.share.importBundle(decoded.bundle, contextFor(main.id))), gameId: main.id }
+    } catch (e) {
+      return { success: false, message: e instanceof Error ? e.message : String(e) }
+    }
+  })
+
+  // ── Servers and saves, the generic view (the library's "running" dots) ──
+  ipcMain.handle('hub:servers:list', wrap(async (id: unknown) => {
+    const main = mainOf(id)
+    if (main.server?.kind !== 'custom') return { servers: [] }
+    const c = main.server.controller
+    const profiles = await c.profiles()
+    return { servers: await Promise.all(profiles.map(async p => ({ ...p, state: await c.state(p.id) }))) }
+  }))
+  ipcMain.handle('hub:saves:list', wrap(async (id: unknown) => {
+    const main = mainOf(id)
+    if (!main.saves) return { saves: [] }
+    return { saves: await main.saves.list(contextFor(main.id)) }
+  }))
+  ipcMain.handle('hub:saves:snapshots', wrap(async (id: unknown, saveId: unknown) => {
+    const main = mainOf(id)
+    if (!main.saves || typeof saveId !== 'string') return { snapshots: [] }
+    return { snapshots: await main.saves.snapshots(saveId, contextFor(main.id)) }
+  }))
+}
+
+export function gamesReady() {
+  for (const g of GAME_MAINS) {
+    try { g.onReady?.(contextFor(g.id)) } catch (e) { recordAppError(`${g.id} ready`, e) }
+  }
+}

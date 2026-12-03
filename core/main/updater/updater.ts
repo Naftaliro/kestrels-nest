@@ -13,11 +13,14 @@ import {
   type SignatureInfo,
 } from '../platform/winScripts'
 import { redirectTarget } from '../security/httpsOnly'
+import { BRAND } from '../../../shared/brand'
 import { IS_WINDOWS } from '../platform/index'
 import { isAppImage, parseChecksums, childEnv } from '../platform/linuxCore'
 
-const GITHUB_OWNER = 'Naftaliro'
-const GITHUB_REPO = 'pz-server-manager'
+// where releases come from (shared/brand.ts). While there are none, nothing matches these and
+// the check says so instead of asking GitHub
+const GITHUB_OWNER = BRAND.releases?.owner ?? 'no-releases'
+const GITHUB_REPO = BRAND.releases?.repo ?? 'no-releases'
 const RELEASE_ZIP_URL = new RegExp(`^https://github\\.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/[^/]+/[^/\\\\]+\\.zip$`, 'i')
 const RELEASE_EXE_URL = new RegExp(`^https://github\\.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/[^/]+/[^/\\\\]+\\.exe$`, 'i')
 const RELEASE_APPIMAGE_URL = new RegExp(`^https://github\\.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/[^/]+/[^/\\\\]+\\.AppImage$`)
@@ -465,6 +468,7 @@ export function setupUpdaterHandlers() {
   // ── Check for updates ────────────────────────────────────────────────────────
   ipcMain.handle('updater:check', async () => {
     const currentVersion = getCurrentVersion()
+    if (!BRAND.releases) return { success: true, available: false, noReleases: true, currentVersion }
     try {
       const release = await httpsGetJson(
         `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`
@@ -521,6 +525,7 @@ export function setupUpdaterHandlers() {
   // Progress is sent via safeSend() which guards against destroyed webContents.
   //
   ipcMain.handle('updater:install', async (_event, downloadUrl: string, assetName: string) => {
+    if (!BRAND.releases) return { success: false, message: 'There are no releases to update from yet.' }
     if (!downloadUrl || !assetName) {
       return { success: false, message: 'No download URL provided. Please update manually from the GitHub releases page.' }
     }

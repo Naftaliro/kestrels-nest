@@ -166,6 +166,8 @@ export interface ServerHandle {
 // drive their own lifecycle behind the same controller interface.
 export interface SupervisedServer<P extends ServerProfileBase = ServerProfileBase> {
   kind: 'supervised'
+  // the game's server profiles (it stores them, the core runs them)
+  profiles(ctx: CoreContext): Promise<P[]>
   buildLaunch(profile: P, ctx: CoreContext): LaunchSpec
   // the log line that means players can join
   readyPattern: RegExp
@@ -305,8 +307,9 @@ export interface GameMain {
   allowedFolders?(ctx: CoreContext): { config: string[]; open: string[] }
   // the firewall rules the game's servers need (program + UDP ports)
   firewallEntries?(ctx: CoreContext): Array<{ program: string; ports: number[] }>
-  // lines for the diagnostics report
-  diagnostics?(ctx: CoreContext): Promise<string[]>
+  // a section for the diagnostics report, and the values to scrub out of the whole report
+  // (passwords, webhook links) before it's copied
+  diagnostics?(ctx: CoreContext): Promise<{ lines: string[]; secrets: string[] }>
   // after the window is up (background checks)
   onReady?(ctx: CoreContext): void
 }
@@ -342,3 +345,15 @@ export interface ConfigSaveResult {
 }
 
 export type { ConfigValues, ShareBundle }
+
+// ── Preload ─────────────────────────────────────────────────────────────────
+
+// What a game's preload gets: ipcRenderer with every channel already on game:<id>:*, so the
+// game's API can't reach the core's channels or another game's
+export interface GameIpcRenderer {
+  invoke(channel: string, ...args: unknown[]): Promise<any>
+  send(channel: string, ...args: unknown[]): void
+  on(channel: string, listener: (event: unknown, ...args: any[]) => void): void
+  removeListener(channel: string, listener: (event: unknown, ...args: any[]) => void): void
+  removeAllListeners(channel: string): void
+}

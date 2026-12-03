@@ -3,6 +3,7 @@
 // (GameIpcMain), so the channel really is game:pz:server:start. bindIpc runs once, from
 // registerIpc in index.ts, before any setup*Handlers.
 
+import { BrowserWindow } from 'electron'
 import type { GameIpcMain } from '../../../shared/games/types'
 import { gameChannel } from '../../../shared/games/ipc'
 
@@ -29,6 +30,12 @@ export const ipcMain = {
 // A channel the window made up (progress for one SteamCMD run) on this game's namespace. Only
 // the shapes the PZ preload makes are let through
 export function pzReplyChannel(channel: unknown): string {
-  if (typeof channel !== 'string' || !/^steamcmd:(progress|mods):[0-9.:]+$/.test(channel)) throw new Error('bad reply channel')
+  // anything else goes nowhere (no listener has that name)
+  if (typeof channel !== 'string' || !/^steamcmd:(progress|mods):[0-9.:]+$/.test(channel)) return gameChannel(PZ_ID, 'steamcmd:ignored')
   return gameChannel(PZ_ID, channel)
+}
+
+// the app's window, the parent of dialogs the game opens
+export function appWindow(): BrowserWindow {
+  return BrowserWindow.getAllWindows().find(w => !w.isDestroyed())!
 }

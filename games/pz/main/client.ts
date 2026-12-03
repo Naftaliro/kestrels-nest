@@ -1,6 +1,6 @@
-import { app, dialog, shell, BrowserWindow } from 'electron'
+import { app, dialog, shell } from 'electron'
 import { gameDataDir } from '../../../core/main/paths'
-import { ipcMain } from './ipc'
+import { ipcMain, appWindow } from './ipc'
 import { join, dirname } from 'path'
 import { createHash, randomUUID } from 'crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync, mkdirSync, renameSync } from 'fs'
@@ -260,7 +260,7 @@ export function readPackFile(path: string, forHosting = false): ServerPack & { d
 
 // Same server again (same name + address + port) replaces the old copy, so a newer
 // pack from the host just updates it
-function addSaved(pack: ServerPack): SavedServer {
+export function addSaved(pack: ServerPack): SavedServer {
   const list = loadSaved()
   const same = (s: SavedServer) => s.pack.server.name === pack.server.name && s.pack.server.address === pack.server.address && s.pack.server.port === pack.server.port
   const existing = list.find(same)
@@ -322,7 +322,7 @@ export async function installPackFixes(pack: ServerPack, dataDir: string): Promi
   return { installed, backedUp }
 }
 
-export function setupClientHandlers(mainWindow: BrowserWindow | null) {
+export function setupClientHandlers() {
   const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => async (_e: unknown, ...args: A) => {
     try { return { success: true, ...(await fn(...args)) } } catch (e) {
       return { success: false, message: e instanceof Error ? e.message : String(e) }
@@ -347,7 +347,7 @@ export function setupClientHandlers(mainWindow: BrowserWindow | null) {
   }))
 
   ipcMain.handle('client:openPack', wrap(async () => {
-    const res = await dialog.showOpenDialog(mainWindow!, {
+    const res = await dialog.showOpenDialog(appWindow(), {
       title: 'Open a server pack',
       filters: [{ name: 'Server pack', extensions: ['pzpack'] }, { name: 'All files', extensions: ['*'] }],
       properties: ['openFile'],
@@ -383,7 +383,7 @@ export function setupClientHandlers(mainWindow: BrowserWindow | null) {
   // host side: make a copy of someone's server from their pack. The pack stays on disk
   // and only its settings go to the window (the fix mods inside can be big)
   ipcMain.handle('client:openPackForHost', wrap(async () => {
-    const res = await dialog.showOpenDialog(mainWindow!, {
+    const res = await dialog.showOpenDialog(appWindow(), {
       title: 'Open a server pack',
       filters: [{ name: 'Server pack', extensions: ['pzpack'] }, { name: 'All files', extensions: ['*'] }],
       properties: ['openFile'],
@@ -399,7 +399,7 @@ export function setupClientHandlers(mainWindow: BrowserWindow | null) {
 
   ipcMain.handle('client:exportPack', wrap(async (profileId: string, opts: { address?: string; includePassword?: boolean; includeSettings?: boolean }) => {
     const pack = await buildPack(profileId, opts)
-    const res = await dialog.showSaveDialog(mainWindow!, {
+    const res = await dialog.showSaveDialog(appWindow(), {
       title: 'Save server pack',
       defaultPath: `${pack.server.name.replace(/[^\w-]+/g, '_')}.pzpack`,
       filters: [{ name: 'Server pack', extensions: ['pzpack'] }],

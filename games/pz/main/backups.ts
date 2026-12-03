@@ -1,4 +1,3 @@
-import { BrowserWindow } from 'electron'
 import { ipcMain } from './ipc'
 import { mkdirSync } from 'fs'
 import { open } from 'fs/promises'
@@ -28,7 +27,6 @@ import { oneAtATime, whileBusy, busyJobs, dismissJob, onBusyChange, startBlocker
 // back to an older backup). The files side is backupStore.ts, the rules shared/backups.ts.
 // ---------------------------------------------------------------------------
 
-let mainWindowRef: BrowserWindow | null = null
 
 const DEFAULT_EVERY_MINUTES = 30
 
@@ -43,7 +41,7 @@ function filesOf(profile: ServerProfile): ServerFiles {
 const say = (profileId: string, line: string) => emitConsoleOutput(profileId, `[Knox] ${line}`)
 
 function emitChanged(profileId: string) {
-  if (mainWindowRef && !mainWindowRef.isDestroyed()) ipcMain.send('backups:changed', profileId)
+  ipcMain.send('backups:changed', profileId)
 }
 
 // when the last backup was made and the server last launched, to skip a second backup of a
@@ -576,8 +574,7 @@ function summaryOf(b: StoredBackup) {
   }
 }
 
-export function setupBackupHandlers(mainWindow: BrowserWindow | null) {
-  mainWindowRef = mainWindow
+export function setupBackupHandlers() {
   onBeforeServerUpdate(updateGuard)
 
   // what's busy (busy.ts): Start buttons say why they're off, and a page that comes back to a
@@ -586,11 +583,11 @@ export function setupBackupHandlers(mainWindow: BrowserWindow | null) {
     jobs: busyJobs(),
     blocked: Object.fromEntries(listProfiles().flatMap(p => { const why = startBlocker(p); return why ? [[p.id, why]] : [] })),
   })
-  onBusyChange(() => { if (mainWindowRef && !mainWindowRef.isDestroyed()) ipcMain.send('busy:changed', busyState()) })
+  onBusyChange(() => { ipcMain.send('busy:changed', busyState()) })
   ipcMain.handle('busy:list', async () => busyState())
   ipcMain.handle('busy:dismiss', async (_event, id: number) => { if (Number.isInteger(id)) dismissJob(id) })
 
-  const send = (channel: string, ...args: unknown[]) => { if (mainWindowRef && !mainWindowRef.isDestroyed()) ipcMain.send(channel, ...args) }
+  const send = (channel: string, ...args: unknown[]) => { ipcMain.send(channel, ...args) }
   const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => async (_e: unknown, ...args: A) => {
     try { return { success: true, ...(await fn(...args)) } } catch (e) {
       return { success: false, message: e instanceof Error ? e.message : String(e) }
