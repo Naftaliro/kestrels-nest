@@ -101,7 +101,8 @@ describe('Valheim on the core profile service', () => {
       const on = readSet(join(ctx.dataDir, 'profiles', work)).mods.filter(m => m.enabled).map(m => m.fullName)
       v = await diag.answer(on.includes('Admin-ServerTools'))
     }
-    expect(v.result).toMatchObject({ kind: 'one', mods: ['Admin-ServerTools'] })
+    expect(v.result).toMatchObject({ kind: 'one', mods: ['ServerTools'] })
+    expect(diag.idsOf(v.result!.mods)).toEqual(['Admin-ServerTools'])
     expect(readSet(join(ctx.dataDir, 'profiles', id)).mods.every(m => m.enabled)).toBe(true)
     await diag.restore()
     expect(loadSettings(ctx).activeProfile).toBe(id)

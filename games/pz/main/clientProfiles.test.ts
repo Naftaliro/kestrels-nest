@@ -111,7 +111,7 @@ describe('Project Zomboid client mod profiles (Zomboid/mods/default.txt)', () =>
       if (on.includes('RV_Interior')) expect(on).toContain('tsarslib')
       v = await d.answer(on.includes('RV_Interior'))
     }
-    expect(v.result).toEqual({ kind: 'one', mods: ['RV_Interior'], needs: ['tsarslib'] })
+    expect(v.result).toEqual({ kind: 'one', mods: ['RV Interiors'], needs: ["Tsar's Common Library"] })
     await d.restore()
     expect(gameList()).toEqual(['tsarslib', 'TMC_TrueActions', 'BetterSortCC', 'RV_Interior'])
     expect((await s.list()).profiles.map(p => p.id)).toEqual(['vanilla', mine])
