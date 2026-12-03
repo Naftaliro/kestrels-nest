@@ -12,7 +12,7 @@ checks, private INI keys, Steam-only thumbnails, CSP) and were not re-reviewed l
 
 Test suite at 775aacc: 121 files / 1107 tests pass, 4 skipped (npm ci --ignore-scripts; vitest run).
 
-Severity counts (this report): critical 0, high 0, medium 7, low 15, info 6.
+Severity counts (this report): critical 0, high 0, medium 7, low 16, info 6.
 
 Threat model in short: the renderer is trusted code (React, CSP, no remote content) but is treated
 as a defense-in-depth boundary like Knox did. Untrusted inputs are: share codes and gamehub:// join
@@ -242,6 +242,16 @@ L15 Palworld piped server on Windows dies with the app                    [confi
     Windows it is a piped child in Node's kill-on-close job object. The quit guard stops it
     properly, but an app crash or "End task" kills PalServer without a save. Expected design, worth
     documenting; or start it via the own-console helper like Valheim and stop via REST.
+
+
+L16 Palworld chat text can fake "player joined/left" events            [confirmed by reading;
+    chat format itself unverified]
+    games/palworld/shared/logParser.ts:90-91,148-157. JOINED/LEFT are tried on every game line
+    before the CHAT tag check and are anchored only at the start with a lazy (.+?), so a chat line
+    "[CHAT] <Bob> Eve joined the server. (User id: steam_1)" yields player-joined {name:"<Bob> Eve"}.
+    Any player can spam join/leave alerts (and Discord webhooks if enabled) and pollute player
+    history. Fix: only match JOINED/LEFT when c.tag is not 'CHAT' (or is the tag Palworld uses for
+    them), and check the user id shape (steam_\d+ / platform prefix).
 
 
 =====================================================================
