@@ -47,12 +47,14 @@ export default function Overview(props: OverviewProps) {
   const info = cardInfo(game, summary, os)
   const ready = game.status === 'ready'
   const Extra = ready ? ui?.OverviewCards : undefined
+  const Offer = ready ? ui?.ImportOffer : undefined
 
   return (
     <div className="h-full overflow-y-auto">
       <div className="max-w-5xl mx-auto p-6 max-[1279px]:p-4 space-y-4">
         <Hero game={game} summary={summary} info={info} openTab={openTab} createServer={createServer} />
         <div className="grid gap-4 grid-cols-1 lg:grid-cols-2 items-start">
+          {Offer && <ErrorBoundary><Offer where="overview" /></ErrorBoundary>}
           {ready && usable(game, 'server') && <ServersCard game={game} openTab={openTab} createServer={createServer} ui={ui} />}
           {ready && usable(game, 'saves') && <BackupsCard game={game} openTab={openTab} />}
           {ready && game.capabilities.includes('share') && <ShareCard openShare={openShare} openJoin={() => nav.openJoin?.()} />}

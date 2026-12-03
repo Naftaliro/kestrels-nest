@@ -18,6 +18,7 @@ import { Badge, Button, Stepper, ProgressRow } from '../ds'
 import { listIndex } from '../ds/logic'
 import { useFocusTrap } from '../ds/Dialog'
 import { JoinFlow } from '../join/JoinFlow'
+import ErrorBoundary from '../components/ErrorBoundary'
 import { GOALS, choicesFor, autoPick, stepsFor, guideFor, type WizardStep } from './wizardLogic'
 
 const GOAL_ICONS: Record<SetupGoal, React.ReactNode> = {
@@ -141,6 +142,11 @@ export default function SetupWizard() {
                     })}
                   </ul>
                 )}
+              {/* another app's setup to bring over (Knox Launcher for Project Zomboid) */}
+              {GAMES.filter(g => g.status === 'ready').map(g => {
+                const Offer = gameUi(g.id)?.ImportOffer
+                return Offer ? <ErrorBoundary key={g.id}><Offer where="guide" /></ErrorBoundary> : null
+              })}
               <p className="text-sm text-hub-muted">
                 {installedCount ? `Found ${installedCount} game${installedCount === 1 ? '' : 's'} through Steam.` : "Didn't find any of these games through Steam. That's fine: you can still look around, or join a friend."}
               </p>

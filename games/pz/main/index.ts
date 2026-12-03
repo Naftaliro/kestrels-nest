@@ -28,6 +28,7 @@ import { resolveDataPath } from './dataFolder'
 import { configFolders, appFolders } from './appFolders'
 import { pzDiagnostics } from './diagnostics'
 import { moveDiscordToAlerts } from './discordAlerts'
+import { scanKnox, importKnox, undoKnoxImport, dismissKnoxOffer } from './knoxImport'
 import { facts, IS_WINDOWS, HOST_OS } from '../../../core/main/platform/index'
 import { pzClientProfiles, realPzClientDeps, isClientProfileId } from './clientProfiles'
 import { playerDataDir, clientGame } from './client'
@@ -182,6 +183,29 @@ function setupClientModHandlers() {
   }))
 }
 
+// Bringing a Knox Launcher install over (knoxImport.ts). Knox's folder is found from the
+// environment (APPDATA / HOME), so a test run with those pointed elsewhere never sees the real one
+function setupKnoxImportHandlers() {
+  const ke = () => ({ os: HOST_OS, env: process.env })
+  let running = false
+  const wrap = (fn: () => Promise<object>) => async () => {
+    try { return { success: true, ...(await fn()) } } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+  }
+  ipcMain.handle('knox:scan', wrap(async () => scanKnox(ke())))
+  ipcMain.handle('knox:import', wrap(async () => {
+    if (running) throw new Error('Already bringing things over from Knox Launcher.')
+    running = true
+    try {
+      return await importKnox(ke(), (step, state) => ipcMain.send('knox:progress', step, state))
+    } finally { running = false }
+  }))
+  ipcMain.handle('knox:undo', wrap(async () => {
+    if (running) throw new Error('Wait for the import to finish first.')
+    return undoKnoxImport(async id => serverStatus(id) !== 'stopped')
+  }))
+  ipcMain.handle('knox:dismiss', wrap(async () => { await dismissKnoxOffer(ke()); return {} }))
+}
+
 export const pzMain: GameMain = {
   id: 'pz',
   detect,
@@ -209,6 +233,7 @@ export const pzMain: GameMain = {
     setupWorkshopHandlers()
     setupWorldHandlers()
     setupClientModHandlers()
+    setupKnoxImportHandlers()
 
     // Search a folder (and one level below) for the server launcher. Helps people who point
     // at a Steam library instead of the server's own folder

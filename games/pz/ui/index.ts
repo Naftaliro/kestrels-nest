@@ -6,6 +6,7 @@ import PzRoot from './PzRoot'
 import { PlayTab, ServerTab, ModsTab, SavesTab } from './tabs'
 import AppSettings from './pages/AppSettings'
 import PzOverviewCards from './components/PzOverviewCards'
+import KnoxImport from './components/KnoxImport'
 import { useAppStore } from './store/useAppStore'
 import { pzUiOnboarding } from './onboarding'
 import { needsServerSetup } from './lib/serverSetup'
@@ -31,4 +32,5 @@ export const pzUi: GameUi = {
     openServer: (profileId) => useAppStore.getState().openServer(profileId),
   },
   onboarding: pzUiOnboarding,
+  ImportOffer: KnoxImport,
 }

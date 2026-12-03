@@ -71,4 +71,8 @@ export interface GameUi {
   // where the setup guide sends someone for each goal (default: by capability, see
   // core/ui/wizard/wizardLogic.ts guideFor)
   onboarding?: Partial<Record<SetupGoal, GuideStep>>
+  // "We found <another app>. Bring your things over?": shown on the setup guide's first page and
+  // at the top of the game's Overview. It renders nothing when there's nothing to offer
+  // (Project Zomboid: an existing Knox Launcher install)
+  ImportOffer?: ComponentType<{ where: 'guide' | 'overview'; onDone?: () => void }>
 }
