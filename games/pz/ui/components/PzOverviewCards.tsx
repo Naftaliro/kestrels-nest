@@ -36,10 +36,10 @@ export default function PzOverviewCards({ nav }: GameTabProps) {
       {/* only once there are some: "I have a code" is on the shell's Play together card */}
       {!!friends && <Card>
         <CardHeader icon={<Gamepad2 size={18} />} title="Friends' servers"
-          subtitle={friends ? `${friends} added. Start the game with their mods from Play.` : "Got a code from a friend? Add their server and you'll get their exact mods."} />
+          subtitle={`${friends} added. Start the game with their mods from Play.`} />
         <div className="flex gap-2 flex-wrap">
-          {friends ? <Button variant="primary" icon={<Gamepad2 size={16} />} onClick={() => nav.openTab('launch')}>Open Play</Button> : null}
-          <Button variant={friends ? 'secondary' : 'primary'} icon={<Link2 size={16} />} onClick={() => nav.openJoin?.()}>Paste a code</Button>
+          <Button variant="primary" icon={<Gamepad2 size={16} />} onClick={() => nav.openTab('launch')}>Open Play</Button>
+          <Button icon={<Link2 size={16} />} onClick={() => nav.openJoin?.()}>Paste a code</Button>
         </div>
       </Card>}
     </>
