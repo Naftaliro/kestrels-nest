@@ -26,6 +26,9 @@ export const BRAND = {
   releases: null as null | { owner: string; repo: string },
   // sent as the User-Agent on the app's own https requests
   userAgent: 'gamehub-app',
+  // the project's page, named in the User-Agent mod sites see (Thunderstore asks clients to
+  // identify themselves). A placeholder until the repo is public
+  projectUrl: 'https://github.com/OWNER/gamehub',
   // the prefix of the share codes people paste ("GH1:...")
   shareCodePrefix: 'GH1',
   // folder name under C:\ on Windows for tools the user may want to find (SteamCMD)
@@ -33,3 +36,8 @@ export const BRAND = {
 } as const
 
 export type Brand = typeof BRAND
+
+// What the app calls itself to mod sites and APIs: "<name>/<version> (+<project page>)"
+export function userAgentFor(version: string): string {
+  return `${BRAND.shortName}/${version} (+${BRAND.projectUrl})`
+}

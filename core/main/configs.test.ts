@@ -5,7 +5,7 @@ import { join } from 'path'
 import type { ConfigProvider, CoreContext, GameDescriptor } from '../../shared/games/types'
 
 vi.mock('electron', () => ({ app: { getPath: () => tmpdir() } }))
-const { readConfig, writeConfigValues, writeConfigRaw, undoLastConfigSave, configHistory } = await import('./configs')
+const { readConfig, writeConfigValues, writeConfigRaw, undoLastConfigSave, configHistory, listConfigFiles } = await import('./configs')
 const { gameById } = await import('../../games/index')
 
 const pz = gameById('pz')! as GameDescriptor
@@ -41,7 +41,7 @@ describe('config editor (main side)', () => {
     expect(r).toEqual({ success: true, written: ['PVP'] })
     expect(readFileSync(ini, 'utf-8')).toBe(INI.replace('PVP=true', 'PVP=false'))
     expect(after).toEqual([{ PVP: 'false' }])
-    expect(configHistory(deps, 'server-ini', 'p1')).toHaveLength(1)
+    expect(await configHistory(deps, 'server-ini', 'p1')).toHaveLength(1)
     expect((await undoLastConfigSave(deps, 'server-ini', 'p1')).success).toBe(true)
     expect(readFileSync(ini, 'utf-8')).toBe(INI)
   })
@@ -75,5 +75,30 @@ describe('config editor (main side)', () => {
     expect(doc).toMatchObject({ exists: false, text: '', values: {} })
     // a first save creates it
     expect((await writeConfigValues(deps, 'server-ini', 'p1', { PVP: false })).success).toBe(true)
+  })
+
+  it("opens a game's dynamic files (one per mod) with the game's own reader and writer", async () => {
+    const { deps, base } = setup(INI)
+    const cfg = join(base, 'Zomboid', 'Server', 'mod.cfg')
+    writeFileSync(cfg, '## kept comment\r\n[General]\r\nSpeed = 1\r\n')
+    const written: string[] = []
+    const provider: ConfigProvider = {
+      ...deps.provider,
+      resolve: async (fileId, scope) => (fileId === 'cfg-1' && scope === 'p1' ? cfg : deps.provider.resolve(fileId, scope, deps.ctx)),
+      files: async (scope) => (scope === 'p1' ? [{ id: 'cfg-1', label: 'mod.cfg', format: 'ini', scope: 'server', schema: { fields: [{ key: 'General.Speed', label: 'Speed', type: 'int' }] } }] : []),
+      // a codec of the game's own (here: upper-cases what it writes, so it's clear it was used)
+      codec: (fileId) => (fileId === 'cfg-1' ? {
+        read: (t: string) => ({ 'General.Speed': (t.match(/Speed = (\d+)/) || [])[1] || '' }),
+        write: (t: string, c: Record<string, string>) => { written.push(c['General.Speed']); return t.replace(/Speed = \d+/, `SPEED = ${c['General.Speed']}`) },
+      } : null),
+    }
+    const d = { ...deps, provider }
+    expect((await listConfigFiles(d, 'p1')).map(f => f.id)).toEqual(['server-ini', 'sandbox', 'cfg-1'])
+    expect((await listConfigFiles(d, 'other')).map(f => f.id)).toEqual(['server-ini', 'sandbox'])
+    expect((await readConfig(d, 'cfg-1', 'p1')).values).toEqual({ 'General.Speed': '1' })
+    expect((await writeConfigValues(d, 'cfg-1', 'p1', { 'General.Speed': 3 })).success).toBe(true)
+    expect(readFileSync(cfg, 'utf-8')).toBe('## kept comment\r\n[General]\r\nSPEED = 3\r\n')
+    expect(written).toEqual(['3'])
+    await expect(readConfig(d, 'cfg-1', 'other')).rejects.toThrow(/no config file/)
   })
 })

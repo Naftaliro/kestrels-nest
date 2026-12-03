@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync
 import { dirname, join } from 'path'
 import type { ConfigDocument, ConfigFileDescriptor, ConfigProvider, ConfigSaveResult, CoreContext, GameDescriptor } from '../../shared/games/types'
 import { changedValues, validateAll, type ConfigValues } from '../../shared/config/schema'
-import { codecFor } from '../../shared/config/formats'
+import { codecFor, type ConfigCodec } from '../../shared/config/formats'
 import { insideRoots } from './security/allowedPaths'
 
 export interface ConfigDeps {
@@ -23,10 +23,29 @@ export interface ConfigDeps {
 const HISTORY_KEEP = 10
 const MAX_CONFIG_BYTES = 4 * 1024 * 1024
 
-function fileOf(game: GameDescriptor, fileId: unknown): ConfigFileDescriptor {
-  const f = game.configs?.files.find(x => x.id === fileId)
-  if (!f) throw new Error(`${game.name} has no config file called ${String(fileId)}.`)
-  return f
+// A fixed file from the descriptor, or one the game lists for this scope right now (one
+// .cfg per installed mod)
+async function fileOf(deps: ConfigDeps, fileId: unknown, scopeId: unknown): Promise<ConfigFileDescriptor> {
+  const fixed = deps.game.configs?.files.find(x => x.id === fileId)
+  if (fixed) return fixed
+  if (typeof fileId === 'string' && deps.provider.files) {
+    const scope = typeof scopeId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(scopeId) ? scopeId : null
+    const dynamic = (await deps.provider.files(scope, deps.ctx)).find(x => x.id === fileId)
+    if (dynamic) return dynamic
+  }
+  throw new Error(`${deps.game.name} has no config file called ${String(fileId)}.`)
+}
+
+// the game's own reader/writer for this file, or the format's
+function codecOf(deps: ConfigDeps, file: ConfigFileDescriptor, scope: string | null): ConfigCodec | null {
+  return deps.provider.codec?.(file.id, scope) ?? codecFor(file.format)
+}
+
+// The config files there are for a scope: the descriptor's plus the game's dynamic ones
+export async function listConfigFiles(deps: ConfigDeps, scopeId: unknown): Promise<ConfigFileDescriptor[]> {
+  const scope = typeof scopeId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(scopeId) ? scopeId : null
+  const dynamic = deps.provider.files ? await deps.provider.files(scope, deps.ctx) : []
+  return [...(deps.game.configs?.files || []), ...dynamic]
 }
 
 function scopeOf(file: ConfigFileDescriptor, scopeId: unknown): string | null {
@@ -45,13 +64,13 @@ async function resolvePath(deps: ConfigDeps, file: ConfigFileDescriptor, scope: 
 }
 
 export async function readConfig(deps: ConfigDeps, fileId: unknown, scopeId: unknown): Promise<ConfigDocument> {
-  const file = fileOf(deps.game, fileId)
+  const file = await fileOf(deps, fileId, scopeId)
   const scope = scopeOf(file, scopeId)
   const path = await resolvePath(deps, file, scope)
   const exists = !!path && existsSync(path)
   const text = exists ? readFileSync(path!, 'utf-8') : ''
   if (text.length > MAX_CONFIG_BYTES) throw new Error('That file is too big to edit here.')
-  const codec = codecFor(file.format)
+  const codec = codecOf(deps, file, scope)
   return { fileId: file.id, scopeId: scope, path, exists, text, values: codec ? codec.read(text) : null }
 }
 
@@ -74,9 +93,9 @@ function writeAtomic(path: string, text: string) {
 }
 
 export async function writeConfigValues(deps: ConfigDeps, fileId: unknown, scopeId: unknown, edited: unknown): Promise<ConfigSaveResult> {
-  const file = fileOf(deps.game, fileId)
+  const file = await fileOf(deps, fileId, scopeId)
   if (!file.schema) return { success: false, message: 'This file only opens in the raw editor.' }
-  const codec = codecFor(file.format)
+  const codec = codecOf(deps, file, file.scope === 'client' ? null : typeof scopeId === 'string' ? scopeId : null)
   if (!codec) return { success: false, message: 'This file only opens in the raw editor.' }
   if (!edited || typeof edited !== 'object' || Array.isArray(edited)) return { success: false, message: 'Nothing to save.' }
   // only keys the schema knows
@@ -98,20 +117,20 @@ export async function writeConfigValues(deps: ConfigDeps, fileId: unknown, scope
 
 export async function writeConfigRaw(deps: ConfigDeps, fileId: unknown, scopeId: unknown, text: unknown): Promise<ConfigSaveResult> {
   if (typeof text !== 'string' || text.length > MAX_CONFIG_BYTES) return { success: false, message: 'Nothing to save.' }
-  const file = fileOf(deps.game, fileId)
+  const file = await fileOf(deps, fileId, scopeId)
   const doc = await readConfig(deps, file.id, scopeId)
   if (!doc.path) return { success: false, message: "There's no file for that yet." }
   if (doc.text === text) return { success: true, written: [] }
   if (doc.exists) keepHistory(deps, file, doc.scopeId, doc.text)
   writeAtomic(doc.path, text)
-  const codec = codecFor(file.format)
+  const codec = codecOf(deps, file, doc.scopeId)
   await deps.provider.afterWrite?.(file.id, doc.scopeId, codec ? codec.read(text) : {}, deps.ctx)
   return { success: true, written: ['(raw)'] }
 }
 
 // The saved versions before, newest first, for "Undo last save"
-export function configHistory(deps: ConfigDeps, fileId: unknown, scopeId: unknown): string[] {
-  const file = fileOf(deps.game, fileId)
+export async function configHistory(deps: ConfigDeps, fileId: unknown, scopeId: unknown): Promise<string[]> {
+  const file = await fileOf(deps, fileId, scopeId)
   const scope = scopeOf(file, scopeId)
   const dir = join(deps.ctx.dataDir, 'config-history', file.id, scope || 'client')
   if (!existsSync(dir)) return []
@@ -119,9 +138,9 @@ export function configHistory(deps: ConfigDeps, fileId: unknown, scopeId: unknow
 }
 
 export async function undoLastConfigSave(deps: ConfigDeps, fileId: unknown, scopeId: unknown): Promise<ConfigSaveResult> {
-  const file = fileOf(deps.game, fileId)
+  const file = await fileOf(deps, fileId, scopeId)
   const scope = scopeOf(file, scopeId)
-  const [last] = configHistory(deps, file.id, scope)
+  const [last] = await configHistory(deps, file.id, scope)
   if (!last) return { success: false, message: 'Nothing to undo.' }
   const dir = join(deps.ctx.dataDir, 'config-history', file.id, scope || 'client')
   const text = readFileSync(join(dir, last), 'utf-8')
@@ -129,7 +148,7 @@ export async function undoLastConfigSave(deps: ConfigDeps, fileId: unknown, scop
   if (!path) return { success: false, message: "There's no file for that." }
   writeAtomic(path, text)
   rmSync(join(dir, last), { force: true })
-  const codec = codecFor(file.format)
+  const codec = codecOf(deps, file, scope)
   await deps.provider.afterWrite?.(file.id, scope, codec ? codec.read(text) : {}, deps.ctx)
   return { success: true, written: ['(undo)'] }
 }

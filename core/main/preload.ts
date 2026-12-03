@@ -116,6 +116,7 @@ const hub = {
     writeRaw: (gameId: string, fileId: string, scopeId: string | null, text: string) => ipcRenderer.invoke('hub:configs:writeRaw', gameId, fileId, scopeId, text),
     undo: (gameId: string, fileId: string, scopeId: string | null) => ipcRenderer.invoke('hub:configs:undo', gameId, fileId, scopeId),
     history: (gameId: string, fileId: string, scopeId: string | null) => ipcRenderer.invoke('hub:configs:history', gameId, fileId, scopeId),
+    files: (gameId: string, scopeId: string | null) => ipcRenderer.invoke('hub:configs:files', gameId, scopeId),
   },
 
   share: {

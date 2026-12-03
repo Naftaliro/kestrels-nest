@@ -169,3 +169,26 @@ export function downloadFile(url: string, dest: string, redirects = 0): Promise<
     })
   })
 }
+
+// Installs or updates an app (a dedicated server) and says whether it worked. A run that
+// stops for a reason that goes away on its own (SteamCMD updated itself: exit code 7, or an
+// empty app info cache) is run once more. One SteamCMD at a time (exclusive)
+export type SteamCmdRun = (args: string[], onLine: (line: string) => void) => Promise<number | null>
+
+export async function installAppWith(run: SteamCmdRun, appId: string | number, installDir: string, onLine: (line: string) => void, o: { validate?: boolean; branchArgs?: string[] } = {}): Promise<{ success: boolean; code: number | null; message?: string }> {
+  const args = appUpdateArgs(appId, installDir, o.branchArgs || [], o.validate ?? true)
+  let code: number | null = null
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const lines: string[] = []
+    code = await run(args, l => { lines.push(l); onLine(l) })
+    if (lines.some(l => /Success! App '\d+' (fully installed|already up to date)/i.test(l))) return { success: true, code }
+    if (attempt === 0 && worthRetrying(code, lines)) { onLine('The download tool updated itself; starting it again...'); continue }
+    const err = lines.reverse().find(l => /^ERROR!|Error!|Failed to install/i.test(l))
+    return { success: false, code, message: err ? err.replace(/^\[ERR\]\s*/, '') : `The download tool stopped (code ${code ?? 'unknown'}).` }
+  }
+  return { success: false, code, message: `The download tool stopped (code ${code ?? 'unknown'}).` }
+}
+
+export function installApp(exe: string, appId: string | number, installDir: string, onLine: (line: string) => void, o: { validate?: boolean; branchArgs?: string[] } = {}) {
+  return exclusive(() => installAppWith((args, line) => runSteamCmd(exe, args, line), appId, installDir, onLine, o))
+}

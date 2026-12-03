@@ -13,7 +13,7 @@ import { HOST_OS } from './platform/index'
 import { gameDataDir } from './paths'
 import { loadCoreSettings } from './settings'
 import { detectFromDescriptor } from './steam/detect'
-import { readConfig, writeConfigValues, writeConfigRaw, undoLastConfigSave, configHistory, type ConfigDeps } from './configs'
+import { readConfig, writeConfigValues, writeConfigRaw, undoLastConfigSave, configHistory, listConfigFiles, type ConfigDeps } from './configs'
 import { encodeShareCode, decodeShareCode, describeBundle } from '../../shared/share/shareCode'
 import { recordAppError, type GameSection } from './diagnostics'
 import { fixesOn, setFix } from './fixes'
@@ -175,7 +175,9 @@ export function setupGames() {
   ipcMain.handle('hub:configs:undo', async (_e, id: unknown, fileId: unknown, scopeId: unknown) => {
     try { return await undoLastConfigSave(configDeps(id), fileId, scopeId) } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
   })
-  ipcMain.handle('hub:configs:history', wrap(async (id: unknown, fileId: unknown, scopeId: unknown) => ({ history: configHistory(configDeps(id), fileId, scopeId) })))
+  ipcMain.handle('hub:configs:history', wrap(async (id: unknown, fileId: unknown, scopeId: unknown) => ({ history: await configHistory(configDeps(id), fileId, scopeId) })))
+  // the descriptor's files plus the game's files for this scope right now (one per mod)
+  ipcMain.handle('hub:configs:files', wrap(async (id: unknown, scopeId: unknown) => ({ files: await listConfigFiles(configDeps(id), scopeId) })))
 
   // ── Share codes ──
   ipcMain.handle('hub:share:export', wrap(async (id: unknown, opts: unknown) => {
