@@ -8,7 +8,14 @@ import {
   planModInstall,
   toggleOps,
   type InstallOp,
-} from './bepinexPlanner';
+} from './planner';
+import { BEPINEX_ROUTES, type ThunderstoreCommunity } from './community';
+
+// Valheim's community (its routes add BepInEx/SlimVML)
+const VH: Pick<ThunderstoreCommunity, 'loader' | 'routes'> = {
+  loader: { fullName: 'denikson-BepInExPack_Valheim', rootFolder: 'BepInExPack_Valheim' },
+  routes: [...BEPINEX_ROUTES, { route: 'BepInEx/SlimVML', extensions: [], subdir: true }],
+};
 
 // Entry names of denikson-BepInExPack_Valheim-5.4.2360.zip (unzip -l, 2026-12-03).
 const BEP_ENTRIES = [
@@ -24,7 +31,7 @@ const copies = (ops: InstallOp[]) => ops.filter((o) => o.op === 'copy').map((o) 
 
 describe('planLoaderInstall', () => {
   it('windows server, in place: proxy + BepInEx, no linux bits, config kept if present', () => {
-    const p = planLoaderInstall(BEP_ENTRIES, { target: 'server', platform: 'win32', mode: 'inPlace' });
+    const p = planLoaderInstall(VH, BEP_ENTRIES, { target: 'server', platform: 'win32', mode: 'inPlace' });
     expect(copies(p.gameOps)).toEqual([
       'BepInExPack_Valheim/.doorstop_version -> .doorstop_version',
       'BepInExPack_Valheim/changelog.txt -> changelog.txt',
@@ -41,7 +48,7 @@ describe('planLoaderInstall', () => {
   });
 
   it('linux server: doorstop libs + start_server script made executable, no winhttp', () => {
-    const p = planLoaderInstall(BEP_ENTRIES, { target: 'server', platform: 'linux', mode: 'inPlace' });
+    const p = planLoaderInstall(VH, BEP_ENTRIES, { target: 'server', platform: 'linux', mode: 'inPlace' });
     const c = copies(p.gameOps).join('\n');
     expect(c).toContain('-> start_server_bepinex.sh');
     expect(c).toContain('-> doorstop_libs/libdoorstop_x64.so');
@@ -51,14 +58,14 @@ describe('planLoaderInstall', () => {
   });
 
   it('windows client profile mode: only proxy files in the game folder', () => {
-    const p = planLoaderInstall(BEP_ENTRIES, { target: 'client', platform: 'win32', mode: 'profile' });
+    const p = planLoaderInstall(VH, BEP_ENTRIES, { target: 'client', platform: 'win32', mode: 'profile' });
     expect(p.gameFiles).toEqual(['.doorstop_version', 'changelog.txt', 'doorstop_config.ini', 'winhttp.dll']);
     expect(copies(p.profileOps)).toContain('BepInExPack_Valheim/BepInEx/core/BepInEx.dll -> BepInEx/core/BepInEx.dll');
     expect(doorstopArgs('C:\\Hub\\profiles\\Friends\\', 'win32')).toEqual(['--doorstop-enabled', 'true', '--doorstop-target-assembly', 'C:\\Hub\\profiles\\Friends\\BepInEx\\core\\BepInEx.Preloader.dll']);
   });
 
   it('linux client profile mode: start_game script + doorstop libs in the game folder, BepInEx in the profile', () => {
-    const p = planLoaderInstall(BEP_ENTRIES, { target: 'client', platform: 'linux', mode: 'profile' });
+    const p = planLoaderInstall(VH, BEP_ENTRIES, { target: 'client', platform: 'linux', mode: 'profile' });
     expect(p.gameFiles).toEqual(['.doorstop_version', 'changelog.txt', 'start_game_bepinex.sh', 'doorstop_libs/libdoorstop_x64.so']);
     expect(p.gameOps).toContainEqual({ op: 'chmod', to: 'start_game_bepinex.sh', mode: 0o755 });
     expect(copies(p.profileOps)).toContain('BepInExPack_Valheim/BepInEx/core/BepInEx.Preloader.dll -> BepInEx/core/BepInEx.Preloader.dll');
@@ -67,13 +74,13 @@ describe('planLoaderInstall', () => {
   });
 
   it('warns when the zip is not the BepInEx pack', () => {
-    expect(planLoaderInstall(['x/y.dll'], { target: 'server', platform: 'win32', mode: 'inPlace' }).warnings[0]).toMatch(/Preloader/);
+    expect(planLoaderInstall(VH, ['x/y.dll'], { target: 'server', platform: 'win32', mode: 'inPlace' }).warnings[0]).toMatch(/Preloader/);
   });
 });
 
 describe('planModInstall (r2modman rules)', () => {
   it('flat package: everything into BepInEx/plugins/Owner-Name', () => {
-    const p = planModInstall('JereKuusela-Server_devcommands', ['manifest.json', 'icon.png', 'README.md', 'CHANGELOG.md', 'ServerDevcommands.dll']);
+    const p = planModInstall(VH, 'JereKuusela-Server_devcommands', ['manifest.json', 'icon.png', 'README.md', 'CHANGELOG.md', 'ServerDevcommands.dll']);
     expect(copies(p.ops)).toEqual([
       'manifest.json -> BepInEx/plugins/JereKuusela-Server_devcommands/manifest.json',
       'icon.png -> BepInEx/plugins/JereKuusela-Server_devcommands/icon.png',
@@ -86,7 +93,7 @@ describe('planModInstall (r2modman rules)', () => {
   });
 
   it('plugins/ and config/ folders keep structure; config is shared and not overwritten', () => {
-    const p = planModInstall('Owner-Mod', ['manifest.json', 'plugins/', 'plugins/Mod.dll', 'plugins/Assets/mod.bundle', 'config/owner.mod.cfg']);
+    const p = planModInstall(VH, 'Owner-Mod', ['manifest.json', 'plugins/', 'plugins/Mod.dll', 'plugins/Assets/mod.bundle', 'config/owner.mod.cfg']);
     expect(copies(p.ops)).toEqual([
       'manifest.json -> BepInEx/plugins/Owner-Mod/manifest.json',
       'plugins/Mod.dll -> BepInEx/plugins/Owner-Mod/Mod.dll',
@@ -97,7 +104,7 @@ describe('planModInstall (r2modman rules)', () => {
   });
 
   it('BepInEx/ root folder, patchers, monomod and nested unknown folders', () => {
-    const p = planModInstall('Owner-Big', [
+    const p = planModInstall(VH, 'Owner-Big', [
       'BepInEx/plugins/Big/Big.dll', 'BepInEx/patchers/BigPatcher.dll', 'Extra.mm.dll', 'Assets/Textures/a.png', '../../evil.dll', 'C:/abs.dll',
     ]);
     expect(copies(p.ops)).toEqual([
@@ -111,10 +118,10 @@ describe('planModInstall (r2modman rules)', () => {
   });
 
   it('warns about collisions and dll-less packages; rejects the loader and bad names', () => {
-    expect(planModInstall('A-B', ['x/readme.txt', 'y/readme.txt']).warnings.join(' ')).toMatch(/both go to.*later one wins/);
-    expect(planModInstall('A-Pack', ['manifest.json', 'icon.png', 'README.md']).warnings.join(' ')).toMatch(/no files besides its metadata/);
-    expect(() => planModInstall('denikson-BepInExPack_Valheim', [])).toThrow();
-    expect(() => planModInstall('../x', [])).toThrow();
+    expect(planModInstall(VH, 'A-B', ['x/readme.txt', 'y/readme.txt']).warnings.join(' ')).toMatch(/both go to.*later one wins/);
+    expect(planModInstall(VH, 'A-Pack', ['manifest.json', 'icon.png', 'README.md']).warnings.join(' ')).toMatch(/no files besides its metadata/);
+    expect(() => planModInstall(VH, 'denikson-BepInExPack_Valheim', [])).toThrow();
+    expect(() => planModInstall(VH, '../x', [])).toThrow();
   });
 });
 
