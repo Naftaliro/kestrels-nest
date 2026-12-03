@@ -1,27 +1,13 @@
 /** @type {import('tailwindcss').Config} */
 // Catppuccin Mocha palette, https://catppuccin.com/palette. Dark only.
+// The colours come from core/ui/design/mocha.json, the same file core/ui/design/tokens.ts reads,
+// so the classes here and the tokens in code never drift. What each colour is for is written
+// down in tokens.ts and docs/UX_NOTES.txt.
 // The `pz-*` names come from Knox Launcher, whose screens the Project Zomboid module reuses;
 // `hub-*` are the same colours under neutral names for the shell and new screens.
-const mocha = {
-  base: '#1e1e2e',
-  mantle: '#181825',
-  crust: '#11111b',
-  surface0: '#313244',
-  surface1: '#45475a',
-  surface2: '#585b70',
-  overlay0: '#6c7086',
-  subtext0: '#a6adc8',
-  text: '#cdd6f4',
-  mauve: '#cba6f7',
-  mauveDark: '#a57fdb',
-  red: '#f38ba8',
-  redDark: '#e06c8a',
-  yellow: '#f9e2af',
-  green: '#a6e3a1',
-  blue: '#89b4fa',
-  teal: '#94e2d5',
-  peach: '#fab387',
-}
+import { readFileSync } from 'node:fs'
+
+const mocha = JSON.parse(readFileSync(new URL('./core/ui/design/mocha.json', import.meta.url), 'utf-8'))
 
 export default {
   content: [
@@ -46,7 +32,8 @@ export default {
         'pz-blue':       mocha.blue,
         'pz-teal':       mocha.teal,
         'pz-text':  mocha.text,
-        'pz-muted': mocha.overlay0,
+        // overlay2, not overlay0: overlay0 is too faint for text on a card (2.6:1)
+        'pz-muted': mocha.overlay2,
         'pz-subtext': mocha.subtext0,
 
         // neutral names for the shell
@@ -65,11 +52,31 @@ export default {
         'hub-teal':    mocha.teal,
         'hub-peach':   mocha.peach,
         'hub-text':    mocha.text,
-        'hub-muted':   mocha.overlay0,
+        'hub-muted':   mocha.overlay2,
+        'hub-faint':   mocha.overlay0,
         'hub-subtext': mocha.subtext0,
+
+        // tones: what a colour means (see tokens.ts TONE_HEX)
+        'hub-success': mocha.green,
+        'hub-warn':    mocha.yellow,
+        'hub-danger':  mocha.red,
+        'hub-info':    mocha.blue,
+        'hub-fix':     mocha.peach,
+
+        // the whole palette under its own names, for game accents and art
+        mocha,
       },
       fontFamily: {
         mono: ['JetBrains Mono', 'Consolas', 'monospace'],
+      },
+      keyframes: {
+        'hub-toast-in': {
+          from: { opacity: '0', transform: 'translateY(8px)' },
+          to: { opacity: '1', transform: 'none' },
+        },
+      },
+      animation: {
+        'toast-in': 'hub-toast-in 180ms ease-out',
       },
     },
   },

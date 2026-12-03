@@ -2,29 +2,21 @@
 // "Details"), then each game's own section.
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { FolderOpen, Power, LifeBuoy, Info, RefreshCw, ChevronDown, Download } from 'lucide-react'
+import { FolderOpen, Power, LifeBuoy, Info, RefreshCw, Download } from 'lucide-react'
 import { GAMES, gameById } from '../../../games/index'
 import { GAME_UIS } from '../../../games/ui'
 import { BRAND } from '../../../shared/brand'
 import { triggerManualUpdateCheck } from '../components/UpdateBanner'
 import CopyDiagnosticsButton from '../components/CopyDiagnosticsButton'
+import { Details } from '../ds/Details'
 import ErrorBoundary from '../components/ErrorBoundary'
 import { GameIcon } from '../library/Library'
 import { useShell } from '../store'
 
 interface CoreSettingsView { steamcmdDir: string; steamApiKey?: string }
 
-export function Details({ children, label = 'Details' }: { children: ReactNode; label?: string }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div>
-      <button className="text-xs text-hub-muted hover:text-hub-text flex items-center gap-1" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        <ChevronDown size={12} className={`transition-transform ${open ? 'rotate-180' : ''}`} /> {label}
-      </button>
-      {open && <div className="mt-2 text-xs text-hub-subtext space-y-1 fade-in">{children}</div>}
-    </div>
-  )
-}
+// moved to the shared components; still exported from here for older imports
+export { Details }
 
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
