@@ -10,7 +10,7 @@ One desktop app for every game you play with friends: **servers, mods and config
 ## Ground rules
 - No cheats or trainers, and no games with kernel or online anti-cheat (no CS2 VAC-protected matchmaking mods, BO6, THE FINALS, Arena Breakout, AION 2, Valorant). Hosting a community server is fine where the game allows it.
 - Mods come from their official sources (Steam Workshop, Thunderstore, Nexus API, mod.io, CurseForge, the author's releases). We never rehost other people's mods.
-- Windows, Linux and macOS where the game supports them. Catppuccin Mocha, dark only.
+- Windows and Linux are both first-class (the user runs it on Windows and on CachyOS). Builds: Windows installer, Linux AppImage + .deb (+ pacman if clean). macOS skipped for now. When a game or feature doesn't work on your OS, show a friendly, slightly funny "not supported on your OS" screen that says what's missing and any workaround. Catppuccin Mocha, dark only.
 - No AI attribution anywhere (commits, docs, site, releases).
 - Name is undecided: everything brand-related goes through `shared/brand.ts` so the rename before shipping is a one-file change plus repo/appId. See NAMING.md.
 
