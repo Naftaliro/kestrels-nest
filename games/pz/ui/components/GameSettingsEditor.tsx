@@ -3,6 +3,7 @@ import { Search, X, RotateCcw, Info } from 'lucide-react'
 import { getPath, pathKey, humanize, VANILLA_BLOCKS } from '../../shared/gameConfig'
 import type { SettingDef, SettingValue, SettingsTree } from '../../shared/gameConfig'
 import type { GuideEntry, SettingsTab } from '../../shared/settingsGuide'
+import { Badge, IconButton, Tabs, inputClass } from '../../../../core/ui/ds'
 
 // A tab the page brings itself (the server editor's Basics and Danger zone)
 export interface ExtraTab {
@@ -85,51 +86,43 @@ export default function GameSettingsEditor({ defs, values, changed, onChange, gu
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="px-6 py-2 border-b border-pz-border bg-pz-darker flex items-center gap-2 flex-shrink-0">
-        <Search size={14} className="text-pz-muted flex-shrink-0" />
-        <input
-          type="text"
-          placeholder="Search every setting..."
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          className="flex-1 bg-transparent text-sm text-pz-text placeholder:text-pz-muted outline-none"
-        />
-        {query && <button onClick={() => setQuery('')} className="text-pz-muted hover:text-pz-text"><X size={14} /></button>}
-      </div>
-
-      {!q && (
-        <div className="flex border-b border-pz-border bg-pz-darker px-6 flex-shrink-0 overflow-x-auto">
-          {allTabs.map(t => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`px-4 py-2.5 text-sm font-medium transition-colors whitespace-nowrap ${tab === t.id ? 'tab-active' : 'tab-inactive'}`}
-            >
-              {t.label}
-            </button>
-          ))}
+      <div className="px-6 max-[1279px]:px-4 border-b border-hub-border bg-hub-mantle/40 flex items-end gap-4 flex-shrink-0">
+        {q
+          ? <p className="flex-1 h-11 flex items-center text-sm text-hub-subtext" role="status">{matches.length} setting{matches.length === 1 ? '' : 's'} match "{query}"</p>
+          : <Tabs label="Setting groups" tabs={allTabs} value={tab} onChange={setTab} className="flex-1 min-w-0 -mb-px" />}
+        <div className="relative w-64 max-[1279px]:w-52 flex-shrink-0 mb-1.5">
+          <Search size={14} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-hub-muted" />
+          <input
+            type="search"
+            aria-label="Search every setting"
+            placeholder="Search every setting"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            className={inputClass('h-8 pl-8 pr-8')}
+          />
+          {query && <IconButton label="Clear the search" size="sm" icon={<X size={14} />} onClick={() => setQuery('')} className="absolute right-0 top-0" />}
         </div>
-      )}
+      </div>
 
       <div className="flex-1 overflow-y-auto p-6 pb-24">
         <div className="max-w-2xl mx-auto space-y-4">
           {notice}
           {!q && extra ? extra.render() : (
             <>
-              {q && <p className="text-xs text-pz-muted">{matches.length} setting{matches.length === 1 ? '' : 's'} match "{query}"</p>}
+
               {!q && tab === 'popular' && intro}
               {!q && tab === 'popular' && (
-                <p className="text-xs text-pz-subtext flex items-start gap-1.5">
+                <p className="text-xs text-hub-subtext flex items-start gap-1.5">
                   <Info size={12} className="mt-0.5 flex-shrink-0" />
                   The settings people change most. Every other one is in the tabs above, or use search.
                 </p>
               )}
               {!q && tab === 'mods' && (
-                <p className="text-xs text-pz-subtext">Settings your mods added. The names and descriptions come from each mod, so they can be terse.</p>
+                <p className="text-xs text-hub-subtext">Settings your mods added. The names and descriptions come from each mod, so they can be terse.</p>
               )}
               {sections.map((s, i) => (
-                <div key={s.title || i} className="card p-5 space-y-1">
-                  {s.title && <h3 className="text-sm font-semibold text-pz-text pb-2">{s.title}</h3>}
+                <div key={s.title || i} className="bg-hub-card border border-hub-border rounded-xl p-5 space-y-1">
+                  {s.title && <h3 className="text-sm font-semibold text-hub-text pb-2">{s.title}</h3>}
                   {s.defs.map(d => (
                     <SettingRow
                       key={pathKey(d.path)}
@@ -143,7 +136,7 @@ export default function GameSettingsEditor({ defs, values, changed, onChange, gu
                   ))}
                 </div>
               ))}
-              {shown.length === 0 && <p className="text-sm text-pz-muted">Nothing here.</p>}
+              {shown.length === 0 && <p className="text-sm text-hub-muted">Nothing here.</p>}
             </>
           )}
         </div>
@@ -177,8 +170,8 @@ function SettingRow({ def, value, changed, guide, showPath, onChange }: {
   if (def.type === 'bool') {
     const on = value === true
     control = (
-      <button onClick={() => onChange(!on)} className={`relative w-10 h-5 rounded-full transition-colors flex-shrink-0 ${on ? 'bg-pz-green' : 'bg-pz-border'}`} title={on ? 'On' : 'Off'}>
-        <span className={`absolute top-0.5 left-0 w-4 h-4 rounded-full bg-pz-text transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`} />
+      <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={`relative w-10 h-6 rounded-full transition-colors flex-shrink-0 ${on ? 'bg-hub-accent' : 'bg-hub-border'}`} title={on ? 'On' : 'Off'}>
+        <span aria-hidden className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${on ? 'translate-x-4 bg-hub-crust' : 'bg-hub-text'}`} />
       </button>
     )
   } else if (def.options) {
@@ -212,18 +205,18 @@ function SettingRow({ def, value, changed, guide, showPath, onChange }: {
   }
 
   return (
-    <div className={`flex items-start gap-4 py-2.5 border-b border-pz-border/50 last:border-0 ${changed ? 'bg-pz-green/5 -mx-2 px-2 rounded' : ''}`}>
+    <div className={`flex items-start gap-4 py-2.5 border-b border-hub-border/50 last:border-0 ${changed ? 'bg-hub-accent/5 -mx-2 px-2 rounded' : ''}`}>
       <div className="flex-1 min-w-0">
-        <div className="text-sm text-pz-text flex items-center gap-2 flex-wrap">
+        <div className="text-sm text-hub-text flex items-center gap-2 flex-wrap">
           {label}
-          {changed && <span className="text-[10px] font-semibold text-pz-green uppercase tracking-wide">changed</span>}
+          {changed && <Badge tone="accent">Changed</Badge>}
         </div>
-        {guide?.help && <p className="text-xs text-pz-subtext mt-0.5">{guide.help}</p>}
-        {gameText && <p className="text-xs text-pz-muted mt-0.5">{gameText}</p>}
-        <div className="text-[11px] text-pz-muted mt-0.5 flex items-center gap-2 flex-wrap">
+        {guide?.help && <p className="text-xs text-hub-subtext mt-0.5">{guide.help}</p>}
+        {gameText && <p className="text-xs text-hub-muted mt-0.5">{gameText}</p>}
+        <div className="text-xs text-hub-muted mt-0.5 flex items-center gap-2 flex-wrap">
           {showPath && <span className="font-mono">{pathKey(def.path)}</span>}
           {def.default !== undefined && !isDefault && (
-            <button onClick={() => onChange(def.default!)} className="flex items-center gap-1 hover:text-pz-text" title="Back to the game's default">
+            <button onClick={() => onChange(def.default!)} className="flex items-center gap-1 hover:text-hub-text" title="Back to the game's default">
               <RotateCcw size={10} /> Default: {formatValue(def, def.default)}
             </button>
           )}

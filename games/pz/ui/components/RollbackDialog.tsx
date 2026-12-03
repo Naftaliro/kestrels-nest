@@ -9,6 +9,7 @@ import { quickPicks, whenLabel, dayLabel, REASON_LABELS, type QuickPickKey } fro
 import { formatBytes, everyMinutes } from '../lib/profile'
 import { useNavHold } from '../lib/leaveGuard'
 import { pzApi } from '../api'
+import { buttonClass } from '../../../../core/ui/ds'
 
 type Check = Awaited<ReturnType<typeof pzApi.backups.check>>
 
@@ -86,14 +87,14 @@ export default function RollbackDialog({ profile, startWith, undo, job, onClose:
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="bg-pz-card border border-pz-border rounded-xl max-w-2xl w-full mx-4 shadow-2xl flex flex-col max-h-[88vh]">
+      <div className="bg-hub-card border border-hub-border rounded-xl max-w-2xl w-full mx-4 shadow-2xl flex flex-col max-h-[88vh]">
         <div className="flex items-center gap-3 px-6 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-pz-green/20 text-pz-green"><History size={20} /></div>
+          <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-hub-accent/20 text-hub-accent"><History size={20} /></div>
           <div className="flex-1">
-            <h3 className="font-semibold text-pz-text">{step.kind === 'working' || step.kind === 'done' ? (step.undo ? 'Undo going back' : 'Roll back the world') : 'Roll back the world'}</h3>
-            <p className="text-xs text-pz-muted">{profile.name}{current?.version ? ` · game ${current.version}` : ''}{current && current.branch !== 'public' ? ` · ${current.label}` : ''}</p>
+            <h3 className="font-semibold text-hub-text">{step.kind === 'working' || step.kind === 'done' ? (step.undo ? 'Undo going back' : 'Roll back the world') : 'Roll back the world'}</h3>
+            <p className="text-xs text-hub-muted">{profile.name}{current?.version ? ` · game ${current.version}` : ''}{current && current.branch !== 'public' ? ` · ${current.label}` : ''}</p>
           </div>
-          {!busy && <button onClick={onClose} className="text-pz-muted hover:text-pz-text transition-colors"><X size={16} /></button>}
+          {!busy && <button onClick={onClose} className="text-hub-muted hover:text-hub-text transition-colors"><X size={16} /></button>}
         </div>
 
         <div className="px-6 pb-6 overflow-y-auto">
@@ -112,9 +113,9 @@ export default function RollbackDialog({ profile, startWith, undo, job, onClose:
           )}
           {step.kind === 'working' && (
             <div className="py-8 flex flex-col items-center text-center gap-3">
-              <Loader size={28} className="text-pz-green animate-spin" />
-              <p className="text-sm text-pz-text">{progress || (step.undo ? 'Undoing...' : 'Getting started...')}</p>
-              <p className="text-xs text-pz-muted">Keep the app open until this is done.</p>
+              <Loader size={28} className="text-hub-accent animate-spin" />
+              <p className="text-sm text-hub-text">{progress || (step.undo ? 'Undoing...' : 'Getting started...')}</p>
+              <p className="text-xs text-hub-muted">Keep the app open until this is done.</p>
             </div>
           )}
           {step.kind === 'done' && <Done profile={profile} result={step.result} undo={step.undo} onClose={onClose} onBack={() => { load(); setStep({ kind: 'pick' }) }} />}
@@ -137,11 +138,11 @@ function Pick({ backups, now, current, showList, setShowList, onPick, profile, r
   reload: () => void
 }) {
   const [deleting, setDeleting] = useState<string | null>(null)
-  if (!backups) return <p className="text-sm text-pz-muted flex items-center gap-2 py-4"><Loader size={14} className="animate-spin" /> Looking at your backups...</p>
+  if (!backups) return <p className="text-sm text-hub-muted flex items-center gap-2 py-4"><Loader size={14} className="animate-spin" /> Looking at your backups...</p>
   if (backups.length === 0) {
     const every = profile.backupEveryMinutes ?? 30
     return (
-      <p className="text-sm text-pz-subtext py-4">
+      <p className="text-sm text-hub-subtext py-4">
         {profile.backupsEnabled !== false
           ? `No backups yet. One gets made every time the server starts${every ? `, and ${everyMinutes(every)} while people play` : ''}.`
           : 'No backups yet. Automatic backups are off for this server (Settings tab), so one only gets made when you press "Back up now" or before a game update changes the world.'}
@@ -171,7 +172,7 @@ function Pick({ backups, now, current, showList, setShowList, onPick, profile, r
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-pz-subtext">Pick when to go back to. The world as it is now gets backed up first, so you can undo this.</p>
+      <p className="text-sm text-hub-subtext">Pick when to go back to. The world as it is now gets backed up first, so you can undo this.</p>
       <div className="grid grid-cols-2 gap-2">
         {picks.map(p => {
           const b = backups.find(x => x.name === p.id)
@@ -180,43 +181,43 @@ function Pick({ backups, now, current, showList, setShowList, onPick, profile, r
               key={p.key}
               onClick={() => p.id && onPick(p.id)}
               disabled={!p.id}
-              className="bg-pz-darker border border-pz-border rounded-lg p-3 text-left hover:border-pz-green transition-colors disabled:opacity-40 disabled:hover:border-pz-border disabled:cursor-not-allowed"
+              className="bg-hub-mantle border border-hub-border rounded-lg p-3 text-left hover:border-hub-accent transition-colors disabled:opacity-40 disabled:hover:border-hub-border disabled:cursor-not-allowed"
             >
-              <div className="flex items-center gap-2 text-sm font-semibold text-pz-text">
-                <span className="text-[10px] font-mono uppercase text-pz-green bg-pz-green/10 rounded px-1.5 py-0.5">{icon[p.key]}</span>
+              <div className="flex items-center gap-2 text-sm font-semibold text-hub-text">
+                <span className="text-[10px] font-mono uppercase text-hub-accent bg-hub-accent/10 rounded px-1.5 py-0.5">{icon[p.key]}</span>
                 {p.label}
               </div>
-              <div className="text-xs text-pz-subtext mt-1">
+              <div className="text-xs text-hub-subtext mt-1">
                 {b ? whenLabel(Date.parse(b.createdAt), now) : p.key === 'before-update' ? 'No backup from an older game version' : 'No backup that old yet'}
               </div>
-              {b && p.key === 'before-update' && b.game.version && <div className="text-[11px] text-pz-muted mt-0.5">Game {b.game.version}{b.game.label && b.game.branch !== 'public' ? ` · ${b.game.label}` : ''}</div>}
+              {b && p.key === 'before-update' && b.game.version && <div className="text-[11px] text-hub-muted mt-0.5">Game {b.game.version}{b.game.label && b.game.branch !== 'public' ? ` · ${b.game.label}` : ''}</div>}
             </button>
           )
         })}
       </div>
 
       <div>
-        <button onClick={() => setShowList(!showList)} className="text-xs text-pz-subtext hover:text-pz-text flex items-center gap-1">
+        <button onClick={() => setShowList(!showList)} className="text-xs text-hub-subtext hover:text-hub-text flex items-center gap-1">
           {showList ? <ChevronDown size={12} /> : <ChevronRight size={12} />} All backups ({backups.length})
         </button>
         {showList && (
           <div className="mt-2 space-y-3">
             {days.map(day => (
               <div key={day.label}>
-                <div className="text-[11px] uppercase tracking-wide text-pz-muted mb-1">{day.label}</div>
+                <div className="text-[11px] uppercase tracking-wide text-hub-muted mb-1">{day.label}</div>
                 <div className="space-y-1">
                   {day.items.map(b => (
-                    <div key={b.name} className="group flex items-center gap-2 bg-pz-darker border border-pz-border rounded-md px-3 py-1.5 hover:border-pz-green transition-colors">
+                    <div key={b.name} className="group flex items-center gap-2 bg-hub-mantle border border-hub-border rounded-md px-3 py-1.5 hover:border-hub-accent transition-colors">
                       <button onClick={() => onPick(b.name)} className="flex-1 flex items-center gap-2 text-left min-w-0">
-                        <span className="text-sm text-pz-text w-20 flex-shrink-0">{new Date(b.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+                        <span className="text-sm text-hub-text w-20 flex-shrink-0">{new Date(b.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
                         <ReasonChip reason={b.reason} />
-                        <span className="text-xs text-pz-muted truncate">
+                        <span className="text-xs text-hub-muted truncate">
                           {[b.game.version && `game ${b.game.version}`, !b.legacy && `${b.modCount} mod${b.modCount === 1 ? '' : 's'}`, `${b.sizeMb} MB`].filter(Boolean).join(' · ')}
                         </span>
                       </button>
                       <button
                         onClick={() => remove(b.name)} disabled={deleting === b.name}
-                        className="text-pz-muted hover:text-pz-red opacity-0 group-hover:opacity-100 transition-opacity" title="Delete this backup"
+                        className="text-hub-muted hover:text-hub-danger opacity-0 group-hover:opacity-100 transition-opacity" title="Delete this backup"
                       >
                         {deleting === b.name ? <Loader size={12} className="animate-spin" /> : <Trash2 size={12} />}
                       </button>
@@ -227,7 +228,7 @@ function Pick({ backups, now, current, showList, setShowList, onPick, profile, r
             ))}
             <button
               onClick={async () => pzApi.shell.openPath(await pzApi.server.openBackups(profile.id))}
-              className="text-xs text-pz-green hover:underline flex items-center gap-1"
+              className="text-xs text-hub-accent hover:underline flex items-center gap-1"
             >
               <FolderOpen size={12} /> Open backups folder
             </button>
@@ -239,10 +240,10 @@ function Pick({ backups, now, current, showList, setShowList, onPick, profile, r
 }
 
 export function ReasonChip({ reason }: { reason: WorldBackup['reason'] }) {
-  const tone = reason === 'manual' ? 'text-pz-green bg-pz-green/10'
-    : reason === 'before-game-update' || reason === 'before-mod-update' ? 'text-pz-yellow bg-pz-yellow/10'
-    : reason === 'before-rollback' || reason === 'before-restore' ? 'text-pz-blue bg-pz-blue/10'
-    : 'text-pz-subtext bg-pz-border/60'
+  const tone = reason === 'manual' ? 'text-hub-accent bg-hub-accent/10'
+    : reason === 'before-game-update' || reason === 'before-mod-update' ? 'text-hub-warn bg-hub-warn/10'
+    : reason === 'before-rollback' || reason === 'before-restore' ? 'text-hub-info bg-hub-info/10'
+    : 'text-hub-subtext bg-hub-border/60'
   return <span className={`text-[10px] font-medium rounded px-1.5 py-0.5 whitespace-nowrap flex-shrink-0 ${tone}`}>{REASON_LABELS[reason]}</span>
 }
 
@@ -268,12 +269,12 @@ function CheckStep({ profile, backup, id, now, running, onBack, onGo }: {
   useEffect(() => { pzApi.backups.check(profile.id, id).then(setCheck).catch(e => setCheck({ success: false, message: String(e) })) }, [id])
 
   const when = backup ? whenLabel(Date.parse(backup.createdAt), now) : ''
-  if (!check) return <p className="text-sm text-pz-muted flex items-center gap-2 py-6"><Loader size={14} className="animate-spin" /> Checking the game version, mods and settings...</p>
+  if (!check) return <p className="text-sm text-hub-muted flex items-center gap-2 py-6"><Loader size={14} className="animate-spin" /> Checking the game version, mods and settings...</p>
   if (!check.success || !check.compat) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-pz-red">{check.message || "Couldn't check that backup."}</p>
-        <button onClick={onBack} className="btn-outline"><ArrowLeft size={14} /> Back</button>
+        <p className="text-sm text-hub-danger">{check.message || "Couldn't check that backup."}</p>
+        <button onClick={onBack} className={buttonClass('secondary', 'md')}><ArrowLeft size={14} /> Back</button>
       </div>
     )
   }
@@ -299,8 +300,8 @@ function CheckStep({ profile, backup, id, now, running, onBack, onGo }: {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 flex-wrap">
-        <button onClick={onBack} className="text-pz-muted hover:text-pz-text" title="Pick another"><ArrowLeft size={14} /></button>
-        <span className="text-sm text-pz-text font-medium">Go back to {when}?</span>
+        <button onClick={onBack} className="text-hub-muted hover:text-hub-text" title="Pick another"><ArrowLeft size={14} /></button>
+        <span className="text-sm text-hub-text font-medium">Go back to {when}?</span>
         {backup && <ReasonChip reason={backup.reason} />}
       </div>
 
@@ -312,15 +313,15 @@ function CheckStep({ profile, backup, id, now, running, onBack, onGo }: {
             <>
               <p>This backup is from game {g.version || g.label}, the server runs {nowVersion} now.</p>
               <label className={`flex items-start gap-2 mt-2 ${g.required ? '' : 'cursor-pointer'}`}>
-                <input type="checkbox" checked={switchIt || g.required} disabled={g.required} onChange={e => setSwitchIt(e.target.checked)} className="mt-0.5 accent-pz-green" />
-                <span className="text-pz-text">
+                <input type="checkbox" checked={switchIt || g.required} disabled={g.required} onChange={e => setSwitchIt(e.target.checked)} className="mt-0.5 accent-hub-accent" />
+                <span className="text-hub-text">
                   Also switch the server to {g.label}{g.version && g.label !== g.version && !g.label.startsWith(g.version) ? ` (${g.version})` : ''}
-                  {g.downloadBytes ? <span className="text-pz-muted"> · up to {formatBytes(g.downloadBytes)} to download</span> : null}
+                  {g.downloadBytes ? <span className="text-hub-muted"> · up to {formatBytes(g.downloadBytes)} to download</span> : null}
                 </span>
               </label>
               {g.required
-                ? <p className="text-xs text-pz-muted mt-1">Needed: this world was saved by a newer game version than the server has, and the game can't load newer worlds.</p>
-                : !switchIt && <p className="text-xs text-pz-yellow mt-1">Without switching, the server converts this world to {nowVersion} when it loads it. After that it can't go back to {g.version || g.label}.</p>}
+                ? <p className="text-xs text-hub-muted mt-1">Needed: this world was saved by a newer game version than the server has, and the game can't load newer worlds.</p>
+                : !switchIt && <p className="text-xs text-hub-warn mt-1">Without switching, the server converts this world to {nowVersion} when it loads it. After that it can't go back to {g.version || g.label}.</p>}
             </>
           )}
           {g.kind === 'blocked' && g.why === 'newer-world' && (
@@ -335,14 +336,14 @@ function CheckStep({ profile, backup, id, now, running, onBack, onGo }: {
               </p>
               {g.canForce && (
                 <div className="mt-2">
-                  <button onClick={() => setAdvanced(!advanced)} className="text-xs text-pz-subtext hover:text-pz-text flex items-center gap-1">
+                  <button onClick={() => setAdvanced(!advanced)} className="text-xs text-hub-subtext hover:text-hub-text flex items-center gap-1">
                     {advanced ? <ChevronDown size={12} /> : <ChevronRight size={12} />} Advanced
                   </button>
                   {advanced && (
-                    <label className="flex items-start gap-2 mt-2 bg-pz-red/10 border border-pz-red/30 rounded-md p-2 cursor-pointer">
-                      <input type="checkbox" checked={force} onChange={e => setForce(e.target.checked)} className="mt-0.5 accent-pz-red" />
-                      <span className="text-xs text-pz-text">
-                        <b className="text-pz-red">Restore the world anyway.</b> The server stays on {nowVersion} and converts this world when it loads it.
+                    <label className="flex items-start gap-2 mt-2 bg-hub-danger/10 border border-hub-danger/30 rounded-md p-2 cursor-pointer">
+                      <input type="checkbox" checked={force} onChange={e => setForce(e.target.checked)} className="mt-0.5 accent-hub-danger" />
+                      <span className="text-xs text-hub-text">
+                        <b className="text-hub-danger">Restore the world anyway.</b> The server stays on {nowVersion} and converts this world when it loads it.
                         Things from the old version can break or disappear, mods may act up, and the world can't go back to the old version after that.
                       </span>
                     </label>
@@ -370,14 +371,14 @@ function CheckStep({ profile, backup, id, now, running, onBack, onGo }: {
                 </p>
                 {(compat.mods.added.length + compat.mods.removed.length > 0) && (
                   <label className="flex items-center gap-2 mt-2 cursor-pointer">
-                    <input type="checkbox" checked={restoreMods} onChange={e => setRestoreMods(e.target.checked)} className="accent-pz-green" />
-                    <span className="text-pz-text">Put the mod list back the way it was</span>
+                    <input type="checkbox" checked={restoreMods} onChange={e => setRestoreMods(e.target.checked)} className="accent-hub-accent" />
+                    <span className="text-hub-text">Put the mod list back the way it was</span>
                   </label>
                 )}
                 {compat.mods.updated.length > 0 && (
-                  <p className="text-xs text-pz-muted mt-1">
+                  <p className="text-xs text-hub-muted mt-1">
                     Mod updates come from the Workshop and can't be undone by going back. If an update broke something,{' '}
-                    <button onClick={() => setActiveView('appsettings')} className="text-pz-green underline">mod backups</button> keep the older copies.
+                    <button onClick={() => setActiveView('appsettings')} className="text-hub-accent underline">mod backups</button> keep the older copies.
                   </p>
                 )}
               </>
@@ -390,8 +391,8 @@ function CheckStep({ profile, backup, id, now, running, onBack, onGo }: {
           <Row icon={compat.settings.length ? 'warn' : 'ok'} title={<><Settings2 size={12} className="inline mr-1" />Settings</>}>
             {compat.settings.length === 0 ? <p>Same settings as now.</p> : <p>{compat.settings.length} setting{compat.settings.length === 1 ? '' : 's'} changed since then ({list(compat.settings)}).</p>}
             <label className="flex items-center gap-2 mt-2 cursor-pointer">
-              <input type="checkbox" checked={restoreSettings} onChange={e => setRestoreSettings(e.target.checked)} className="accent-pz-green" />
-              <span className="text-pz-text">Put the settings back too</span>
+              <input type="checkbox" checked={restoreSettings} onChange={e => setRestoreSettings(e.target.checked)} className="accent-hub-accent" />
+              <span className="text-hub-text">Put the settings back too</span>
             </label>
           </Row>
         )}
@@ -405,7 +406,7 @@ function CheckStep({ profile, backup, id, now, running, onBack, onGo }: {
         const fine = shared.filter(s => !s.newerWorld)
         const to = g.kind === 'switch' ? g.version || g.label : 'that version'
         return (
-          <p className={`text-xs rounded-md px-3 py-2 border ${othersRunning.length ? 'text-pz-red bg-pz-red/10 border-pz-red/30' : stuck.length ? 'text-pz-yellow bg-pz-yellow/10 border-pz-yellow/30' : 'text-pz-subtext bg-pz-darker border-pz-border'}`}>
+          <p className={`text-xs rounded-md px-3 py-2 border ${othersRunning.length ? 'text-hub-danger bg-hub-danger/10 border-hub-danger/30' : stuck.length ? 'text-hub-warn bg-hub-warn/10 border-hub-warn/30' : 'text-hub-subtext bg-hub-mantle border-hub-border'}`}>
             {othersRunning.length
               ? `Stop ${names(othersRunning)} first: ${othersRunning.length === 1 ? 'it uses' : 'they use'} the same game server files, which switch version too.`
               : <>
@@ -418,14 +419,14 @@ function CheckStep({ profile, backup, id, now, running, onBack, onGo }: {
       })()}
 
       {running && !blocked && (
-        <p className="text-xs text-pz-yellow bg-pz-yellow/10 border border-pz-yellow/30 rounded-md px-3 py-2">
+        <p className="text-xs text-hub-warn bg-hub-warn/10 border border-hub-warn/30 rounded-md px-3 py-2">
           The server is running{check.players ? ` with ${check.players} player${check.players === 1 ? '' : 's'} on. They get a 1 minute warning in chat, then it` : ', it'} stops first.
         </p>
       )}
 
       <div className="flex gap-3 justify-end pt-1">
-        <button onClick={onBack} className="btn-outline">Back</button>
-        <button onClick={go} disabled={blocked || othersRunning.length > 0} className={g.kind === 'blocked' && force ? 'btn-danger' : 'btn-primary'}>
+        <button onClick={onBack} className={buttonClass('secondary', 'md')}>Back</button>
+        <button onClick={go} disabled={blocked || othersRunning.length > 0} className={buttonClass(g.kind === 'blocked' && force ? 'danger' : 'primary', 'md')}>
           <History size={14} /> {g.kind === 'blocked' && force ? 'Restore anyway' : running ? 'Stop and roll back' : 'Roll back'}
         </button>
       </div>
@@ -435,12 +436,12 @@ function CheckStep({ profile, backup, id, now, running, onBack, onGo }: {
 
 function Row({ icon, title, children }: { icon: 'ok' | 'warn' | 'bad'; title: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-3 bg-pz-darker border border-pz-border rounded-lg p-3">
-      {icon === 'ok' ? <CheckCircle size={16} className="text-pz-green flex-shrink-0 mt-0.5" />
-        : icon === 'warn' ? <AlertTriangle size={16} className="text-pz-yellow flex-shrink-0 mt-0.5" />
-        : <XCircle size={16} className="text-pz-red flex-shrink-0 mt-0.5" />}
-      <div className="flex-1 min-w-0 text-sm text-pz-subtext">
-        <div className="text-xs font-semibold text-pz-text uppercase tracking-wide mb-0.5">{title}</div>
+    <div className="flex items-start gap-3 bg-hub-mantle border border-hub-border rounded-lg p-3">
+      {icon === 'ok' ? <CheckCircle size={16} className="text-hub-accent flex-shrink-0 mt-0.5" />
+        : icon === 'warn' ? <AlertTriangle size={16} className="text-hub-warn flex-shrink-0 mt-0.5" />
+        : <XCircle size={16} className="text-hub-danger flex-shrink-0 mt-0.5" />}
+      <div className="flex-1 min-w-0 text-sm text-hub-subtext">
+        <div className="text-xs font-semibold text-hub-text uppercase tracking-wide mb-0.5">{title}</div>
         {children}
       </div>
     </div>
@@ -455,13 +456,13 @@ function Done({ profile, result, undo, onClose, onBack }: { profile: ServerProfi
   if (!result.success) {
     return (
       <div className="space-y-4">
-        <div className="flex items-start gap-3 bg-pz-red/10 border border-pz-red/30 rounded-lg p-3">
-          <XCircle size={16} className="text-pz-red flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-pz-text">{result.message}</p>
+        <div className="flex items-start gap-3 bg-hub-danger/10 border border-hub-danger/30 rounded-lg p-3">
+          <XCircle size={16} className="text-hub-danger flex-shrink-0 mt-0.5" />
+          <p className="text-sm text-hub-text">{result.message}</p>
         </div>
         <div className="flex gap-3 justify-end">
-          {!undo && <button onClick={onBack} className="btn-outline"><ArrowLeft size={14} /> Back</button>}
-          <button onClick={onClose} className="btn-primary">Close</button>
+          {!undo && <button onClick={onBack} className={buttonClass('secondary', 'md')}><ArrowLeft size={14} /> Back</button>}
+          <button onClick={onClose} className={buttonClass('primary', 'md')}>Close</button>
         </div>
       </div>
     )
@@ -474,10 +475,10 @@ function Done({ profile, result, undo, onClose, onBack }: { profile: ServerProfi
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3">
-        <CheckCircle size={20} className="text-pz-green flex-shrink-0 mt-0.5" />
+        <CheckCircle size={20} className="text-hub-accent flex-shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm text-pz-text font-medium">{undo ? 'Undone. The world is back to how it was before.' : 'Done. The world is back to how it was.'}</p>
-          <p className="text-xs text-pz-subtext mt-0.5">
+          <p className="text-sm text-hub-text font-medium">{undo ? 'Undone. The world is back to how it was before.' : 'Done. The world is back to how it was.'}</p>
+          <p className="text-xs text-hub-subtext mt-0.5">
             {[
               result.gameChanged && `The server is on game ${result.gameChanged.version || result.gameChanged.label} now.`,
               result.settingsRestored && 'Settings went back too.',
@@ -489,24 +490,24 @@ function Done({ profile, result, undo, onClose, onBack }: { profile: ServerProfi
       </div>
 
       {result.gameChanged && result.playerSteps && (
-        <div className="bg-pz-yellow/10 border border-pz-yellow/30 rounded-lg p-3 space-y-2">
-          <p className="text-sm text-pz-text font-medium">Players need the same game version to join</p>
-          <div className="flex items-start gap-2 bg-pz-darker border border-pz-border rounded-md px-3 py-2">
-            <span className="text-sm text-pz-text flex-1 select-text">{result.playerSteps}</span>
+        <div className="bg-hub-warn/10 border border-hub-warn/30 rounded-lg p-3 space-y-2">
+          <p className="text-sm text-hub-text font-medium">Players need the same game version to join</p>
+          <div className="flex items-start gap-2 bg-hub-mantle border border-hub-border rounded-md px-3 py-2">
+            <span className="text-sm text-hub-text flex-1 select-text">{result.playerSteps}</span>
             <button
               onClick={() => { navigator.clipboard.writeText(result.playerSteps!); setCopied(true); setTimeout(() => setCopied(false), 1500) }}
-              className="text-pz-muted hover:text-pz-text flex-shrink-0 mt-0.5" title="Copy"
+              className="text-hub-muted hover:text-hub-text flex-shrink-0 mt-0.5" title="Copy"
             >
-              {copied ? <CheckCircle size={13} className="text-pz-green" /> : <Copy size={13} />}
+              {copied ? <CheckCircle size={13} className="text-hub-accent" /> : <Copy size={13} />}
             </button>
           </div>
-          <p className="text-xs text-pz-muted">It's in the invite message on the Overview too.</p>
+          <p className="text-xs text-hub-muted">It's in the invite message on the Overview too.</p>
         </div>
       )}
 
       <div className="flex gap-3 justify-end">
-        <button onClick={onClose} className="btn-outline">Close</button>
-        <button onClick={start} disabled={starting} className="btn-primary">
+        <button onClick={onClose} className={buttonClass('secondary', 'md')}>Close</button>
+        <button onClick={start} disabled={starting} className={buttonClass('primary', 'md')}>
           {starting ? <Loader size={14} className="animate-spin" /> : <Play size={14} />} Start the server
         </button>
       </div>

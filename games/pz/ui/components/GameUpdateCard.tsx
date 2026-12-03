@@ -5,6 +5,7 @@ import type { ServerProfile } from '../store/useAppStore'
 import { shortVersion, steamSwitchSteps } from '../../shared/gameVersion'
 import { useBusyFor, useNavHold } from '../lib/leaveGuard'
 import { pzApi } from '../api'
+import { buttonClass } from '../../../../core/ui/ds'
 
 const skipKey = (dir: string) => dir.toLowerCase()
 
@@ -40,7 +41,7 @@ export default function GameUpdateCard({ profile, update, onUpdated }: { profile
   if (install && phase !== 'working') {
     return (
       <Box tone="yellow" icon={<Loader size={14} className="animate-spin" />}>
-        <p className="flex-1">{install.progress || 'The game server is updating...'} <span className="text-pz-muted">Servers on these game files can start again when it's done.</span></p>
+        <p className="flex-1">{install.progress || 'The game server is updating...'} <span className="text-hub-muted">Servers on these game files can start again when it's done.</span></p>
       </Box>
     )
   }
@@ -49,7 +50,7 @@ export default function GameUpdateCard({ profile, update, onUpdated }: { profile
     return (
       <Box tone="green" icon={<CheckCircle size={14} />}>
         <p className="flex-1">The game server update finished. Servers on these game files can start again, and the version they're on now is shown above.</p>
-        <button onClick={() => setFinished(false)} className="text-pz-muted hover:text-pz-text"><X size={14} /></button>
+        <button onClick={() => setFinished(false)} className="text-hub-muted hover:text-hub-text"><X size={14} /></button>
       </Box>
     )
   }
@@ -83,7 +84,7 @@ export default function GameUpdateCard({ profile, update, onUpdated }: { profile
           Steam doesn't offer the "{update.branch}" version of the game anymore, so this server can't get updates and new players can't get that version.
           Pick another version in App settings.
         </p>
-        <button onClick={() => setActiveView('appsettings')} className="btn-outline text-xs py-1 px-2 flex-shrink-0">Go there</button>
+        <button onClick={() => setActiveView('appsettings')} className={`${buttonClass('secondary', 'sm')} flex-shrink-0`}>Go there</button>
       </Box>
     )
   }
@@ -93,30 +94,30 @@ export default function GameUpdateCard({ profile, update, onUpdated }: { profile
       <Box tone="green" icon={<CheckCircle size={14} />}>
         <p className="flex-1">
           The game server is updated{to ? ` to ${to}` : ''}. The worlds were backed up first, "Roll back" can take them back.
-          {stillStopped.length > 0 && <span className="text-pz-yellow"> {stillStopped.map(n => `"${n}"`).join(', ')} didn't start again, start {stillStopped.length === 1 ? 'it' : 'them'} from {stillStopped.length === 1 ? 'its' : 'their'} Overview.</span>}
+          {stillStopped.length > 0 && <span className="text-hub-warn"> {stillStopped.map(n => `"${n}"`).join(', ')} didn't start again, start {stillStopped.length === 1 ? 'it' : 'them'} from {stillStopped.length === 1 ? 'its' : 'their'} Overview.</span>}
         </p>
-        <button onClick={() => setPhase('idle')} className="text-pz-muted hover:text-pz-text"><X size={14} /></button>
+        <button onClick={() => setPhase('idle')} className="text-hub-muted hover:text-hub-text"><X size={14} /></button>
       </Box>
     )
   }
 
   if (update.updateAvailable && !update.steamManaged && (!skipped || phase !== 'idle')) {
     return (
-      <div className="card p-4 border-pz-yellow/40 space-y-3">
+      <div className="bg-hub-card border rounded-xl p-4 border-hub-warn/40 space-y-3">
         <div className="flex items-start gap-3">
-          <Download size={16} className="text-pz-yellow flex-shrink-0 mt-0.5" />
+          <Download size={16} className="text-hub-warn flex-shrink-0 mt-0.5" />
           <div className="flex-1 text-sm">
-            <p className="text-pz-text font-medium">Game server update{from && to ? `: ${from} → ${to}` : ''}</p>
-            <p className="text-pz-subtext text-xs mt-0.5">
+            <p className="text-hub-text font-medium">Game server update{from && to ? `: ${from} → ${to}` : ''}</p>
+            <p className="text-hub-subtext text-xs mt-0.5">
               Players on the new version can't join until the server updates. Every world on it gets backed up first, so you can roll back if the update breaks something.
               {!guard && ' It also updates by itself at the next daily or mod update restart.'}
             </p>
           </div>
         </div>
         {working ? (
-          <p className="text-sm text-pz-text flex items-center gap-2"><Loader size={14} className="animate-spin text-pz-green" /> {progress || install?.progress}</p>
+          <p className="text-sm text-hub-text flex items-center gap-2"><Loader size={14} className="animate-spin text-hub-accent" /> {progress || install?.progress}</p>
         ) : phase === 'confirm' ? (
-          <div className="bg-pz-darker border border-pz-border rounded-md p-3 space-y-2 text-xs text-pz-subtext">
+          <div className="bg-hub-mantle border border-hub-border rounded-md p-3 space-y-2 text-xs text-hub-subtext">
             <p>
               {runningOnIt.length
                 ? `${runningOnIt.map(p => `"${p.name}"`).join(', ')} ${runningOnIt.length === 1 ? 'is' : 'are'} running and will stop (players get a 1 minute warning in chat), then start again once the update is done, or right away if it doesn't work.`
@@ -124,15 +125,15 @@ export default function GameUpdateCard({ profile, update, onUpdated }: { profile
               {sharing.length > 1 && ` ${sharing.length} servers use these game files, they all get the update.`}
             </p>
             <div className="flex gap-2">
-              <button onClick={run} className="btn-primary text-xs py-1 px-3"><Download size={12} /> {runningOnIt.length ? 'Stop, back up & update' : 'Back up & update'}</button>
-              <button onClick={() => setPhase('idle')} className="btn-ghost text-xs py-1 px-3">Cancel</button>
+              <button onClick={run} className={buttonClass('primary', 'sm')}><Download size={12} /> {runningOnIt.length ? 'Stop, back up & update' : 'Back up & update'}</button>
+              <button onClick={() => setPhase('idle')} className={buttonClass('ghost', 'sm')}>Cancel</button>
             </div>
           </div>
         ) : (
           <div className="flex gap-2 flex-wrap items-center">
-            <button onClick={() => setPhase('confirm')} className="btn-primary text-xs py-1.5 px-3"><Download size={12} /> Back up & update</button>
-            <button onClick={notNow} className="btn-ghost text-xs py-1.5 px-3">Not now</button>
-            {phase === 'error' && <p className="text-xs text-pz-red w-full">{error}</p>}
+            <button onClick={() => setPhase('confirm')} className={buttonClass('primary', 'sm')}><Download size={12} /> Back up & update</button>
+            <button onClick={notNow} className={buttonClass('ghost', 'sm')}>Not now</button>
+            {phase === 'error' && <p className="text-xs text-hub-danger w-full">{error}</p>}
           </div>
         )}
       </div>
@@ -148,7 +149,7 @@ export default function GameUpdateCard({ profile, update, onUpdated }: { profile
         </p>
         <button
           onClick={() => { navigator.clipboard.writeText(steps); setCopied(true); setTimeout(() => setCopied(false), 1500) }}
-          className="btn-outline text-xs py-1 px-2 flex-shrink-0" title="Copy for your group chat"
+          className={`${buttonClass('secondary', 'sm')} flex-shrink-0`} title="Copy for your group chat"
         >
           {copied ? <CheckCircle size={12} /> : <Copy size={12} />} {copied ? 'Copied' : 'Copy'}
         </button>
@@ -160,13 +161,13 @@ export default function GameUpdateCard({ profile, update, onUpdated }: { profile
 
 function Box({ tone, icon, children }: { tone: 'yellow' | 'red' | 'green' | 'blue'; icon: React.ReactNode; children: React.ReactNode }) {
   const styles = {
-    yellow: ['bg-pz-yellow/10 border-pz-yellow/30', 'text-pz-yellow'],
-    red: ['bg-pz-red/10 border-pz-red/30', 'text-pz-red'],
-    green: ['bg-pz-green/10 border-pz-green/30', 'text-pz-green'],
-    blue: ['bg-pz-blue/10 border-pz-blue/30', 'text-pz-blue'],
+    yellow: ['bg-hub-warn/10 border-hub-warn/30', 'text-hub-warn'],
+    red: ['bg-hub-danger/10 border-hub-danger/30', 'text-hub-danger'],
+    green: ['bg-hub-accent/10 border-hub-accent/30', 'text-hub-accent'],
+    blue: ['bg-hub-info/10 border-hub-info/30', 'text-hub-info'],
   }[tone]
   return (
-    <div className={`flex items-center gap-3 text-sm rounded-lg px-4 py-3 border ${styles[0]} text-pz-text`}>
+    <div className={`flex items-center gap-3 text-sm rounded-lg px-4 py-3 border ${styles[0]} text-hub-text`}>
       <span className={styles[1]}>{icon}</span>
       {children}
     </div>

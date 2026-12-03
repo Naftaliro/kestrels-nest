@@ -10,6 +10,7 @@ import { useLeaveGuard } from '../lib/leaveGuard'
 import { isLinux, osPath, osText } from '../lib/platform'
 import type { SettingsTree } from '../../shared/gameConfig'
 import { pzApi } from '../api'
+import { buttonClass } from '../../../../core/ui/ds'
 
 // The settings normal people actually change. Everything else is one click away under "More settings".
 export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
@@ -125,7 +126,7 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
     <div className="h-full overflow-y-auto p-6 pb-24">
       <div className="max-w-2xl mx-auto space-y-4">
         {running && (
-          <p className="text-xs text-pz-yellow bg-pz-yellow/10 border border-pz-yellow/30 rounded-lg px-3 py-2">
+          <p className="text-xs text-hub-warn bg-hub-warn/10 border border-hub-warn/30 rounded-lg px-3 py-2">
             The server is running. Changes apply the next time it starts.
           </p>
         )}
@@ -140,7 +141,7 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
           <Field label="Admin password" hint={'Log in as "admin" with this password to be the admin in-game.'}>
             <div className="flex gap-2">
               <input type={showPw ? 'text' : 'password'} value={form.adminPassword} onChange={e => set('adminPassword', e.target.value)} className="input" />
-              <button onClick={() => setShowPw(s => !s)} className="btn-outline flex-shrink-0" title={showPw ? 'Hide' : 'Show'}>
+              <button onClick={() => setShowPw(s => !s)} className={`${buttonClass('secondary', 'md')} flex-shrink-0`} title={showPw ? 'Hide' : 'Show'}>
                 {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
               </button>
             </div>
@@ -164,28 +165,28 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
         </Card>
 
         <Card title="Difficulty">
-          <p className="text-xs text-pz-subtext -mt-1 mb-2">The game's own presets. Switching sets every world and zombie setting to that preset. Your world and mod settings stay.</p>
+          <p className="text-xs text-hub-subtext -mt-1 mb-2">The game's own presets. Switching sets every world and zombie setting to that preset. Your world and mod settings stay.</p>
           {Object.keys(presets).length === 0 ? (
-            <p className="text-xs text-pz-yellow">Couldn't find the game's presets in the server files. Check the server is installed (App settings).</p>
+            <p className="text-xs text-hub-warn">Couldn't find the game's presets in the server files. Check the server is installed (App settings).</p>
           ) : (
             <div className="grid grid-cols-2 gap-2">
               {(Object.keys(PRESETS) as PresetKey[]).filter(k => presets[k]).map(key => (
-                <button key={key} onClick={() => setPresetConfirm(key)} className="bg-pz-darker border border-pz-border rounded-lg p-3 text-left hover:border-pz-green transition-colors">
-                  <div className="flex items-center gap-1.5 text-sm font-semibold text-pz-text"><Skull size={12} className="text-pz-muted" /> {PRESETS[key].label}</div>
-                  <div className="text-xs text-pz-subtext mt-0.5">{PRESETS[key].blurb}</div>
+                <button key={key} onClick={() => setPresetConfirm(key)} className="bg-hub-mantle border border-hub-border rounded-lg p-3 text-left hover:border-hub-accent transition-colors">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold text-hub-text"><Skull size={12} className="text-hub-muted" /> {PRESETS[key].label}</div>
+                  <div className="text-xs text-hub-subtext mt-0.5">{PRESETS[key].blurb}</div>
                 </button>
               ))}
             </div>
           )}
-          {presetMsg && <p className="text-xs text-pz-green">{presetMsg}</p>}
+          {presetMsg && <p className="text-xs text-hub-accent">{presetMsg}</p>}
         </Card>
 
         <Card title="Keep it running">
           <Toggle label="Start when the app opens" hint="The server comes up by itself whenever the app opens." value={form.startWithApp} onChange={v => set('startWithApp', v)} />
           {form.startWithApp && withWindows === false && (
-            <p className="text-xs text-pz-subtext -mt-2 pl-[3.25rem]">
+            <p className="text-xs text-hub-subtext -mt-2 pl-[3.25rem]">
               To have it back up after the {osText().machine} restarts, also{' '}
-              <button onClick={async () => setWithWindows(await pzApi.system.startWithWindows(true))} className="text-pz-green underline">{isLinux() ? 'start the app when you log in' : 'start the app with Windows'}</button>.
+              <button onClick={async () => setWithWindows(await pzApi.system.startWithWindows(true))} className="text-hub-accent underline">{isLinux() ? 'start the app when you log in' : 'start the app with Windows'}</button>.
             </p>
           )}
           <Toggle label="Restart if it crashes" hint="Brings the server back by itself if it stops unexpectedly (gives up after 3 crashes in 30 minutes)." value={form.autoRestart} onChange={v => set('autoRestart', v)} />
@@ -220,7 +221,7 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
                   {[5, 10, 20, 50, 100].map(g => <option key={g} value={g}>Up to {g} GB</option>)}
                 </select>
               </Field>
-              <p className="col-span-2 text-xs text-pz-muted -mt-1">
+              <p className="col-span-2 text-xs text-hub-muted -mt-1">
                 Backups you make yourself and the last 3 from before a game update are always kept. The game's own backup at every start is turned off while this is on, so there's one backup instead of two.
               </p>
             </div>
@@ -255,7 +256,7 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
               <div className="flex gap-2">
                 {(['b42', 'b41'] as BuildVersion[]).map(v => (
                   <button key={v} onClick={() => set('buildVersion', v)} className={`flex-1 py-2 rounded-md border text-sm font-semibold transition-colors ${
-                    form.buildVersion === v ? 'bg-pz-green/20 border-pz-green text-pz-green' : 'border-pz-border text-pz-muted hover:border-pz-text'
+                    form.buildVersion === v ? 'bg-hub-accent/20 border-hub-accent text-hub-accent' : 'border-hub-border text-hub-muted hover:border-hub-text'
                   }`}>
                     {v === 'b42' ? 'Build 42' : 'Build 41 (legacy)'}
                   </button>
@@ -266,11 +267,11 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
         )}
 
         <Card title="More settings">
-          <p className="text-xs text-pz-subtext -mt-1 mb-2">Every single option the game has, for when you want to tweak things.</p>
+          <p className="text-xs text-hub-subtext -mt-1 mb-2">Every single option the game has, for when you want to tweak things.</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <button onClick={() => openAdvanced('sandbox')} className="btn-outline justify-center"><Sliders size={14} /> World & zombies</button>
-            <button onClick={() => openAdvanced('editor')} className="btn-outline justify-center"><Settings2 size={14} /> Server options</button>
-            {advanced && <button onClick={() => openAdvanced('raweditor')} className="btn-outline justify-center"><FileCode2 size={14} /> Raw files</button>}
+            <button onClick={() => openAdvanced('sandbox')} className={buttonClass('secondary', 'md')}><Sliders size={14} /> World & zombies</button>
+            <button onClick={() => openAdvanced('editor')} className={buttonClass('secondary', 'md')}><Settings2 size={14} /> Server options</button>
+            {advanced && <button onClick={() => openAdvanced('raweditor')} className={buttonClass('secondary', 'md')}><FileCode2 size={14} /> Raw files</button>}
           </div>
         </Card>
 
@@ -278,21 +279,21 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
 
         <Card title="Server">
           <div className="flex gap-2 flex-wrap">
-            <button onClick={duplicate} className="btn-outline"><Copy size={14} /> Make a copy</button>
-            <button onClick={() => setDeleteOpen(true)} disabled={running} className="btn-outline text-pz-red disabled:opacity-40"><Trash2 size={14} /> Delete server</button>
+            <button onClick={duplicate} className={buttonClass('secondary', 'md')}><Copy size={14} /> Make a copy</button>
+            <button onClick={() => setDeleteOpen(true)} disabled={running} className={`${buttonClass('secondary', 'md')} text-hub-danger`}><Trash2 size={14} /> Delete server</button>
           </div>
         </Card>
       </div>
 
       {(dirty || saved) && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 card px-4 py-3 shadow-2xl flex items-center gap-4 border-pz-green/40">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-hub-card border rounded-xl px-4 py-3 shadow-2xl flex items-center gap-4 border-hub-accent/40">
           {saved ? (
-            <span className="text-sm text-pz-green flex items-center gap-2"><CheckCircle size={14} /> Saved</span>
+            <span className="text-sm text-hub-accent flex items-center gap-2"><CheckCircle size={14} /> Saved</span>
           ) : (
             <>
-              <span className="text-sm text-pz-text">You have unsaved changes</span>
-              <button onClick={() => setForm(fromProfile())} className="btn-ghost text-xs">Undo</button>
-              <button onClick={save} className="btn-primary"><Save size={14} /> Save</button>
+              <span className="text-sm text-hub-text">You have unsaved changes</span>
+              <button onClick={() => setForm(fromProfile())} className={buttonClass('ghost', 'sm')}>Undo</button>
+              <button onClick={save} className={buttonClass('primary', 'md')}><Save size={14} /> Save</button>
             </>
           )}
         </div>
@@ -355,25 +356,25 @@ function DataFolderCard({ profile, running }: { profile: ServerProfile; running:
   const shares = info.shared || info.sharedWith.length > 0
   return (
     <Card title="Data folder">
-      <p className="text-xs text-pz-subtext -mt-1">Where this server keeps its world, settings, players and log.</p>
+      <p className="text-xs text-hub-subtext -mt-1">Where this server keeps its world, settings, players and log.</p>
       <div className="flex items-center gap-2">
-        <code className="text-xs text-pz-text bg-pz-darker border border-pz-border rounded-md px-3 py-1.5 flex-1 truncate select-text" title={info.path}>{info.path}</code>
-        {info.exists && <button onClick={() => pzApi.shell.openPath(info.path)} className="btn-outline text-xs flex-shrink-0"><FolderOpen size={12} /> Open folder</button>}
+        <code className="text-xs text-hub-text bg-hub-mantle border border-hub-border rounded-md px-3 py-1.5 flex-1 truncate select-text" title={info.path}>{info.path}</code>
+        {info.exists && <button onClick={() => pzApi.shell.openPath(info.path)} className={`${buttonClass('secondary', 'sm')} flex-shrink-0`}><FolderOpen size={12} /> Open folder</button>}
       </div>
       {shares && (
-        <div className="text-xs text-pz-subtext space-y-2">
+        <div className="text-xs text-hub-subtext space-y-2">
           <p>
             {info.shared ? "It's the shared Zomboid folder" : 'Other servers use this folder too'}
             {info.sharedWith.length > 0 ? `, together with ${info.sharedWith.map(n => `"${n}"`).join(', ')}` : ''}.
             {' '}Two servers running from one folder write one log, so each one's console and start check shows the other's, and the game's own backups rotate across both.
           </p>
-          <button onClick={() => setConfirm(true)} disabled={running || busy} className="btn-outline text-xs disabled:opacity-40" title={running ? 'Stop the server first' : ''}>
+          <button onClick={() => setConfirm(true)} disabled={running || busy} className={buttonClass('secondary', 'sm')} title={running ? 'Stop the server first' : ''}>
             {busy ? <Loader size={12} className="animate-spin" /> : <FolderInput size={12} />} {busy ? 'Copying...' : 'Give this server its own folder'}
           </button>
-          {running && <p className="text-pz-muted">Stop the server first.</p>}
+          {running && <p className="text-hub-muted">Stop the server first.</p>}
         </div>
       )}
-      {result && <p className={`text-xs ${result.ok ? 'text-pz-green' : 'text-pz-red'}`}>{result.text}</p>}
+      {result && <p className={`text-xs ${result.ok ? 'text-hub-accent' : 'text-hub-danger'}`}>{result.text}</p>}
       <ConfirmDialog
         isOpen={confirm}
         title="Give this server its own folder?"
@@ -388,8 +389,8 @@ function DataFolderCard({ profile, running }: { profile: ServerProfile; running:
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="card p-5 space-y-4">
-      <h3 className="section-title">{title}</h3>
+    <div className="bg-hub-card border border-hub-border rounded-xl p-5 space-y-4">
+      <h3 className="text-base font-semibold text-hub-text">{title}</h3>
       {children}
     </div>
   )
@@ -398,9 +399,9 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="label">{label}</label>
+      <label className="block text-sm font-medium text-hub-subtext mb-1.5">{label}</label>
       {children}
-      {hint && <p className="text-xs text-pz-muted mt-1">{hint}</p>}
+      {hint && <p className="text-xs text-hub-muted mt-1">{hint}</p>}
     </div>
   )
 }
@@ -408,12 +409,12 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <button onClick={() => onChange(!value)} className="w-full flex items-center gap-3 text-left">
-      <div className={`w-10 h-5 rounded-full relative transition-colors flex-shrink-0 ${value ? 'bg-pz-green' : 'bg-pz-border'}`}>
-        <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-pz-text transition-transform ${value ? 'translate-x-5' : 'translate-x-0.5'}`} />
+      <div className={`w-10 h-5 rounded-full relative transition-colors flex-shrink-0 ${value ? 'bg-hub-accent' : 'bg-hub-border'}`}>
+        <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-hub-text transition-transform ${value ? 'translate-x-5' : 'translate-x-0.5'}`} />
       </div>
       <div>
-        <div className="text-sm text-pz-text">{label}</div>
-        {hint && <div className="text-xs text-pz-muted">{hint}</div>}
+        <div className="text-sm text-hub-text">{label}</div>
+        {hint && <div className="text-xs text-hub-muted">{hint}</div>}
       </div>
     </button>
   )
@@ -441,22 +442,22 @@ function DiscordSettings({ webhook, playerEvents, serverName, onWebhook, onPlaye
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-pz-subtext -mt-1">
+      <p className="text-xs text-hub-subtext -mt-1">
         Post to a Discord channel when the server comes online (with the address to join), crashes, restarts or gets stopped.
       </p>
 
-      <button onClick={() => setHowTo(!howTo)} className="text-xs text-pz-blue flex items-center gap-1">
+      <button onClick={() => setHowTo(!howTo)} className="text-xs text-hub-info flex items-center gap-1">
         {howTo ? <ChevronDown size={12} /> : <ChevronRight size={12} />} How do I get a webhook link?
       </button>
       {howTo && (
-        <ol className="text-xs text-pz-subtext list-decimal pl-5 space-y-1">
+        <ol className="text-xs text-hub-subtext list-decimal pl-5 space-y-1">
           <li>In Discord, hover over the channel you want updates in and click the gear (<b>Edit Channel</b>).</li>
           <li>Go to <b>Integrations</b> → <b>Webhooks</b> → <b>New Webhook</b>.</li>
           <li>Click the new webhook, then <b>Copy Webhook URL</b>.</li>
           <li>Paste it below, hit <b>Send test message</b>, then <b>Save</b>.</li>
         </ol>
       )}
-      <p className="text-xs text-pz-muted">You need to be an admin of the Discord server (or have "Manage Webhooks"). Anyone with the link can post in that channel, so keep it to yourself.</p>
+      <p className="text-xs text-hub-muted">You need to be an admin of the Discord server (or have "Manage Webhooks"). Anyone with the link can post in that channel, so keep it to yourself.</p>
 
       <div className="flex gap-2">
         <input
@@ -466,13 +467,13 @@ function DiscordSettings({ webhook, playerEvents, serverName, onWebhook, onPlaye
           placeholder="https://discord.com/api/webhooks/..."
           className="input"
         />
-        <button onClick={sendTest} disabled={!valid || test.busy} className="btn-outline flex-shrink-0 text-xs">
+        <button onClick={sendTest} disabled={!valid || test.busy} className={`${buttonClass('secondary', 'sm')} flex-shrink-0`}>
           {test.busy ? <Loader size={12} className="animate-spin" /> : <Send size={12} />} Send test message
         </button>
       </div>
-      {webhook && !valid && <p className="text-xs text-pz-yellow flex items-center gap-1"><AlertCircle size={12} /> That doesn't look like a webhook link. It should start with https://discord.com/api/webhooks/</p>}
+      {webhook && !valid && <p className="text-xs text-hub-warn flex items-center gap-1"><AlertCircle size={12} /> That doesn't look like a webhook link. It should start with https://discord.com/api/webhooks/</p>}
       {test.message && (
-        <p className={`text-xs flex items-center gap-1 ${test.ok ? 'text-pz-green' : 'text-pz-yellow'}`}>
+        <p className={`text-xs flex items-center gap-1 ${test.ok ? 'text-hub-accent' : 'text-hub-warn'}`}>
           {test.ok ? <CheckCircle size={12} /> : <AlertCircle size={12} />} {test.message}
         </p>
       )}

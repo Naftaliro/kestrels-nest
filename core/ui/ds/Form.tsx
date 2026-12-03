@@ -26,9 +26,11 @@ export interface FieldProps {
 export function Field({ label, hint, error, htmlFor, icon, className = '', children }: FieldProps) {
   const auto = useId()
   const id = htmlFor || auto
+  // the label points at the control when it knows its id (children as a function, or htmlFor)
+  const linked = !!htmlFor || typeof children === 'function'
   return (
     <div className={className}>
-      <label htmlFor={id} className="flex items-center gap-1.5 text-sm font-medium text-hub-subtext mb-1.5">
+      <label htmlFor={linked ? id : undefined} className="flex items-center gap-1.5 text-sm font-medium text-hub-subtext mb-1.5">
         {icon && <span aria-hidden className="text-hub-muted">{icon}</span>}{label}
       </label>
       {typeof children === 'function' ? children(id) : children}
