@@ -1,0 +1,15 @@
+{
+  "setupComplete": true,
+  "steamcmdDir": "%KNOX_TOOLS%",
+  "serverInstallPath": "%KNOX_SERVER%",
+  "buildVersion": "b42",
+  "advancedMode": false,
+  "steamManaged": false,
+  "playitEnabled": true,
+  "steamApiKey": "0123456789ABCDEF0123456789ABCDEF",
+  "role": "host",
+  "modBackups": true,
+  "askBeforeServerUpdate": true,
+  "serverBranches": { "%KNOX_SERVER_LC%": "unstable" },
+  "hidePublicIp": true
+}

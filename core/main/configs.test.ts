@@ -113,6 +113,7 @@ describe("config files the game rewrites while its server runs (writeWhen: 'stop
     state = 'running'
     const doc = await readConfig(d, 'server-ini', 'p1')
     expect(doc.lockedReason).toMatch(/Stop the server, then save/)
+    expect(doc.lockedAction).toEqual({ kind: 'stop-server', label: 'Stop the server' })
     const before = readFileSync(ini, 'utf-8')
     const r = await writeConfigValues(d, 'server-ini', 'p1', { MaxPlayers: 4 })
     expect(r).toMatchObject({ success: false })
@@ -122,6 +123,7 @@ describe("config files the game rewrites while its server runs (writeWhen: 'stop
     expect(readFileSync(ini, 'utf-8')).toBe(before)
     state = 'stopped'
     expect((await readConfig(d, 'server-ini', 'p1')).lockedReason).toBeUndefined()
+    expect((await readConfig(d, 'server-ini', 'p1')).lockedAction).toBeUndefined()
     expect((await undoLastConfigSave(d, 'server-ini', 'p1')).success).toBe(true)
   })
   it('leaves files without the flag alone', async () => {

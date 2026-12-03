@@ -1,0 +1,301 @@
+GameHub (working name) - code and security review of main @ 775aacc
+=====================================================================
+
+Scope: core/, shared/, games/pz, games/valheim, games/palworld as of 775aacc (branch "review").
+Method: static reading of every ipcMain handler and the data paths from untrusted inputs (share
+codes, join links, Thunderstore, Workshop/Info.json, r2modman codes, server logs) to their sinks
+(spawn, file writes, config files, network), plus throwaway vitest PoCs run from an uncommitted
+scratch folder. Nothing was launched (no game, no server, no app), no real game folders touched.
+Context: Knox Launcher's review (knox-qa/security/SECURITY_REVIEW.md, review/notes.txt). The Knox
+fixes F1-F5 are present in the PZ code here (digit-only Workshop ids, no shell:true, pack key
+checks, private INI keys, Steam-only thumbnails, CSP) and were not re-reviewed line by line.
+
+Test suite at 775aacc: 121 files / 1107 tests pass, 4 skipped (npm ci --ignore-scripts; vitest run).
+
+Severity counts (this report): critical 0, high 0, medium 7, low 16, info 6.
+
+Threat model in short: the renderer is trusted code (React, CSP, no remote content) but is treated
+as a defense-in-depth boundary like Knox did. Untrusted inputs are: share codes and gamehub:// join
+links (anyone can make one), Thunderstore packages and the Thunderstore index, Steam Workshop
+items' files, r2modman profile codes, server log lines (player names, chat), and anything on the
+network. "Confirmed" = traced end to end in code and, where marked, reproduced with a PoC.
+
+
+=====================================================================
+MEDIUM
+=====================================================================
+
+M1  Concurrent start of the same supervised server spawns two processes (orphan, port clash,
+    two servers on one world)                                             [confirmed, PoC]
+    core/main/process/supervisedController.ts:120-133, core/main/process/supervisor.ts:235-300
+    What: start() checks supervisor.isRunning(id), then awaits the pre-start checks, beforeStart
+    and the 'spawn' event; the state only becomes 'starting' after the spawn resolves
+    (supervisor.ts:300, :251). A second start in that window passes both isRunning checks. The
+    second Running record replaces the first in the map; the first child's exit handler then sees
+    running.get(id) !== r and returns, so the first server is untracked: never stopped, not in the
+    quit question, run record overwritten.
+    PoC: two concurrent ProcessSupervisor.start('s1', ...) calls with a fake spawn -> both
+    fulfilled, spawn called twice.
+    Scenario: double click on Start (or Start in the Server tab and the library card), Valheim's
+    "restart" racing a Start, Palworld mods:startWithout while a start is in flight. On Windows
+    the Valheim server runs in its own hidden console (own-console mode), so the orphan keeps
+    running after the app closes and keeps the port; on Linux detached servers do the same. Two
+    Valheim servers on the same -savedir both write the world.
+    Fix: mark the profile 'starting' synchronously (a Set of pending starts in the controller,
+    or setState before the first await in supervisor.start, rolled back on failure), and refuse
+    a start while one is pending.
+
+M2  Start is not held back until "adopt servers left running" finishes: a server kept running
+    from the last session can be started a second time                 [confirmed by reading]
+    core/main/games.ts:71,97 (adopting map is filled, never awaited), supervisedController.ts:188-199
+    What: controllerOf() kicks off adoptRunning() in the background. On Windows each run record
+    needs processPath() (a PowerShell Get-Process, ~0.5-2 s, sequential per record). Until then
+    supervisor.state(id) is 'stopped', the UI shows the server stopped and hub:servers:start /
+    game:<id>:servers:start go through. adopt() later returns true early because isRunning is now
+    true, so the old process is never followed.
+    Scenario: user chose "Keep running in background", the PC logs in with "Start with Windows",
+    the user (or an auto-start) presses Start in the first seconds. Two Valheim servers on the
+    same port/world; the old one can't be stopped from the app any more.
+    Fix: await adopting.get(gameId) in every start path (controller start and the game's own
+    servers:start), and show "checking for running servers" until it settles.
+
+M3  Share code / join link preview doesn't say which mods get installed (Valheim), but one click
+    installs arbitrary Thunderstore packages (code) into a new profile          [confirmed]
+    games/valheim/main/share.ts:94-109 (previewLines), core/main/games.ts:234-248 (profile codes:
+    "Adds the mod profile X (N mods)"), JoinFlow.tsx; import: share.ts:111-146,
+    profiles.ts:152-168
+    What: a gamehub://join/<code> link opened from any web page or chat opens the Join dialog with
+    the code filled in. The preview shows counts only ("Makes a new mod profile with 12 mods"), not
+    Owner-Name@version. "Add it" downloads and installs every listed package (BepInEx plugins are
+    .NET DLLs that run with the user's rights when that profile is launched), plus the loader's
+    winhttp.dll/doorstop_config.ini into the Valheim game folder. Mods come from Thunderstore,
+    not from the code, but anyone can publish a package there.
+    Scenario: attacker posts a join link "join my server" whose code lists a popular mod pack plus
+    one malicious package of theirs; the victim sees "12 mods", clicks Add it, plays.
+    Fix: list every mod (Owner-Name and version, and which ones are new to this PC) in the preview
+    for both share bundles and profile bundles; flag packages with few downloads or that are not
+    in the local index; keep the "only from people you know" line next to the button.
+
+M4  An admin password is silently replaced when the stored one can't be decrypted
+                                                                            [confirmed, PoC]
+    core/main/security/secrets.ts:50-75 (decode -> undefined -> getOrCreate makes a new one),
+    games/palworld/main/settingsFile.ts:21-24,45-52
+    What: get() returns undefined both for "no secret" and for "decrypt failed" (Linux keyring
+    still locked at autostart, safeStorage reporting basic_text for a moment, DPAPI after a
+    password reset or a profile copied to another PC). getOrCreate() then generates a new value
+    and set() overwrites the old encrypted entry (in plain text if the OS store is unavailable).
+    PoC: store with a cipher that starts failing -> second getOrCreate returns a different value
+    and it is what get() returns afterwards.
+    Scenario (Palworld): a server kept running in the background was started with password A. The
+    app starts at login before the keyring unlocks; adoption/polling calls apiFor() ->
+    adminPasswordOf() -> new password B is stored. The REST API refuses B, so Stop can't save and
+    the supervisor kills it after 75 s ("last few minutes may not be saved"); player polling and
+    kick/ban fail. Also: the old secret is gone for good, and on a box without keyring the new one
+    is written in plain text without telling the user.
+    Fix: distinguish "missing" from "unreadable" (throw or return a sentinel), never overwrite an
+    'os' entry that fails to decrypt, and surface "unlock your keyring / re-enter" instead.
+
+M5  Renaming (or toggling mods in) the active PZ client profile overwrites changes the player made
+    in the game's own Mods screen                                         [confirmed by reading]
+    games/pz/main/clientProfiles.ts:152-157 (update), :180, :205, :232-241, :268
+    What: activate/duplicate/mods/snapshot first run syncFromGame() (default.txt -> profile), but
+    update() (used by rename, setEnabled, setList, restoreSnapshot) loads the stored profile and,
+    when it's the active one, rewrites Zomboid/mods/default.txt from it without syncing first.
+    Also clientMods:profile syncs for display but never saves the synced list.
+    Scenario: player turns on 3 mods in PZ's main menu, later renames "My mods" in the app ->
+    default.txt is rewritten with the old list; the 3 mods are silently off (and the stored
+    profile never learns about them). Same through the rollback of "last working setup".
+    Fix: run syncFromGame + save at the start of update() (and in profile()), before applying fn.
+
+M6  Interrupted mod installs are never put back; the plan executor's recovery is dead code
+                                                                            [confirmed by reading]
+    core/main/mods/planExecutor.ts:264-279 (recoverInterrupted: no caller anywhere),
+    games/valheim/main/mods.ts:197-211
+    What: the header promises "an interrupted plan is put back the next time", but nothing calls
+    recoverInterrupted(). If the app is closed/crashes/loses power mid-install (multi-hundred-MB
+    packs, the quit guard doesn't know about mod jobs), the profile/server mod set keeps half a
+    mod: the old version's folders already moved to undo/, the new one partly written, and
+    gamehub-mods.json (written only after the plan) still says the old version. Stale
+    "<file>.gh-<pid>-<n>.tmp" files stay in BepInEx/plugins. Unfinished undo folders are never
+    pruned (pruneUndo only prunes done ones).
+    Fix: call recoverInterrupted(undoDir) for each game's undo dir at startup (before the mod
+    watcher and before any server start), and have the quit guard wait for or warn about running
+    mod jobs / SteamCMD installs.
+
+M7  Palworld REST admin API: the app's admin password goes to the window, into config history,
+    and the API listens on all interfaces                                 [confirmed by reading]
+    core/main/games.ts:205 + core/main/configs.ts:77-87 (readConfig returns raw text and values),
+    games/palworld/main/configs.ts, core/main/configs.ts:90-97 (history copies)
+    What: secrets.ts and the preload say "the window never gets a secret", but hub:configs:read
+    for Palworld returns PalWorldSettings.ini verbatim (AdminPassword=...) and its parsed values,
+    and the raw editor shows it. Every save keeps a plain-text copy of the ini (with the admin
+    password) in <game data>/config-history, outside the safeStorage protection. A user who edits
+    AdminPassword in the form is silently overridden by ensureSettings() on the next start.
+    Separately, Palworld's REST API binds 0.0.0.0. The app never opens the TCP port in the
+    firewall (good, gameFirewall.ts filters localOnly), but if the user ever accepted Windows'
+    "allow PalServer on public/private networks" prompt, the API with this password is reachable
+    from the LAN; the window-side exposure makes it easier to leak (screen share, streaming).
+    Fix: have the Palworld codec mask AdminPassword in read() and keep it on write (or mark the
+    field secret in the schema and strip it in readConfig for secret fields), redact it in the raw
+    text, don't write it to config history (or encrypt history), make AdminPassword read-only in
+    the form. Mention in the UI that the REST port must stay closed.
+
+
+=====================================================================
+LOW
+=====================================================================
+
+L1  Share-code config keys inject lines into BepInEx .cfg files            [confirmed, PoC]
+    shared/share/shareCode.ts:165-169 (keys: only length <= 200), games/valheim/main/share.ts:149-163,
+    games/valheim/shared/coreSchemas.ts:87-100, bepinexCfg.ts:169 (raw `${key} = ${value}`)
+    Values with CR/LF are dropped, keys aren't checked. PoC: key "General.A = 1\n[Server]\nFoo"
+    writes a new [Server] section with "Foo = false" into the friend's com.x.cfg. The SECRET_KEY
+    filter still applies to the whole key, so this doesn't bypass it, and the code can already set
+    arbitrary keys; the gain is arbitrary lines/sections and malformed files. Same path via
+    profile codes (profiles.ts importSpec -> mergeConfigs).
+    Fix: in bundleProblem require setting keys to match /^[^\r\n=\[\]#]{1,200}$/ (or a stricter
+    section.key shape), and reject CR/LF/=/[ in setValue's key.
+
+L2  Restore/undo of an old mod plan corrupts the mod set; IPC still reachable  [confirmed]
+    games/valheim/main/index.ts:368-369, planExecutor.ts:146-156,256-262
+    game:valheim:mods:undo accepts any finished plan id (not only the newest), across all
+    profiles and servers (one shared undo dir), with no modJob lock and no "server running"
+    check, and it doesn't revert gamehub-mods.json (written outside the plan). Undoing an older
+    plan deletes files a newer plan wrote. No UI calls it today (dormant), but the generic game
+    preload exposes every game:valheim:* channel. Fix: remove the channels until there's a UI, or
+    allow only the newest plan per target, take the modJob lock, check the server is stopped and
+    snapshot/restore gamehub-mods.json with the plan.
+
+L3  Palworld installDir accepted by string prefix                         [confirmed by reading]
+    games/palworld/main/index.ts:55-60: `dir.startsWith(serversInstallRoot(ctx))` without a
+    separator or normalisation, so "<root>\..\..\Users\me\Desktop" or "<root>-evil" passes (the
+    installDirProblem blocklist still catches system/Startup folders). Renderer-only input
+    (defense in depth: SteamCMD would write server files there). Fix: localPath() it first and use
+    isInside(dir, root).
+
+L4  Windows processPath reads PowerShell output in the wrong code page     [plausible, needs test]
+    core/main/process/processPath.ts:14-15. No [Console]::OutputEncoding = UTF-8 (winConsole.ts
+    and Knox's later fix set it), PS 5.1 writes the OEM code page when redirected. A server under a
+    path with non-ASCII letters (C:\Users\José\...) never matches its run record, adopt() drops the
+    record and the still-running server becomes invisible (then M1/M2 make a second copy likely).
+    Same class as Knox notes' signature bug. Fix: prefix the script with the UTF-8 output line, or
+    compare (Get-Process).Path inside PowerShell like ctrlCScript does.
+
+L5  Snapshot hard-link dedupe trusts size + mtime within 2 ms              [plausible]
+    core/main/backups/snapshots.ts:146-150. On filesystems with coarse mtimes (FAT/exFAT 2 s, some
+    network shares 1 s) a file rewritten with the same size inside the same tick is linked to the
+    previous snapshot's copy, so the new snapshot silently holds old data. Worlds on USB/exFAT
+    drives are the realistic case. Fix: only link when mtime resolution is fine (compare ns or
+    require mtime < snapshot start - 2 s), or hash small files.
+
+L6  Undo of a config save drops the current text                          [confirmed by reading]
+    core/main/configs.ts:157-172: "Undo last save" writes the newest history entry over the file
+    and deletes that entry, without keeping the text it replaces; an accidental undo of a good
+    save (or an undo after the game rewrote the file) can't be redone. Fix: keepHistory() the
+    current text (as a "before undo" entry) before writing.
+
+L7  Secret store resets on a read error                                   [confirmed by reading]
+    secrets.ts:40-48: read() returns {} on any error (file locked by AV/backup tool, half-written
+    by another process), and set() then writes {} + the new key: every other secret of that game
+    is lost. Fix: only treat ENOENT as empty; on parse errors keep the bad file aside and refuse.
+
+L8  SteamCMD bootstrap download: no status check, size limit or timeout   [confirmed by reading]
+    core/main/steam/steamcmd.ts:151-171. A non-200 body is saved as steamcmd.zip and the unpack
+    fails with a confusing error; a stalled connection hangs the install forever (no timeout).
+    https-only redirects are enforced (good). Fix: use core/main/net/http.ts (status, maxBytes,
+    timeoutMs, allowHosts) or add the same checks.
+
+L9  httpRequest timeout is an idle timeout, 1 GB buffered in memory        [confirmed by reading]
+    core/main/net/http.ts:67-71, games/valheim/main/download.ts:20. A server that trickles bytes
+    keeps a download alive indefinitely; a 1 GB package is held in RAM before being written.
+    Fix: an overall deadline, and stream large downloads to a temp file.
+
+L10 Palworld numeric settings written raw when they don't parse            [confirmed by reading]
+    games/palworld/shared/settings.ts:271-278: a float/int value that isn't a number is written
+    as typed, so "1,RESTAPIEnabled=False" becomes another OptionSettings entry. Input is the user's
+    own form/raw editor (validateAll may already reject non-numbers for typed fields), so impact is
+    a self-inflicted broken ini. Fix: refuse non-numeric values instead of passing them through.
+
+L11 Leftover Knox strings/paths in the inherited updater                  [confirmed]
+    core/main/updater/updater.ts:396-402 ('knox-launcher-update' temp dir, "Knox Launcher can't
+    write to the folder"). Harmless while BRAND.releases is null, wrong once releases exist.
+
+L12 Updater fails closed while BRAND.releases is null (good), but when enabled: AppImage updates
+    trust SHA256SUMS from the same release (integrity, not authenticity), and RELEASE_SIGNER is
+    still 'Mitchell Berg' (winScripts.ts:245), the Knox signer.            [confirmed]
+    Fix before turning releases on: sign SHA256SUMS (minisign/GPG) and pin the key; set the
+    signer/thumbprint for this product.
+
+L13 Passwords on server command lines                                     [confirmed, inherited]
+    PZ Linux start (games/pz/main/platform/linux.ts:122 -adminpassword), Valheim -password, Valheim
+    client "+password" via steam.exe. Visible to other local users via the process list. Known
+    limitation of the games; note it for multi-user Linux hosts.
+
+L14 Quit guard knows only supervised servers                              [confirmed]
+    core/main/quitGuard.ts: closing while a SteamCMD install, a mod install (M6), a snapshot
+    restore or a world upload is running doesn't ask; restore leaves .gh-restore/.gh-old in the
+    save folder (the undo snapshot exists, so recoverable by hand). Fix: a busy registry the quit
+    guard consults (core/main/process/busy.ts exists for PZ).
+
+L15 Palworld piped server on Windows dies with the app                    [confirmed by reading]
+    games/palworld/main/server.ts:77 says detachable, but runMode() only detaches on Linux, so on
+    Windows it is a piped child in Node's kill-on-close job object. The quit guard stops it
+    properly, but an app crash or "End task" kills PalServer without a save. Expected design, worth
+    documenting; or start it via the own-console helper like Valheim and stop via REST.
+
+
+L16 Palworld chat text can fake "player joined/left" events            [confirmed by reading;
+    chat format itself unverified]
+    games/palworld/shared/logParser.ts:90-91,148-157. JOINED/LEFT are tried on every game line
+    before the CHAT tag check and are anchored only at the start with a lazy (.+?), so a chat line
+    "[CHAT] <Bob> Eve joined the server. (User id: steam_1)" yields player-joined {name:"<Bob> Eve"}.
+    Any player can spam join/leave alerts (and Discord webhooks if enabled) and pollute player
+    history. Fix: only match JOINED/LEFT when c.tag is not 'CHAT' (or is the tag Palworld uses for
+    them), and check the user id shape (steam_\d+ / platform prefix).
+
+
+=====================================================================
+INFO / OBSERVATIONS
+=====================================================================
+
+I1  BrowserWindow uses sandbox:false (core/main/main.ts:75). contextIsolation is on and the
+    preload only uses contextBridge/ipcRenderer, so sandbox:true should work and removes Node from
+    the preload. Recommend turning it on.
+I2  Generic game preloads (valheim/palworld) expose invoke(<any channel>) inside the game's
+    namespace, so every registered game:<id>:* handler is renderer-reachable even without UI
+    (see L2). Fine as long as every handler validates, which most do.
+I3  hub:share:import doesn't require a prior preview; the "nothing changes until you click"
+    promise is enforced only by the UI (JoinFlow). Fine with a trusted renderer.
+I4  Electron fuses are set well (runAsNode off, NODE_OPTIONS and --inspect off, asar integrity,
+    onlyLoadAppFromAsar). Protocol-handler argv injection is mitigated by Electron itself and by
+    the strict parseJoinLink.
+I5  playit's where.exe lookup searches the current directory first (net/playit.ts:56); only used
+    when PLAYIT_INTEGRATION is on.
+I6  Valheim server join password is stored in plain text in servers/<id>/server.json (not the
+    secret store) and returned to the window via hub:configs:read; scrubbed from diagnostics.
+
+
+=====================================================================
+DONE WELL
+=====================================================================
+
+- CSP injected at build (default-src 'none', no inline scripts in production, img/connect/frame
+  allow-lists), will-navigate/setWindowOpenHandler only hand http(s) to the browser, workshop
+  webview forced into its own partition with permissions, device access and downloads denied.
+- fs:readFile/writeFile and shell:openPath limited to config types inside game folders or files
+  picked in a dialog; junction-aware insideRoots(); UNC/device/ADS paths refused.
+- No shell:true anywhere; SteamCMD args built as arrays with digit-only Workshop ids and checked
+  install dirs; firewall .cmd written into a fresh mkdtemp folder, UDP-only rules per program,
+  localOnly ports filtered out centrally; winConsole passes everything base64 to PowerShell.
+- Share codes: size and decompression limits, checksum, strict shape checks, mod-id rules per
+  source, admin secrets checked against every exported bundle (leaksSecret).
+- Zip handling: own reader with entry/size limits, CRC and size checks, safeRelativePath, and the
+  plan executor re-checks every path (after links) against allowed roots, atomic writes, journal.
+- Webhooks: strict Discord URL parser, masked in the UI, encrypted at rest, scrubbed from logs.
+- Secrets generated with crypto.randomInt, clipboard cleared after 2 min, diagnostics scrubbed of
+  stored secrets, passwords, Steam IDs, public IPs and the user name.
+- Palworld: Info.json PackageName and PalModSettings entries validated, OptionSettings keys and
+  line breaks checked, WorldOption.sav set aside (never deleted) with an undo.
+- Snapshot restore stages a full copy and swaps by rename with rollback; retention keeps manual
+  snapshots and a bounded number of undo snapshots.
+- Updater is inert and fails closed while BRAND.releases is null.

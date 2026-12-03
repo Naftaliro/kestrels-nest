@@ -1,0 +1,22 @@
+[
+  {
+    "id": "9b2e7c41-0d3f-4a5b-8c6d-7e8f9a0b1c2d",
+    "addedAt": "2026-10-02T19:00:00.000Z",
+    "pack": {
+      "format": "pzm-server-pack",
+      "version": 1,
+      "createdAt": "2026-10-02T18:55:00.000Z",
+      "server": { "name": "Dave's Apocalypse", "address": "dave.example.net", "port": 16261, "build": "b42", "game": { "branch": "unstable", "version": "42.22.2" } },
+      "workshopItems": [{ "workshopId": "2392709985", "name": "Tsar's Common Library" }],
+      "mods": ["tsarslib"],
+      "maps": [],
+      "localMods": []
+    },
+    "account": { "username": "survivor", "password": "pw-for-dave" }
+  },
+  {
+    "id": "not a valid id!",
+    "addedAt": "2026-10-03T19:00:00.000Z",
+    "pack": { "format": "something-else" }
+  }
+]

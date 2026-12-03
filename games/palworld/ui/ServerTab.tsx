@@ -4,10 +4,10 @@
 // ban, a message to everyone), the admin password the app keeps, and the firewall.
 
 import { useCallback, useEffect, useState } from 'react'
-import { Server, Play, Square, RotateCw, Plus, Download, Users, Shield, KeyRound, FolderOpen, CheckCircle2, Circle, Flame, Trash2, Globe, Megaphone, AlertTriangle, Undo2, Wrench, Gamepad2, Copy, SlidersHorizontal } from 'lucide-react'
+import { Server, Play, Square, RotateCw, Plus, Download, Users, Shield, KeyRound, FolderOpen, CheckCircle2, Circle, Flame, Trash2, Globe, Megaphone, AlertTriangle, Undo2, Wrench, Gamepad2, Copy, SlidersHorizontal, XCircle } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
-import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, Switch, toast } from '../../../core/ui/ds'
+import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, Switch, toast, problemsTone } from '../../../core/ui/ds'
 import ConfirmDialog from '../../../core/ui/components/ConfirmDialog'
 import { call, copyText, hub, FIELD, LABEL, HELP } from './api'
 import { usePal, stateOf, installServer } from './store'
@@ -165,12 +165,17 @@ function ChecksCard({ s }: { s: ServerView }) {
     load(); usePal.getState().refresh()
   }
   return (
-    <Card tone={data.problems.some(p => p.level === 'error') ? 'danger' : 'neutral'}>
-      <CardHeader icon={<AlertTriangle size={18} />} title={data.problems.length ? 'Before you start' : 'Fixes you can undo'} />
+    <Card tone={problemsTone(data.problems.map(p => p.level))}>
+      <CardHeader icon={data.problems.some(p => p.level === 'error') ? <XCircle size={18} className="text-hub-danger" /> : <AlertTriangle size={18} className={data.problems.length ? 'text-hub-warn' : undefined} />}
+        title={data.problems.length ? 'Before you start' : 'Fixes you can undo'} />
       <div className="space-y-4">
         {data.problems.map(p => (
-          <div key={p.id} className="space-y-2">
-            <p className="text-sm font-semibold text-hub-text">{p.title}</p>
+          <div key={p.id} className="space-y-2" data-level={p.level}>
+            <p className={`text-sm font-semibold flex items-center gap-2 flex-wrap ${p.level === 'error' ? 'text-hub-danger' : 'text-hub-warn'}`}>
+              {p.level === 'error' ? <XCircle size={16} aria-hidden /> : <AlertTriangle size={16} aria-hidden />}
+              <span className="text-hub-text">{p.title}</span>
+              <Badge tone={p.level === 'error' ? 'danger' : 'warn'}>{p.level === 'error' ? 'Stops the start' : 'Warning'}</Badge>
+            </p>
             <p className="text-sm text-hub-subtext">{p.message}</p>
             {p.details?.length ? <Details label="What it overrides"><ul className="text-sm text-hub-subtext list-disc pl-5">{p.details.map(d => <li key={d}>{d}</li>)}</ul></Details> : null}
             {p.fix && (

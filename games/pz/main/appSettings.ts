@@ -42,7 +42,7 @@ export interface AppSettings {
 // (one copy for every game)
 const home = () => process.env.HOME || os.homedir()
 
-const DEFAULTS: Omit<AppSettings, keyof Pick<AppSettings, 'steamcmdDir' | 'playitEnabled'>> = {
+export const DEFAULTS: Omit<AppSettings, keyof Pick<AppSettings, 'steamcmdDir' | 'playitEnabled'>> = {
   setupComplete: false,
   serverInstallPath: IS_WINDOWS ? 'C:\\PZServer' : join(home(), 'PZServer'),
   buildVersion: 'b42',
@@ -93,6 +93,22 @@ export function saveSettings(patch: Partial<AppSettings>): AppSettings {
   mkdirSync(gameDataDir('pz'), { recursive: true })
   writeFileSync(settingsPath(), JSON.stringify(own, null, 2), 'utf-8')
   return loadSettings()
+}
+
+// The settings file as it is (only what was ever set), and taking keys out of it: the Knox
+// import's undo puts back "never set"
+export function loadOwnSettings(): Record<string, unknown> {
+  const own = loadOwn()
+  for (const k of SHARED_KEYS) delete own[k]
+  return own
+}
+
+export function removeOwnSettings(keys: string[]): void {
+  const own = loadOwn()
+  if (!keys.some(k => k in own)) return
+  for (const k of keys) delete own[k]
+  mkdirSync(gameDataDir('pz'), { recursive: true })
+  writeFileSync(settingsPath(), JSON.stringify(own, null, 2), 'utf-8')
 }
 
 export function steamcmdExe(settings = loadSettings()): string {

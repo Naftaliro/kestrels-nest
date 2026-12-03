@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react'
 import { Stethoscope, Play, RotateCcw, ArrowLeft, AlertTriangle, CheckCircle2, Search, ChevronRight } from 'lucide-react'
-import { Badge, Button, Details, Dialog, ErrorPanel, toast } from '../ds'
+import { Badge, Button, Details, Dialog, ErrorPanel, Segmented, toast } from '../ds'
 import { diagnoseApi, type DiagnoseView } from './api'
 import type { Suspect } from '../../../shared/mods/types'
 
@@ -13,6 +13,8 @@ export default function DiagnoseWizard({ gameId, gameName, onClose }: { gameId: 
   const [report, setReport] = useState<{ crashed: boolean; summary: string; suspects: Suspect[] } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  // thorough (the default) also finds two mods that only break together; quick takes fewer starts
+  const [mode, setMode] = useState<'thorough' | 'quick'>('thorough')
 
   useEffect(() => {
     void (async () => {
@@ -65,7 +67,11 @@ export default function DiagnoseWizard({ gameId, gameName, onClose }: { gameId: 
                 A few starts find the mod (or the two mods that clash). Mods are never started without what they need.
               </p>
               <p className="text-sm text-hub-subtext mt-2">It works on a temporary copy: your profile stays exactly as it is, and "Restore my mods" puts everything back at any step.</p>
-              <Button className="mt-3" variant="primary" icon={<ChevronRight size={16} />} loading={busy === 'start'} onClick={() => act('start', () => diagnoseApi.start(gameId))}>Start checking</Button>
+              <Segmented className="mt-3" label="How thorough" value={mode} onChange={setMode} options={[
+                { id: 'thorough', label: 'Thorough', description: 'Also finds two mods that only break together' },
+                { id: 'quick', label: 'Quick', description: "Fewer launches, won't catch two mods that clash" },
+              ]} />
+              <Button className="mt-3" variant="primary" icon={<ChevronRight size={16} />} loading={busy === 'start'} onClick={() => act('start', () => diagnoseApi.start(gameId, undefined, mode))}>Start checking</Button>
             </div>
           </>
         )}
@@ -155,6 +161,18 @@ function ResultView({ result, gameName, busy, onDisable, onRestore }: { result: 
         <p className="text-sm text-hub-text font-medium">It isn't a mod</p>
         <p className="text-sm text-hub-subtext mt-1">{gameName} has the problem with every mod off, so a mod isn't the cause. Checking the game's files in Steam (Properties, Installed files, Verify) is a good next step.</p>
         <Button className="mt-3" variant="primary" icon={<RotateCcw size={16} />} loading={busy === 'restore'} onClick={onRestore}>Restore my mods</Button>
+      </div>
+    )
+  }
+  if (result.kind === 'many' && result.quickMiss) {
+    return (
+      <div className="rounded-lg border border-hub-warn/40 bg-hub-warn/5 p-4" role="status">
+        <p className="text-base text-hub-text font-semibold flex items-center gap-2"><AlertTriangle size={18} className="text-hub-warn" aria-hidden />It isn't one mod on its own</p>
+        <p className="text-sm text-hub-subtext mt-1">The quick check narrowed it to one mod, but {gameName} works with just that one on. Most likely two mods clash, which only the thorough check can find.</p>
+        <p className="text-sm text-hub-subtext mt-2">Next: restore your mods and run the check again with "Thorough".</p>
+        <div className="flex gap-2 flex-wrap mt-3">
+          <Button variant="primary" icon={<RotateCcw size={16} />} loading={busy === 'restore'} onClick={onRestore}>Restore my mods</Button>
+        </div>
       </div>
     )
   }

@@ -31,3 +31,28 @@ export function learnBuild(buildId: string | null | undefined, facts: BuildFacts
     writeFileSync(file(), JSON.stringify(all, null, 2), 'utf-8')
   } catch { /* only a cache */ }
 }
+
+// The Knox import: what Knox learned, for builds this app hasn't seen yet. Returns the keys added
+export function addLearnedBuilds(entries: Record<string, BuildFacts>): string[] {
+  const all = learnedBuilds()
+  const added = Object.keys(entries).filter(k => isBuildId(k) && !(k in all))
+  if (!added.length) return []
+  for (const k of added) all[k] = entries[k]
+  writeBuilds(all)
+  return added
+}
+
+export function forgetLearnedBuilds(keys: string[]): void {
+  const all = learnedBuilds()
+  const gone = keys.filter(k => k in all)
+  if (!gone.length) return
+  for (const k of gone) delete all[k]
+  writeBuilds(all)
+}
+
+function writeBuilds(all: Record<string, BuildFacts>) {
+  try {
+    mkdirSync(gameDataDir('pz'), { recursive: true })
+    writeFileSync(file(), JSON.stringify(all, null, 2), 'utf-8')
+  } catch { /* only a cache */ }
+}

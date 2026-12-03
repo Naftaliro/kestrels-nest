@@ -35,3 +35,9 @@ betas (Properties > Game Versions & Betas); servers: the Server tab's version ca
 Culprits: `Zomboid/console.txt` (Lua errors tagged with `| MOD:`, missing requirements, Java
 crashes). Not verified: the B42 client writing `mod = \Id,` (the codec keeps whatever style
 the file already has).
+
+## Project Zomboid: bringing Knox Launcher over (branch `knox-import`)
+A Knox Launcher install on the same PC is offered once ("We found Knox Launcher. Bring your
+servers, backups and settings over?"). Servers keep their worlds and backups where Knox had them
+(nothing is copied), Knox keeps working, and it can be undone. Client mod profiles
+(mod-profiles.json) are GameHub's own; Knox had none, so nothing comes over for them.

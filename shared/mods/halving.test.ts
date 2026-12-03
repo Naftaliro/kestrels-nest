@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { startHalving, currentTest, answer, closure, dependencyOrder, testsLeft, type HalvingMod, type HalvingState } from './halving'
+import { startHalving, currentTest, answer, closure, dependencyOrder, testsLeft, type HalvingMod, type HalvingState, type HalvingMode } from './halving'
 
 // runs the wizard against a rule that says whether a set of mods is broken
-function solve(mods: HalvingMod[], isBroken: (on: Set<string>) => boolean, guard = 50) {
-  let s: HalvingState = startHalving(mods)
+function solve(mods: HalvingMod[], isBroken: (on: Set<string>) => boolean, guard = 50, mode: HalvingMode = 'thorough') {
+  let s: HalvingState = startHalving(mods, mode)
   const seen: string[][] = []
   while (!s.result && guard-- > 0) {
     const t = currentTest(s)!
@@ -108,5 +108,51 @@ describe('halving: find the broken mod', () => {
     const s = startHalving(many(16))
     expect(testsLeft(s)).toBe(5)
     expect(testsLeft(answer(s, false))).toBe(4)
+  })
+})
+
+describe('halving: the quick check', () => {
+  const quick = (mods: HalvingMod[], isBroken: (on: Set<string>) => boolean) => solve(mods, isBroken, 50, 'quick')
+
+  it('is the default only when asked for', () => {
+    expect(startHalving(many(4)).mode).toBeUndefined()
+    expect(startHalving(many(4), 'quick').mode).toBe('quick')
+  })
+
+  it('takes one start a round, plus one to make sure when it guessed', () => {
+    // the second half guilty every round: thorough needs 9 starts for 16 mods, quick 6
+    const r = quick(many(16), on => on.has('m15'))
+    expect(r.s.result).toMatchObject({ kind: 'one', mod: 'm15' })
+    expect(r.s.tests).toBe(6)
+    // the last start is just the mod it found
+    expect(r.seen[r.seen.length - 1]).toEqual(['m15'])
+    // first half guilty every round: nothing was guessed, so no extra start
+    const best = quick(many(16), on => on.has('m0'))
+    expect(best.s.result).toEqual({ kind: 'one', mod: 'm0', needs: [] })
+    expect(best.s.tests).toBe(5)
+  })
+
+  it('finds a single culprit anywhere, with what it needs', () => {
+    for (const n of [2, 3, 5, 8, 13]) {
+      for (let k = 0; k < n; k++) {
+        const { s } = quick(many(n), on => on.has(`m${k}`))
+        expect(s.result).toMatchObject({ kind: 'one', mod: `m${k}` })
+      }
+    }
+    const mods: HalvingMod[] = [{ id: 'lib' }, { id: 'a', requires: ['lib'] }, { id: 'b' }, { id: 'c', requires: ['lib'] }]
+    const { s } = quick(mods, on => on.has('c'))
+    expect(s.result).toEqual({ kind: 'one', mod: 'c', needs: ['lib'] })
+  })
+
+  it("doesn't blame one mod for two that clash: it says so instead", () => {
+    const { s } = quick(many(8), on => on.has('m1') && on.has('m6'))
+    expect(s.result).toMatchObject({ kind: 'many', quickMiss: true })
+    // the thorough check finds the pair
+    expect(solve(many(8), on => on.has('m1') && on.has('m6')).s.result).toMatchObject({ kind: 'pair' })
+  })
+
+  it('counts the starts left with the final check', () => {
+    const s = answer(startHalving(many(8), 'quick'), false)
+    expect(testsLeft(s)).toBe(4)
   })
 })

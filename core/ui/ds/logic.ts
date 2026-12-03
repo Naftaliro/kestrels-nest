@@ -127,3 +127,10 @@ export function progressText(p: ProgressInfo): string {
   }
   return parts.length ? parts.join(' · ') : 'Working on it...'
 }
+
+// "Before you start" and other lists of problems: the card looks like its worst problem
+// (an error is danger, warnings only are warn, nothing left is neutral)
+export function problemsTone(levels: Array<'error' | 'warning' | string>): 'danger' | 'warn' | 'neutral' {
+  if (levels.includes('error')) return 'danger'
+  return levels.length ? 'warn' : 'neutral'
+}

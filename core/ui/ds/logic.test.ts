@@ -109,3 +109,12 @@ describe('tokens stay readable', () => {
     expect(contrast(MOCHA.crust, MOCHA.mauve)).toBeGreaterThanOrEqual(7)
   })
 })
+
+describe('problemsTone', () => {
+  it('looks like the worst problem', async () => {
+    const { problemsTone } = await import('./logic')
+    expect(problemsTone(['warning', 'error'])).toBe('danger')
+    expect(problemsTone(['warning'])).toBe('warn')
+    expect(problemsTone([])).toBe('neutral')
+  })
+})
