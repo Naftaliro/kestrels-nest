@@ -5,6 +5,9 @@ import type { GameUi } from '../../../shared/games/ui'
 import PzRoot from './PzRoot'
 import { PlayTab, ServerTab, ModsTab, SavesTab } from './tabs'
 import AppSettings from './pages/AppSettings'
+import PzOverviewCards from './components/PzOverviewCards'
+import { useAppStore } from './store/useAppStore'
+import { pzUiOnboarding } from './onboarding'
 
 export const pzUi: GameUi = {
   id: 'pz',
@@ -16,4 +19,15 @@ export const pzUi: GameUi = {
     saves: SavesTab,
   },
   SettingsPanel: AppSettings,
+  OverviewCards: PzOverviewCards,
+  actions: {
+    // the shell also opens the Server tab; PzRoot follows these views there
+    createServer: () => {
+      const s = useAppStore.getState()
+      s.setActiveProfileId(null)
+      s.setActiveView(s.settings?.setupComplete ? 'create' : 'setup')
+    },
+    openServer: (profileId) => useAppStore.getState().openServer(profileId),
+  },
+  onboarding: pzUiOnboarding,
 }

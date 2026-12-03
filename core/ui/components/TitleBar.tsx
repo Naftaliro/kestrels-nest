@@ -1,12 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Minus, Square, X, Gamepad2, RefreshCw } from 'lucide-react'
-import { triggerManualUpdateCheck } from './UpdateBanner'
+import { Minus, Square, X, Gamepad2 } from 'lucide-react'
 import { BRAND } from '../../../shared/brand'
 
 export default function TitleBar() {
   const [version, setVersion] = useState('')
-  const [checkingUpdate, setCheckingUpdate] = useState(false)
-
   useEffect(() => {
     window.hub.updater.getVersion().then(({ version: v }) => {
       setVersion(v)
@@ -14,17 +11,6 @@ export default function TitleBar() {
       setVersion('')
     })
   }, [])
-
-  const handleCheckUpdate = () => {
-    if (checkingUpdate) return
-    setCheckingUpdate(true)
-    // Trigger the UpdateBanner's manual check
-    if (triggerManualUpdateCheck) {
-      triggerManualUpdateCheck()
-    }
-    // Reset the spinner after 3 seconds
-    setTimeout(() => setCheckingUpdate(false), 3000)
-  }
 
   return (
     <div className="flex items-center justify-between h-10 bg-pz-darker border-b border-pz-border drag-region px-4 flex-shrink-0">
@@ -39,40 +25,30 @@ export default function TitleBar() {
         )}
       </div>
 
-      {/* Center: Check for updates button. Only the button opts out of dragging,
-          the rest of this stretch is what you grab to move the window */}
-      <div className="flex-1 flex justify-center">
-        <button
-          onClick={handleCheckUpdate}
-          disabled={checkingUpdate}
-          className="no-drag flex items-center gap-1.5 text-xs text-pz-muted hover:text-pz-text transition-colors px-2 py-1 rounded hover:bg-pz-border disabled:opacity-50"
-          title="Check for updates"
-        >
-          <RefreshCw size={11} className={checkingUpdate ? 'animate-spin' : ''} />
-          Check for updates
-        </button>
-      </div>
+      {/* the rest of the bar is what you grab to move the window. "Check for updates" lives in
+          Settings: it's a once-a-month thing, not worth the most visible spot in the app */}
+      <div className="flex-1" />
 
       {/* Right: Window controls */}
       <div className="flex items-center no-drag">
         <button
           onClick={() => window.hub.window.minimize()}
           className="w-10 h-10 flex items-center justify-center text-pz-muted hover:text-pz-text hover:bg-pz-border transition-colors"
-          title="Minimize"
+          title="Minimize" aria-label="Minimize"
         >
           <Minus size={14} />
         </button>
         <button
           onClick={() => window.hub.window.maximize()}
           className="w-10 h-10 flex items-center justify-center text-pz-muted hover:text-pz-text hover:bg-pz-border transition-colors"
-          title="Maximize"
+          title="Maximize" aria-label="Maximize"
         >
           <Square size={12} />
         </button>
         <button
           onClick={() => window.hub.window.close()}
           className="w-10 h-10 flex items-center justify-center text-pz-muted hover:text-white hover:bg-pz-red transition-colors"
-          title="Close"
+          title="Close" aria-label="Close"
         >
           <X size={14} />
         </button>

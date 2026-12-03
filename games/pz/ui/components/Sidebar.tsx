@@ -21,7 +21,7 @@ export default function Sidebar({ embedded = false }: { embedded?: boolean }) {
         />}
         <NavItem
           icon={<Home size={16} />}
-          label={isPlayer ? 'Host a server' : 'Home'}
+          label={isPlayer ? 'Host a server' : 'All servers'}
           active={activeView === 'home'}
           onClick={() => {
             setActiveProfileId(null)
@@ -37,19 +37,15 @@ export default function Sidebar({ embedded = false }: { embedded?: boolean }) {
           <span className="text-xs font-semibold text-pz-muted uppercase tracking-wider">Servers</span>
           <button
             onClick={() => setActiveView('create')}
-            className="w-5 h-5 flex items-center justify-center text-pz-muted hover:text-pz-green transition-colors rounded"
-            title="New server"
+            className="w-8 h-8 -mr-1.5 flex items-center justify-center text-pz-muted hover:text-pz-green hover:bg-pz-border transition-colors rounded-lg"
+            title="New server" aria-label="New server"
           >
             <Plus size={14} />
           </button>
         </div>
 
         <div className="space-y-0.5">
-          {profiles.length === 0 && (
-            <button onClick={() => setActiveView('create')} className="w-full text-xs text-pz-green hover:underline text-center py-4">
-              Create your first server
-            </button>
-          )}
+          {profiles.length === 0 && <p className="text-xs text-pz-muted px-1 py-2">None yet.</p>}
           {profiles.map(profile => {
             const status = serverStatuses[profile.id] || 'stopped'
             const selected = inServer && activeProfileId === profile.id
@@ -58,7 +54,7 @@ export default function Sidebar({ embedded = false }: { embedded?: boolean }) {
               <button
                 key={profile.id}
                 onClick={() => openServer(profile.id)}
-                className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-left transition-colors ${
+                className={`w-full flex items-center gap-2 px-2 min-h-[36px] rounded-lg text-left transition-colors ${
                   selected ? 'bg-pz-green/10 text-pz-green' : 'hover:bg-pz-border text-pz-text'
                 }`}
               >
@@ -93,7 +89,7 @@ function NavItem({ icon, label, active, onClick }: { icon: React.ReactNode; labe
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors ${
+      className={`w-full flex items-center gap-2 px-2 min-h-[36px] rounded-lg text-sm transition-colors ${
         active ? 'bg-pz-green/10 text-pz-green' : 'text-pz-muted hover:text-pz-text hover:bg-pz-border'
       }`}
     >

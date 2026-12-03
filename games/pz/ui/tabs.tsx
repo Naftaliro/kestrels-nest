@@ -3,7 +3,7 @@
 // the core's schema editor (no PZ code), with Knox's full editors still on the Server tab.
 
 import { useEffect, useState } from 'react'
-import { Archive, RotateCcw, Plus } from 'lucide-react'
+import { Archive, RotateCcw, Plus, Package } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { useAppStore } from './store/useAppStore'
 import { pzApi } from './api'
@@ -19,9 +19,10 @@ import SandboxEditor from './pages/SandboxEditor'
 import RawFileEditor from './pages/RawFileEditor'
 import Play from './pages/Play'
 import ErrorBoundary from '../../../core/ui/components/ErrorBoundary'
+import { EmptyState, Button } from '../../../core/ui/ds'
 
-export function PlayTab() {
-  return <div className="h-full overflow-hidden"><Play /></div>
+export function PlayTab({ nav }: GameTabProps) {
+  return <div className="h-full overflow-hidden"><Play onPasteCode={() => nav.openJoin?.()} /></div>
 }
 
 export function ServerTab() {
@@ -61,20 +62,25 @@ function useServerPick() {
   return { profiles, profile: profiles.find(p => p.id === id) || null, setPicked }
 }
 
+// what each tab says when there's no server yet: in PZ, mods and saves belong to a server
+const NO_SERVER: Record<string, { icon: React.ReactNode; body: string }> = {
+  Mods: { icon: <Package size={28} />, body: 'In Project Zomboid every server has its own mod list. Make a server and pick its mods here.' },
+  Saves: { icon: <Archive size={28} />, body: "Backups are of a server's world. Make a server and its backups show up here." },
+}
+
 function ServerPicker({ label, pick }: { label: string; pick: ReturnType<typeof useServerPick> }) {
-  const { setActiveView } = useAppStore()
+  const { setActiveView, settings } = useAppStore()
   if (!pick.profiles.length) {
+    const t = NO_SERVER[label]
     return (
-      <div className="card p-6 text-sm text-pz-subtext space-y-3 max-w-xl">
-        <p>{label} are per server, and there's no server yet.</p>
-        <button className="btn-primary" onClick={() => setActiveView('create')}><Plus size={14} /> Create a server</button>
-      </div>
+      <EmptyState icon={t?.icon} title="No server yet" body={t?.body}
+        action={{ label: 'Create a server', icon: <Plus size={16} />, spotlight: 'create-server', onClick: () => setActiveView(settings?.setupComplete ? 'create' : 'setup') }} />
     )
   }
   return (
     <label className="flex items-center gap-2 text-sm text-pz-subtext">
       Server
-      <select className="input py-1 w-64" value={pick.profile?.id || ''} onChange={e => pick.setPicked(e.target.value)}>
+      <select className="input h-10 w-64" value={pick.profile?.id || ''} onChange={e => pick.setPicked(e.target.value)}>
         {pick.profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
     </label>
@@ -83,6 +89,7 @@ function ServerPicker({ label, pick }: { label: string; pick: ReturnType<typeof 
 
 export function ModsTab() {
   const pick = useServerPick()
+  if (!pick.profiles.length) return <ServerPicker label="Mods" pick={pick} />
   return (
     <div className="h-full overflow-y-auto p-6 space-y-4">
       <ServerPicker label="Mods" pick={pick} />
@@ -116,19 +123,24 @@ export function SavesTab(_props: GameTabProps) {
     load()
   }
 
+  if (!pick.profiles.length) return <ServerPicker label="Saves" pick={pick} />
   return (
     <div className="h-full overflow-y-auto p-6 space-y-4">
       <ServerPicker label="Saves" pick={pick} />
       {profile && (
         <>
-          <div className="flex items-center gap-2">
-            <button className="btn-primary" disabled={working} onClick={backupNow}><Archive size={14} /> Back up now</button>
-            <button className="btn-outline" disabled={!backups?.length} onClick={() => setRollback(true)}><RotateCcw size={14} /> Go back to a backup...</button>
-            {message && <span className="text-xs text-pz-subtext">{message}</span>}
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button variant="primary" loading={working} icon={<Archive size={16} />} onClick={backupNow}>Back up now</Button>
+            <Button disabled={!backups?.length} icon={<RotateCcw size={16} />} onClick={() => setRollback(true)}>Go back to a backup...</Button>
+            {message && <span className="text-sm text-pz-subtext" role="status">{message}</span>}
           </div>
           <div className="card divide-y divide-pz-border">
             {backups === null && <p className="p-4 text-sm text-pz-muted">Looking for backups...</p>}
-            {backups?.length === 0 && <p className="p-4 text-sm text-pz-muted">No backups of this world yet. One is made every time the server starts.</p>}
+            {backups?.length === 0 && (
+              <EmptyState compact icon={<Archive size={22} />} title="No backups of this world yet"
+                body="One is made every time the server starts. Or make one right now."
+                action={{ label: 'Back up now', icon: <Archive size={16} />, onClick: backupNow, disabled: working }} />
+            )}
             {backups?.map(b => (
               <div key={b.name} className="flex items-center gap-3 px-4 py-2 text-sm">
                 <span className="text-pz-text w-44">{new Date(b.createdAt).toLocaleString()}</span>

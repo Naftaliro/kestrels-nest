@@ -134,6 +134,21 @@ const hub = {
   // Steam's own pictures of a game (header, capsule), when it's installed
   art: (gameId: string) => ipcRenderer.invoke('hub:games:art', gameId),
 
+  // "Get it on Steam": opens the Steam client on a registry game's page (web: the store website)
+  steam: {
+    open: (action: 'store' | 'install' | 'run', appId: number, web = false): Promise<boolean> => ipcRenderer.invoke('hub:steam:open', action, appId, web),
+  },
+
+  // join links (<protocol>://join/<code>): told when one arrives, then take it (once)
+  links: {
+    take: (): Promise<string | null> => ipcRenderer.invoke('hub:link:take'),
+    onJoin: (callback: () => void) => {
+      const handler = () => callback()
+      ipcRenderer.on('hub:link:join', handler)
+      return () => { ipcRenderer.removeListener('hub:link:join', handler) }
+    },
+  },
+
   servers: {
     list: (gameId: string) => ipcRenderer.invoke('hub:servers:list', gameId),
     start: (gameId: string, profileId: string) => ipcRenderer.invoke('hub:servers:start', gameId, profileId),

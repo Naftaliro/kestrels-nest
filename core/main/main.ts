@@ -16,6 +16,9 @@ import { lockDownSession } from './security/workshopSession'
 import { STARTUP_ARG, secondLaunch } from './platform/runKey'
 import { startAtLogin, loginStartProblem, migrateLoginStart } from './platform/startup'
 import { IS_WINDOWS } from './platform/index'
+import { setupJoinLinks, joinLinkFromSecondLaunch, registerJoinProtocol } from './links'
+import { steamClientUrl, steamStoreWebUrl, validAppId, STEAM_ACTIONS, type SteamAction } from '../../shared/steam/steamUrl'
+import { GAMES } from '../../games/index'
 
 // vite-plugin-electron passes the dev server address when running `npm run dev`
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
@@ -33,6 +36,8 @@ setUserDataFolder()
 const firstInstance = app.requestSingleInstanceLock()
 if (!firstInstance) app.quit()
 app.on('second-instance', (_event, argv) => {
+  // a join link clicked while the app is open: it comes to the front with the link
+  if (joinLinkFromSecondLaunch(argv)) return
   if (!mainWindow || secondLaunch(argv) === 'ignore') return
   if (mainWindow.isMinimized()) mainWindow.restore()
   mainWindow.show()
@@ -157,6 +162,8 @@ app.whenReady().then(() => {
   if (!firstInstance) return
   lockDownWorkshopSession()
   createWindow()
+  setupJoinLinks(() => mainWindow)
+  registerJoinProtocol()
 
   // the core's own IPC (app settings, playit, Discord, updates, diagnostics), then each
   // game's on game:<id>:* channels
@@ -198,6 +205,20 @@ app.whenReady().then(() => {
   // Open external links in browser
   ipcMain.on('shell:openExternal', (_event, url: string) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url)
+  })
+
+  // "Get it on Steam": a steam:// link for one of the registry's games, or its store page on the
+  // web when there's no Steam. Only ids a game descriptor names, never a URL from the window
+  ipcMain.handle('hub:steam:open', async (_event, action: unknown, appId: unknown, web: unknown) => {
+    const known = GAMES.some(g => g.steamAppId === appId || g.serverSteamAppId === appId)
+    if (!validAppId(appId) || !known || !STEAM_ACTIONS.includes(action as SteamAction)) return false
+    try {
+      if (web === true) await shell.openExternal(steamStoreWebUrl(appId))
+      else await shell.openExternal(steamClientUrl(action as SteamAction, appId))
+      return true
+    } catch {
+      return false
+    }
   })
 
   ipcMain.handle('system:info', async () => {

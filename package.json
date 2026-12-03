@@ -41,6 +41,14 @@
     "productName": "GameHub (working name)",
     "executableName": "gamehub",
     "forceCodeSigning": false,
+    "protocols": [
+      {
+        "name": "GameHub join link",
+        "schemes": [
+          "gamehub"
+        ]
+      }
+    ],
     "electronFuses": {
       "runAsNode": false,
       "enableCookieEncryption": true,

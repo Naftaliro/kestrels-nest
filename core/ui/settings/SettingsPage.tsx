@@ -2,41 +2,34 @@
 // "Details"), then each game's own section.
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { FolderOpen, Power, LifeBuoy, Info, RefreshCw, ChevronDown, Download } from 'lucide-react'
+import { FolderOpen, Power, LifeBuoy, Info, RefreshCw, Download, Sparkles } from 'lucide-react'
 import { GAMES, gameById } from '../../../games/index'
 import { GAME_UIS } from '../../../games/ui'
 import { BRAND } from '../../../shared/brand'
 import { triggerManualUpdateCheck } from '../components/UpdateBanner'
 import CopyDiagnosticsButton from '../components/CopyDiagnosticsButton'
+import { Details } from '../ds/Details'
+import { Button, Card, CardHeader } from '../ds'
 import ErrorBoundary from '../components/ErrorBoundary'
-import { GameIcon } from '../library/Library'
+import { GameIcon } from '../library/GameArt'
 import { useShell } from '../store'
 
 interface CoreSettingsView { steamcmdDir: string; steamApiKey?: string }
 
-export function Details({ children, label = 'Details' }: { children: ReactNode; label?: string }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div>
-      <button className="text-xs text-hub-muted hover:text-hub-text flex items-center gap-1" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        <ChevronDown size={12} className={`transition-transform ${open ? 'rotate-180' : ''}`} /> {label}
-      </button>
-      {open && <div className="mt-2 text-xs text-hub-subtext space-y-1 fade-in">{children}</div>}
-    </div>
-  )
-}
+// moved to the shared components; still exported from here for older imports
+export { Details }
 
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <section className="card p-5 space-y-3">
-      <h3 className="text-sm font-semibold text-hub-text flex items-center gap-2">{icon} {title}</h3>
-      {children}
-    </section>
+    <Card>
+      <CardHeader icon={icon} title={title} />
+      <div className="space-y-3">{children}</div>
+    </Card>
   )
 }
 
 export default function SettingsPage() {
-  const { summaries } = useShell()
+  const { summaries, openWizard } = useShell()
   const [s, setS] = useState<CoreSettingsView | null>(null)
   const [startup, setStartup] = useState<boolean | null>(null)
   const [startupProblem, setStartupProblem] = useState<string | null>(null)
@@ -58,11 +51,16 @@ export default function SettingsPage() {
   return (
     <div className="h-full overflow-y-auto p-6 fade-in">
       <div className="max-w-2xl mx-auto space-y-4">
-        <h1 className="text-xl font-semibold text-hub-text">Settings</h1>
+        <h1 className="text-2xl font-semibold text-hub-text">Settings</h1>
 
-        <Section icon={<Power size={14} />} title="Startup">
-          <label className="flex items-center gap-2 text-sm text-hub-text">
-            <input type="checkbox" checked={!!startup} disabled={startup === null || !!startupProblem}
+        <Section icon={<Sparkles size={18} />} title="Setup guide">
+          <p className="text-sm text-hub-subtext">The questions from the first start: what you want to do, and where to begin.</p>
+          <Button icon={<Sparkles size={16} />} onClick={openWizard}>Open the setup guide</Button>
+        </Section>
+
+        <Section icon={<Power size={18} />} title="Startup">
+          <label className="flex items-center gap-3 min-h-[40px] text-sm text-hub-text cursor-pointer">
+            <input type="checkbox" className="w-4 h-4 accent-[#cba6f7]" checked={!!startup} disabled={startup === null || !!startupProblem}
               onChange={async e => setStartup(await window.hub.system.startWithWindows(e.target.checked))} />
             Start {BRAND.shortName} when I log in to {isLinux ? 'my computer' : 'Windows'}
           </label>
@@ -70,33 +68,33 @@ export default function SettingsPage() {
           {startupProblem && <p className="text-xs text-hub-yellow">{startupProblem}</p>}
         </Section>
 
-        <Section icon={<Download size={14} />} title="Downloads">
+        <Section icon={<Download size={18} />} title="Downloads">
           <p className="text-sm text-hub-subtext">Game servers and mods are downloaded with Steam's free download tool. The app sets it up by itself the first time it's needed.</p>
           <Details>
             <p>Tool: SteamCMD, kept in <span className="font-mono select-text">{s?.steamcmdDir || '...'}</span></p>
-            <button className="btn-outline text-xs py-1 mt-1" onClick={pickDownloadsFolder}><FolderOpen size={12} /> Use another folder</button>
+            <Button size="sm" icon={<FolderOpen size={14} />} className="mt-1" onClick={pickDownloadsFolder}>Use another folder</Button>
           </Details>
         </Section>
 
-        <Section icon={<LifeBuoy size={14} />} title="Help">
+        <Section icon={<LifeBuoy size={18} />} title="Help">
           <p className="text-sm text-hub-subtext">Something not working? Copy the diagnostics and paste them into your message. Passwords, addresses and Steam IDs are left out.</p>
           <div className="flex gap-2 flex-wrap">
-            <CopyDiagnosticsButton />
-            <button className="btn-outline text-xs" onClick={() => window.hub.shell.openAppData()}><FolderOpen size={12} /> Open the app's data folder</button>
+            <CopyDiagnosticsButton className="btn-outline" />
+            <Button icon={<FolderOpen size={16} />} onClick={() => window.hub.shell.openAppData()}>Open the app's data folder</Button>
           </div>
         </Section>
 
-        <Section icon={<Info size={14} />} title="About">
+        <Section icon={<Info size={18} />} title="About">
           <p className="text-sm text-hub-subtext">{BRAND.name} {version && `v${version}`}</p>
-          <button onClick={() => triggerManualUpdateCheck?.()} className="btn-outline text-xs"><RefreshCw size={12} /> Check for updates</button>
+          <Button icon={<RefreshCw size={16} />} onClick={() => triggerManualUpdateCheck?.()}>Check for updates</Button>
         </Section>
 
         {GAME_UIS.filter(u => u.SettingsPanel).map(u => {
           const game = gameById(u.id)!
           const Panel = u.SettingsPanel!
           return (
-            <div key={u.id} className="space-y-3 pt-4">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-hub-text">
+            <div key={u.id} className="space-y-3 pt-6">
+              <h2 className="flex items-center gap-3 text-lg font-semibold text-hub-text">
                 <GameIcon game={game} size={24} installed={summaries[u.id]?.installed} /> {game.name}
               </h2>
               <ErrorBoundary><Panel /></ErrorBoundary>
