@@ -1,0 +1,64 @@
+UX notes (branch `ux`)
+======================
+
+Design review, 2026-12-03
+-------------------------
+Ran the built app with a throwaway profile (--user-data-dir and HOME/USERPROFILE under
+C:\GHTest\ux), screenshots of every screen at 1920x1080 and 1280x800 in
+C:\GHTest\ux\shots\before. Findings, roughly by how much they hurt a stranger:
+
+First run and flow
+ F1  No first run at all. The app opens straight on Project Zomboid's Play tab, which is about
+     joining a friend's server with a ".pzpack" file. Someone who wanted to host, or who doesn't
+     own PZ, has no idea where to start.
+ F2  No library landing page. The games exist only as a 240px list; there's nowhere that shows
+     what you own, what's coming and what doesn't work on your OS at a glance.
+ F3  No game overview. Every game opens on its first capability tab; there's no single place
+     that says "your server is running / your mods / your last backup / do this next".
+ F4  "Not installed" is plain grey text with no action (no "Get it on Steam").
+ F5  Valheim (coming soon): five tabs that all lead to the same dead end; nothing says
+     what you can do today.
+
+Empty states without an action
+ F6  Configs with no server: "Create a server first: its config files show up here." No button,
+     and a disabled "No servers yet" dropdown next to it.
+ F7  Share dialog with no server: "Make a server first..." No button.
+ F8  Library search with no hits: "No games match." No way to clear it.
+ F9  PZ Saves "No backups of this world yet" sits under the buttons, as a muted line in a card.
+ F10 Mods and Saves empty states are left-aligned cards at the top of the page while Server's
+     is a centered hero: same situation, two looks.
+
+Jargon
+ F11 Play: ".pzpack", "server pack", "their server -> Mods -> Import / Export -> Share with
+     players" as primary text. The share code (which the app now has) isn't offered here.
+ F12 Configs: file tabs named after files ("Server settings (.ini)", "Sandbox options
+     (SandboxVars.lua)").
+ F13 Play "Your game" card leads with a raw lowercase path (c:\program files (x86)\...) and
+     always shows "Find it on my drives / Pick the folder myself", even when it was found.
+
+Hierarchy and consistency
+ F14 Two vocabularies of colour classes (pz-* from Knox, hub-* for the shell) for the same
+     Mocha colours; no semantic names for success/warning/error/info, so each screen picks.
+ F15 Section titles: uppercase tracked (Knox cards) next to sentence case (shell). Card padding
+     p-4 / p-5 / p-6, page padding p-6 / p-8 at random.
+ F16 Title bar: "Check for updates" sits dead centre of the title bar, the most prominent
+     spot in the app, for something done once a month (it's in Settings too).
+ F17 Game header: the art runs behind the Share and folder buttons and lowers their contrast;
+     the folder button is a bare 13px icon with only a tooltip.
+ F18 Server tab at 1280x800: three columns of navigation (library, PZ server list, page) leave
+     ~830px; "Home" in the PZ list duplicates the tab itself; "Create your first server" link
+     and the big "Create a server" button say the same thing twice.
+
+Hit targets and keyboard
+ F19 Tiny targets: "Installed only" checkbox and "Rescan" (12px text, ~18px tall), dialog
+     close buttons (14px icon, ~22px), PZ list "+" (20px), title bar update link (~20px).
+ F20 Dialogs (Share codes, ConfirmDialog) have no role="dialog", no Escape to close, no focus
+     trap and don't put focus back where it was. The share dialog's two modes are plain
+     buttons, not a tab list.
+ F21 Library list: no arrow-key movement; every game is a Tab stop.
+ F22 Reduced motion: transitions are turned off, but the spinning and pulsing animations
+     (animate-spin, pulse-green) still run.
+
+Join links
+ F23 Share codes only work by copy and paste into a dialog two clicks deep; a friend who gets
+     a code in chat has to know to open the game page and press Share -> Use a code.
