@@ -1,4 +1,5 @@
-import { ipcMain, app, shell } from 'electron'
+import { app, shell } from 'electron'
+import { ipcMain } from './ipc'
 import { join } from 'path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, cpSync } from 'fs'
 import { getProfile, patchProfile } from './profileManager'

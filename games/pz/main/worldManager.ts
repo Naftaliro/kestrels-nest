@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { ipcMain } from './ipc'
 import { join } from 'path'
 import { existsSync } from 'fs'
 import { rm } from 'fs/promises'

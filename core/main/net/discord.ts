@@ -1,6 +1,12 @@
 import { ipcMain } from 'electron'
 import https from 'https'
-import type { ServerProfile } from '../../../games/pz/main/profileManager'
+import { BRAND } from '../../../shared/brand'
+
+// what a server's Discord settings look like, whichever game it's for
+export interface DiscordTarget {
+  discordWebhook?: string
+  discordPlayerEvents?: boolean
+}
 
 // Discord notifications: the user pastes a channel webhook link and we post
 // "server is online", crashes, restarts and (optionally) player joins there.
@@ -24,7 +30,7 @@ export function isWebhookUrl(url: string): boolean {
 export function postToWebhook(url: string, text: string, color: number): Promise<{ success: boolean; message?: string }> {
   if (!isWebhookUrl(url)) return Promise.resolve({ success: false, message: "That doesn't look like a Discord webhook link." })
   const body = JSON.stringify({
-    username: 'Knox Launcher',
+    username: BRAND.shortName,
     embeds: [{ description: text.slice(0, 4000), color }],
     // never ping @everyone or anyone else from a player name
     allowed_mentions: { parse: [] },
@@ -56,7 +62,7 @@ export function postToWebhook(url: string, text: string, color: number): Promise
 }
 
 // Fire and forget, a Discord hiccup must never get in the way of the server
-export function notify(profile: ServerProfile | undefined, text: string, color: number, kind: 'status' | 'players' = 'status') {
+export function notify(profile: DiscordTarget | undefined, text: string, color: number, kind: 'status' | 'players' = 'status') {
   if (!profile?.discordWebhook) return
   if (kind === 'players' && !profile.discordPlayerEvents) return
   void postToWebhook(profile.discordWebhook, text, color)

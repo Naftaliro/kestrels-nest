@@ -11,6 +11,9 @@ vi.mock('electron', () => ({
 }))
 
 const { setupProfileHandlers } = await import('./profileManager')
+const { bindIpc } = await import('./ipc')
+// the core hands the game a namespaced ipcMain; here it just records the handlers
+bindIpc({ handle: (name, fn) => { handlers.set(name, fn) }, on: () => undefined, send: () => undefined })
 beforeAll(() => setupProfileHandlers())
 afterAll(() => rmSync(userData, { recursive: true, force: true }))
 

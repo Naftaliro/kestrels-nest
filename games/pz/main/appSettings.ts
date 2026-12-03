@@ -1,8 +1,10 @@
-import { ipcMain, app } from 'electron'
+import { ipcMain } from './ipc'
 import { join } from 'path'
 import os from 'os'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs'
 import { platform, IS_WINDOWS } from '../../../core/main/platform/index'
+import { gameDataDir } from '../../../core/main/paths'
+import { loadCoreSettings, saveCoreSettings, type CoreSettings } from '../../../core/main/settings'
 
 // App-wide settings (one server install shared by every profile)
 export interface AppSettings {
@@ -36,40 +38,61 @@ export interface AppSettings {
   hidePublicIp?: boolean
 }
 
-// Linux: the server in ~/PZServer where people can find it, SteamCMD (a tool nobody needs to
-// look at) with the app's other data in ~/.local/share
+// Linux: the server in ~/PZServer where people can find it. SteamCMD's folder is the core's
+// (one copy for every game)
 const home = () => process.env.HOME || os.homedir()
-const dataHome = () => process.env.XDG_DATA_HOME || join(home(), '.local', 'share')
 
-const DEFAULTS: AppSettings = {
+const DEFAULTS: Omit<AppSettings, keyof Pick<AppSettings, 'steamcmdDir' | 'playitEnabled'>> = {
   setupComplete: false,
-  steamcmdDir: IS_WINDOWS ? 'C:\\PZServerManager\\steamcmd' : join(dataHome(), 'knox-launcher', 'steamcmd'),
   serverInstallPath: IS_WINDOWS ? 'C:\\PZServer' : join(home(), 'PZServer'),
   buildVersion: 'b42',
   advancedMode: false,
   steamManaged: false,
-  playitEnabled: false,
 }
 
+// The settings the core keeps for every game (CORE_SETTING_KEYS): read from and written to
+// the core's settings, so the SteamCMD folder or the playit switch is the same in every game
+const SHARED_KEYS = ['steamcmdDir', 'steamApiKey', 'playitEnabled', 'hidePublicIp'] as const
+type SharedKey = typeof SHARED_KEYS[number]
+
+// <userData>/games/pz/settings.json (Knox Launcher kept these in its own settings.json)
 function settingsPath(): string {
-  return join(app.getPath('userData'), 'settings.json')
+  return join(gameDataDir('pz'), 'settings.json')
+}
+
+function loadOwn(): Record<string, unknown> {
+  try {
+    if (existsSync(settingsPath())) return JSON.parse(readFileSync(settingsPath(), 'utf-8'))
+  } catch { /* fall through to defaults */ }
+  return {}
 }
 
 export function loadSettings(): AppSettings {
-  try {
-    if (existsSync(settingsPath())) {
-      return { ...DEFAULTS, ...JSON.parse(readFileSync(settingsPath(), 'utf-8')) }
-    }
-  } catch { /* fall through to defaults */ }
-  return { ...DEFAULTS }
+  const own = loadOwn()
+  for (const k of SHARED_KEYS) delete own[k]
+  const core = loadCoreSettings()
+  return {
+    ...DEFAULTS,
+    ...own,
+    steamcmdDir: core.steamcmdDir,
+    playitEnabled: core.playitEnabled,
+    ...(core.steamApiKey !== undefined ? { steamApiKey: core.steamApiKey } : {}),
+    ...(core.hidePublicIp !== undefined ? { hidePublicIp: core.hidePublicIp } : {}),
+  } as AppSettings
 }
 
 export function saveSettings(patch: Partial<AppSettings>): AppSettings {
-  const next = { ...loadSettings(), ...patch }
-  const dir = app.getPath('userData')
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
-  writeFileSync(settingsPath(), JSON.stringify(next, null, 2), 'utf-8')
-  return next
+  const shared: Partial<Record<SharedKey, unknown>> = {}
+  const own: Record<string, unknown> = { ...loadOwn() }
+  for (const [k, v] of Object.entries(patch || {})) {
+    if ((SHARED_KEYS as readonly string[]).includes(k)) shared[k as SharedKey] = v
+    else own[k] = v
+  }
+  for (const k of SHARED_KEYS) delete own[k]
+  if (Object.keys(shared).length) saveCoreSettings(shared as Partial<CoreSettings>)
+  mkdirSync(gameDataDir('pz'), { recursive: true })
+  writeFileSync(settingsPath(), JSON.stringify(own, null, 2), 'utf-8')
+  return loadSettings()
 }
 
 export function steamcmdExe(settings = loadSettings()): string {

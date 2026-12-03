@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { ipcMain, pzReplyChannel } from './ipc'
 import { join, dirname } from 'path'
 import { existsSync, mkdirSync, readFileSync } from 'fs'
 import { spawn } from 'child_process'
@@ -134,14 +134,14 @@ export function setupSteamCmdHandlers() {
     const sender = event.sender
     let dir: string
     try { dir = await allowedInstallDir(installDir) } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
-    return runServerInstall(steamcmdPath, dir, (line) => { if (!sender.isDestroyed()) sender.send(channel, line) }, false, buildVersion, branch)
+    return runServerInstall(steamcmdPath, dir, (line) => { if (!sender.isDestroyed()) sender.send(pzReplyChannel(channel), line) }, false, buildVersion, branch)
   })
 
   ipcMain.handle('steamcmd:updateServer', async (event, { steamcmdPath, installDir, channel, buildVersion, branch }) => {
     const sender = event.sender
     let dir: string
     try { dir = await allowedInstallDir(installDir) } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
-    return runServerInstall(steamcmdPath, dir, (line) => { if (!sender.isDestroyed()) sender.send(channel, line) }, true, buildVersion, branch)
+    return runServerInstall(steamcmdPath, dir, (line) => { if (!sender.isDestroyed()) sender.send(pzReplyChannel(channel), line) }, true, buildVersion, branch)
   })
 
   // pick the branch the next update switches an install to ('' = stay where it is)
@@ -165,7 +165,7 @@ export function setupSteamCmdHandlers() {
   // server sees them as already downloaded and we can read mod.info right away
   ipcMain.handle('steamcmd:downloadMods', async (event, { workshopIds, channel, installDir }) => {
     const sender = event.sender
-    const send = (payload: ModDownloadEvent) => { if (!sender.isDestroyed()) sender.send(channel, payload) }
+    const send = (payload: ModDownloadEvent) => { if (!sender.isDestroyed()) sender.send(pzReplyChannel(channel), payload) }
     let dir: string
     try { dir = installDir ? knownInstall(installDir) : loadSettings().serverInstallPath } catch (e) {
       return { success: false, done: [], failed: Array.isArray(workshopIds) ? workshopIds.map(String) : [], message: e instanceof Error ? e.message : String(e) }

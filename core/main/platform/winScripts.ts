@@ -147,30 +147,30 @@ function portList(ports: number[]): string {
 }
 
 // netsh exits with an error when there's no rule to delete, that's fine here
-const deleteOurRules = [OLD_FIREWALL_RULE, FIREWALL_RULE].map(name => `netsh advfirewall firewall delete rule name="${name}" > nul`)
+const deleteOurRules = (rule: string) => [OLD_FIREWALL_RULE, rule].map(name => `netsh advfirewall firewall delete rule name="${name}" > nul`)
 
 // The elevated .cmd for "Allow the server": drop our rules (the old allow-everything one too),
 // then one rule per server install that only opens the UDP ports players connect to.
 // B42 has no separate Steam ports (only DefaultPort, UDPPort and RCONPort exist), and RCON
 // stays closed. profile=any on purpose: lots of home networks are marked Public in Windows
-export function firewallScript(entries: FirewallEntry[]): string {
+export function firewallScript(entries: FirewallEntry[], rule = FIREWALL_RULE): string {
   return [
     '@echo off',
     UTF8,
-    ...deleteOurRules,
+    ...deleteOurRules(rule),
     ...entries.filter(e => portList(e.ports)).map(e =>
-      `netsh advfirewall firewall add rule name="${FIREWALL_RULE}" dir=in action=allow program="${batText(e.program)}" protocol=UDP localport=${portList(e.ports)} enable=yes profile=any`),
+      `netsh advfirewall firewall add rule name="${rule}" dir=in action=allow program="${batText(e.program)}" protocol=UDP localport=${portList(e.ports)} enable=yes profile=any`),
   ].join('\r\n')
 }
 
-export function firewallRemoveScript(): string {
-  return ['@echo off', ...deleteOurRules].join('\r\n')
+export function firewallRemoveScript(rule = FIREWALL_RULE): string {
+  return ['@echo off', ...deleteOurRules(rule)].join('\r\n')
 }
 
 // Reading the rules needs no admin. Get-NetFirewallRule's values (True, Inbound, Allow, UDP)
 // are the same in every Windows language, netsh's text output isn't
-export function firewallQueryScript(): string {
-  const names = [FIREWALL_RULE, OLD_FIREWALL_RULE].map(n => `'${n.replace(/'/g, "''")}'`).join(',')
+export function firewallQueryScript(rules: string[] = [FIREWALL_RULE, OLD_FIREWALL_RULE]): string {
+  const names = rules.map(n => `'${n.replace(/'/g, "''")}'`).join(',')
   // the rule's program is the server's java.exe, in a folder that can have any letters in it
   return `${PS_UTF8_OUTPUT} $r = @(Get-NetFirewallRule -DisplayName ${names} -ErrorAction SilentlyContinue | ForEach-Object { $p = $_ | Get-NetFirewallPortFilter; $a = $_ | Get-NetFirewallApplicationFilter; [pscustomobject]@{ name = $_.DisplayName; enabled = [string]$_.Enabled; direction = [string]$_.Direction; action = [string]$_.Action; protocol = [string]$p.Protocol; ports = @($p.LocalPort | ForEach-Object { [string]$_ }); program = [string]$a.Program } }); ConvertTo-Json -InputObject $r -Compress -Depth 3`
 }
@@ -195,8 +195,8 @@ export interface FirewallState {
   anyRule: boolean
 }
 
-export function firewallState(needed: FirewallEntry[], rules: FirewallRuleInfo[]): FirewallState {
-  const ours = rules.filter(r => r.name === FIREWALL_RULE)
+export function firewallState(needed: FirewallEntry[], rules: FirewallRuleInfo[], rule = FIREWALL_RULE): FirewallState {
+  const ours = rules.filter(r => r.name === rule)
   const oldRule = rules.some(r => r.name === OLD_FIREWALL_RULE)
   const samePath = (a: string, b: string) => win32.normalize(a).toLowerCase() === win32.normalize(b).toLowerCase()
   const covered = needed.length > 0 && needed.every(e => e.ports.every(port => ours.some(r =>

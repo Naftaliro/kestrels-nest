@@ -1,4 +1,5 @@
-import { ipcMain, app, clipboard } from 'electron'
+import { app, clipboard } from 'electron'
+import { ipcMain } from './ipc'
 import { existsSync, statSync, openSync, readSync, closeSync } from 'fs'
 import os from 'os'
 import { loadSettings } from './appSettings'

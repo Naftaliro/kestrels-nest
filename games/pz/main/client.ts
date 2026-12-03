@@ -1,4 +1,6 @@
-import { ipcMain, app, dialog, shell, BrowserWindow } from 'electron'
+import { app, dialog, shell, BrowserWindow } from 'electron'
+import { gameDataDir } from '../../../core/main/paths'
+import { ipcMain } from './ipc'
 import { join, dirname } from 'path'
 import { createHash, randomUUID } from 'crypto'
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync, mkdirSync, renameSync } from 'fs'
@@ -228,7 +230,7 @@ export async function buildPack(profileId: string, opts: { address?: string; inc
 interface SavedServer { id: string; addedAt: string; pack: ServerPack; account?: { username: string; password: string } }
 
 function savedPath(): string {
-  return join(app.getPath('userData'), 'play-servers.json')
+  return join(gameDataDir('pz'), 'play-servers.json')
 }
 
 function loadSaved(): SavedServer[] {

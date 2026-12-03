@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { gameDataDir } from '../../../core/main/paths'
 import { join } from 'path'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs'
 import { isBuildId, type BuildFacts } from '../shared/gameVersion'
@@ -7,7 +8,7 @@ import { isBuildId, type BuildFacts } from '../shared/gameVersion'
 // map_t.bin after it saved), learned as servers run. Steam's branch list only has build ids
 
 function file(): string {
-  return join(app.getPath('userData'), 'game-builds.json')
+  return join(gameDataDir('pz'), 'game-builds.json')
 }
 
 let cache: Record<string, BuildFacts> | null = null
@@ -26,7 +27,7 @@ export function learnBuild(buildId: string | null | undefined, facts: BuildFacts
   if (JSON.stringify(next) === JSON.stringify(was)) return
   all[buildId] = next
   try {
-    mkdirSync(app.getPath('userData'), { recursive: true })
+    mkdirSync(gameDataDir('pz'), { recursive: true })
     writeFileSync(file(), JSON.stringify(all, null, 2), 'utf-8')
   } catch { /* only a cache */ }
 }

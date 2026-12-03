@@ -1,4 +1,6 @@
-import { ipcMain, app } from 'electron'
+import { app } from 'electron'
+import { gameDataDir } from '../../../core/main/paths'
+import { ipcMain } from './ipc'
 import { join } from 'path'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs'
 import { randomBytes, randomUUID } from 'crypto'
@@ -174,7 +176,7 @@ let profilesPath: string
 
 function getProfilesPath(): string {
   if (!profilesPath) {
-    const userDataPath = app.getPath('userData')
+    const userDataPath = gameDataDir('pz')
     profilesPath = join(userDataPath, 'profiles.json')
   }
   return profilesPath

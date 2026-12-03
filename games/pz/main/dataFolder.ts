@@ -1,10 +1,10 @@
-import { ipcMain } from 'electron'
+import { ipcMain } from './ipc'
 import { join, dirname } from 'path'
 import { existsSync, readdirSync, statSync } from 'fs'
 import { cp, mkdir, rm } from 'fs/promises'
 import { getProfile, listProfiles, patchProfile, getServerName } from './profileManager'
 import { folderSize } from '../../../core/main/fs/folderSize'
-import { copyBackupsFolder, backupsCopyProblem } from '../../../core/main/backups/backupStore'
+import { copyBackupsFolder, backupsCopyProblem } from './backupStore'
 import { whileBusy, oneAtATime } from '../../../core/main/process/busy'
 import { expandDataPath, ownDataFolder, sameFolder, sharingWith, serverFiles, backupsFolder } from './dataPaths'
 

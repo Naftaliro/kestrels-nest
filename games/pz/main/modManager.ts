@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { ipcMain } from './ipc'
 import https from 'https'
 import { existsSync } from 'fs'
 import { join } from 'path'

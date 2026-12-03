@@ -1,6 +1,7 @@
 // The app's own folders, for the checks in allowedPaths.ts
 
 import { app } from 'electron'
+import { gameDataDir } from '../../../core/main/paths'
 import { join } from 'path'
 import { loadSettings } from './appSettings'
 import { listProfiles } from './profileManager'
@@ -26,7 +27,7 @@ export function configFolders(): string[] {
 export function appFolders(): string[] {
   const s = loadSettings()
   return [
-    app.getPath('userData'), ...(IS_WINDOWS ? [expandEnvVars('%APPDATA%\\pz-server-manager')] : []),
+    app.getPath('userData'), gameDataDir('pz'),
     ...dataFolders(), backupDir(), s.serverInstallPath, s.steamcmdDir,
     ...listProfiles().map(p => p.serverInstallPath),
   ].filter((d): d is string => typeof d === 'string' && !!d)

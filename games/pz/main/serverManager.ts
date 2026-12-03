@@ -1,4 +1,5 @@
-import { ipcMain, BrowserWindow } from 'electron'
+import { BrowserWindow } from 'electron'
+import { ipcMain } from './ipc'
 import { join } from 'path'
 import { existsSync, writeFileSync, mkdirSync, readFileSync, statSync, openSync, readSync, closeSync, unlinkSync } from 'fs'
 import { readdir, readFile } from 'fs/promises'
@@ -13,7 +14,7 @@ import { knownPlayers } from './playerDb'
 import { playerCommand, actionResult, knownName, type PlayerAction } from './playerActions'
 import { isServerInstalled, checkServerUpdate, installedBuild, cachedBranches, sameInstall } from './steamcmd'
 import { learnedBuilds } from './gameBuilds'
-import { readWorldVersion } from '../../../core/main/backups/backupStore'
+import { readWorldVersion } from './backupStore'
 import { KNOWN_BUILDS, worldVersionOf, versionOf, shortVersion } from '../shared/gameVersion'
 import { newerWorldProblem } from '../shared/backups'
 import { workshopContentDir, scanWorkshopItem, fetchModDetails, PZ_APP_ID } from './modManager'
@@ -1221,25 +1222,25 @@ export function setupServerHandlers(mainWindow: BrowserWindow | null) {
 
 function emitConsoleOutput(profileId: string, line: string) {
   if (mainWindowRef && !mainWindowRef.isDestroyed()) {
-    mainWindowRef.webContents.send(`server:console:${profileId}`, line)
+    ipcMain.send(`server:console:${profileId}`, line)
   }
 }
 
 function emitStatusChange(profileId: string, status: Status) {
   if (mainWindowRef && !mainWindowRef.isDestroyed()) {
-    mainWindowRef.webContents.send('server:statusChange', profileId, status)
+    ipcMain.send('server:statusChange', profileId, status)
   }
 }
 
 function emitPlayers(profileId: string, players: string[]) {
   if (mainWindowRef && !mainWindowRef.isDestroyed()) {
-    mainWindowRef.webContents.send('server:players', profileId, players)
+    ipcMain.send('server:players', profileId, players)
   }
 }
 
 function emitModUpdates(profileId: string, names: string[]) {
   if (mainWindowRef && !mainWindowRef.isDestroyed()) {
-    mainWindowRef.webContents.send('server:modUpdates', profileId, names)
+    ipcMain.send('server:modUpdates', profileId, names)
   }
 }
 
@@ -1251,6 +1252,6 @@ function emitProblem(profileId: string, hint: string, line: string, fix?: Proble
   list.push({ hint, line, at: Date.now() })
   recentProblems.set(profileId, list.slice(-10))
   if (mainWindowRef && !mainWindowRef.isDestroyed()) {
-    mainWindowRef.webContents.send('server:problem', profileId, { hint, line, at: Date.now(), fix })
+    ipcMain.send('server:problem', profileId, { hint, line, at: Date.now(), fix })
   }
 }

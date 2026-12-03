@@ -21,8 +21,8 @@ import { createHash } from 'crypto'
 import {
   backupStamp, isBackupId, parseManifest, legacyManifest, MANIFEST_FORMAT, MANIFEST_VERSION,
   type BackupManifest, type BackupReason, type BackupGame, type BackupMod,
-} from '../../../games/pz/shared/backups'
-import { worldVersionFromMapT } from '../../../games/pz/shared/gameVersion'
+} from '../shared/backups'
+import { worldVersionFromMapT } from '../shared/gameVersion'
 
 export interface ServerFiles {
   // the server's data folder (Zomboid, or its -cachedir)

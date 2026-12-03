@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { ipcMain } from './ipc'
 import { join } from 'path'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs'
 import { mergeIni, mergeSandbox, isGameWritten, type SettingsTree } from '../shared/gameConfig'

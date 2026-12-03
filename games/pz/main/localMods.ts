@@ -1,4 +1,5 @@
-import { ipcMain, app } from 'electron'
+import { app } from 'electron'
+import { ipcMain } from './ipc'
 import { join, basename } from 'path'
 import { existsSync, cpSync, mkdirSync, readFileSync } from 'fs'
 import { cp } from 'fs/promises'
