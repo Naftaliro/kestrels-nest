@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Save, Undo2, FileCode, SlidersHorizontal, Search, AlertTriangle, Plus } from 'lucide-react'
 import { EmptyState } from '../ds/EmptyState'
+import { Details } from '../ds/Details'
 import type { ConfigDocument, ConfigFileDescriptor, GameDescriptor } from '../../../shared/games/types'
 import { buildForm, validateValue, type ConfigField, type ConfigValue, type ConfigValues } from '../../../shared/config/schema'
 import { FORM_FORMATS } from '../../../shared/config/formats'
@@ -130,7 +131,7 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
             <label className="text-xs text-hub-muted flex items-center gap-1.5"><input type="checkbox" checked={advanced} onChange={e => setAdvanced(e.target.checked)} /> Advanced</label>
           </>
         )}
-        <span className="text-xs text-hub-muted truncate ml-2" title={doc.path || ''}>{doc.exists ? doc.path : 'Not made yet: saving creates it.'}</span>
+        {!doc.exists && <span className="text-xs text-hub-subtext truncate ml-2">Not made yet: saving creates it.</span>}
         <div className="ml-auto flex items-center gap-2">
           {message && <span className={`text-xs ${message.ok ? 'text-hub-green' : 'text-hub-red'}`}>{message.text}</span>}
           <button className="btn-ghost text-xs py-1" onClick={undo} title="Put back the version before the last save"><Undo2 size={12} /> Undo last save</button>
@@ -162,6 +163,16 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
           {form && form.unknownKeys.length > 0 && (
             <p className="text-xs text-hub-muted">{form.unknownKeys.length} more setting(s) in the file aren't in this form. They stay as they are; the raw file shows them.</p>
           )}
+        </div>
+      )}
+
+      {/* where the file is: for whoever helps, not up front (the form and Raw file above are the editors) */}
+      {doc.path && (
+        <div className="px-6 py-1 border-t border-hub-border flex-shrink-0 max-h-40 overflow-y-auto">
+          <Details label="File details">
+            <p>{doc.exists ? 'This file is at:' : 'Saving creates it at:'}</p>
+            <p className="font-mono select-text break-all">{doc.path}</p>
+          </Details>
         </div>
       )}
     </div>
