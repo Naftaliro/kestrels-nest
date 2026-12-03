@@ -350,3 +350,42 @@ Generic pieces made for Palworld, usable by any SteamCMD game.
 - **UI** (`core/ui/mods/`): `ProfileSwitcher` (any game's Play or Mods tab), `UpdateWarning`
   (top of the game page, added in `GamePage.tsx`), `DiagnoseWizard` (opened from the switcher).
 - **Contract change**: one optional member, `GameMain.profiles?: ModProfilesAdapter`.
+
+## Core Thunderstore provider and client-hosted games (branch `thunderstore-games`)
+Valheim's Thunderstore client became core code, parameterized by community, so any BepInEx
+game on Thunderstore is mostly data:
+- **`shared/mods/thunderstore/community.ts`**: `ThunderstoreCommunity` = community id, the loader
+  pack (`fullName` + the zip folder it ships in: `BepInExPack_Valheim` for Valheim, `BepInExPack`
+  for the generic `BepInEx-BepInExPack`), `loaderAliases` (old loader names mods still depend on:
+  `bbepis-BepInExPack` -> the community's loader, applied in resolve and checks), install
+  `routes`, `syncLibs` (side hints), `sideCategories`.
+- **Pure** (`shared/mods/thunderstore/`): `packages.ts` (index client, slim index, resolver,
+  checks, side inference), `planner.ts` (loader + mod plans; `platform` is what the GAME runs as:
+  a Windows game through Proton plans as `win32`), `profileCode.ts` (r2modman codes and .r2z),
+  `bepinexCfg.ts` + `cfgSchema.ts` (.cfg codec and form; `BEPINEX_CFG_SCHEMA` for BepInEx.cfg),
+  `crashLog.ts`, `launch.ts` (find a Steam client install, start it through Steam with Doorstop 4
+  switches; Proton gets a `Z:\` profile path), `protonFix.ts` (the user.reg text edit and the
+  `protonFixFor(name, appId)` CompatFix). Node-only bits (zlib, zip) are used from main/worker only.
+- **Main** (`core/main/mods/thunderstore/`): `indexHost.ts` + `indexWorker.ts` (one worker,
+  `dist-electron/modIndex.js`, per community index; chunks cached per game under
+  `<game data>/cache/thunderstore`, at most 128 MB, least recently used out first),
+  `download.ts` (package zips, 2 GB cache per game), `modSets.ts` (install/update/remove/toggle,
+  loader, r2modman import/export), `profilesAdapter.ts` (`bepinexProfiles(options)`: the
+  ModProfilesAdapter for any BepInEx game; `activateOnImport` for client-hosted games),
+  `cfgShare.ts`, `protonFix.ts` (apply/undo on the prefix) and **`clientGame.ts`**.
+- **`makeThunderstoreClientGame(spec)`** is a whole GameMain for a game that is hosted from
+  inside the game (no dedicated server): detect (Steam roots from the registry/home, Windows or
+  Proton), profiles, `game:<id>:mods:*` / `play:*` / `saves:*` IPC, configs (each mod's .cfg per
+  profile + the descriptor's `bepinex` file), saves (copies of the game's own save folder:
+  manual, before every modded run, and an undo copy before a restore), share (a profile code),
+  compatFixes (the Proton fix) and diagnostics. A game gives `ClientGameSpec`: descriptor,
+  community, Steam facts, process names, save folder (under the Windows user folder; Proton: the
+  prefix's steamuser) and the fix id. Its screens: `core/ui/thunderstore` (`thunderstoreClientUi`).
+- **Share** for a game without servers: the core's Share dialog lists mod profiles and asks
+  `share.exportBundle({ profileId })`; the code is a profile bundle, so the Join flow makes it a
+  new profile, which becomes the one Play uses.
+- Preload for simple games: `shared/games/simplePreload.ts`.
+- Valheim: same behaviour, its files are thin re-exports; its server installs through the
+  SteamServerTemplate (`games/valheim/shared/serverTemplate.ts`).
+- **Contract**: no change to the game contract types. Additive: `ShareDialog` profile branch,
+  ProfileSwitcher text uses the descriptor's loader instead of a Valheim check.

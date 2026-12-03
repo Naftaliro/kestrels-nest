@@ -136,3 +136,27 @@ Mod profiles, update warnings, find the broken mod (branch `profiles`, roadmap #
   Zomboid folder). Update warning, switcher, share code, wizard from log culprits to "Found it",
   restore, turn off / back on, PZ "Your game" list. Screenshots in C:\GHTest\profiles\shots.
   No game or server started.
+
+Core Thunderstore provider; Lethal Company and R.E.P.O. (branch `thunderstore-games`)
+- Moved (Valheim keeps thin re-exports): shared/mods/thunderstore/* (packages, planner,
+  profileCode, bepinexCfg, cfgSchema, crashLog, zip, launch, protonFix, community) and
+  core/main/mods/thunderstore/* (indexHost, indexService, indexWorker, download, modSets,
+  profilesAdapter, cfgShare, protonFix, clientGame). Worker build entry renamed to modIndex.
+- New games: games/lethalcompany, games/repo (descriptor + constants + 15-line main/ui/preload
+  on makeThunderstoreClientGame / thunderstoreClientUi). Registry test lists them.
+- Facts checked 2026-12-03: LC Steam 1966720, folder "Lethal Company", only "Lethal Company.exe";
+  community lethal-company, loader BepInEx-BepInExPack (zip folder BepInExPack, Windows files
+  only); REPO Steam 3241660, folder "REPO", "REPO.exe"; community repo, same loader. Both:
+  Client-side/Server-side categories, many mods still depend on bbepis-BepInExPack (aliased).
+  Saves: %USERPROFILE%\AppData\LocalLow\ZeekerssRBLX\Lethal Company (whole folder, *.log left
+  out) and ...\LocalLow\semiwork\Repo\saves (a folder per save). No dedicated server for either.
+- Linux: no native build; client 'proton', mods 'unsupported' until the CompatFix
+  'proton-mod-loader' is on (gives 'proton'). The fix writes "winhttp"="native,builtin" under
+  [Software\Wine\DllOverrides] in steamapps/compatdata/<appid>/pfx/user.reg: only with the game
+  closed, only when the prefix exists, a backup user.reg.gamehub-backup once, the previous value
+  remembered in <game data>/proton-fix.json; undo restores exactly that and leaves a value the
+  user changed since alone. The manual way (Steam launch option WINEDLLOVERRIDES="winhttp=n,b"
+  %command%, or protontricks winecfg) is shown on the fix card and the Play tab.
+- Not checked on a real Linux PC: the prefix override actually loading BepInEx (it's what
+  protontricks/winecfg does, so it should), Flatpak Steam seeing profile folders, process names
+  of the games under Proton (/proc comm "Lethal Company." / exe name).
