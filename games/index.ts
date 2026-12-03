@@ -6,8 +6,10 @@ import type { Capability, CompatFix, GameDescriptor, HostPlatform, SupportArea, 
 import { pzGame } from './pz/module'
 import { valheimGame } from './valheim/module'
 import { palworldGame } from './palworld/module'
+import { lethalCompanyGame } from './lethalcompany/module'
+import { repoGame } from './repo/module'
 
-export const GAMES: readonly GameDescriptor[] = [pzGame, valheimGame, palworldGame]
+export const GAMES: readonly GameDescriptor[] = [pzGame, valheimGame, palworldGame, lethalCompanyGame, repoGame]
 
 export function gameById(id: string): GameDescriptor | undefined {
   return GAMES.find(g => g.id === id)
