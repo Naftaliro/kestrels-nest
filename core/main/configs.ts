@@ -83,7 +83,9 @@ export async function readConfig(deps: ConfigDeps, fileId: unknown, scopeId: unk
   if (text.length > MAX_CONFIG_BYTES) throw new Error('That file is too big to edit here.')
   const codec = codecOf(deps, file, scope)
   const locked = await lockedReason(deps, file, scope)
-  return { fileId: file.id, scopeId: scope, path, exists, text, values: codec ? codec.read(text) : null, ...(locked ? { lockedReason: locked } : {}) }
+  // a writeWhen 'stopped' lock goes away when the server stops, which the window can ask for
+  const action = locked && scope ? { lockedAction: { kind: 'stop-server' as const, label: 'Stop the server' } } : {}
+  return { fileId: file.id, scopeId: scope, path, exists, text, values: codec ? codec.read(text) : null, ...(locked ? { lockedReason: locked, ...action } : {}) }
 }
 
 // <game data>/config-history/<file id>/<scope>/<stamp>.txt, newest HISTORY_KEEP kept
