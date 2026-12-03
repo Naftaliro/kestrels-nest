@@ -236,7 +236,8 @@ config-history (the last 10 versions of each edited file).
   last error shown in Settings). Quitting waits up to 3 s for the queue.
 - **Webhook links are secrets** (`shared/notify/webhook.ts`): only
   `https://{discord,discordapp,canary.discord,ptb.discord,...}.com/api[/vN]/webhooks/<id>/<token>`
-  (no port, query, userinfo); kept in `notification-secrets.json` encrypted with
+  (no port, query, userinfo); kept in the core secret store (`<userData>/secrets.json`,
+  `notify/webhook/<id>`; moved once from the old `notification-secrets.json`) encrypted with
   `safeStorage` (plain, owner-only file when there's no keyring), never in
   `notifications.json`, profiles, share codes, logs or IPC answers: the window gets
   `masked` (`discord.com/api/webhooks/1234…/••••abcd`). Diagnostics list them masked and
@@ -286,17 +287,17 @@ Generic pieces made for Palworld, usable by any SteamCMD game.
   `core/main/process/preStartUndo.ts`).
 - **writeWhen 'stopped'** (`ConfigFileDescriptor.writeWhen`): the core config editor sets
   `ConfigDocument.lockedReason` while the scope's server runs and refuses values/raw saves
-  and undo with that message. (The core form doesn't show the banner yet; Palworld's Configs
-  tab shows its own.)
+  and undo with that message. The core editor shows it as a banner next to "File details",
+  with a "Stop the server" button when `lockedAction` says so (Palworld's Configs tab also
+  shows its own).
 - **App-managed secrets** (`core/main/security/secrets.ts`, `CoreContext.secrets`): per game
   `<game data>/secrets.json`, each value encrypted with Electron `safeStorage` (Linux
   `basic_text` counts as unprotected: then a plain owner-only file). `getOrCreate(key)` makes a
   random 20-character secret without look-alike characters. Values never go to the window:
   `hub:secrets:copy(gameId, key)` copies in main and clears the clipboard after 2 minutes if
   it still holds the secret; `hub:secrets:status`. Diagnostics scrub every value; a share code
-  that contains one is refused (`leaksSecret`). The notify store's `SecretBox`
-  (`core/main/notify/store.ts`, read/write of `notification-secrets.json`) is the one place
-  where webhook links could move to this store.
+  that contains one is refused (`leaksSecret`). Webhook links live in this store
+  too (core-level `<userData>/secrets.json`, see "Importing a Knox Launcher install").
 - **Local-only ports** (`PortSpec.localOnly`, `shared/net/ports.ts`): `portsToOpen` and
   `withoutLocalOnly`; the per-game firewall runner (`core/main/net/gameFirewall.ts`) drops any
   local-only port from descriptor and profile ports before making rules (and logs it), so an
