@@ -254,3 +254,51 @@ config-history (the last 10 versions of each edited file).
   asking when servers run; quitting still asks.
 - IPC `hub:notify:*` (get/set/history/read/clear/example, webhook add/update/replace/remove/test),
   `window.hub.notify` in the preload.
+
+## Steam server template, admin APIs, pre-start checks, secrets (branch palworld-app)
+
+Generic pieces made for Palworld, usable by any SteamCMD game.
+
+- **SteamServerTemplate** (`shared/steam/serverTemplate.ts`): `{appId, anonymous, label,
+  platforms, requiredFiles, downloadGb, ports, stop, readyPattern, firstRunCreates?}` plus pure
+  helpers (`checkServerInstall`, `installOutcome`, `spaceProblem`). The main side
+  (`core/main/steam/steamServer.ts`) installs/updates on top of the core SteamCMD retry:
+  `installSteamServer(template, os, dir, deps, {validate?, onLine?})` -> `{success, message?,
+  buildId?, previousBuildId?}` with plain progress lines ("Palworld server: downloading 42%"),
+  a free-space check, and validate only for a first install. `serverInstallState` for the
+  window. Valheim still has its own install code (moving it is trivial but its main file is
+  shared with the profiles branch).
+- **Admin APIs** (`shared/net/adminApi.ts`): `createJsonAdminClient` (Basic or bearer auth,
+  JSON, timeouts, localhost check, plain error messages) and `waitForAdminApi`. A
+  `SupervisedServer` may give `adminApi(profile, ctx)` -> `AdminApiProvider` (`gracefulStop`,
+  `save`, `announce`, `players`, `kick`, `ban`, `unban`, `waitUntilUp`). With no custom
+  `stop`, the supervised controller stops through `gracefulStop` (LaunchSpec stop method
+  `'admin-api'`) and reports `{saved, killed}`; the supervisor kills the tree only after
+  `stopTimeoutMs`.
+- **Players by polling** (`core/main/process/playerPoller.ts`, `shared/games/players.ts`):
+  with `adminApi().players` the controller polls every `playerPollMs` while running and turns
+  list changes into `player-joined` / `player-left` events (a failed poll keeps the list; stop
+  emits a leave for everyone). Alerts get them like log-parsed events.
+- **Pre-start checks** (`SupervisedServer.preStart: {check, fix, undo}`): `start` refuses on
+  `error` problems and returns them; `hub:servers:checks|fix|undoFix` and the controller's
+  `preStartChecks / fixPreStart / undoPreStartFix / preStartUndos`. Fixes are refused while the
+  server runs; each fix records an undo point (`<game data>/prestart/<profile>.json`, last 20,
+  `core/main/process/preStartUndo.ts`).
+- **writeWhen 'stopped'** (`ConfigFileDescriptor.writeWhen`): the core config editor sets
+  `ConfigDocument.lockedReason` while the scope's server runs and refuses values/raw saves
+  and undo with that message. (The core form doesn't show the banner yet; Palworld's Configs
+  tab shows its own.)
+- **App-managed secrets** (`core/main/security/secrets.ts`, `CoreContext.secrets`): per game
+  `<game data>/secrets.json`, each value encrypted with Electron `safeStorage` (Linux
+  `basic_text` counts as unprotected: then a plain owner-only file). `getOrCreate(key)` makes a
+  random 20-character secret without look-alike characters. Values never go to the window:
+  `hub:secrets:copy(gameId, key)` copies in main and clears the clipboard after 2 minutes if
+  it still holds the secret; `hub:secrets:status`. Diagnostics scrub every value; a share code
+  that contains one is refused (`leaksSecret`). The notify store's `SecretBox`
+  (`core/main/notify/store.ts`, read/write of `notification-secrets.json`) is the one place
+  where webhook links could move to this store.
+- **Local-only ports** (`PortSpec.localOnly`, `shared/net/ports.ts`): `portsToOpen` and
+  `withoutLocalOnly`; the per-game firewall runner (`core/main/net/gameFirewall.ts`) drops any
+  local-only port from descriptor and profile ports before making rules (and logs it), so an
+  admin API port (Palworld REST 8212) is never opened. UPnP helpers must use `portsToOpen`.
+- **PlayerInfo.info**: optional extra columns (level, ping).

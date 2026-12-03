@@ -95,3 +95,24 @@ Added on branch alerts (2026-12-03): server alerts, roadmap #6
   C:\GHTest\alerts\shots. No game or server started, nothing posted to Discord.
 Not tested here: a real Discord channel (by rule), Linux libnotify and tray (AppIndicator)
 on a real desktop, clicking a Windows toast (needs a person).
+
+Added on branch palworld-app (2026-12-03): Palworld, plus generic server pieces
+- shared/steam/serverTemplate.ts + core/main/steam/steamServer.ts: SteamCMD server template
+  (install/update with progress lines, space check, build id).
+- shared/net/adminApi.ts: JSON admin-API client (lifted from Palworld's REST client) and
+  waitForAdminApi. New stop method 'admin-api'; SupervisedServer.adminApi / playerPollMs /
+  preStart; ServerController.start returns problems, stop returns saved/killed; checks, fix,
+  undoFix, undos (hub:servers:checks|fix|undoFix).
+- core/main/process/playerPoller.ts + shared/games/players.ts: polled players -> join/leave.
+- core/main/process/preStartUndo.ts: undo points of pre-start fixes.
+- core/main/configs.ts: writeWhen 'stopped' -> lockedReason, saves refused while running.
+- core/main/security/secrets.ts: CoreContext.secrets (safeStorage), hub:secrets:copy|status,
+  scrubbed from diagnostics, refused in share codes.
+- PortSpec.localOnly; gameFirewall drops local-only ports.
+- games/palworld: module (ready), main, preload, ui. Details: docs/PALWORLD.md, "The app".
+Not done / for later:
+- Valheim not moved onto SteamServerTemplate (its main/index.ts is shared with profiles).
+- The core ConfigEditor doesn't render ConfigDocument.lockedReason itself (polish branch);
+  saving is refused by the core anyway, and Palworld's tab shows a banner.
+- UPnP: only checks; when it maps ports it must use portsToOpen.
+- Notify webhook links could move to CoreContext.secrets (one place: notify/store.ts SecretBox).
