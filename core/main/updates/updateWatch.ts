@@ -127,6 +127,8 @@ export class UpdateWatcher {
             type: 'game-updated', gameId: g.id, gameName: g.name, targetKey: t.key, kind: t.kind, label: t.label,
             fromBuild: r.state.previousBuild!, toBuild: r.state.seenBuild!, modded: t.modded, at: this.d.now().toISOString(),
           })
+          // the alert bus (tray, toasts, Discord per the user's settings): once per new build
+          try { g.ctx.notify?.({ kind: 'update-available', what: t.kind === 'server' ? 'server' : 'game', names: [t.kind === 'server' ? t.label : g.name], version: `build ${r.state.seenBuild}` }) } catch { /* alerts are best effort */ }
         }
       }
       if (dirty) { this.store(g, f); this.d.onChanged?.(g.id) }
@@ -232,7 +234,10 @@ export class UpdateWatcher {
     if (diag && profileId === diag.workId) {
       // a test run of "find the broken mod": its log is a suggested answer, never a working setup
       g.diagnose!.sessionEnded(crash)
-    } else if (v.clean && profileId) {
+    } else if (crash?.crashed && crash.suspects.length) {
+      try { g.ctx.notify?.({ kind: 'mod-problem', detail: `${g.name}: ${crash.summary}. The log points at ${crash.suspects[0].name}; "Find the broken mod" can check for sure.`, mod: crash.suspects[0].name }) } catch { /* best effort */ }
+    }
+    if (!(diag && profileId === diag.workId) && v.clean && profileId) {
       const build = t ? this.buildOf(t) : undefined
       await g.service.recordGood(key, profileId, build, v.reason)
       this.d.emit({ type: 'last-good-saved', gameId: g.id, targetKey: key, profileId, ...(build ? { buildId: build } : {}), at })

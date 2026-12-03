@@ -34,6 +34,7 @@ const acf = (appId: number, build: string, dir = 'Valheim') => `"AppState"
 
 let root: string
 let ctx: CoreContext
+let alertsOut: unknown[] = []
 let lib: string
 let clock: number
 let procs: string[]
@@ -43,7 +44,8 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'gh-watch-'))
   lib = join(root, 'SteamLibrary')
   mkdirSync(join(lib, 'steamapps'), { recursive: true })
-  ctx = { os: 'win32', dataDir: join(root, 'data'), steamcmdDir: '', log: { info() {}, warn() {}, error() {} } }
+  alertsOut = []
+  ctx = { os: 'win32', dataDir: join(root, 'data'), steamcmdDir: '', log: { info() {}, warn() {}, error() {} }, notify: a => { alertsOut.push(a) } }
   clock = Date.UTC(2026, 11, 3, 12)
   procs = []
   events = []
@@ -56,7 +58,7 @@ function setup(o: { serverTargets?: WatchTarget[]; crash?: boolean } = {}) {
   const a = memoryAdapter([{ id: 'p-a', name: 'Friends', createdAt: '', mods: [mod('Owner-A'), mod('Owner-B')], files: { 'cfg/a.cfg': 'x=1' } }])
   a.clientProcessNames = () => ['valheim.exe']
   a.watchTargets = async () => o.serverTargets || []
-  a.readCrash = async () => (o.crash ? { crashed: true, summary: 'Owner-B failed to load', suspects: [] } : { crashed: false, summary: '', suspects: [] })
+  a.readCrash = async () => (o.crash ? { crashed: true, summary: 'Owner-B failed to load', suspects: [{ modId: 'Owner-B', name: 'B', score: 5, reasons: ['failed to load'], evidence: [] }] } : { crashed: false, summary: '', suspects: [] })
   a.updateAdvice = () => ["Valheim can't be rolled back on Steam."]
   const service = new ProfileService('valheim', a, ctx)
   const diagnose = new DiagnoseService(a, ctx)
@@ -108,6 +110,10 @@ describe('update watcher', () => {
     await w.check()
     const upd = events.find(e => e.type === 'game-updated')
     expect(upd).toMatchObject({ gameId: 'valheim', targetKey: 'client', fromBuild: '20000001', toBuild: '20000002', modded: true })
+    // one alert per new build for the alert bus
+    expect(alertsOut).toEqual([{ kind: 'update-available', what: 'game', names: ['Valheim'], version: 'build 20000002' }])
+    await w.check()
+    expect(alertsOut).toHaveLength(1)
     const [warn] = await w.status('valheim')
     expect(warn).toMatchObject({ label: 'Valheim', fromBuild: '20000001', toBuild: '20000002', profileName: 'Friends', canRollback: true, advice: ["Valheim can't be rolled back on Steam."] })
     // "Play anyway"
@@ -149,6 +155,7 @@ describe('update watcher', () => {
     expect(service.lastGood('client', 'p-a')).toBeNull()
     const ended = events.find(e => e.type === 'session-ended')
     expect(ended).toMatchObject({ clean: false, reason: 'the log shows a problem: Owner-B failed to load', minutes: 60 })
+    expect(alertsOut).toContainEqual({ kind: 'mod-problem', detail: 'Valheim: Owner-B failed to load. The log points at B; "Find the broken mod" can check for sure.', mod: 'B' })
   })
 
   it('rolls the profile back to the last working setup from the warning', async () => {
