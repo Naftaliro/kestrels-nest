@@ -42,7 +42,7 @@ export interface AppSettings {
 // (one copy for every game)
 const home = () => process.env.HOME || os.homedir()
 
-const DEFAULTS: Omit<AppSettings, keyof Pick<AppSettings, 'steamcmdDir' | 'playitEnabled'>> = {
+export const DEFAULTS: Omit<AppSettings, keyof Pick<AppSettings, 'steamcmdDir' | 'playitEnabled'>> = {
   setupComplete: false,
   serverInstallPath: IS_WINDOWS ? 'C:\\PZServer' : join(home(), 'PZServer'),
   buildVersion: 'b42',

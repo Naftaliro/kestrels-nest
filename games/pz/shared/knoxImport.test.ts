@@ -104,6 +104,17 @@ describe('the plan', () => {
     expect(offerSummary(plan.items)).toBe("settings and friends' servers")
   })
 
+  it("a setting the app only filled in with its default counts as not set; one the user picked stays", () => {
+    const byDefault = planImport(snapshot(), hub({ pzSettings: { serverInstallPath: 'C:\\PZServer', setupComplete: true }, pzDefaults: { serverInstallPath: 'C:\\PZServer' } }), { os: 'windows', env: ENV })
+    expect(byDefault.pzSettings.find(c => c.key === 'serverInstallPath')).toBeUndefined()
+    const knoxElsewhere = fixture('settings.json')
+    knoxElsewhere.serverInstallPath = 'E:\\Servers\\PZ'
+    const taken = planImport(snapshot({ settings: knoxElsewhere }), hub({ pzSettings: { serverInstallPath: 'C:\\PZServer' }, pzDefaults: { serverInstallPath: 'C:\\PZServer' } }), { os: 'windows', env: ENV })
+    expect(taken.pzSettings.find(c => c.key === 'serverInstallPath')).toEqual({ key: 'serverInstallPath', before: 'C:\\PZServer', after: 'E:\\Servers\\PZ' })
+    const picked = planImport(snapshot({ settings: knoxElsewhere }), hub({ pzSettings: { serverInstallPath: 'D:\\Mine' }, pzDefaults: { serverInstallPath: 'C:\\PZServer' } }), { os: 'windows', env: ENV })
+    expect(picked.pzSettings.find(c => c.key === 'serverInstallPath')).toBeUndefined()
+  })
+
   it('an empty Knox (settings only) still offers the settings', () => {
     const plan = planImport(snapshot({ profiles: null, playServers: null, gameBuilds: null, servers: [], steamcmdFound: false }), hub(), { os: 'linux', env: { HOME: '/home/me' } })
     expect(plan.items.find(i => i.key === 'settings')?.status).toBe('add')

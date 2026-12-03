@@ -107,6 +107,9 @@ export interface HubState {
   profiles: HubProfileLike[]
   // games/pz/settings.json as it is on disk (only what was ever set)
   pzSettings: Record<string, unknown>
+  // the app's own defaults: a setting still at its default (the app writes some by itself on
+  // first start, like the server folder) counts as not set, so Knox's real one wins
+  pzDefaults?: Record<string, unknown>
   core: { steamcmdDir: string; steamcmdFound: boolean; steamApiKey?: string; playitEnabled: boolean; hidePublicIp?: boolean }
   playServers: HubSavedServer[]
   gameBuilds: Record<string, unknown>
@@ -267,7 +270,7 @@ export function planImport(knox: KnoxSnapshot, hub: HubState, opts: PlanOptions)
 
     // its backups: referenced where they are, in the server's data folder
     if (facts && (facts.backups || facts.unreadableBackups)) {
-      const parts = [`${plural(facts.backups, 'backup')} (${humanSize(facts.backupBytes)}) stay where they are and show up in GameHub. Nothing is copied.`]
+      const parts = [`${plural(facts.backups, 'backup')} (${humanSize(facts.backupBytes)}) ${facts.backups === 1 ? 'stays where it is and shows' : 'stay where they are and show'} up in GameHub. Nothing is copied.`]
       if (facts.unreadableBackups) parts.push(`${plural(facts.unreadableBackups, 'backup')} made by a newer Knox can't be read here; they stay on disk.`)
       items.push({ area: 'backups', key: `backups:${p.id}`, profileId: p.id, status: 'add', title: `Backups of ${p.name}`, detail: parts.join(' ') })
     }
@@ -295,7 +298,8 @@ export function planImport(knox: KnoxSnapshot, hub: HubState, opts: PlanOptions)
   for (const k of PZ_SETTING_KEYS) {
     if (!(k in ks) || ks[k] === undefined || ks[k] === null) continue
     const have = hub.pzSettings[k]
-    const unset = have === undefined || (k === 'setupComplete' && have === false)
+    if (same(have, ks[k])) continue
+    const unset = have === undefined || (k === 'setupComplete' && have === false) || (k !== 'setupComplete' && hub.pzDefaults?.[k] !== undefined && same(have, hub.pzDefaults[k]))
     if (unset) { plan.pzSettings.push({ key: k, before: have, after: ks[k] }); taking.push(SETTING_WORDS[k] || k) }
     else if (!same(have, ks[k])) keeping.push(SETTING_WORDS[k] || k)
   }

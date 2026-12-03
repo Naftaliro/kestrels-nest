@@ -15,7 +15,7 @@ import { expandDataPath } from '../shared/dataFolder'
 import { isBackupId } from '../shared/backups'
 import { listBackups } from './backupStore'
 import { listProfiles, addImportedProfiles, removeProfilesById, type ServerProfile } from './profileManager'
-import { loadOwnSettings, saveSettings, removeOwnSettings, type AppSettings } from './appSettings'
+import { loadOwnSettings, saveSettings, removeOwnSettings, DEFAULTS as PZ_DEFAULTS, type AppSettings } from './appSettings'
 import { savedServers, addSavedServers, removeSavedServers, type SavedServer } from './client'
 import { learnedBuilds, addLearnedBuilds, forgetLearnedBuilds } from './gameBuilds'
 import { loadCoreSettings, saveCoreSettings, removeCoreSettings, type CoreSettings } from '../../../core/main/settings'
@@ -98,6 +98,7 @@ export function hubState(os: HostOS): HubState {
   return {
     profiles: listProfiles(),
     pzSettings: loadOwnSettings(),
+    pzDefaults: { ...PZ_DEFAULTS },
     core: {
       steamcmdDir: core.steamcmdDir, steamcmdFound: existsSync(join(core.steamcmdDir, STEAMCMD_EXE[os])),
       steamApiKey: core.steamApiKey || undefined, playitEnabled: !!core.playitEnabled, hidePublicIp: core.hidePublicIp,
