@@ -14,6 +14,7 @@
 import { win32, posix } from 'path'
 import type { HostOS } from '../../../shared/platform'
 import { parseLibraryFolders } from '../../../shared/steam/acf'
+import { steamRootCandidates } from '../../../shared/steam/roots'
 
 export interface FsLike {
   exists(p: string): boolean
@@ -26,16 +27,9 @@ export const pathFor = (os: HostOS) => (os === 'windows' ? win32 : posix)
 
 export const FLATPAK_STEAM = ['.var', 'app', 'com.valvesoftware.Steam', '.local', 'share', 'Steam']
 
-// Native Steam, the Flatpak and the Snap, most common first
-export function linuxSteamRootCandidates(home: string): string[] {
-  const j = posix.join
-  return [
-    j(home, '.steam', 'steam'),
-    j(home, '.local', 'share', 'Steam'),
-    j(home, '.steam', 'root'),
-    j(home, ...FLATPAK_STEAM),
-    j(home, 'snap', 'steam', 'common', '.local', 'share', 'Steam'),
-  ]
+// Native Steam, the Flatpak and the Snap, most common first (the list is in shared/steam/roots.ts)
+export function linuxSteamRootCandidates(home: string, xdgDataHome?: string): string[] {
+  return steamRootCandidates('linux', { HOME: home, ...(xdgDataHome ? { XDG_DATA_HOME: xdgDataHome } : {}) }).map(r => r.path)
 }
 
 export function isFlatpakSteam(root: string): boolean {

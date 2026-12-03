@@ -39,14 +39,18 @@ describe('Steam on Linux', () => {
   it('knows the native, Flatpak and Snap places, native first', () => {
     const c = linuxSteamRootCandidates('/home/sam')
     expect(c).toEqual([
-      '/home/sam/.steam/steam',
       '/home/sam/.local/share/Steam',
+      '/home/sam/.steam/steam',
       '/home/sam/.steam/root',
+      '/home/sam/.steam/debian-installation',
       '/home/sam/.var/app/com.valvesoftware.Steam/.local/share/Steam',
+      '/home/sam/.var/app/com.valvesoftware.Steam/data/Steam',
       '/home/sam/snap/steam/common/.local/share/Steam',
     ])
-    expect(isFlatpakSteam(c[3])).toBe(true)
-    expect(isFlatpakSteam(c[1])).toBe(false)
+    expect(isFlatpakSteam(c[4])).toBe(true)
+    expect(isFlatpakSteam(c[0])).toBe(false)
+    // XDG_DATA_HOME moves the native one
+    expect(linuxSteamRootCandidates('/home/sam', '/data/sam')[0]).toBe('/data/sam/Steam')
   })
 
   it('finds the Flatpak Steam when it is the only one', () => {
@@ -57,13 +61,14 @@ describe('Steam on Linux', () => {
   })
 
   it('counts ~/.steam/steam once when it links to ~/.local/share/Steam', () => {
+    // (the native folder comes first in the list, so it's the one kept)
     const home = fakeHome(['.local/share/Steam/steamapps', '.steam'])
     let linked = true
     try { symlinkSync(join(home, '.local', 'share', 'Steam'), join(home, '.steam', 'steam'), 'junction') } catch { linked = false }
     const roots = existingSteamRoots(linuxSteamRootCandidates(home), realFs)
     // where links can't be made (some Windows setups) there's only the one folder anyway
     expect(roots).toHaveLength(1)
-    if (linked) expect(roots[0]).toContain('.steam')
+    if (linked) expect(roots[0].split(sep).join('/')).toContain('.local/share/Steam')
   })
 
   it("reads every library from libraryfolders.vdf, skipping ones that aren't there", () => {

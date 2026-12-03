@@ -141,7 +141,7 @@ async function steamCmdMissing() {
 export const home = () => process.env.HOME || os.homedir()
 
 // Native Steam, the Flatpak and the Snap (steam/locations.ts has the list and the rules)
-const steamRootCandidates = () => linuxSteamRootCandidates(home())
+const steamRootCandidates = () => linuxSteamRootCandidates(home(), process.env.XDG_DATA_HOME)
 
 async function steamRoots(): Promise<string[]> {
   return existingSteamRoots(steamRootCandidates(), realFs)

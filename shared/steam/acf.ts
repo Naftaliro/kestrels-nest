@@ -2,6 +2,8 @@
 // branch) and libraryfolders.vdf (every library folder, on every drive). Both are Valve's
 // KeyValues text format. Only reading, and only what the app needs. No Node in here.
 
+import { parseVdf, type VdfObject } from './vdf'
+
 export interface AppManifest {
   appId: string
   name?: string
@@ -18,29 +20,13 @@ export interface AppManifest {
 // (Steam isn't consistent about case: BetaKey, betakey)
 export type KeyValues = { [key: string]: string | KeyValues }
 
+
 export function parseKeyValues(text: string): KeyValues {
-  const root: KeyValues = {}
-  const stack: KeyValues[] = [root]
-  // quoted strings (with \" and \\ inside), braces
-  const tokens = text.match(/"(?:[^"\\]|\\.)*"|[{}]/g) || []
-  let pendingKey: string | null = null
-  for (const t of tokens) {
-    const top = stack[stack.length - 1]
-    if (t === '{') {
-      const child: KeyValues = {}
-      if (pendingKey !== null) top[pendingKey] = child
-      stack.push(child)
-      pendingKey = null
-    } else if (t === '}') {
-      if (stack.length > 1) stack.pop()
-      pendingKey = null
-    } else {
-      const s = t.slice(1, -1).replace(/\\(["\\])/g, '$1')
-      if (pendingKey === null) pendingKey = s.toLowerCase()
-      else { top[pendingKey] = s; pendingKey = null }
-    }
-  }
-  return root
+  // one parser for every Steam file (shared/steam/vdf.ts); a broken file reads as empty
+  let parsed: VdfObject
+  try { parsed = parseVdf(text) } catch { return {} }
+  const lower = (o: VdfObject): KeyValues => Object.fromEntries(Object.entries(o).map(([k, v]) => [k.toLowerCase(), typeof v === 'string' ? v : lower(v)]))
+  return lower(parsed)
 }
 
 const str = (v: string | KeyValues | undefined) => (typeof v === 'string' ? v : undefined)

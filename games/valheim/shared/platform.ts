@@ -12,6 +12,15 @@
 
 import { CLIENT_EXE, STEAM_INSTALL_DIR, VALHEIM_CLIENT_APP_ID } from './constants';
 import { defaultSaveDir, joinPath } from './worlds';
+import { parseVdf, vdfGet } from '../../../shared/steam/vdf';
+
+// generic Steam pieces, now shared (re-exported so the Valheim code and tests read the same)
+export { parseVdf } from '../../../shared/steam/vdf';
+export type { VdfValue, VdfObject } from '../../../shared/steam/vdf';
+export { steamRootCandidates, FLATPAK_STEAM_ID } from '../../../shared/steam/roots';
+export type { HostEnv, SteamFlavor, SteamRoot } from '../../../shared/steam/roots';
+import { FLATPAK_STEAM_ID } from '../../../shared/steam/roots';
+import type { HostEnv, SteamRoot } from '../../../shared/steam/roots';
 
 export type OsPlatform = 'win32' | 'linux';
 
@@ -21,133 +30,19 @@ export interface FsProbe {
   readText(path: string): string | undefined;
 }
 
-export interface HostEnv {
-  HOME?: string;
-  USERPROFILE?: string;
-  XDG_DATA_HOME?: string;
-  XDG_CONFIG_HOME?: string;
-  'ProgramFiles(x86)'?: string;
-  ProgramFiles?: string;
-}
-
-export type SteamFlavor = 'windows' | 'native' | 'flatpak' | 'snap';
-
-export interface SteamRoot {
-  path: string;
-  flavor: SteamFlavor;
-}
-
-export const FLATPAK_STEAM_ID = 'com.valvesoftware.Steam';
-
-/**
- * Where Steam may live, most likely first. On Windows core should put the
- * registry value (HKCU\Software\Valve\Steam\SteamPath) first via `registrySteamPath`.
- * On Linux ~/.steam/steam and ~/.steam/root are usually symlinks to
- * ~/.local/share/Steam; detection de-duplicates by library path.
- */
-export function steamRootCandidates(platform: OsPlatform, env: HostEnv, registrySteamPath?: string): SteamRoot[] {
-  if (platform === 'win32') {
-    const out: SteamRoot[] = [];
-    if (registrySteamPath) out.push({ path: registrySteamPath.replace(/\//g, '\\'), flavor: 'windows' });
-    out.push({ path: `${env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)'}\\Steam`, flavor: 'windows' });
-    if (env.ProgramFiles) out.push({ path: `${env.ProgramFiles}\\Steam`, flavor: 'windows' });
-    return dedupe(out, true);
-  }
-  if (!env.HOME) throw new Error('HOME is not set');
-  const h = env.HOME.replace(/\/+$/, '');
-  const dataHome = env.XDG_DATA_HOME || `${h}/.local/share`;
-  const fp = `${h}/.var/app/${FLATPAK_STEAM_ID}`;
-  return dedupe([
-    { path: `${dataHome}/Steam`, flavor: 'native' },
-    { path: `${h}/.steam/steam`, flavor: 'native' },
-    { path: `${h}/.steam/root`, flavor: 'native' },
-    { path: `${h}/.steam/debian-installation`, flavor: 'native' },
-    // Flatpak sets HOME to ~/.var/app/<id> for Steam, so its data lives under there.
-    { path: `${fp}/.local/share/Steam`, flavor: 'flatpak' },
-    { path: `${fp}/data/Steam`, flavor: 'flatpak' },
-    { path: `${h}/snap/steam/common/.local/share/Steam`, flavor: 'snap' },
-  ], false);
-}
-
-function dedupe(roots: SteamRoot[], caseInsensitive: boolean): SteamRoot[] {
-  const seen = new Set<string>();
-  return roots.filter((r) => {
-    const k = caseInsensitive ? r.path.toLowerCase() : r.path;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
-}
-
 // ------------------------------------------------------------------ VDF (Valve KeyValues text)
-
-export type VdfValue = string | VdfObject;
-export interface VdfObject { [key: string]: VdfValue }
-
-/** Minimal KeyValues parser: quoted/unquoted tokens, { }, // comments, \\ \" \n \t escapes. Keys are kept as written. */
-export function parseVdf(text: string): VdfObject {
-  const tokens: Array<{ t: 'str' | '{' | '}'; v?: string }> = [];
-  let i = 0;
-  const s = text.replace(/^\uFEFF/, '');
-  while (i < s.length) {
-    const c = s[i];
-    if (/\s/.test(c)) { i++; continue; }
-    if (c === '/' && s[i + 1] === '/') { while (i < s.length && s[i] !== '\n') i++; continue; }
-    if (c === '{' || c === '}') { tokens.push({ t: c }); i++; continue; }
-    if (c === '"') {
-      let v = '';
-      i++;
-      while (i < s.length && s[i] !== '"') {
-        if (s[i] === '\\' && i + 1 < s.length) {
-          const n = s[i + 1];
-          v += n === 'n' ? '\n' : n === 't' ? '\t' : n;
-          i += 2;
-        } else v += s[i++];
-      }
-      i++;
-      tokens.push({ t: 'str', v });
-      continue;
-    }
-    let v = '';
-    while (i < s.length && !/[\s{}"]/.test(s[i])) v += s[i++];
-    tokens.push({ t: 'str', v });
-  }
-  let p = 0;
-  const parseObj = (top: boolean): VdfObject => {
-    const o: VdfObject = {};
-    while (p < tokens.length) {
-      const tk = tokens[p++];
-      if (tk.t === '}') { if (top) throw new Error('Unexpected } in VDF'); return o; }
-      if (tk.t !== 'str') throw new Error('Expected key in VDF');
-      const next = tokens[p++];
-      if (!next) throw new Error(`Missing value for ${tk.v} in VDF`);
-      if (next.t === '{') o[tk.v!] = parseObj(false);
-      else if (next.t === 'str') o[tk.v!] = next.v!;
-      else throw new Error('Unexpected } in VDF');
-    }
-    if (!top) throw new Error('Unclosed { in VDF');
-    return o;
-  };
-  return parseObj(true);
-}
-
-function getCI(o: VdfObject | undefined, key: string): VdfValue | undefined {
-  if (!o) return undefined;
-  const k = Object.keys(o).find((x) => x.toLowerCase() === key.toLowerCase());
-  return k === undefined ? undefined : o[k];
-}
 
 /** Library folders from steamapps/libraryfolders.vdf (new format with "path"/"apps", and the pre-2021 flat format). */
 export function parseLibraryFolders(text: string): Array<{ path: string; apps: string[] }> {
-  const root = getCI(parseVdf(text), 'libraryfolders');
+  const root = vdfGet(parseVdf(text), 'libraryfolders');
   if (!root || typeof root === 'string') return [];
   const out: Array<{ path: string; apps: string[] }> = [];
   for (const [k, v] of Object.entries(root)) {
     if (!/^\d+$/.test(k)) continue;
     if (typeof v === 'string') out.push({ path: v, apps: [] });
     else {
-      const path = getCI(v, 'path');
-      const apps = getCI(v, 'apps');
+      const path = vdfGet(v, 'path');
+      const apps = vdfGet(v, 'apps');
       if (typeof path === 'string') out.push({ path, apps: apps && typeof apps !== 'string' ? Object.keys(apps) : [] });
     }
   }
@@ -164,9 +59,9 @@ export interface AppManifest {
 }
 
 export function parseAppManifest(text: string): AppManifest | null {
-  const st = getCI(parseVdf(text), 'AppState');
+  const st = vdfGet(parseVdf(text), 'AppState');
   if (!st || typeof st === 'string') return null;
-  const str = (k: string) => { const v = getCI(st, k); return typeof v === 'string' ? v : undefined; };
+  const str = (k: string) => { const v = vdfGet(st, k); return typeof v === 'string' ? v : undefined; };
   const installDir = str('installdir');
   const appId = str('appid');
   if (!installDir || !appId) return null;
