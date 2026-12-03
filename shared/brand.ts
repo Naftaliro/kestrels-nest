@@ -1,0 +1,33 @@
+// Everything brand-related lives here and only here. The product has no final name yet
+// (docs/NAMING.md): renaming it is this file plus package.json's name/productName/appId,
+// the icons and the repo. No Node, Electron or DOM in here, both processes and the tests
+// import it.
+
+export const BRAND = {
+  // what people see: window title, dialogs, "Start <name> with Windows"
+  name: 'GameHub (working name)',
+  // short form for tight spots (title bar, tray)
+  shortName: 'GameHub',
+  // electron-builder appId and the Windows AppUserModelID
+  appId: 'dev.3hz.gamehub',
+  // the folder under %APPDATA% / ~/.config the app keeps its own settings in (Electron's
+  // userData), and under %LOCALAPPDATA% / ~/.local/share for tools it downloads (SteamCMD)
+  dataFolderName: 'gamehub',
+  // custom URL scheme for share codes opened from a browser (registered later)
+  protocol: 'gamehub',
+  // the Linux .desktop file name (autostart and the AppImage's own)
+  desktopFile: 'gamehub.desktop',
+  // the value under HKCU\...\Run for "start with Windows"
+  runKeyValue: 'GameHub',
+  // where releases are published, for the updater. null = no releases yet: the updater
+  // says there's nothing to check instead of asking GitHub
+  releases: null as null | { owner: string; repo: string },
+  // sent as the User-Agent on the app's own https requests
+  userAgent: 'gamehub-app',
+  // the prefix of the share codes people paste ("GH1:...")
+  shareCodePrefix: 'GH1',
+  // folder name under C:\ on Windows for tools the user may want to find (SteamCMD)
+  windowsToolsFolder: 'C:\GameHub',
+} as const
+
+export type Brand = typeof BRAND

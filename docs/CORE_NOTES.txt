@@ -1,0 +1,12 @@
+Core agent progress log (branch `core`)
+=======================================
+
+2026-12-03
+- Scaffold: package.json (same stack and versions as Knox 1.6.2 / linux-support, lockfile
+  copied so `npm ci` gets the exact same tree), electron fuses turned on through
+  electron-builder's `electronFuses` (no new package: @electron/fuses already ships with
+  electron-builder), CSP plugin kept, shared/brand.ts added.
+- Knox `linux-support` (d295027) copied into the new layout with a relocation script that
+  rewrites relative imports: electron/ipc generic files -> core/main/{security,process,
+  backups,fs,net,updater,platform}, PZ files -> games/pz/{main,shared,ui}. All 476 Knox tests
+  pass unchanged in the new places.
