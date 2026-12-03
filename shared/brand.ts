@@ -29,7 +29,7 @@ export const BRAND = {
   // the prefix of the share codes people paste ("GH1:...")
   shareCodePrefix: 'GH1',
   // folder name under C:\ on Windows for tools the user may want to find (SteamCMD)
-  windowsToolsFolder: 'C:\GameHub',
+  windowsToolsFolder: 'C:\\GameHub',
 } as const
 
 export type Brand = typeof BRAND
