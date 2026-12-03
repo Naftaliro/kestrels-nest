@@ -7,6 +7,7 @@ export * from './serverArgs';
 export * from './logParser';
 export * from './permissionLists';
 export * from './worlds';
+export * from './platform';
 export * from './bepinexCfg';
 export * from './zip';
 export * from './thunderstore';

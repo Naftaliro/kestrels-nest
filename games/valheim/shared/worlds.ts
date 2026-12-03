@@ -166,23 +166,24 @@ export function defaultSaveDir(platform: Platform, env: PathEnv): string {
   return `${env.XDG_CONFIG_HOME || `${env.HOME}/.config`}/unity3d/IronGate/Valheim`;
 }
 
-function join(platform: Platform, ...parts: string[]): string {
+/** Joins with the target platform separator (not the host one): paths are planned for the machine that runs the game. */
+export function joinPath(platform: Platform, ...parts: string[]): string {
   const sep = platform === 'win32' ? '\\' : '/';
   return parts.map((p, i) => (i === 0 ? p.replace(/[\\/]+$/, '') : p.replace(/^[\\/]+|[\\/]+$/g, ''))).join(sep);
 }
 
 export function worldsDir(saveDir: string, platform: Platform): string {
-  return join(platform, saveDir, WORLDS_LOCAL_DIR);
+  return joinPath(platform, saveDir, WORLDS_LOCAL_DIR);
 }
 
 export function charactersDir(saveDir: string, platform: Platform): string {
-  return join(platform, saveDir, CHARACTERS_LOCAL_DIR);
+  return joinPath(platform, saveDir, CHARACTERS_LOCAL_DIR);
 }
 
 /** Steam Cloud copies for the client: <steamRoot>/userdata/<accountId>/892970/remote/{worlds,characters}. */
 export function steamCloudDirs(steamRoot: string, accountId: string, platform: Platform): { worlds: string; characters: string } {
-  const base = join(platform, steamRoot, 'userdata', accountId, '892970', 'remote');
-  return { worlds: join(platform, base, 'worlds'), characters: join(platform, base, 'characters') };
+  const base = joinPath(platform, steamRoot, 'userdata', accountId, '892970', 'remote');
+  return { worlds: joinPath(platform, base, 'worlds'), characters: joinPath(platform, base, 'characters') };
 }
 
 /**
@@ -190,12 +191,12 @@ export function steamCloudDirs(steamRoot: string, accountId: string, platform: P
  * backups) and the three permission lists. Core zips these.
  */
 export function serverDataPaths(saveDir: string, platform: Platform): string[] {
-  return [worldsDir(saveDir, platform), ...PERMISSION_LIST_FILES.map((f) => join(platform, saveDir, f))];
+  return [worldsDir(saveDir, platform), ...PERMISSION_LIST_FILES.map((f) => joinPath(platform, saveDir, f))];
 }
 
 /** Paths for one world only (for a per-world snapshot or upload). */
 export function worldPaths(saveDir: string, w: Pick<WorldInfo, 'entries'>, platform: Platform): string[] {
-  return w.entries.map((e) => join(platform, worldsDir(saveDir, platform), e));
+  return w.entries.map((e) => joinPath(platform, worldsDir(saveDir, platform), e));
 }
 
 // ------------------------------------------------------------------ upload / move a world
@@ -237,12 +238,12 @@ export function planWorldUpload(
   const ops: CopyOp[] = [];
   const targetNames: string[] = [];
   if (w.format === 'folder') {
-    ops.push({ kind: 'dir', from: join(platform, src, w.entries[0]), to: join(platform, dst, name) });
+    ops.push({ kind: 'dir', from: joinPath(platform, src, w.entries[0]), to: joinPath(platform, dst, name) });
     targetNames.push(name);
   } else {
     for (const e of w.entries) {
       const ext = /\.(fwl|db)$/i.exec(e)?.[0] ?? '';
-      ops.push({ kind: 'file', from: join(platform, src, e), to: join(platform, dst, name + ext) });
+      ops.push({ kind: 'file', from: joinPath(platform, src, e), to: joinPath(platform, dst, name + ext) });
       targetNames.push(name + ext);
     }
   }
