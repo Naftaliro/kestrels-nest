@@ -4,6 +4,7 @@
 // (build 27032955, Valheim 1.0.32). See docs/VALHEIM.md.
 
 import { DEFAULT_SERVER_PORT, SERVER_EXE, VALHEIM_STEAM_APP_ID_ENV } from './constants';
+import { doorstopArgs } from './bepinexPlanner';
 import type { ValidationIssue } from './types';
 import {
   MODIFIER_ARG_NAME,
@@ -64,6 +65,12 @@ export interface BuildLaunchOptions {
   modded?: boolean;
   /** Base env (usually process.env) used to extend LD_LIBRARY_PATH / LD_PRELOAD on Linux. */
   baseEnv?: Record<string, string | undefined>;
+  /**
+   * Mod profile folder holding BepInEx/ (r2modman style). With modded, BepInEx is loaded from
+   * here instead of the server folder, so one server install can run several mod sets and
+   * stays vanilla itself (only the doorstop proxy is in it).
+   */
+  profileDir?: string;
 }
 
 export interface ValheimLaunchSpec {
@@ -255,7 +262,9 @@ export function buildLaunch(p: ValheimServerProfile, o: BuildLaunchOptions): Val
     if (o.modded) {
       // Mirrors BepInExPack_Valheim/start_server_bepinex.sh
       env.DOORSTOP_ENABLED = '1';
-      env.DOORSTOP_TARGET_ASSEMBLY = './BepInEx/core/BepInEx.Preloader.dll';
+      env.DOORSTOP_TARGET_ASSEMBLY = o.profileDir
+        ? [o.profileDir.replace(/\/+$/, ''), 'BepInEx', 'core', 'BepInEx.Preloader.dll'].join('/')
+        : './BepInEx/core/BepInEx.Preloader.dll';
       ld.unshift('./doorstop_libs');
       env.LD_PRELOAD = ['libdoorstop_x64.so', base.LD_PRELOAD].filter(Boolean).join(':');
     }
@@ -269,6 +278,8 @@ export function buildLaunch(p: ValheimServerProfile, o: BuildLaunchOptions): Val
     // Doorstop 4 (shipped in BepInExPack_Valheim) honours this switch, so a vanilla
     // run works without deleting winhttp.dll. Harmless when BepInEx is not installed.
     args.push('--doorstop-enabled', 'false');
+  } else if (o.modded && o.profileDir) {
+    args.push(...doorstopArgs(o.profileDir, 'win32'));
   }
   return {
     exe, args, cwd: dir, env, needsOwnConsole: true,

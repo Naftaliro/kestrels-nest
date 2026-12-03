@@ -3,5 +3,6 @@
 
 import type { GameMain } from '../shared/games/types'
 import { pzMain } from './pz/main'
+import { valheimMain } from './valheim/main'
 
-export const GAME_MAINS: readonly GameMain[] = [pzMain]
+export const GAME_MAINS: readonly GameMain[] = [pzMain, valheimMain]

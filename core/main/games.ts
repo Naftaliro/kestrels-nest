@@ -138,7 +138,7 @@ const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => asy
 
 export function setupGames() {
   for (const g of GAME_MAINS) {
-    try { g.registerIpc?.(scopedIpc(g.id), contextFor(g.id)) } catch (e) { recordAppError(`${g.id} setup`, e) }
+    try { g.registerIpc?.(scopedIpc(g.id), contextFor(g.id), { server: () => controllerOf(g) }) } catch (e) { recordAppError(`${g.id} setup`, e) }
     // supervised servers: make the controller now, so ones left running are found right away
     if (g.server?.kind === 'supervised') { try { controllerOf(g) } catch (e) { recordAppError(`${g.id} servers`, e) } }
   }

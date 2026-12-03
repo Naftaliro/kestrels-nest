@@ -140,6 +140,16 @@ describe('buildLaunch', () => {
       LD_PRELOAD: 'libdoorstop_x64.so',
     });
   });
+  it('loads BepInEx from a mod profile folder, so the server install stays vanilla', () => {
+    const win = buildLaunch(good, { platform: 'win32', serverDir: 'C:\\srv', modded: true, profileDir: 'C:\\data\\servers\\s1\\mods\\' });
+    expect(win.args.slice(-4)).toEqual(['--doorstop-enabled', 'true', '--doorstop-target-assembly', 'C:\\data\\servers\\s1\\mods\\BepInEx\\core\\BepInEx.Preloader.dll']);
+    const off = buildLaunch(good, { platform: 'win32', serverDir: 'C:\\srv', modded: false, profileDir: 'C:\\data\\p' });
+    expect(off.args.slice(-2)).toEqual(['--doorstop-enabled', 'false']);
+    const lin = buildLaunch(good, { platform: 'linux', serverDir: '/srv/vh', modded: true, profileDir: '/home/me/.local/share/gamehub/s1/mods/' });
+    expect(lin.env.DOORSTOP_TARGET_ASSEMBLY).toBe('/home/me/.local/share/gamehub/s1/mods/BepInEx/core/BepInEx.Preloader.dll');
+    expect(lin.env.LD_PRELOAD).toBe('libdoorstop_x64.so');
+    expect(lin.args).not.toContain('--doorstop-enabled');
+  });
   it('throws on invalid profile', () => {
     expect(() => buildLaunch({ ...good, password: 'Midgard' }, { platform: 'win32', serverDir: 'C:\\s' })).toThrow(/password/);
   });

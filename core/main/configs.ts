@@ -102,6 +102,9 @@ export async function writeConfigValues(deps: ConfigDeps, fileId: unknown, scope
   const known = new Set(file.schema.fields.map(f => f.key))
   const values = Object.fromEntries(Object.entries(edited as Record<string, unknown>).filter(([k]) => known.has(k))) as ConfigValues
   const problems = validateAll(file.schema, values)
+  if (!Object.keys(problems).length && deps.provider.check) {
+    Object.assign(problems, await deps.provider.check(file.id, file.scope === 'client' ? null : String(scopeId), values, deps.ctx))
+  }
   if (Object.keys(problems).length) return { success: false, message: 'Some settings need fixing first.', problems }
 
   const doc = await readConfig(deps, file.id, scopeId)

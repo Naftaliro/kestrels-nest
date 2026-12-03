@@ -372,6 +372,9 @@ export interface ConfigProvider {
   // the file's own reader/writer instead of the format's (a format with quirks the generic
   // codec would lose, like BepInEx .cfg comments and mixed line endings)
   codec?(fileId: string, scopeId: string | null): ConfigCodec | null
+  // the game's own checks on top of the schema's (rules between fields: a password that's
+  // part of the server name). Problems by key; empty when it's fine
+  check?(fileId: string, scopeId: string | null, values: ConfigValues, ctx: CoreContext): Promise<Record<string, string>>
   // runs after a save (PZ: keeps the profile's copy of the settings in step)
   afterWrite?(fileId: string, scopeId: string | null, values: Record<string, string>, ctx: CoreContext): Promise<void>
 }
@@ -447,6 +450,12 @@ export interface GameIpcMain {
   send(channel: string, ...args: unknown[]): void
 }
 
+// What the core runs for a game, for the game's own IPC
+export interface GameCoreHooks {
+  // the controller for the game's servers (made on first use); null without a server provider
+  server(): ServerController | null
+}
+
 export interface GameMain {
   id: string
   detect(ctx: CoreContext): Promise<GameInstall | null>
@@ -458,8 +467,9 @@ export interface GameMain {
   playerLists?: PlayerListsProvider
   // how to start the game (with a mod profile, joining a server)
   launch?(opts: { profileId?: string; join?: { address: string; port?: number; password?: string } }, ctx: CoreContext): Promise<ClientLaunch>
-  // the game's own IPC (custom panels talk to it)
-  registerIpc?(ipc: GameIpcMain, ctx: CoreContext): void
+  // the game's own IPC (custom panels talk to it). `core` hands it what the core runs for
+  // the game (the server controller the core made around its SupervisedServer)
+  registerIpc?(ipc: GameIpcMain, ctx: CoreContext, core: GameCoreHooks): void
   // folders whose config files the window may read and write (allowed paths), and folders
   // "Open folder" buttons may open
   allowedFolders?(ctx: CoreContext): { config: string[]; open: string[] }
