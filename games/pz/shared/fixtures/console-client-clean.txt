@@ -1,0 +1,5 @@
+LOG  : General      f:0, t:1764790000101> version=42.12.3 7c1fd3f0 2025-11-20 14:02:12 (ZB)
+LOG  : Mod          f:0, t:1764790004410> loading tsarslib
+LOG  : Mod          f:0, t:1764790004701> loading ModManager
+ERROR: General      f:0, t:1764790010100, st:4,100> visitFileFailed> java.nio.file.NoSuchFileException: C:\Program Files (x86)\Steam\steamapps\workshop\content\108600\2392709985\mods\tsarslib\42\media\actiongroups
+LOG  : General      f:0, t:1764790090000> Could not find bone index for node name Dummy01
