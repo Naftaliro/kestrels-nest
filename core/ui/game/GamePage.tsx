@@ -67,13 +67,12 @@ export default function GamePage({ gameId }: { gameId: string }) {
             <h1 className="text-lg font-semibold text-hub-text leading-tight">{game.name}</h1>
             <p className="text-xs text-hub-muted">
               {game.status === 'coming-soon' ? 'Coming soon' : summary ? (summary.installed ? 'Installed' : 'Not installed') : 'Checking...'}
-              {summary?.install?.dir && <span className="ml-2 font-mono">{summary.install.dir}</span>}
               {summary?.install?.proton && <span className="ml-2 text-hub-blue">via Proton</span>}
               {game.art.tagline && <span className="ml-2 italic">{game.art.tagline}</span>}
             </p>
           </div>
           {summary?.install?.dir && (
-            <button className="btn-ghost text-xs" onClick={() => window.hub.shell.openPath(summary.install!.dir)} title="Open the game's folder"><FolderOpen size={13} /></button>
+            <button className="btn-ghost text-xs" onClick={() => window.hub.shell.openPath(summary.install!.dir)} title={`Open the game's folder (${summary.install.dir})`}><FolderOpen size={13} /></button>
           )}
           {canShare && <button className="btn-outline text-xs py-1.5" onClick={() => setSharing(true)}><Share2 size={13} /> Share</button>}
         </div>

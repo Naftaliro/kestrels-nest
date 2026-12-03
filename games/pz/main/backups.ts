@@ -38,7 +38,7 @@ function filesOf(profile: ServerProfile): ServerFiles {
   return { dataDir: resolveDataPath(profile.worldSavePath), serverName }
 }
 
-const say = (profileId: string, line: string) => emitConsoleOutput(profileId, `[Knox] ${line}`)
+const say = (profileId: string, line: string) => emitConsoleOutput(profileId, `[App] ${line}`)
 
 function emitChanged(profileId: string) {
   ipcMain.send('backups:changed', profileId)

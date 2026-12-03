@@ -112,7 +112,7 @@ export default function Play() {
           {!loading && servers.length === 0 && (
             <div className="text-sm text-pz-subtext space-y-1">
               <p>No servers yet. Ask whoever hosts for their <b>server pack</b> (a <code>.pzpack</code> file).</p>
-              <p className="text-xs text-pz-muted">They make it in Knox Launcher: their server → Mods → Import / Export → Share with players.</p>
+              <p className="text-xs text-pz-muted">They make it in this app: their server → Mods → Import / Export → Share with players.</p>
             </div>
           )}
           {servers.map(s => <ServerCard key={s.id} server={s} gameFound={!!gameDir} game={game} onChange={refresh} />)}

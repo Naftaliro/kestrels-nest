@@ -637,7 +637,7 @@ function SharePack({ profile }: { profile: ServerProfile }) {
         Make a new one whenever you change mods.
       </p>
       <p className="text-xs text-pz-subtext">
-        With the settings in it, anyone can also host a copy of this server: in Knox Launcher they make a new server and pick <b>Copy a server pack</b>.
+        With the settings in it, anyone can also host a copy of this server: in this app they make a new server and pick <b>Copy a server pack</b>.
       </p>
       <div>
         <label className="label">Address friends join with</label>

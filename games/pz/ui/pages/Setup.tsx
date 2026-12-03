@@ -75,7 +75,7 @@ export default function Setup() {
               <Server size={38} className="text-pz-green" />
             </div>
             <div>
-              <h1 className="text-2xl font-semibold text-pz-text">Welcome to Knox Launcher</h1>
+              <h1 className="text-2xl font-semibold text-pz-text">Set up Project Zomboid</h1>
               <p className="text-pz-subtext mt-2">
                 Play Project Zomboid with friends, with mods, without touching a single config file. What do you want to do?
               </p>

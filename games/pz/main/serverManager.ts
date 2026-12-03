@@ -218,7 +218,7 @@ function tailLog(profileId: string, srv: ServerProcess) {
         if (failure && !shared) void failStart(profileId, srv, { failure })
         else if (failure) {
           srv.watch = new StartWatch()
-          emitConsoleOutput(profileId, `[Knox] The log says a server gave up, but another server writes to the same log, so this one keeps going until it answers or its own process stops.`)
+          emitConsoleOutput(profileId, `[App] The log says a server gave up, but another server writes to the same log, so this one keeps going until it answers or its own process stops.`)
         }
       }
       const required = requiredModHint(line, srv.modIds)
@@ -242,7 +242,7 @@ function markRunning(profileId: string, srv: ServerProcess) {
   if (srv.status !== 'starting') return
   srv.status = 'running'
   emitStatusChange(profileId, 'running')
-  emitConsoleOutput(profileId, `[Knox] Server is up, players can join now.`)
+  emitConsoleOutput(profileId, `[App] Server is up, players can join now.`)
   const profile = patchProfile(profileId, { lastStarted: new Date().toISOString() })
   if (!srv.reattached) {
     const name = `**${escapeDiscord(profile?.name || srv.serverName)}**`
@@ -314,7 +314,7 @@ function attach(profileId: string, srv: ServerProcess, pid: number) {
     if (!srv.pid || srv.failed) return
     if (!(await isPidAlive(srv.pid))) {
       if (srv.failed) return
-      emitConsoleOutput(profileId, `[Knox] Server process (PID ${srv.pid}) has stopped.`)
+      emitConsoleOutput(profileId, `[App] Server process (PID ${srv.pid}) has stopped.`)
       // gone before it finished loading: starting it again would only fail the same way
       if (srv.status === 'starting') {
         const last = srv.watch.lastError()
@@ -437,7 +437,7 @@ async function failStart(profileId: string, srv: ServerProcess, o: {
   const quoted = cause ? quotedScriptLine(cause.text) : null
   if (!modName && quoted && profile) modName = (await modWithScriptLine(profile, quoted).catch(() => null)) || undefined
   const hint = o.hint || startFailureHint(cause, modName)
-  emitConsoleOutput(profileId, `[Knox] The server couldn't start. ${hint}`)
+  emitConsoleOutput(profileId, `[App] The server couldn't start. ${hint}`)
   emitProblem(profileId, hint, o.line ?? (cause?.text || o.failure?.fatalLine || ''), o.fix || (modName || cause ? 'open-mods' : 'open-console'))
 
   if (srv.pid && (await isPidAlive(srv.pid))) await killProcessTree(srv.pid)
@@ -476,7 +476,7 @@ function handleCrash(profileId: string) {
   void closeLauncherWindows(getServerName(profile))
   notify(profile, `💥 ${name} crashed, restarting it...`, DISCORD_COLORS.red)
   emitProblem(profileId, 'The server crashed, restarting it automatically...', 'Server process exited unexpectedly')
-  emitConsoleOutput(profileId, `[Knox] Server crashed, restarting in 10 seconds (${recent.length}/3)...`)
+  emitConsoleOutput(profileId, `[App] Server crashed, restarting in 10 seconds (${recent.length}/3)...`)
   setTimeout(() => { if (!runningServers.has(profileId)) void startAfterRestart(profileId) }, 10000)
 }
 
@@ -509,7 +509,7 @@ async function checkModUpdates(profileId: string, srv: ServerProcess) {
 
   const names = updated.map(u => u.name)
   emitModUpdates(profileId, names)
-  emitConsoleOutput(profileId, `[Knox] Mods updated on the Workshop: ${names.join(', ')}`)
+  emitConsoleOutput(profileId, `[App] Mods updated on the Workshop: ${names.join(', ')}`)
   if (profile.restartOnModUpdate !== false) scheduleRestart(profileId, srv, 5, 'to update mods', 'mod-update')
 }
 
@@ -526,7 +526,7 @@ function scheduleRestart(profileId: string, srv: ServerProcess, minutes: number,
   if (srv.pendingRestart) return
   const say = (msg: string) => rconFor(profileId, `servermsg "${msg}"`).catch(() => undefined)
   say(`Server restarting in ${minutes} minutes ${reason}`)
-  emitConsoleOutput(profileId, `[Knox] Restarting in ${minutes} minutes ${reason}.`)
+  emitConsoleOutput(profileId, `[App] Restarting in ${minutes} minutes ${reason}.`)
   const profile = getProfile(profileId)
   notify(profile, `🔄 **${escapeDiscord(profile?.name || srv.serverName)}** restarts in ${minutes} minutes ${reason}`, DISCORD_COLORS.yellow)
   const oneMinuteLeft = setTimeout(() => say(`Server restarting in 1 minute ${reason}`), (minutes - 1) * 60 * 1000)
@@ -618,9 +618,9 @@ async function reattachRunning() {
 async function startWithApp() {
   for (const profile of listProfiles()) {
     if (!profile.startWithApp || runningServers.has(profile.id)) continue
-    emitConsoleOutput(profile.id, '[Knox] Starting because "Start when Knox Launcher opens" is on')
+    emitConsoleOutput(profile.id, '[App] Starting because "Start when Knox Launcher opens" is on')
     const r = await startServer(profile.id).catch(e => ({ success: false, message: e instanceof Error ? e.message : String(e) }))
-    if (!r.success) emitConsoleOutput(profile.id, `[Knox] Couldn't start: ${r.message}`)
+    if (!r.success) emitConsoleOutput(profile.id, `[App] Couldn't start: ${r.message}`)
   }
 }
 
@@ -637,7 +637,7 @@ function reattachProfile(profile: ServerProfile, pid: number) {
   }
   runningServers.set(profile.id, srv)
   emitStatusChange(profile.id, 'starting')
-  emitConsoleOutput(profile.id, `[Knox] Found this server already running (PID ${pid}), reconnected.`)
+  emitConsoleOutput(profile.id, `[App] Found this server already running (PID ${pid}), reconnected.`)
   attach(profile.id, srv, pid)
   // replays the existing log, which flips it to running if it already finished loading
   tailLog(profile.id, srv)
@@ -907,38 +907,38 @@ async function startServer(profileId: string, opts: { withoutBackup?: boolean } 
     const cantLaunch = pzPlatform.launchProblem({ adminPassword, dataPath })
     if (cantLaunch) return { success: false, message: cantLaunch }
     const launchMode = profile.launchMode || 'managed'
-    emitConsoleOutput(profileId, `[Knox] Launch mode: ${launchMode}`)
-    emitConsoleOutput(profileId, `[Knox] Data path: ${dataPath}`)
+    emitConsoleOutput(profileId, `[App] Launch mode: ${launchMode}`)
+    emitConsoleOutput(profileId, `[App] Data path: ${dataPath}`)
 
     // In 'passthrough' mode the user edits files directly and the app must NOT overwrite them
     if (launchMode === 'managed') {
-      emitConsoleOutput(profileId, `[Knox] Writing config files for "${serverName}"...`)
+      emitConsoleOutput(profileId, `[App] Writing config files for "${serverName}"...`)
       try {
         writeProfileIni(serverName, dataPath, profile)
-        emitConsoleOutput(profileId, `[Knox] ✓ Wrote ${serverName}.ini`)
+        emitConsoleOutput(profileId, `[App] ✓ Wrote ${serverName}.ini`)
         patchProfile(profileId, { lastStartedMods: modSnapshot(profile) })
       } catch (e) {
-        emitConsoleOutput(profileId, `[Knox] ⚠ Failed to write INI: ${e instanceof Error ? e.message : String(e)}`)
+        emitConsoleOutput(profileId, `[App] ⚠ Failed to write INI: ${e instanceof Error ? e.message : String(e)}`)
       }
       try {
         writeProfileSandbox(serverName, dataPath, profile)
-        emitConsoleOutput(profileId, `[Knox] ✓ Wrote ${serverName}_SandboxVars.lua`)
+        emitConsoleOutput(profileId, `[App] ✓ Wrote ${serverName}_SandboxVars.lua`)
       } catch (e) {
-        emitConsoleOutput(profileId, `[Knox] ⚠ Failed to write SandboxVars: ${e instanceof Error ? e.message : String(e)}`)
+        emitConsoleOutput(profileId, `[App] ⚠ Failed to write SandboxVars: ${e instanceof Error ? e.message : String(e)}`)
       }
     } else {
-      emitConsoleOutput(profileId, `[Knox] Passthrough mode — using existing config files as-is`)
+      emitConsoleOutput(profileId, `[App] Passthrough mode — using existing config files as-is`)
     }
 
     // local mods it uses that are only in the shared Zomboid\mods yet
     const synced = await syncLocalMods(profile).catch(() => [])
-    if (synced.length) emitConsoleOutput(profileId, `[Knox] ✓ Copied local mods into this server's folder: ${synced.join(', ')}`)
+    if (synced.length) emitConsoleOutput(profileId, `[App] ✓ Copied local mods into this server's folder: ${synced.join(', ')}`)
 
     // before this game build gets its hands on the world (it converts older worlds for good).
     // No backup before a version change: not without the user saying so
     const noBackup = await backupBeforeStart(profile, { withoutBackup: opts.withoutBackup })
     if (noBackup) {
-      emitConsoleOutput(profileId, `[Knox] Didn't start: ${noBackup}`)
+      emitConsoleOutput(profileId, `[App] Didn't start: ${noBackup}`)
       return { success: false, message: noBackup, needsConfirm: 'no-backup' }
     }
 
@@ -949,7 +949,7 @@ async function startServer(profileId: string, opts: { withoutBackup?: boolean } 
     // another running server with the same data folder is writing that log right now
     const logInUse = [...runningServers.values()].find(s => sameFolder(s.logPath, logPath))
     if (logInUse) {
-      emitConsoleOutput(profileId, `[Knox] ⚠ "${logInUse.serverName}" is running with the same data folder, so both servers write one log. Give this server its own folder (Settings tab) to keep them apart.`)
+      emitConsoleOutput(profileId, `[App] ⚠ "${logInUse.serverName}" is running with the same data folder, so both servers write one log. Give this server its own folder (Settings tab) to keep them apart.`)
       try { logOffset = statSync(logPath).size } catch { /* not there yet */ }
     } else {
       try {
@@ -983,7 +983,7 @@ async function startServer(profileId: string, opts: { withoutBackup?: boolean } 
     }
     runningServers.set(profileId, srv)
     emitStatusChange(profileId, 'starting')
-    emitConsoleOutput(profileId, `[Knox] Starting up. First start with mods can take a few minutes...`)
+    emitConsoleOutput(profileId, `[App] Starting up. First start with mods can take a few minutes...`)
 
     let attempts = 0
     const pollForPid = async () => {
@@ -991,13 +991,13 @@ async function startServer(profileId: string, opts: { withoutBackup?: boolean } 
       attempts++
       const pid = await findServerPid(serverName)
       if (pid) {
-        emitConsoleOutput(profileId, `[Knox] Server process found (PID ${pid}), loading world...`)
+        emitConsoleOutput(profileId, `[App] Server process found (PID ${pid}), loading world...`)
         attach(profileId, srv, pid)
       } else if (attempts < 45) {
         setTimeout(pollForPid, 2000)
       } else {
         pzPlatform.lastOutput(serverName, serverDir).forEach(l => emitConsoleOutput(profileId, l))
-        emitConsoleOutput(profileId, `[Knox] The server never started. ${pzPlatform.outputHint(serverName, serverDir, 'never-started')}`)
+        emitConsoleOutput(profileId, `[App] The server never started. ${pzPlatform.outputHint(serverName, serverDir, 'never-started')}`)
         emitProblem(profileId, 'The server process never started.', 'Java process not found after 90 seconds')
         cleanup(profileId)
       }
@@ -1020,7 +1020,7 @@ async function stopServer(profileId: string): Promise<{ success: boolean; messag
   const wasStarting = srv.status === 'starting'
   srv.status = 'stopping'
   emitStatusChange(profileId, 'stopping')
-  emitConsoleOutput(profileId, `[Knox] Saving and stopping "${srv.serverName}"...`)
+  emitConsoleOutput(profileId, `[App] Saving and stopping "${srv.serverName}"...`)
 
   // stopped right after Start, before java showed up? find it so it doesn't get left running
   if (!srv.pid) {
@@ -1042,8 +1042,8 @@ async function stopServer(profileId: string): Promise<{ success: boolean; messag
     try {
       await rconFor(profileId, 'quit', 4000)
     } catch {
-      emitConsoleOutput(profileId, `[Knox] RCON didn't answer, sending quit to ${facts.consoleWindow ? 'the console window' : 'its console'} instead`)
-      if (!(await sendKeysToWindow(srv.serverName, 'quit'))) emitConsoleOutput(profileId, `[Knox] Couldn't reach its console either. If it doesn't quit by itself it gets stopped without saving.`)
+      emitConsoleOutput(profileId, `[App] RCON didn't answer, sending quit to ${facts.consoleWindow ? 'the console window' : 'its console'} instead`)
+      if (!(await sendKeysToWindow(srv.serverName, 'quit'))) emitConsoleOutput(profileId, `[App] Couldn't reach its console either. If it doesn't quit by itself it gets stopped without saving.`)
     }
 
     // give it time to save the world. One that gave up loading ("Server Terminated.") has
@@ -1052,12 +1052,12 @@ async function stopServer(profileId: string): Promise<{ success: boolean; messag
     for (let waited = 0; waited < patience; waited += 2000) {
       await new Promise(resolve => setTimeout(resolve, 2000))
       if (!(await isPidAlive(srv.pid))) {
-        emitConsoleOutput(profileId, `[Knox] Server stopped.`)
+        emitConsoleOutput(profileId, `[App] Server stopped.`)
         break
       }
     }
     if (await isPidAlive(srv.pid)) {
-      emitConsoleOutput(profileId, `[Knox] Server didn't stop on its own, force-stopping...`)
+      emitConsoleOutput(profileId, `[App] Server didn't stop on its own, force-stopping...`)
       await killProcessTree(srv.pid)
     }
     // stopped on purpose, so nothing in the window is worth reading
@@ -1111,7 +1111,7 @@ export function setupServerHandlers() {
 
   ipcMain.handle('server:restart', async (_event, profileId: string) => {
     if (runningServers.has(profileId)) {
-      emitConsoleOutput(profileId, `[Knox] Restarting server...`)
+      emitConsoleOutput(profileId, `[App] Restarting server...`)
       restarting.add(profileId)
       await stopServer(profileId)
       await new Promise(resolve => setTimeout(resolve, 2000))

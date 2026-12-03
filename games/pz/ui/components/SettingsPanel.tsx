@@ -181,11 +181,11 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
         </Card>
 
         <Card title="Keep it running">
-          <Toggle label="Start when Knox Launcher opens" hint="The server comes up by itself whenever the app opens." value={form.startWithApp} onChange={v => set('startWithApp', v)} />
+          <Toggle label="Start when the app opens" hint="The server comes up by itself whenever the app opens." value={form.startWithApp} onChange={v => set('startWithApp', v)} />
           {form.startWithApp && withWindows === false && (
             <p className="text-xs text-pz-subtext -mt-2 pl-[3.25rem]">
               To have it back up after the {osText().machine} restarts, also{' '}
-              <button onClick={async () => setWithWindows(await pzApi.system.startWithWindows(true))} className="text-pz-green underline">{isLinux() ? 'start Knox Launcher when you log in' : 'start Knox Launcher with Windows'}</button>.
+              <button onClick={async () => setWithWindows(await pzApi.system.startWithWindows(true))} className="text-pz-green underline">{isLinux() ? 'start the app when you log in' : 'start the app with Windows'}</button>.
             </p>
           )}
           <Toggle label="Restart if it crashes" hint="Brings the server back by itself if it stops unexpectedly (gives up after 3 crashes in 30 minutes)." value={form.autoRestart} onChange={v => set('autoRestart', v)} />
