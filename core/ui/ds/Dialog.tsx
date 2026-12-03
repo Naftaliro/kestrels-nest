@@ -30,16 +30,21 @@ export function useFocusTrap(root: React.RefObject<HTMLElement>, active: boolean
     const before = document.activeElement as HTMLElement | null
     const el = root.current
     const list = () => (el ? [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(x => x.offsetParent !== null || x === document.activeElement) : [])
-    // first focus: what was asked for, else the first input, else the last button (the primary)
+    // first focus: what was asked for, else the first field, else the first primary button,
+    // else the first thing that isn't the close button
     requestAnimationFrame(() => {
       if (!el || el.contains(document.activeElement)) return
       const wanted = initialFocus ? el.querySelector<HTMLElement>(initialFocus) : null
       const items = list()
       const field = items.find(x => /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName))
-      ;(wanted || field || items[items.length - 1] || el).focus()
+      const primary = items.find(x => x.dataset.variant === 'primary')
+      ;(wanted || field || primary || items.find(x => x.getAttribute('aria-label') !== 'Close') || el).focus()
     })
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' || !el) return
+      // only the topmost modal keeps focus (a dialog opened over the setup guide)
+      const top = [...document.querySelectorAll('[aria-modal="true"]')].pop()
+      if (top && top !== el && !el.contains(top)) return
       const items = list()
       const next = trapIndex(items.indexOf(document.activeElement as HTMLElement), items.length, e.shiftKey)
       if (next < 0) return

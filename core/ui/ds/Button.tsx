@@ -46,7 +46,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   return (
     <button ref={ref} type={type} disabled={disabled || loading} aria-busy={loading || undefined}
-      data-spotlight={spotlight} className={`${buttonClass(variant, size, block)} ${className}`} {...rest}>
+      data-spotlight={spotlight} data-variant={variant} className={`${buttonClass(variant, size, block)} ${className}`} {...rest}>
       {loading ? <Loader2 size={size === 'lg' ? 18 : 14} className="animate-spin motion-reduce:animate-none" aria-hidden /> : icon}
       {children}
       {iconRight}

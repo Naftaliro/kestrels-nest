@@ -1,0 +1,247 @@
+// A game's Overview: everything at a glance and the next thing to do. Whether it's installed
+// (and how to get it), your servers and whether they're running, your last backup, sharing,
+// what works on this OS, and for a game that isn't built yet, what's coming. Games add their
+// own cards after these (GameUi.OverviewCards: Project Zomboid shows each server's mods).
+
+import { useEffect, useState, type ReactNode } from 'react'
+import { Play, Server, Link2, Share2, Archive, FolderOpen, Hourglass, Monitor, ExternalLink, Plus } from 'lucide-react'
+import type { Capability, GameDescriptor, GameSummary } from '../../../shared/games/types'
+import type { GameTab, GameTabProps, GameUi } from '../../../shared/games/ui'
+import { SPOTLIGHT } from '../../../shared/games/ui'
+import { capabilitySupport, tabsFor, TAB_LABELS, supportLevel } from '../../../games/index'
+import { hostPlatform, OS_NAMES } from '../art'
+import { cardInfo, timeAgo } from '../library/libraryState'
+import { GameBanner } from '../library/GameArt'
+import { openOnSteam } from '../library/LibraryHome'
+import { Badge, Button, Card, CardHeader, EmptyState, Details, type Tone } from '../ds'
+import ErrorBoundary from '../components/ErrorBoundary'
+
+type ServerRow = { id: string; name: string; state: 'stopped' | 'starting' | 'running' | 'stopping' | 'crashed' | string }
+
+const STATE: Record<string, { label: string; tone: Tone; pulse?: boolean }> = {
+  running: { label: 'Running', tone: 'success' },
+  starting: { label: 'Starting', tone: 'warn', pulse: true },
+  stopping: { label: 'Stopping', tone: 'warn', pulse: true },
+  crashed: { label: 'Stopped unexpectedly', tone: 'danger' },
+  stopped: { label: 'Stopped', tone: 'neutral' },
+}
+
+const LEVEL_WORDS: Record<string, string> = {
+  native: 'Works', proton: 'Works through Proton', 'via-wine': 'Planned (through Wine)', planned: 'Planned', unsupported: "Doesn't work here",
+}
+
+export interface OverviewProps extends GameTabProps {
+  ui?: GameUi
+  openTab: (tab: GameTab) => void
+  createServer: () => void
+  openShare: () => void
+}
+
+function usable(game: GameDescriptor, cap: Capability) {
+  return game.capabilities.includes(cap) && capabilitySupport(game, hostPlatform(), cap).usable
+}
+
+export default function Overview(props: OverviewProps) {
+  const { game, summary, ui, openTab, createServer, openShare, nav } = props
+  const os = hostPlatform()
+  const info = cardInfo(game, summary, os)
+  const ready = game.status === 'ready'
+  const Extra = ready ? ui?.OverviewCards : undefined
+
+  return (
+    <div className="h-full overflow-y-auto">
+      <div className="max-w-5xl mx-auto p-6 max-[1279px]:p-4 space-y-4">
+        <Hero game={game} summary={summary} info={info} openTab={openTab} createServer={createServer} />
+        <div className="grid gap-4 grid-cols-1 lg:grid-cols-2 items-start">
+          {ready && usable(game, 'server') && <ServersCard game={game} openTab={openTab} createServer={createServer} ui={ui} />}
+          {ready && usable(game, 'saves') && <BackupsCard game={game} openTab={openTab} />}
+          {ready && game.capabilities.includes('share') && <ShareCard openShare={openShare} openJoin={() => nav.openJoin?.()} />}
+          {!ready && <RoadmapCard game={game} />}
+          <OsCard game={game} summary={summary} />
+          {Extra && <ErrorBoundary><Extra {...props} /></ErrorBoundary>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Hero({ game, summary, info, openTab, createServer }: {
+  game: GameDescriptor; summary?: GameSummary; info: ReturnType<typeof cardInfo>; openTab: (t: GameTab) => void; createServer: () => void
+}) {
+  const ready = game.status === 'ready'
+  let line: ReactNode
+  let actions: ReactNode = null
+  if (info.state === 'unsupported') {
+    line = `${game.name} doesn't run on ${OS_NAMES[hostPlatform()]} yet. The card below says what's missing.`
+  } else if (!info.installed && info.state !== 'checking') {
+    line = `${game.name} isn't installed on this computer. Get it from Steam, then come back: it's found by itself.`
+    if (game.steamAppId) {
+      actions = (
+        <>
+          <Button variant="primary" size="lg" onClick={() => openOnSteam(game)}>Get it on Steam</Button>
+          <Button variant="ghost" icon={<ExternalLink size={16} />} onClick={() => openOnSteam(game, true)}>Store page in the browser</Button>
+        </>
+      )
+    }
+  } else if (!ready) {
+    line = `We're building ${game.name} support. Here's what's coming.`
+  } else {
+    line = game.art.tagline || 'Servers, mods and configs, in one place.'
+    actions = (
+      <>
+        {usable(game, 'launch') && <Button variant="primary" size="lg" icon={<Play size={18} />} onClick={() => openTab('launch')}>Play</Button>}
+        {usable(game, 'server') && <Button size="lg" icon={<Server size={18} />} onClick={() => openTab('server')}>Host a server</Button>}
+      </>
+    )
+  }
+  return (
+    <Card padding="none" className="overflow-hidden flex max-[1023px]:flex-col">
+      <div className="w-[42%] max-[1023px]:w-full aspect-[460/215] flex-shrink-0 bg-hub-mantle">
+        <GameBanner game={game} installed={info.installed} />
+      </div>
+      <div className="flex-1 p-5 flex flex-col gap-3 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge tone={info.tone} dot={info.state === 'installed'}>{info.label}</Badge>
+          {summary?.install?.proton && <Badge tone="info">Through Proton</Badge>}
+        </div>
+        <p className="text-base text-hub-subtext">{line}</p>
+        {actions && <div className="flex items-center gap-3 flex-wrap mt-auto">{actions}</div>}
+      </div>
+    </Card>
+  )
+}
+
+function ServersCard({ game, openTab, createServer, ui }: { game: GameDescriptor; openTab: (t: GameTab) => void; createServer: () => void; ui?: GameUi }) {
+  const [servers, setServers] = useState<ServerRow[] | null>(null)
+  useEffect(() => {
+    let alive = true
+    const load = () => window.hub.servers.list(game.id)
+      .then((r: { success: boolean; servers?: ServerRow[] }) => { if (alive) setServers(r.success ? r.servers || [] : []) })
+      .catch(() => { if (alive) setServers([]) })
+    void load()
+    const t = setInterval(load, 5000)
+    return () => { alive = false; clearInterval(t) }
+  }, [game.id])
+  const running = servers?.filter(s => s.state === 'running').length || 0
+  return (
+    <Card>
+      <CardHeader icon={<Server size={18} />} title="Your servers"
+        subtitle={servers?.length ? `${servers.length} server${servers.length === 1 ? '' : 's'}${running ? `, ${running} running` : ''}` : undefined}
+        actions={servers?.length ? <Button size="sm" variant="ghost" icon={<Plus size={14} />} onClick={createServer}>New</Button> : undefined} />
+      {servers === null && <p className="text-sm text-hub-muted">Looking...</p>}
+      {servers?.length === 0 && (
+        <EmptyState compact title="No server yet" body="Host one for your friends. It takes about a minute."
+          action={{ label: 'Create a server', icon: <Plus size={16} />, onClick: createServer, spotlight: SPOTLIGHT.createServer }} />
+      )}
+      {!!servers?.length && (
+        <ul className="divide-y divide-hub-border -mx-1">
+          {servers.slice(0, 5).map(s => {
+            const st = STATE[s.state] || STATE.stopped
+            return (
+              <li key={s.id}>
+                <button className="w-full flex items-center gap-3 px-1 py-2 min-h-[44px] rounded-lg text-left hover:bg-hub-border/40"
+                  onClick={() => { ui?.actions?.openServer?.(s.id); openTab('server') }}>
+                  <span className="flex-1 min-w-0 text-sm text-hub-text truncate">{s.name}</span>
+                  <Badge tone={st.tone} dot pulse={st.pulse}>{st.label}</Badge>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+function BackupsCard({ game, openTab }: { game: GameDescriptor; openTab: (t: GameTab) => void }) {
+  const [last, setLast] = useState<{ at: string; where: string } | null | undefined>(undefined)
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      const r = await window.hub.saves.list(game.id).catch(() => null)
+      const saves: Array<{ id: string; name: string }> = r?.success ? r.saves || [] : []
+      let best: { at: string; where: string } | null = null
+      for (const s of saves.slice(0, 8)) {
+        const snaps = await window.hub.saves.snapshots(game.id, s.id).catch(() => null)
+        for (const snap of (snaps?.success ? snaps.snapshots || [] : []) as Array<{ createdAt: string }>) {
+          if (!best || Date.parse(snap.createdAt) > Date.parse(best.at)) best = { at: snap.createdAt, where: s.name }
+        }
+      }
+      if (alive) setLast(best)
+    })()
+    return () => { alive = false }
+  }, [game.id])
+  return (
+    <Card>
+      <CardHeader icon={<Archive size={18} />} title="Backups"
+        actions={<Button size="sm" variant="ghost" onClick={() => openTab('saves')}>Open {TAB_LABELS.saves}</Button>} />
+      {last === undefined && <p className="text-sm text-hub-muted">Looking...</p>}
+      {last === null && <p className="text-sm text-hub-subtext">No backups yet. One is made every time a server starts, and you can make one any time on the {TAB_LABELS.saves} tab.</p>}
+      {last && (
+        <p className="text-sm text-hub-subtext">
+          Last backup <span className="text-hub-text font-medium">{timeAgo(last.at)}</span>, of <span className="text-hub-text">{last.where}</span>.
+        </p>
+      )}
+    </Card>
+  )
+}
+
+function ShareCard({ openShare, openJoin }: { openShare: () => void; openJoin: () => void }) {
+  return (
+    <Card>
+      <CardHeader icon={<Share2 size={18} />} title="Play together" subtitle="One code gives a friend your exact setup: the same mods and the server address." />
+      <div className="flex gap-2 flex-wrap">
+        <Button icon={<Share2 size={16} />} onClick={openShare}>Share my setup</Button>
+        <Button variant="ghost" icon={<Link2 size={16} />} onClick={openJoin}>I have a code</Button>
+      </div>
+    </Card>
+  )
+}
+
+function RoadmapCard({ game }: { game: GameDescriptor }) {
+  const lines = tabsFor(game).filter(t => game.roadmap?.[t])
+  return (
+    <Card className="lg:col-span-2">
+      <CardHeader icon={<Hourglass size={18} />} title="What's coming" subtitle={`${game.name} isn't ready in the app yet. This is the plan:`} />
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {lines.map(t => (
+          <li key={t} className="rounded-lg bg-hub-mantle/60 border border-hub-border p-3">
+            <p className="text-sm font-medium text-hub-text">{TAB_LABELS[t]}</p>
+            <p className="text-sm text-hub-subtext mt-0.5">{game.roadmap![t]}</p>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+function OsCard({ game, summary }: { game: GameDescriptor; summary?: GameSummary }) {
+  const os = hostPlatform()
+  const note = game.platforms[os]?.note
+  const rows: Array<[string, string]> = [['Playing', 'client'], ['Hosting a server', 'server'], ['Mods', 'mods']]
+  return (
+    <Card>
+      <CardHeader icon={<Monitor size={18} />} title={`On ${OS_NAMES[os]}`} />
+      <dl className="space-y-1.5 text-sm">
+        {rows.filter(([, area]) => area !== 'server' || game.capabilities.includes('server')).map(([label, area]) => {
+          const level = supportLevel(game, os, area as 'client' | 'server' | 'mods')
+          return (
+            <div key={area} className="flex items-center gap-3">
+              <dt className="text-hub-subtext flex-1">{label}</dt>
+              <dd className={level === 'native' || level === 'proton' ? 'text-hub-success' : level === 'unsupported' ? 'text-hub-muted' : 'text-hub-info'}>{LEVEL_WORDS[level]}</dd>
+            </div>
+          )
+        })}
+      </dl>
+      {note && <p className="text-sm text-hub-subtext mt-3">{note}</p>}
+      {summary?.install?.dir && (
+        <div className="mt-3">
+          <Details label="Where it's installed">
+            <p className="font-mono select-text break-all">{summary.install.dir}</p>
+            <Button size="sm" variant="secondary" icon={<FolderOpen size={14} />} className="mt-2" onClick={() => window.hub.shell.openPath(summary.install!.dir)}>Open the folder</Button>
+          </Details>
+        </div>
+      )}
+    </Card>
+  )
+}

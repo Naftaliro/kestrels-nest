@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { parseJoinLink, findJoinLink, joinLink, JOIN_LINK_MAX } from './links'
+import { parseJoinLink, findJoinLink, joinLink, codeFromPaste, JOIN_LINK_MAX } from './links'
 import { BRAND } from './brand'
 import { encodeShareCode, decodeShareCode } from './share/shareCode'
 
@@ -54,6 +54,13 @@ describe('join links', () => {
     expect(findJoinLink(['/opt/gamehub/gamehub', `${P}://join/nope`, `${P}://join/${CODE}`])).toBe(CODE)
     expect(findJoinLink(['electron', '.', '--flag'])).toBeNull()
     expect(findJoinLink([`${P}://join/${CODE}?evil=1`])).toBeNull()
+  })
+
+  it('takes a pasted link or a bare code in the Join box', () => {
+    expect(codeFromPaste(`  ${CODE}
+`)).toBe(CODE)
+    expect(codeFromPaste(`${P}://join/${CODE}`)).toBe(CODE)
+    expect(codeFromPaste(`${P}://join/broken`)).toBe(`${P}://join/broken`)
   })
 
   it('the installers register the same scheme the app checks for', () => {

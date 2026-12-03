@@ -1,31 +1,50 @@
-// The app's frame: title bar, update banner, the game library on the left and the open game
-// (or Settings) on the right. Looks for installed games when it opens.
+// The app's frame: title bar, update banner, the sidebar on the left and the library, the open
+// game or Settings on the right. Looks for installed games when it opens; on the very first
+// start the setup guide opens over it; join links open the Join dialog.
 
 import { useEffect } from 'react'
 import TitleBar from './components/TitleBar'
 import UpdateBanner from './components/UpdateBanner'
 import ErrorBoundary from './components/ErrorBoundary'
 import Library from './library/Library'
+import LibraryHome from './library/LibraryHome'
 import GamePage from './game/GamePage'
 import SettingsPage from './settings/SettingsPage'
+import SetupWizard from './wizard/SetupWizard'
+import JoinDialog from './join/JoinDialog'
+import { Toaster } from './ds'
 import { useShell } from './store'
-import { GAMES } from '../../games/index'
+import { shouldOpenGuide } from './wizard/wizardLogic'
+import { GAMES, gameById } from '../../games/index'
 import type { GameSummary } from '../../shared/games/types'
 
 export default function Shell() {
-  const { view, gameId, setSummaries, setDetecting } = useShell()
+  const { view, gameId, setSummaries, setDetecting, wizardOpen } = useShell()
 
   const detect = async () => {
     setDetecting(true)
     try { setSummaries(await window.hub.library.detect() as GameSummary[]) } finally { setDetecting(false) }
   }
-  useEffect(() => { void detect() }, [])
 
-  // ctrl+1..9 opens the games in the library, ctrl+, opens Settings
+  useEffect(() => {
+    void detect()
+    // where the last session was, and whether this is the first start
+    ;(async () => {
+      const s = await window.hub.appSettings.get().catch(() => null) as { lastGameId?: string; libraryInstalledOnly?: boolean; setupGuideDone?: boolean } | null
+      if (s?.libraryInstalledOnly) useShell.setState({ installedOnly: true })
+      if (s?.lastGameId && gameById(s.lastGameId)) useShell.setState({ view: 'game', gameId: s.lastGameId })
+      // a join link that started the app goes first (the Join dialog takes it); the guide waits
+      const linkWaiting = useShell.getState().join !== null
+      if (shouldOpenGuide(s, linkWaiting)) useShell.getState().openWizard()
+    })()
+  }, [])
+
+  // ctrl+1..9 opens the games in the library, ctrl+0 the library, ctrl+, opens Settings
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.altKey || e.metaKey) return
       if (e.key === ',') { e.preventDefault(); useShell.getState().openSettings(); return }
+      if (e.key === '0') { e.preventDefault(); useShell.getState().openLibrary(); return }
       const n = Number(e.key)
       if (n >= 1 && n <= GAMES.length) { e.preventDefault(); useShell.getState().openGame(GAMES[n - 1].id) }
     }
@@ -35,16 +54,20 @@ export default function Shell() {
 
   return (
     <div className="flex flex-col h-full bg-hub-base text-hub-text">
+      <a href="#main" className="skip-link" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <TitleBar />
       <UpdateBanner />
       <div className="flex flex-1 overflow-hidden">
         <Library onRefresh={() => void detect()} />
-        <main className="flex-1 overflow-hidden">
-          <ErrorBoundary key={view === 'game' ? gameId : 'settings'}>
-            {view === 'settings' ? <SettingsPage /> : <GamePage key={gameId} gameId={gameId} />}
+        <main id="main" tabIndex={-1} className="flex-1 min-w-0 overflow-hidden outline-none">
+          <ErrorBoundary key={view === 'game' ? gameId : view}>
+            {view === 'settings' ? <SettingsPage /> : view === 'library' ? <LibraryHome /> : <GamePage key={gameId} gameId={gameId} />}
           </ErrorBoundary>
         </main>
       </div>
+      {wizardOpen && <SetupWizard />}
+      <JoinDialog />
+      <Toaster />
     </div>
   )
 }

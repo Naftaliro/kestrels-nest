@@ -51,3 +51,15 @@ export function findJoinLink(argv: readonly string[]): string | null {
   }
   return null
 }
+
+// What someone pasted into "Join a friend": a bare code, or a whole join link (from a chat app
+// that didn't make it clickable). A link that doesn't parse is passed on as typed, so the
+// share-code check can say what's wrong with it
+export function codeFromPaste(text: string): string {
+  const t = text.trim()
+  if (t.slice(0, BRAND.protocol.length + 1).toLowerCase() === `${BRAND.protocol}:`) {
+    const r = parseJoinLink(t)
+    return r.ok ? r.code : t
+  }
+  return t
+}

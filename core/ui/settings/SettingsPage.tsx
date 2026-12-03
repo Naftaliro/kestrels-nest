@@ -2,7 +2,7 @@
 // "Details"), then each game's own section.
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { FolderOpen, Power, LifeBuoy, Info, RefreshCw, Download } from 'lucide-react'
+import { FolderOpen, Power, LifeBuoy, Info, RefreshCw, Download, Sparkles } from 'lucide-react'
 import { GAMES, gameById } from '../../../games/index'
 import { GAME_UIS } from '../../../games/ui'
 import { BRAND } from '../../../shared/brand'
@@ -28,7 +28,7 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
 }
 
 export default function SettingsPage() {
-  const { summaries } = useShell()
+  const { summaries, openWizard } = useShell()
   const [s, setS] = useState<CoreSettingsView | null>(null)
   const [startup, setStartup] = useState<boolean | null>(null)
   const [startupProblem, setStartupProblem] = useState<string | null>(null)
@@ -51,6 +51,11 @@ export default function SettingsPage() {
     <div className="h-full overflow-y-auto p-6 fade-in">
       <div className="max-w-2xl mx-auto space-y-4">
         <h1 className="text-xl font-semibold text-hub-text">Settings</h1>
+
+        <Section icon={<Sparkles size={14} />} title="Setup guide">
+          <p className="text-sm text-hub-subtext">The questions from the first start: what you want to do, and where to begin.</p>
+          <button className="btn-outline text-xs" onClick={openWizard}><Sparkles size={12} /> Open the setup guide</button>
+        </Section>
 
         <Section icon={<Power size={14} />} title="Startup">
           <label className="flex items-center gap-2 text-sm text-hub-text">

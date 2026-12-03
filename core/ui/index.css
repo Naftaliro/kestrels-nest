@@ -188,7 +188,8 @@ input[type="range"]::-webkit-slider-runnable-track {
 
 /* Keyboard: a clear ring on whatever has focus from the keyboard, nothing on mouse clicks */
 @layer base {
-  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  /* not on tabindex="-1": headings and the page get focus from code (new step, skip link), no ring */
+  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible {
     outline: 2px solid #cba6f7; /* Mauve */
     outline-offset: 2px;
   }
