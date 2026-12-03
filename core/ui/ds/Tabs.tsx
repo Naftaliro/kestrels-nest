@@ -14,17 +14,19 @@ export interface TabItem<T extends string> {
   badge?: ReactNode
 }
 
-export function Tabs<T extends string>({ tabs, value, onChange, label, className = '' }: {
+export function Tabs<T extends string>({ tabs, value, onChange, label, wrap = false, className = '' }: {
   tabs: Array<TabItem<T>>
   value: T
   onChange: (id: T) => void
   // what the tabs are of, for screen readers ("Server sections")
   label: string
+  // many tabs in a narrow window: go onto a second row instead of scrolling sideways
+  wrap?: boolean
   className?: string
 }) {
   const base = useId()
   return (
-    <div role="tablist" aria-label={label} className={`flex gap-1 overflow-x-auto overflow-y-hidden ${className}`}
+    <div role="tablist" aria-label={label} className={`flex gap-x-1 ${wrap ? 'flex-wrap' : 'overflow-x-auto overflow-y-hidden'} ${className}`}
       onKeyDown={e => {
         const next = listIndex(tabs.findIndex(t => t.id === value), tabs.length, e.key, 'horizontal')
         if (next === null) return

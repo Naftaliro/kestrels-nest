@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Search, X, RotateCcw, Info } from 'lucide-react'
+import { Search, X, RotateCcw, Info, FileQuestion } from 'lucide-react'
 import { getPath, pathKey, humanize, VANILLA_BLOCKS } from '../../shared/gameConfig'
 import type { SettingDef, SettingValue, SettingsTree } from '../../shared/gameConfig'
 import type { GuideEntry, SettingsTab } from '../../shared/settingsGuide'
-import { Badge, IconButton, Tabs, inputClass } from '../../../../core/ui/ds'
+import { Badge, EmptyState, IconButton, Tabs, inputClass } from '../../../../core/ui/ds'
 
 // A tab the page brings itself (the server editor's Basics and Danger zone)
 export interface ExtraTab {
@@ -89,7 +89,7 @@ export default function GameSettingsEditor({ defs, values, changed, onChange, gu
       <div className="px-6 max-[1279px]:px-4 border-b border-hub-border bg-hub-mantle/40 flex items-end gap-4 flex-shrink-0">
         {q
           ? <p className="flex-1 h-11 flex items-center text-sm text-hub-subtext" role="status">{matches.length} setting{matches.length === 1 ? '' : 's'} match "{query}"</p>
-          : <Tabs label="Setting groups" tabs={allTabs} value={tab} onChange={setTab} className="flex-1 min-w-0 -mb-px" />}
+          : <Tabs label="Setting groups" tabs={allTabs} value={tab} onChange={setTab} wrap className="flex-1 min-w-0 -mb-px" />}
         <div className="relative w-64 max-[1279px]:w-52 flex-shrink-0 mb-1.5">
           <Search size={14} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-hub-muted" />
           <input
@@ -136,7 +136,10 @@ export default function GameSettingsEditor({ defs, values, changed, onChange, gu
                   ))}
                 </div>
               ))}
-              {shown.length === 0 && <p className="text-sm text-hub-muted">Nothing here.</p>}
+              {shown.length === 0 && (defs.length === 0
+                ? <EmptyState compact icon={<FileQuestion size={22} />} title="No settings to show yet"
+                    body="They're read from the game server's own files, and those aren't there yet. Install the server (its Overview says how), then come back." />
+                : <p className="text-sm text-hub-muted">No settings in this group.</p>)}
             </>
           )}
         </div>

@@ -61,12 +61,10 @@ export default function SettingsPage() {
         </Section>
 
         <Section icon={<Power size={18} />} title="Startup">
-          <label className="flex items-center gap-3 min-h-[40px] text-sm text-hub-text cursor-pointer">
-            <input type="checkbox" className="w-4 h-4 accent-[#cba6f7]" checked={!!startup} disabled={startup === null || !!startupProblem}
-              onChange={async e => setStartup(await window.hub.system.startWithWindows(e.target.checked))} />
-            Start {BRAND.shortName} when I log in to {isLinux ? 'my computer' : 'Windows'}
-          </label>
-          <p className="text-xs text-hub-muted">Handy if you host servers that should come back after a restart. It starts minimized.</p>
+          <Switch checked={!!startup} disabled={startup === null || !!startupProblem}
+            onChange={async on => setStartup(await window.hub.system.startWithWindows(on))}
+            label={<>Start {BRAND.shortName} when I log in to {isLinux ? 'my computer' : 'Windows'}</>}
+            description="Handy if you host servers that should come back after a restart. It starts minimized." />
           {startupProblem && <p className="text-xs text-hub-yellow">{startupProblem}</p>}
         </Section>
 

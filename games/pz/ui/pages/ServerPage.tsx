@@ -39,7 +39,7 @@ export default function ServerPage() {
         title={<span className="flex items-center gap-3 min-w-0"><span className="truncate">{profile.name}</span><StatusBadge status={status} /></span>}
         actions={profiles.length > 1 && (
           <label className="flex items-center gap-2 text-sm text-hub-subtext">
-            <span className="max-[1279px]:sr-only">Switch to</span>
+            <span className="whitespace-nowrap max-[1439px]:sr-only">Switch to</span>
             <select className={inputClass('w-52')} value={profile.id} onChange={e => openServer(e.target.value, serverTab)} aria-label="Switch to another server">
               {profiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
