@@ -69,6 +69,7 @@ export function planLoaderInstall(entries: string[], o: LoaderPlanOptions): Load
     // Platform-specific bits: winhttp.dll is the Windows proxy, doorstop_libs + .sh are Linux/macOS.
     if (win && (lower.startsWith('doorstop_libs/') || lower.endsWith('.sh'))) continue;
     if (!win && (lower === 'winhttp.dll' || lower === 'doorstop_config.ini')) continue;
+    if (o.platform === 'linux' && lower.endsWith('.dylib')) continue; // macOS doorstop
     if (o.target === 'server' && lower === 'start_game_bepinex.sh') continue;
     if (o.target === 'client' && lower === 'start_server_bepinex.sh') continue;
     const isConfig = lower.startsWith('bepinex/config/');

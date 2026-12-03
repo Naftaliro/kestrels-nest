@@ -57,6 +57,15 @@ describe('planLoaderInstall', () => {
     expect(doorstopArgs('C:\\Hub\\profiles\\Friends\\', 'win32')).toEqual(['--doorstop-enabled', 'true', '--doorstop-target-assembly', 'C:\\Hub\\profiles\\Friends\\BepInEx\\core\\BepInEx.Preloader.dll']);
   });
 
+  it('linux client profile mode: start_game script + doorstop libs in the game folder, BepInEx in the profile', () => {
+    const p = planLoaderInstall(BEP_ENTRIES, { target: 'client', platform: 'linux', mode: 'profile' });
+    expect(p.gameFiles).toEqual(['.doorstop_version', 'changelog.txt', 'start_game_bepinex.sh', 'doorstop_libs/libdoorstop_x64.so']);
+    expect(p.gameOps).toContainEqual({ op: 'chmod', to: 'start_game_bepinex.sh', mode: 0o755 });
+    expect(copies(p.profileOps)).toContain('BepInExPack_Valheim/BepInEx/core/BepInEx.Preloader.dll -> BepInEx/core/BepInEx.Preloader.dll');
+    expect(doorstopArgs('/home/bob/.local/share/gamehub/profiles/valheim/Friends/', 'linux'))
+      .toEqual(['--doorstop-enabled', 'true', '--doorstop-target-assembly', '/home/bob/.local/share/gamehub/profiles/valheim/Friends/BepInEx/core/BepInEx.Preloader.dll']);
+  });
+
   it('warns when the zip is not the BepInEx pack', () => {
     expect(planLoaderInstall(['x/y.dll'], { target: 'server', platform: 'win32', mode: 'inPlace' }).warnings[0]).toMatch(/Preloader/);
   });
