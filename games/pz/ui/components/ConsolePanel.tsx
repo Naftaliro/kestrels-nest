@@ -3,6 +3,7 @@ import { Send, Trash2, ChevronDown, Terminal, Copy, CheckCircle } from 'lucide-r
 import { useAppStore } from '../store/useAppStore'
 import type { ServerProfile } from '../store/useAppStore'
 import { pzApi } from '../api'
+import { buttonClass } from '../../../../core/ui/ds'
 
 const QUICK_COMMANDS = [
   { label: 'Players', cmd: 'players' },
@@ -13,12 +14,12 @@ const QUICK_COMMANDS = [
 ]
 
 function lineColor(line: string): string {
-  if (line.startsWith('> ')) return 'text-pz-blue'
-  if (line.startsWith('[App]')) return 'text-pz-green'
-  if (/\bERROR\b|Exception|\[ERR\]/.test(line)) return 'text-pz-red'
-  if (/\bWARN/.test(line)) return 'text-pz-yellow'
-  if (/SERVER STARTED/i.test(line)) return 'text-pz-teal'
-  return 'text-pz-subtext'
+  if (line.startsWith('> ')) return 'text-hub-info'
+  if (line.startsWith('[App]')) return 'text-hub-accent'
+  if (/\bERROR\b|Exception|\[ERR\]/.test(line)) return 'text-hub-danger'
+  if (/\bWARN/.test(line)) return 'text-hub-warn'
+  if (/SERVER STARTED/i.test(line)) return 'text-hub-teal'
+  return 'text-hub-subtext'
 }
 
 export default function ConsolePanel({ profile }: { profile: ServerProfile }) {
@@ -66,35 +67,35 @@ export default function ConsolePanel({ profile }: { profile: ServerProfile }) {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2 border-b border-pz-border bg-pz-darker flex-shrink-0 overflow-x-auto">
-        <span className="text-xs text-pz-muted flex-shrink-0">Quick:</span>
+      <div className="flex items-center gap-2 px-4 py-2 border-b border-hub-border bg-hub-mantle flex-shrink-0 overflow-x-auto">
+        <span className="text-xs text-hub-muted flex-shrink-0">Quick:</span>
         {QUICK_COMMANDS.map(qc => (
-          <button key={qc.cmd} onClick={() => send(qc.cmd)} disabled={!canSend} className="btn-ghost text-xs py-1 px-2 flex-shrink-0 disabled:opacity-40">
+          <button key={qc.cmd} onClick={() => send(qc.cmd)} disabled={!canSend} className={`${buttonClass('ghost', 'sm')} flex-shrink-0`}>
             {qc.label}
           </button>
         ))}
         <div className="flex-1" />
         <button
           onClick={() => setAutoScroll(!autoScroll)}
-          className={`btn-ghost text-xs py-1 px-2 flex-shrink-0 ${autoScroll ? 'text-pz-green' : 'text-pz-muted'}`}
+          className={`${buttonClass('ghost', 'sm')} flex-shrink-0 ${autoScroll ? 'text-hub-accent' : 'text-hub-muted'}`}
           title="Toggle auto-scroll"
         >
           <ChevronDown size={12} /> Auto-scroll
         </button>
         <button
           onClick={() => { navigator.clipboard.writeText(logs.join('\n')); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
-          className="btn-ghost text-xs py-1 px-2 flex-shrink-0" title="Copy everything (handy for asking for help)"
+          className={`${buttonClass('ghost', 'sm')} flex-shrink-0`} title="Copy everything (handy for asking for help)"
         >
-          {copied ? <CheckCircle size={12} className="text-pz-green" /> : <Copy size={12} />}
+          {copied ? <CheckCircle size={12} className="text-hub-accent" /> : <Copy size={12} />}
         </button>
-        <button onClick={() => clearConsoleLogs(profile.id)} className="btn-ghost text-xs py-1 px-2 flex-shrink-0" title="Clear">
+        <button onClick={() => clearConsoleLogs(profile.id)} className={`${buttonClass('ghost', 'sm')} flex-shrink-0`} title="Clear">
           <Trash2 size={12} />
         </button>
       </div>
 
       <div
         ref={consoleRef}
-        className="flex-1 overflow-y-auto p-4 bg-pz-darker console-output select-text"
+        className="flex-1 overflow-y-auto p-4 bg-hub-mantle console-output select-text"
         onScroll={(e) => {
           const el = e.currentTarget
           setAutoScroll(el.scrollHeight - el.scrollTop - el.clientHeight < 50)
@@ -102,15 +103,15 @@ export default function ConsolePanel({ profile }: { profile: ServerProfile }) {
       >
         {logs.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32 gap-2">
-            <Terminal size={28} className="text-pz-muted" />
-            <p className="text-pz-muted text-sm">
+            <Terminal size={28} className="text-hub-muted" />
+            <p className="text-hub-muted text-sm">
               {status === 'stopped' ? 'Start the server to see what it is doing here.' : 'Waiting for server output...'}
             </p>
           </div>
         ) : (
           <>
             {hidden > 0 && (
-              <button onClick={() => setShowAll(true)} className="text-xs text-pz-muted hover:text-pz-text underline mb-2">
+              <button onClick={() => setShowAll(true)} className="text-xs text-hub-muted hover:text-hub-text underline mb-2">
                 Show {hidden} earlier lines
               </button>
             )}
@@ -121,9 +122,9 @@ export default function ConsolePanel({ profile }: { profile: ServerProfile }) {
         )}
       </div>
 
-      <div className="flex-shrink-0 border-t border-pz-border bg-pz-darker p-3">
+      <div className="flex-shrink-0 border-t border-hub-border bg-hub-mantle p-3">
         <form onSubmit={e => { e.preventDefault(); send(command.trim()); setCommand('') }} className="flex gap-2">
-          <span className="flex items-center text-pz-green font-mono text-sm mr-1">{'>'}</span>
+          <span className="flex items-center text-hub-accent font-mono text-sm mr-1">{'>'}</span>
           <input
             type="text"
             value={command}
@@ -133,9 +134,9 @@ export default function ConsolePanel({ profile }: { profile: ServerProfile }) {
             placeholder={canSend ? 'Type a server command... (↑↓ for history)' : status === 'starting' ? 'Wait for the server to finish starting...' : 'Server is not running'}
             disabled={!canSend}
           />
-          <button type="submit" disabled={!canSend || !command.trim()} className="btn-primary"><Send size={14} /></button>
+          <button type="submit" disabled={!canSend || !command.trim()} className={buttonClass('primary', 'md')}><Send size={14} /></button>
         </form>
-        <p className="text-xs text-pz-muted mt-1 ml-5">
+        <p className="text-xs text-hub-muted mt-1 ml-5">
           Handy: <code>setaccesslevel &lt;name&gt; admin</code> · <code>kickuser &lt;name&gt;</code> · <code>banuser &lt;name&gt;</code> · <code>servermsg "hi"</code>
         </p>
       </div>

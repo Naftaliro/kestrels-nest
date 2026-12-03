@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Play, Square, Loader, AlertTriangle, X, AlertCircle } from 'lucide-react'
+import { Play, Square, AlertTriangle, X, AlertCircle } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import type { ServerProfile } from '../store/useAppStore'
 import { applyFix } from '../lib/fixes'
 import { useBusyFor } from '../lib/leaveGuard'
 import { pzApi } from '../api'
+import { Button, IconButton, Dialog } from '../../../../core/ui/ds'
 
 // Start/Stop in one button. Before starting it runs the pre-start checks and,
 // if something would break the server, explains it with a button to fix it.
@@ -55,69 +56,57 @@ export default function StartButton({ profile, className = '', big = false }: { 
     if (msg) setError(msg)
   }
 
-  const size = big ? 'px-6 py-3 text-base' : ''
+  const size = big ? 'lg' : 'md'
+  const iconSize = big ? 18 : 16
 
   return (
     <>
       {status === 'stopped' ? (
         blocked ? (
           <span className={`flex flex-col items-center gap-1 ${className}`} title={blocked}>
-            <button disabled className={`btn-primary w-full justify-center ${size}`}>
-              <Play size={big ? 18 : 14} /> Start
-            </button>
-            {big && <span className="text-[11px] text-pz-muted max-w-48 text-center leading-tight">{blocked}</span>}
+            <Button variant="primary" size={size} block disabled icon={<Play size={iconSize} />}>Start</Button>
+            {big && <span className="text-xs text-hub-muted max-w-48 text-center leading-tight">{blocked}</span>}
           </span>
         ) : (
-          <button onClick={() => start()} disabled={busy} className={`btn-primary ${size} ${className}`}>
-            {busy ? <Loader size={big ? 18 : 14} className="animate-spin" /> : <Play size={big ? 18 : 14} />}
+          <Button variant="primary" size={size} className={className} loading={busy} icon={<Play size={iconSize} />} onClick={() => start()}>
             {busy ? 'Checking...' : 'Start'}
-          </button>
+          </Button>
         )
       ) : status === 'stopping' ? (
-        <button disabled className={`btn-outline ${size} ${className}`}>
-          <Loader size={big ? 18 : 14} className="animate-spin" /> Stopping...
-        </button>
+        <Button size={size} className={className} loading>Stopping...</Button>
       ) : (
-        <button onClick={stop} disabled={busy} className={`btn-danger ${size} ${className}`}>
-          <Square size={big ? 18 : 14} /> Stop
-        </button>
+        <Button variant="danger" size={size} className={className} disabled={busy} icon={<Square size={iconSize} />} onClick={stop}>Stop</Button>
       )}
 
       {error && (
-        <div className="fixed bottom-6 right-6 z-50 card p-4 max-w-sm shadow-2xl border-pz-red/40 flex gap-3">
-          <AlertCircle size={18} className="text-pz-red flex-shrink-0" />
-          <div className="text-sm text-pz-text flex-1">{error}</div>
-          <button onClick={() => setError('')} className="text-pz-muted hover:text-pz-text"><X size={14} /></button>
+        <div role="alert" className="fixed bottom-6 right-6 z-50 bg-hub-card border border-hub-danger/40 rounded-xl p-4 max-w-sm shadow-2xl flex gap-3">
+          <AlertCircle size={18} className="text-hub-danger flex-shrink-0 mt-0.5" aria-hidden />
+          <div className="text-sm text-hub-text flex-1">{error}</div>
+          <IconButton label="Close" size="sm" icon={<X size={14} />} onClick={() => setError('')} className="-mr-2 -mt-2" />
         </div>
       )}
 
-      {issues && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setIssues(null)}>
-          <div className="bg-pz-card border border-pz-border rounded-xl p-6 max-w-lg w-full mx-4 shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="flex items-start gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full bg-pz-red/20 text-pz-red flex items-center justify-center flex-shrink-0"><AlertTriangle size={20} /></div>
-              <div className="flex-1">
-                <h3 className="font-semibold text-pz-text">{noBackup ? "The world couldn't be backed up" : "Hold on, this server won't start properly yet"}</h3>
-                <p className="text-sm text-pz-subtext mt-1">{noBackup ? 'So it was left off:' : 'Fix these first:'}</p>
-              </div>
-              <button onClick={() => setIssues(null)} className="text-pz-muted hover:text-pz-text"><X size={16} /></button>
+      <Dialog
+        open={!!issues}
+        onClose={() => setIssues(null)}
+        icon={<AlertTriangle size={20} className="text-hub-danger" />}
+        title={noBackup ? "The world couldn't be backed up" : "Hold on, this server won't start properly yet"}
+        description={noBackup ? 'So it was left off:' : 'Fix these first:'}
+        footer={<>
+          <Button variant="ghost" onClick={() => start(true, noBackup)}>Start anyway</Button>
+          <Button variant="primary" onClick={() => setIssues(null)}>OK</Button>
+        </>}
+      >
+        <div className="space-y-2 max-h-72 overflow-y-auto">
+          {issues?.map((issue, i) => (
+            <div key={i} className="flex items-start gap-3 bg-hub-mantle rounded-lg p-3">
+              <AlertTriangle size={14} aria-hidden className={`flex-shrink-0 mt-1 ${issue.level === 'error' ? 'text-hub-danger' : 'text-hub-warn'}`} />
+              <p className="text-sm text-hub-text flex-1">{issue.message}</p>
+              {issue.fix && <Button size="sm" className="flex-shrink-0" onClick={() => fix(issue)}>Fix</Button>}
             </div>
-            <div className="space-y-2 mb-5 max-h-72 overflow-y-auto">
-              {issues.map((issue, i) => (
-                <div key={i} className="flex items-start gap-3 bg-pz-darker rounded-lg p-3">
-                  <AlertTriangle size={14} className={`flex-shrink-0 mt-0.5 ${issue.level === 'error' ? 'text-pz-red' : 'text-pz-yellow'}`} />
-                  <p className="text-sm text-pz-text flex-1">{issue.message}</p>
-                  {issue.fix && <button onClick={() => fix(issue)} className="btn-outline text-xs py-1 px-2 flex-shrink-0">Fix</button>}
-                </div>
-              ))}
-            </div>
-            <div className="flex justify-end gap-2">
-              <button onClick={() => start(true, noBackup)} className="btn-ghost text-xs">Start anyway</button>
-              <button onClick={() => setIssues(null)} className="btn-primary">OK</button>
-            </div>
-          </div>
+          ))}
         </div>
-      )}
+      </Dialog>
     </>
   )
 }

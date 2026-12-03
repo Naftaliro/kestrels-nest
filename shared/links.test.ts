@@ -68,4 +68,13 @@ describe('join links', () => {
     const schemes = (pkg.build.protocols || []).flatMap((p: { schemes: string[] }) => p.schemes)
     expect(schemes).toEqual([BRAND.protocol])
   })
+
+  it('the Windows uninstaller removes only that scheme\'s key', () => {
+    const nsh = readFileSync(new URL('../build/installer.nsh', import.meta.url), 'utf-8')
+    const keys = [...nsh.matchAll(/^!define GH_PROTOCOL_KEY "([^"]+)"/gm)].map(m => m[1])
+    expect(keys).toEqual([['Software', 'Classes', BRAND.protocol].join('\\')])
+    // one DeleteRegKey, of that key, and only in the uninstall macro outside updates
+    expect([...nsh.matchAll(/DeleteRegKey\s+(\S+)\s+"([^"]+)"/g)].map(m => `${m[1]} ${m[2]}`)).toEqual(['HKCU ${GH_PROTOCOL_KEY}'])
+    expect(nsh).toMatch(/!macro customUnInstall\s+\$\{ifNot\} \$\{isUpdated\}/)
+  })
 })

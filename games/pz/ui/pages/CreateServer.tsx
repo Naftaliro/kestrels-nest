@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Lock, Users, Skull, Package, Play, Loader, FileUp } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Lock, Users, Skull, Package, Play, Loader, FileUp } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { PRESETS, loadPresets } from '../lib/presets'
 import type { PresetKey } from '../lib/presets'
@@ -15,6 +15,7 @@ import { freeGamePort, freeRconPort } from '../../shared/ports'
 import { fallbackServerDir } from '../lib/platform'
 import { ModdedPresetList, ReadyToBuild } from '../components/ModdedPresets'
 import { pzApi } from '../api'
+import { Button, Card, Field, Stepper, Switch, inputClass } from '../../../../core/ui/ds'
 
 type Step = 0 | 1 | 2
 
@@ -197,7 +198,7 @@ export default function CreateServer() {
     }
   }
 
-  const steps = ['Name', 'Difficulty', 'Mods']
+  const steps = [{ id: '0', label: 'Name' }, { id: '1', label: 'Difficulty' }, { id: '2', label: 'Mods' }]
 
   // once something's typed or picked, mouse back/forward and Cancel ask before throwing it away
   const touched = step > 0 || !!name || !!password || pvp || !!moddedKey || preset !== 'Apocalypse' || maxPlayers !== 8
@@ -205,72 +206,56 @@ export default function CreateServer() {
   const leaveGuard = useLeaveGuard(touched && !creating, () => setLeaveOpen(true))
 
   return (
-    <div className="h-full overflow-y-auto p-8">
+    <div className="h-full overflow-y-auto px-6 py-8 max-[1279px]:px-4 fade-in">
       <div className="max-w-xl mx-auto">
-        {/* progress */}
-        <div className="flex items-center gap-2 mb-8">
-          {steps.map((label, i) => (
-            <div key={label} className="flex items-center gap-2 flex-1">
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${
-                i < step ? 'bg-pz-green text-pz-darker' : i === step ? 'border-2 border-pz-green text-pz-green' : 'border border-pz-border text-pz-muted'
-              }`}>
-                {i < step ? <Check size={14} /> : i + 1}
-              </div>
-              <span className={`text-sm ${i === step ? 'text-pz-text' : 'text-pz-muted'}`}>{label}</span>
-              {i < steps.length - 1 && <div className="flex-1 h-px bg-pz-border" />}
-            </div>
-          ))}
-        </div>
+        <Stepper steps={steps} current={String(step)} onStep={id => setStep(Number(id) as Step)} className="mb-8" />
 
         {step === 0 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-xl font-semibold text-pz-text">What should your server be called?</h1>
-              <p className="text-sm text-pz-subtext mt-1">Only you and your friends see this.</p>
+              <h1 className="text-2xl font-semibold text-hub-text">What should your server be called?</h1>
+              <p className="text-sm text-hub-subtext mt-1">Only you and your friends see this.</p>
             </div>
-            <div>
-              <input
-                value={name}
-                onChange={e => setName(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter' && nameOk) setStep(1) }}
-                className="input text-base py-3"
-                placeholder="e.g. Friday Night Apocalypse"
-                autoFocus
-                maxLength={50}
-              />
-              {nameTaken && <p className="text-xs text-pz-red mt-1">You already have a server with that name.</p>}
-            </div>
+            <Field label="Server name" error={nameTaken ? 'You already have a server with that name.' : undefined}>
+              {id => (
+                <input
+                  id={id}
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && nameOk) setStep(1) }}
+                  className={inputClass('h-12 text-base')}
+                  placeholder="e.g. Friday Night Apocalypse"
+                  autoFocus
+                  maxLength={50}
+                />
+              )}
+            </Field>
 
-            <div className="card p-4 space-y-4">
-              <div>
-                <label className="label flex items-center gap-1.5"><Lock size={12} /> Password (optional)</label>
-                <input value={password} onChange={e => setPassword(e.target.value)} className="input" placeholder="Leave empty and anyone with the address can join" />
-              </div>
-              <div>
-                <label className="label flex items-center gap-1.5"><Users size={12} /> Max players: <span className="text-pz-text normal-case">{maxPlayers}</span></label>
-                <input type="range" min={2} max={32} value={maxPlayers} onChange={e => setMaxPlayers(Number(e.target.value))} className="w-full" />
-              </div>
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input type="checkbox" checked={pvp} onChange={e => setPvp(e.target.checked)} className="accent-pz-green w-4 h-4" />
-                <span className="text-sm text-pz-text">Allow players to hurt each other (PvP)</span>
-              </label>
-            </div>
+            <Card className="space-y-5">
+              <Field label="Password (optional)" icon={<Lock size={14} />} hint="Leave it empty and anyone with the address can join.">
+                {id => <input id={id} value={password} onChange={e => setPassword(e.target.value)} className={inputClass()} placeholder="No password" />}
+              </Field>
+              <Field label={<>Max players: <span className="text-hub-text tabular-nums">{maxPlayers}</span></>} icon={<Users size={14} />}>
+                {id => <input id={id} type="range" min={2} max={32} value={maxPlayers} onChange={e => setMaxPlayers(Number(e.target.value))} className="w-full" />}
+              </Field>
+              <Switch checked={pvp} onChange={setPvp} label="Players can hurt each other (PvP)" description="Off: zombies are the only danger." />
+            </Card>
 
             <div className="flex justify-between">
-              <button onClick={() => (touched ? setLeaveOpen(true) : setActiveView('home'))} className="btn-ghost"><ArrowLeft size={14} /> Cancel</button>
-              <button onClick={() => setStep(1)} disabled={!nameOk} className="btn-primary disabled:opacity-40">Next <ArrowRight size={14} /></button>
+              <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={() => (touched ? setLeaveOpen(true) : setActiveView('home'))}>Cancel</Button>
+              <Button variant="primary" iconRight={<ArrowRight size={16} />} disabled={!nameOk} onClick={() => setStep(1)}>Next</Button>
             </div>
 
-            <div className="border-t border-pz-border pt-5">
-              <button onClick={copyPack} disabled={creating} className="card p-4 text-left w-full hover:border-pz-green transition-all flex items-center gap-4">
-                <FileUp size={22} className="text-pz-green flex-shrink-0" />
+            <div className="border-t border-hub-border pt-5">
+              <button onClick={copyPack} disabled={creating} className="bg-hub-card border border-hub-border rounded-xl p-4 text-left w-full hover:border-hub-accent transition-colors flex items-center gap-4 disabled:opacity-50">
+                <FileUp size={22} className="text-hub-accent flex-shrink-0" aria-hidden />
                 <div className="flex-1">
-                  <div className="font-semibold text-pz-text">Copy a server pack instead</div>
-                  <div className="text-xs text-pz-subtext">Got a .pzpack from someone? Host the same server: their mods, fix mods and settings, with a fresh world.</div>
+                  <div className="font-semibold text-hub-text">Copy a friend's server instead</div>
+                  <div className="text-sm text-hub-subtext">Got a server pack from someone? Host the same server: their mods, fixes and settings, with a fresh world.</div>
                 </div>
-                {creating ? <Loader size={16} className="animate-spin text-pz-muted" /> : <ArrowRight size={16} className="text-pz-muted" />}
+                {creating ? <Loader size={16} className="animate-spin text-hub-muted" aria-hidden /> : <ArrowRight size={16} className="text-hub-muted" aria-hidden />}
               </button>
-              {packError && <p className="text-xs text-pz-red mt-2">{packError}</p>}
+              {packError && <p className="text-sm text-hub-danger mt-2" role="alert">{packError}</p>}
               <ConfirmDialog
                 isOpen={!!leftOut}
                 title="Some settings were left out"
@@ -294,31 +279,32 @@ export default function CreateServer() {
         {step === 1 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-xl font-semibold text-pz-text">How hard should it be?</h1>
-              <p className="text-sm text-pz-subtext mt-1">You can fine-tune everything later.</p>
+              <h1 className="text-2xl font-semibold text-hub-text">How hard should it be?</h1>
+              <p className="text-sm text-hub-subtext mt-1">You can fine-tune everything later.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {Object.keys(presets).length === 0 && (
-                <p className="text-sm text-pz-subtext sm:col-span-2">The game's presets aren't in the server files, so the server starts with the normal game settings. You can change them later.</p>
+                <p className="text-sm text-hub-subtext sm:col-span-2">The game's presets aren't in the server files, so the server starts with the normal game settings. You can change them later.</p>
               )}
               {(Object.keys(PRESETS) as PresetKey[]).filter(k => presets[k]).map(key => (
                 <button
                   key={key}
                   onClick={() => setPreset(key)}
-                  className={`card p-4 text-left transition-all ${preset === key ? 'border-pz-green bg-pz-green/10' : 'hover:border-pz-text/40'}`}
+                  aria-pressed={preset === key}
+                  className={`border rounded-xl p-4 text-left transition-colors ${preset === key ? 'border-hub-accent bg-hub-accent/10' : 'bg-hub-card border-hub-border hover:border-hub-surface2'}`}
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    <Skull size={14} className={preset === key ? 'text-pz-green' : 'text-pz-muted'} />
-                    <span className="font-semibold text-pz-text">{PRESETS[key].label}</span>
-                    {key === 'Apocalypse' && <span className="text-[10px] uppercase tracking-wide text-pz-green ml-auto">Default</span>}
+                    <Skull size={14} className={preset === key ? 'text-hub-accent' : 'text-hub-muted'} />
+                    <span className="font-semibold text-hub-text">{PRESETS[key].label}</span>
+                    {key === 'Apocalypse' && <span className="text-xs text-hub-accent ml-auto">Default</span>}
                   </div>
-                  <p className="text-xs text-pz-subtext">{PRESETS[key].blurb}</p>
+                  <p className="text-xs text-hub-subtext">{PRESETS[key].blurb}</p>
                 </button>
               ))}
             </div>
             <div className="flex justify-between">
-              <button onClick={() => setStep(0)} className="btn-ghost"><ArrowLeft size={14} /> Back</button>
-              <button onClick={() => setStep(2)} className="btn-primary">Next <ArrowRight size={14} /></button>
+              <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={() => setStep(0)}>Back</Button>
+              <Button variant="primary" iconRight={<ArrowRight size={16} />} onClick={() => setStep(2)}>Next</Button>
             </div>
           </div>
         )}
@@ -339,33 +325,33 @@ export default function CreateServer() {
         {step === 2 && !modded && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-xl font-semibold text-pz-text">Want any mods?</h1>
-              <p className="text-sm text-pz-subtext mt-1">
+              <h1 className="text-2xl font-semibold text-hub-text">Want any mods?</h1>
+              <p className="text-sm text-hub-subtext mt-1">
                 Mods get downloaded automatically, and your friends' games grab them when they join. You can always add or remove them later.
               </p>
             </div>
             <ModdedPresetList presets={MODDED_PRESETS} serverBuild={serverBuild} onPick={setModdedKey} />
             <div className="grid grid-cols-1 gap-3">
-              <button onClick={() => create(true)} disabled={creating} className="card p-5 text-left hover:border-pz-green transition-all flex items-center gap-4">
-                <Package size={24} className="text-pz-green flex-shrink-0" />
+              <button onClick={() => create(true)} disabled={creating} className="bg-hub-card border border-hub-border rounded-xl p-5 text-left hover:border-hub-accent transition-colors flex items-center gap-4 disabled:opacity-50">
+                <Package size={24} className="text-hub-accent flex-shrink-0" aria-hidden />
                 <div className="flex-1">
-                  <div className="font-semibold text-pz-text">I'll pick my own mods</div>
-                  <div className="text-xs text-pz-subtext">Opens the Steam Workshop right here in the app</div>
+                  <div className="font-semibold text-hub-text">I'll pick my own mods</div>
+                  <div className="text-sm text-hub-subtext">Opens the Steam Workshop right here in the app</div>
                 </div>
-                <ArrowRight size={16} className="text-pz-muted" />
+                <ArrowRight size={16} className="text-hub-muted" aria-hidden />
               </button>
-              <button onClick={() => create(false)} disabled={creating} className="card p-5 text-left hover:border-pz-green transition-all flex items-center gap-4">
-                <Play size={24} className="text-pz-green flex-shrink-0" />
+              <button onClick={() => create(false)} disabled={creating} className="bg-hub-card border border-hub-border rounded-xl p-5 text-left hover:border-hub-accent transition-colors flex items-center gap-4 disabled:opacity-50">
+                <Play size={24} className="text-hub-accent flex-shrink-0" aria-hidden />
                 <div className="flex-1">
-                  <div className="font-semibold text-pz-text">No mods, just the normal game</div>
-                  <div className="text-xs text-pz-subtext">Your server is ready to start right away</div>
+                  <div className="font-semibold text-hub-text">No mods, just the normal game</div>
+                  <div className="text-sm text-hub-subtext">Your server is ready to start right away</div>
                 </div>
-                <ArrowRight size={16} className="text-pz-muted" />
+                <ArrowRight size={16} className="text-hub-muted" aria-hidden />
               </button>
             </div>
-            {creating && <p className="text-sm text-pz-muted flex items-center gap-2"><Loader size={14} className="animate-spin" /> Creating your server...</p>}
-            {createError && <p className="text-sm text-pz-red">{createError}</p>}
-            <button onClick={() => setStep(1)} className="btn-ghost"><ArrowLeft size={14} /> Back</button>
+            {creating && <p className="text-sm text-hub-subtext flex items-center gap-2" role="status"><Loader size={14} className="animate-spin" aria-hidden /> Creating your server...</p>}
+            {createError && <p className="text-sm text-hub-danger" role="alert">{createError}</p>}
+            <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={() => setStep(1)}>Back</Button>
           </div>
         )}
       </div>

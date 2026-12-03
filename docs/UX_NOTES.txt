@@ -206,3 +206,60 @@ Decisions for the user
      look than before.
   4. Sidebar folds to an icon rail under 1100 px. Alternative: a hamburger drawer.
   5. Controller support is on by default for standard pads. Want a setting to turn it off?
+
+Round 2 (branch `polish`)
+=========================
+Screenshots: C:\GHTest\polish\shots\before and ...\after, every screen at 1920x1080 and
+1280x800 (plus the icon rail at 1024x640). Throwaway profile, the PZ server folder pointed at a
+folder that doesn't exist, nothing started.
+
+What changed
+------------
+  - F18 fixed: the PZ Server tab no longer has its own server list column. "All servers" is the
+    server list (cards with Start / Manage); a server page has a back arrow to it, the server's
+    status next to its name, and a "Switch to" picker when there's more than one server. At
+    1280x800 and on the rail there are two navigation levels: the game tabs and the server tabs.
+  - PZ Setup no longer asks "play or host?" after the setup guide: being on the Server tab
+    means hosting. Steps are Get the server -> Let friends in -> Create your server, and the
+    guide's "Next step: Create your server" spotlight lands on the page's main button. Setup
+    shows again only for someone who said "player" and has no servers yet (needsServerSetup).
+  - PZ inner screens on ds components and hub tokens: server page, Home, Create (Stepper,
+    Field, Switch), Server options and World & zombies (PageHeader, Segmented, SaveBar, Tabs),
+    Raw files, Play, Saves (a table: When / Why / Mods / Size), PZ's Settings section, start
+    button (preflight in a Dialog), status badges. No pz-* classes left in those files.
+  - Configs: the file path moved out of the toolbar into a "File details" disclosure under the
+    editor. The toolbar only says "Not made yet: saving creates it." when that's the case.
+    Form / Raw file switch unchanged.
+  - Settings: Controller section with an on/off switch (on by default, saved as
+    controllerSupport). Off stops polling the pad straight away. Startup is a switch now too.
+  - Windows uninstall removes HKCU\Software\Classes\gamehub, only when its open command points
+    at this install's exe, and never during an update (build/installer.nsh, customUnInstall).
+    The installer builds with it; not tried with a real install/uninstall.
+  - CSP: img-src allows https://ccdn.thunderstore.io/live/repository/icons/ (and nothing
+    else new). Checked against Thunderstore's package index: every mod icon is served from
+    that folder; gcdn.thunderstore.io isn't used for icons.
+  - Settings editors: many setting groups wrap onto a second row instead of being cut off at
+    1280 wide. With no server files yet, the editor says why it has nothing to show.
+
+New shared pieces (core/ui/ds)
+------------------------------
+  - Field({ label, hint, error, icon, children | (id) => children }): label above, hint and
+    problem under. Pass a function to get the id so the label points at the input.
+  - inputClass(extra) / INPUT: the one input look (same as the old global .input).
+  - Switch({ checked, onChange, label, description }): the whole row is the control.
+  - Segmented({ options, value, onChange, label }): two or three choices side by side.
+  - Tabs({ tabs, value, onChange, label, wrap }): in-page underline tabs, arrows/Home/End.
+  - PageHeader({ title, subtitle, onBack, backLabel, actions }).
+  - PZ: components/SaveBar ({ note, dirty, saving, onUndo, onSave }).
+
+Remaining
+---------
+  - PZ's OverviewPanel and SettingsPanel only got the colour/button swap, not a rework; the
+    server Overview is still long at 1280x800 (Invite, Players, Admin, Backups, Updates).
+  - The core config form still shows each setting's raw key (mono, small) next to its name
+    and uses uppercase section headings; it's core's editor, shared by every game.
+  - Mods screens (ModsPanel, Workshop browser, modpacks) are another branch's; the global
+    .btn / .card / .input classes stay for them, now in hub colours.
+  - World & zombies only has "Most changed" until the server is installed (the list comes
+    from the server's files).
+  - NSIS uninstall step: compiled into the installer, not run on a real machine yet.

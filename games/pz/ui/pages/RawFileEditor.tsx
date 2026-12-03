@@ -6,6 +6,7 @@ import { osPath } from '../lib/platform'
 import { useLeaveGuard } from '../lib/leaveGuard'
 import ConfirmDialog from '../../../../core/ui/components/ConfirmDialog'
 import { pzApi } from '../api'
+import { Badge, Button, Details, IconButton, PageHeader, Tabs } from '../../../../core/ui/ds'
 
 type FileTab = 'ini' | 'sandbox'
 
@@ -148,7 +149,7 @@ export default function RawFileEditor() {
 
   if (!profile) {
     return (
-      <div className="flex items-center justify-center h-full text-pz-muted">
+      <div className="flex items-center justify-center h-full text-hub-muted">
         Pick a server first.
       </div>
     )
@@ -156,74 +157,44 @@ export default function RawFileEditor() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center gap-4 px-6 py-4 border-b border-pz-border bg-pz-darker flex-shrink-0">
-        <button onClick={() => (dirty ? setLeaveOpen(true) : setActiveView('server'))} className="btn-ghost p-1.5">
-          <ArrowLeft size={16} />
-        </button>
-        <div className="flex-1">
-          <h1 className="text-lg font-semibold text-pz-text">Raw files</h1>
-          <p className="text-xs text-pz-muted">{profile.name} · the server's settings files as plain text</p>
+      <PageHeader
+        onBack={() => (dirty ? setLeaveOpen(true) : setActiveView('server'))}
+        backLabel={`Back to ${profile.name}`}
+        title="Raw files"
+        subtitle={<>{profile.name} · the server's settings files as plain text</>}
+        actions={<>
+          <Button size="sm" icon={<FolderOpen size={14} />} title="Open a different file" onClick={handleBrowse}>Open another file</Button>
+          <Button size="sm" icon={<RefreshCw size={14} />} loading={loading} title="Read the file again" onClick={() => loadFile(activeTab)}>Reload</Button>
+          <Button variant="primary" icon={<Save size={16} />} loading={saving} disabled={loading} onClick={handleSave}>{saved ? 'Saved' : 'Save'}</Button>
+        </>}
+      >
+        <div className="flex items-end gap-3">
+          <Tabs<FileTab> label="Files" value={activeTab} onChange={setActiveTab} className="flex-1 min-w-0 -mb-px" tabs={[
+            { id: 'ini', label: 'Server options', icon: <FileText size={14} /> },
+            { id: 'sandbox', label: 'World & zombies', icon: <FileText size={14} /> },
+          ]} />
+          <div className="mb-2.5 flex-shrink-0">
+            {currentExists
+              ? <Badge tone="success" icon={<CheckCircle size={12} aria-hidden />}>On disk</Badge>
+              : <Badge tone="neutral" icon={<AlertCircle size={12} aria-hidden />}>Not there yet, saving makes it</Badge>}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={handleBrowse} className="btn-outline text-xs" title="Open a different file">
-            <FolderOpen size={12} /> Open another file
-          </button>
-          <button onClick={() => loadFile(activeTab)} disabled={loading} className="btn-outline text-xs" title="Read the file again">
-            <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> Reload
-          </button>
-          <button onClick={handleSave} disabled={saving || loading} className="btn-primary">
-            <Save size={14} />
-            {saving ? 'Saving...' : saved ? 'Saved' : 'Save'}
-          </button>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex border-b border-pz-border bg-pz-darker px-6 flex-shrink-0">
-        {[
-          { id: 'ini' as FileTab, label: 'Server options (.ini)' },
-          { id: 'sandbox' as FileTab, label: 'World & zombies (.lua)' },
-        ].map(t => (
-          <button
-            key={t.id}
-            onClick={() => setActiveTab(t.id)}
-            className={`px-4 py-2.5 text-sm font-medium transition-colors ${activeTab === t.id ? 'tab-active' : 'tab-inactive'}`}
-          >
-            <span className="flex items-center gap-1.5"><FileText size={13} /> {t.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* File path bar */}
-      <div className="flex items-center gap-2 px-6 py-2 bg-pz-dark border-b border-pz-border flex-shrink-0">
-        <span className="text-xs text-pz-muted font-mono truncate flex-1" title={currentPath}>
-          {currentPath || 'No file yet, save the server first'}
-        </span>
-        {currentExists ? (
-          <span className="flex items-center gap-1 text-xs text-pz-green flex-shrink-0">
-            <CheckCircle size={11} /> On disk
-          </span>
-        ) : (
-          <span className="flex items-center gap-1 text-xs text-pz-muted flex-shrink-0">
-            <AlertCircle size={11} /> Not there yet, saving makes it
-          </span>
-        )}
-      </div>
+      </PageHeader>
 
       {/* Search bar */}
-      <div className="flex items-center gap-2 px-6 py-2 bg-pz-darker border-b border-pz-border flex-shrink-0">
-        <Search size={13} className="text-pz-muted flex-shrink-0" />
+      <div className="flex items-center gap-2 px-6 max-[1279px]:px-4 py-2 border-b border-hub-border flex-shrink-0">
+        <Search size={14} className="text-hub-muted flex-shrink-0" aria-hidden />
         <input
           type="text"
+          aria-label="Search in the file"
           placeholder="Search in the file (Enter for the next match)"
           value={searchQuery}
           onChange={e => { setSearchQuery(e.target.value); setSearchIndex(0) }}
           onKeyDown={e => { if (e.key === 'Enter') { e.shiftKey ? jumpPrev() : jumpNext() } }}
-          className="flex-1 bg-transparent text-sm text-pz-text placeholder:text-pz-muted outline-none"
+          className="flex-1 bg-transparent text-sm text-hub-text placeholder:text-hub-muted outline-none"
         />
         {searchQuery && (
-          <span className="text-xs text-pz-muted flex-shrink-0">
+          <span className="text-xs text-hub-muted flex-shrink-0">
             {matchingLines.length > 0
               ? `${(searchIndex % matchingLines.length) + 1} / ${matchingLines.length}`
               : 'No matches'}
@@ -231,52 +202,49 @@ export default function RawFileEditor() {
         )}
         {searchQuery && matchingLines.length > 0 && (
           <>
-            <button onClick={jumpPrev} className="btn-ghost p-1" title="Previous match (Shift+Enter)">
-              <ChevronUp size={13} />
-            </button>
-            <button onClick={jumpNext} className="btn-ghost p-1" title="Next match (Enter)">
-              <ChevronDown size={13} />
-            </button>
+            <IconButton size="sm" label="Previous match (Shift+Enter)" icon={<ChevronUp size={16} />} onClick={jumpPrev} />
+            <IconButton size="sm" label="Next match (Enter)" icon={<ChevronDown size={16} />} onClick={jumpNext} />
           </>
         )}
-        {searchQuery && (
-          <button onClick={() => setSearchQuery('')} className="text-pz-muted hover:text-pz-text">
-            <X size={13} />
-          </button>
-        )}
+        {searchQuery && <IconButton size="sm" label="Clear the search" icon={<X size={16} />} onClick={() => setSearchQuery('')} />}
+        <div className="flex-shrink-0 ml-2">
+          <Details label="Where this file is">
+            <p className="font-mono select-text break-all max-w-md">{currentPath || 'No file yet, save the server first'}</p>
+          </Details>
+        </div>
       </div>
 
       {/* What happens to these edits, which depends on who writes the files (Server options, Basics) */}
       {profile.launchMode === 'passthrough' ? (
-        <div className="flex items-start gap-2 px-6 py-2 bg-pz-blue/10 border-b border-pz-blue/30 flex-shrink-0">
-          <Info size={13} className="text-pz-blue flex-shrink-0 mt-0.5" />
-          <p className="text-xs text-pz-subtext leading-relaxed">
-            This server is set to <b className="text-pz-text">Me, by hand</b>: the app starts it without touching these files, so what you save here is exactly what it uses.
+        <div className="flex items-start gap-2 px-6 py-2 bg-hub-info/10 border-b border-hub-info/30 flex-shrink-0">
+          <Info size={13} className="text-hub-info flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-hub-subtext leading-relaxed">
+            This server is set to <b className="text-hub-text">Me, by hand</b>: the app starts it without touching these files, so what you save here is exactly what it uses.
           </p>
         </div>
       ) : (
-        <div className="flex items-start gap-2 px-6 py-2 bg-pz-yellow/10 border-b border-pz-yellow/30 flex-shrink-0">
-          <Info size={13} className="text-pz-yellow flex-shrink-0 mt-0.5" />
-          <p className="text-xs text-pz-subtext leading-relaxed">
+        <div className="flex items-start gap-2 px-6 py-2 bg-hub-warn/10 border-b border-hub-warn/30 flex-shrink-0">
+          <Info size={13} className="text-hub-warn flex-shrink-0 mt-0.5" />
+          <p className="text-xs text-hub-subtext leading-relaxed">
             The app writes its settings into these files every time the server starts. What you change here stays, except the settings the app keeps itself:
             ports, passwords, max players, the mod list and map, and anything set on the Settings tab, in Server options or in World &amp; zombies. Those go back to the app's value, so change them there.
-            To have the server use these files exactly as they are, pick <b className="text-pz-text">Me, by hand</b> under "Who writes the settings files" in Server options.
+            To have the server use these files exactly as they are, pick <b className="text-hub-text">Me, by hand</b> under "Who writes the settings files" in Server options.
           </p>
         </div>
       )}
 
       {/* Error */}
       {error && (
-        <div className="flex items-center gap-2 px-6 py-2 bg-pz-red/10 border-b border-pz-red/30 flex-shrink-0">
-          <AlertCircle size={13} className="text-pz-red flex-shrink-0" />
-          <span className="text-xs text-pz-red">{error}</span>
+        <div className="flex items-center gap-2 px-6 py-2 bg-hub-danger/10 border-b border-hub-danger/30 flex-shrink-0">
+          <AlertCircle size={13} className="text-hub-danger flex-shrink-0" />
+          <span className="text-xs text-hub-danger">{error}</span>
         </div>
       )}
 
       {/* Editor */}
       <div className="flex-1 overflow-hidden p-4">
         {loading ? (
-          <div className="flex items-center justify-center h-full gap-2 text-pz-muted">
+          <div className="flex items-center justify-center h-full gap-2 text-hub-muted">
             <RefreshCw size={16} className="animate-spin" />
             <span className="text-sm">Loading file...</span>
           </div>
@@ -286,7 +254,7 @@ export default function RawFileEditor() {
             value={currentContent}
             onChange={e => setCurrentContent(e.target.value)}
             spellCheck={false}
-            className="w-full h-full bg-pz-darker text-pz-text font-mono text-xs leading-relaxed p-4 rounded border border-pz-border resize-none focus:outline-none focus:border-pz-green/50 placeholder-pz-muted"
+            className="w-full h-full bg-hub-mantle text-hub-text font-mono text-xs leading-relaxed p-4 rounded border border-hub-border resize-none focus:outline-none focus:border-hub-accent/50 placeholder-hub-muted"
             placeholder={
               activeTab === 'ini'
                 ? "# This file isn't there yet.\n# Start the server once to make it, or paste a .ini here and hit Save."
