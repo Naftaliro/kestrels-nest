@@ -500,3 +500,52 @@ Online-competitive or anti-cheat games where mods or custom servers risk bans. N
 - **95. Hell Let Loose**: EAC; servers only through licensed providers.
 - **96. GTA Online, Sea of Thieves, Once Human**: online-only with BattlEye/EAC (GTA Online added BattlEye in 2024).
 
+## Recommended next 10 after Valheim
+
+The order puts the user's own candidates first (friends play them). The other slots go to games that reuse blocks we will already have after PZ and Valheim (SteamCMD, Workshop, Thunderstore/BepInEx).
+
+1. **Palworld**: named; huge; its single-line `OptionSettings` ini is the best showcase for the config editor; REST API for admin. Mods are messy (UE4SS + Workshop on Windows only), so ship server + config first.
+2. **Terraria + tModLoader**: named; S effort with SteamCMD/Workshop; tML pushes mods to clients, so share codes work right away. Keep vanilla 1.4.5 and tML 1.4.4 as separate installs until tML is ported.
+3. **Lethal Company + R.E.P.O.** (one item): nearly free after Valheim's Thunderstore/BepInEx provider; very popular friend games; r2modman profile codes show the share-code demand and give us an import format.
+4. **7 Days to Die**: named; big XML config, EAC toggle, V3 branch pinning; mods split between server-pushed XML modlets and client DLL mods. High value for the editor and the share code.
+5. **Satisfactory**: named; built-in HTTPS API makes server management clean; ficsit.app has an open API, so a mod provider is easy.
+6. **Don't Starve Together**: S effort with Workshop reuse from PZ; `modinfo.lua` has typed config options the schema editor can read; *server pushes* mods.
+7. **Assetto Corsa**: named; sim-racing groups are a distinct audience; support Kunos server + AssettoServer, and content packs with download links that Content Manager understands. M effort, no central mod API.
+8. **Enshrouded**: 1.0 in Oct 2026, very popular with co-op groups; S effort (SteamCMD + JSON + Wine runner). Proves the Windows-only-server-on-Linux path for V Rising, ASA, Icarus and others.
+9. **Counter-Strike 2 (community server)**: named; S effort; ships the generic Source-engine block (GSLT, `server.cfg`, Metamod/CSSharp), which also covers Garry's Mod, L4D2, TF2 later. Strictly server-side; block skin/inventory plugins.
+10. **Minecraft: Java**: the biggest friend-group game, but L effort and heavy competition (Prism, Modrinth App, CurseForge). Do it once the Java runtime and Modrinth/CurseForge providers exist; `.mrpack` gives a share format.
+
+Close runners-up: **Factorio** (S, would be in the 10 if Minecraft slips), **Rust** (M, server-only plugins), **Hytale** (M, shares Java + CurseForge with Minecraft), **Abiotic Factor** (S), **Core Keeper** (S, fixes a real manual-copy pain), **V Rising** (Thunderstore server mods).
+
+## Shared building blocks
+
+Each block unlocks many games at once. Ordered roughly by how many games it unlocks per unit of work.
+
+1. **Generic SteamCMD server template** (have SteamCMD + supervision): app id, anon/login, branch/beta pin, launch-arg schema, port list, config-file schema (ini, json, xml, yaml, Lua tables, single-line UE structs). Unreal, Unity and Source variants cover most of the catalog: Palworld, Conan, ARK, Icarus, Abiotic Factor, Soulmask, HumanitZ, The Front, Squad, Sandstorm, Mordhau, Satisfactory (UE); Valheim, 7DTD, Core Keeper, Rust, Unturned, Sons of the Forest, Stationeers (Unity); CS2, GMod, L4D2, TF2 (Source).
+2. **Wine/Proton runner for Windows-only servers on Linux**: Enshrouded, V Rising, ARK SA, Icarus, Abiotic Factor, Sons of the Forest, The Forest, Space Engineers, Astroneer, Empyrion, StarRupture, ASKA, Sunkenland, Stormworks. Includes `+@sSteamCmdForcePlatformType windows` and DLL overrides for loaders (`version=n,b`, `winhttp=n,b`).
+3. **Thunderstore + BepInEx/MelonLoader provider** (built for Valheim): Lethal Company, R.E.P.O., PEAK, Risk of Rain 2, Content Warning, V Rising, Dyson Sphere Program, Schedule I, Sunkenland, and 270+ other communities. Public API with no key (`/c/<community>/api/v1/package/`, `/api/experimental/package/...`, download URLs). Import r2modman/Gale profile codes.
+4. **Steam Workshop provider** (built for PZ): DST, Conan, ARK SE, Soulmask, Necesse, Barotrauma, Unturned, Space Engineers, Garry's Mod, L4D2, KF2, Arma 3, DayZ, tModLoader, Palworld 1.0, Core Keeper 1.3, Stationeers, Avorion, Starbound, Stormworks, ETS2/ATS, RimWorld, Cities I, Paradox, Civ, TW:WH3. Note: `workshop_download_item` anonymously only works for some apps; others need a login that owns the game.
+5. **Admin protocol adapters**: Source RCON (Minecraft, ARK, Conan, Palworld legacy, Factorio, CS2, GMod, Squad, Sandstorm, V Rising), Rust WebRCON (websocket), BattlEye RCon (DayZ, Arma 3, Reforger), telnet (7DTD, Soulmask echo port), HTTP APIs (Palworld REST, Satisfactory HTTPS, TShock REST, FS25 web, Space Engineers remote API). One "console + player list + kick/ban/save/broadcast" UI over all of them.
+6. **Server-to-client sync model in the share code**: classify every mod as *server pushes*, *must match* or *server-only* (see per-game notes). The share code installs only what the client needs. This is the main hook in VISION.md.
+7. **CurseForge provider**: Minecraft (Java + Bedrock add-ons), Hytale (official platform), ARK SA (server ids), plus Palworld, Stardew, BG3 sections. Needs an approved API key under the 3rd-party API terms (key is non-transferable and must not be disclosed, so it cannot ship in plain text in an open-source client without care); respect `allowModDistribution`.
+8. **mod.io provider**: Core Keeper, Abiotic Factor (verify), Insurgency Sandstorm, Space Engineers (and SE2 later), Mordhau, Eco, BG3, Deep Rock Galactic. API key gives read-only access; subscriptions/downloads on behalf of users need OAuth. Usage must "benefit games and end users".
+9. **Modrinth provider + Java runtime manager**: Minecraft Java (Fabric/NeoForge/Quilt/Paper), Hytale (Java 25), Necesse/Starbound do not need it. Modrinth API is open (User-Agent required); `.mrpack` is a ready share-code payload.
+10. **Nexus provider**: Palworld, 7DTD, Stardew, Icarus, Sons of the Forest, Schedule I, Subnautica 2, Bannerlord, BG3, Skyrim/Fallout/Cyberpunk. Public apps must be registered with Nexus (send a test build to support; open source helps). Personal API keys are for personal use only. No scraping or rehosting; send `Application-Name`/`Application-Version` headers. Free users download through `nxm://` links from the website, so we need an nxm handler.
+11. **Direct-download (non-Steam) installers**: Mojang manifest, Paper/Fabric/NeoForge installers, Bedrock BDS, hytale-downloader (OAuth), Factorio headless, Vintage Story CDN, BeamMP and AssettoServer GitHub releases, Luanti, Terraria zip, tModLoader GitHub. One "release feed" abstraction with checksum checks.
+12. **Oxide/uMod + Carbon provider**: Rust (and uMod's other games such as 7DTD/Hurtworld). Server-only plugins with JSON configs; umod.org has a search API.
+13. **Small dedicated APIs**: Factorio Mod Portal (needs the player's username + token for downloads), ficsit.app GraphQL (Satisfactory), VS ModDB (Vintage Story), ContentDB (Luanti), CKAN metadata (KSP). Each is cheap and open.
+14. **Loader installers**: BepInEx (Mono and IL2CPP), MelonLoader, UE4SS, SMAPI, SKSE/F4SE, SML, RedLoader. Detect, install, version-pin, and uninstall cleanly.
+
+## Notable changes found during research (late 2026)
+
+- **Palworld 1.0 (10 Jul 2026)** added an official Steam Workshop mod path, but only for the Windows dedicated server and still labelled experimental. Mods remain forbidden on official servers.
+- **Conan Exiles Enhanced (May 2026)** brought a native Linux dedicated server; the legacy branch stays Windows/UE4.
+- **Dune: Awakening** reversed course and is testing experimental self-hosted servers (Windows Pro + Hyper-V), announced April 2026.
+- **Terraria 1.4.5 shipped 27 Jan 2026, but tModLoader is still on 1.4.4** as of Nov 2026, so vanilla and modded Terraria are on different versions.
+- **7 Days to Die is on V3.x**; overhaul mods lag behind, and modded servers pin older branches.
+- **Enshrouded 1.0 (15 Oct 2026)** still has no official mod support; Core Keeper added Steam Workshop in 1.3 (Sept 2026) but its server still cannot fetch mods itself.
+- **Hytale** launched in Early Access (Jan 2026) with CurseForge as the official mod platform and a QUIC/UDP server that needs device-code auth.
+- **Minecraft Java** switched to year-based versions (26.1) with unobfuscated builds and a Java 25 minimum.
+- **s&box** launched Apr 2026 to mixed reception (reportedly going free-to-play); Garry's Mod remains the active scene.
+- **Assetto Corsa EVO** gained self-hosted servers (v0.6) and early official modding; **Killing Floor 3** and **Grounded 2** still have no official dedicated servers; **Space Engineers 2** still has no dedicated server and is going mod.io-first.
+- **CS2**: Valve GSLT-bans operators whose plugins give out unowned skins/knives/ranks, so our CS2 module must stay away from inventory plugins.
