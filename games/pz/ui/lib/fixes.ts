@@ -2,6 +2,7 @@ import { useAppStore } from '../store/useAppStore'
 import type { ServerProfile } from '../store/useAppStore'
 import { downloadAndScan } from './mods'
 import { shortVersion, steamSwitchSteps } from '../../shared/gameVersion'
+import { pzApi } from '../api'
 
 // What the "Fix" button next to a pre-start problem does. Returns a message to show, if any.
 export async function applyFix(issue: ServerPreflightIssue, profile: ServerProfile): Promise<string | undefined> {
@@ -22,7 +23,7 @@ export async function applyFix(issue: ServerPreflightIssue, profile: ServerProfi
       void downloadAndScan(profile.id, profile.mods.map(m => m.workshopId).filter(Boolean))
       return
     case 'firewall': {
-      const r = await window.electronAPI.network.addFirewallRule(profile.serverInstallPath)
+      const r = await pzApi.network.addFirewallRule(profile.serverInstallPath)
       return r.success ? 'Windows Firewall will let the server through now.' : r.message
     }
   }

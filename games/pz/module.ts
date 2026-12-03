@@ -13,8 +13,12 @@ export const pzGame: GameDescriptor = {
   steamAppId: 108600,
   serverSteamAppId: 380870,
   serverAnonymous: true,
-  // the game runs on macOS too, but its dedicated server and Knox's code are Windows + Linux
-  platforms: ['win32', 'linux'],
+  // the game runs on macOS too, but its dedicated server and Knox's code are Windows + Linux.
+  // Both the game and the dedicated server have native Linux builds
+  platforms: {
+    win32: { client: 'native', server: 'native', mods: 'native' },
+    linux: { client: 'native', server: 'native', mods: 'native' },
+  },
   capabilities: ['launch', 'server', 'mods', 'configs', 'saves', 'share'],
   detect: {
     steamFolder: 'ProjectZomboid',

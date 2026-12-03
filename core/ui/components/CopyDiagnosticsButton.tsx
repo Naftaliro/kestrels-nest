@@ -8,7 +8,7 @@ export default function CopyDiagnosticsButton({ className = 'btn-outline text-xs
   const copy = async () => {
     setState('busy')
     try {
-      await window.electronAPI.diagnostics.copy()
+      await window.hub.diagnostics.copy()
       setState('copied')
     } catch {
       setState('failed')

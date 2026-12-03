@@ -1,7 +1,9 @@
 import { Home, Plus, Settings, Gamepad2 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 
-export default function Sidebar() {
+// In the game page's Server tab (embedded) the shell has Play and App settings already, so
+// only Home and the server list are here
+export default function Sidebar({ embedded = false }: { embedded?: boolean }) {
   const { activeView, setActiveView, activeProfileId, setActiveProfileId, openServer, profiles, serverStatuses, players, settings } = useAppStore()
   const inServer = ['server', 'editor', 'sandbox', 'raweditor'].includes(activeView)
   // players only see the server list once they've made a server
@@ -9,14 +11,14 @@ export default function Sidebar() {
   const showServers = !isPlayer || profiles.length > 0
 
   return (
-    <div className="w-56 bg-pz-darker border-r border-pz-border flex flex-col flex-shrink-0 overflow-hidden">
+    <div className="w-52 bg-pz-darker border-r border-pz-border flex flex-col flex-shrink-0 overflow-hidden">
       <div className="p-3 border-b border-pz-border space-y-0.5">
-        <NavItem
+        {!embedded && <NavItem
           icon={<Gamepad2 size={16} />}
           label="Play"
           active={activeView === 'play'}
           onClick={() => { setActiveProfileId(null); setActiveView('play') }}
-        />
+        />}
         <NavItem
           icon={<Home size={16} />}
           label={isPlayer ? 'Host a server' : 'Home'}
@@ -75,14 +77,14 @@ export default function Sidebar() {
       </div>
       {!showServers && <div className="flex-1" />}
 
-      <div className="p-3 border-t border-pz-border">
+      {!embedded && <div className="p-3 border-t border-pz-border">
         <NavItem
           icon={<Settings size={16} />}
           label="App settings"
           active={activeView === 'appsettings'}
           onClick={() => { setActiveProfileId(null); setActiveView('appsettings') }}
         />
-      </div>
+      </div>}
     </div>
   )
 }

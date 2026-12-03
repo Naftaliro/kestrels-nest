@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react'
-import { Minus, Square, X, Server, RefreshCw } from 'lucide-react'
+import { Minus, Square, X, Gamepad2, RefreshCw } from 'lucide-react'
 import { triggerManualUpdateCheck } from './UpdateBanner'
+import { BRAND } from '../../../shared/brand'
 
 export default function TitleBar() {
   const [version, setVersion] = useState('')
   const [checkingUpdate, setCheckingUpdate] = useState(false)
 
   useEffect(() => {
-    window.electronAPI.updater.getVersion().then(({ version: v }) => {
+    window.hub.updater.getVersion().then(({ version: v }) => {
       setVersion(v)
     }).catch(() => {
       setVersion('')
@@ -29,10 +30,10 @@ export default function TitleBar() {
     <div className="flex items-center justify-between h-10 bg-pz-darker border-b border-pz-border drag-region px-4 flex-shrink-0">
       {/* Left: App icon + title */}
       <div className="flex items-center gap-2 no-drag">
-        <div className="w-5 h-5 text-pz-green">
-          <Server size={18} />
+        <div className="w-5 h-5 text-hub-accent">
+          <Gamepad2 size={18} />
         </div>
-        <span className="text-sm font-semibold text-pz-text">Knox Launcher</span>
+        <span className="text-sm font-semibold text-pz-text">{BRAND.name}</span>
         {version && (
           <span className="text-xs text-pz-muted ml-1">v{version}</span>
         )}
@@ -55,21 +56,21 @@ export default function TitleBar() {
       {/* Right: Window controls */}
       <div className="flex items-center no-drag">
         <button
-          onClick={() => window.electronAPI.window.minimize()}
+          onClick={() => window.hub.window.minimize()}
           className="w-10 h-10 flex items-center justify-center text-pz-muted hover:text-pz-text hover:bg-pz-border transition-colors"
           title="Minimize"
         >
           <Minus size={14} />
         </button>
         <button
-          onClick={() => window.electronAPI.window.maximize()}
+          onClick={() => window.hub.window.maximize()}
           className="w-10 h-10 flex items-center justify-center text-pz-muted hover:text-pz-text hover:bg-pz-border transition-colors"
           title="Maximize"
         >
           <Square size={12} />
         </button>
         <button
-          onClick={() => window.electronAPI.window.close()}
+          onClick={() => window.hub.window.close()}
           className="w-10 h-10 flex items-center justify-center text-pz-muted hover:text-white hover:bg-pz-red transition-colors"
           title="Close"
         >

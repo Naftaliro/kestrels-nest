@@ -27,6 +27,27 @@ export type Capability = 'launch' | 'server' | 'mods' | 'configs' | 'saves' | 's
 
 export type HostPlatform = 'win32' | 'linux' | 'darwin'
 
+// How well one part of a game works on one OS:
+//   native       runs as it is (a Linux build, or Windows on Windows)
+//   proton       the Windows build through Steam's Proton (the core finds its Wine prefix)
+//   via-wine     a Windows-only program (most often a dedicated server) through Wine/Proton,
+//                driven by the app. Not built yet for any game: treated like 'planned'
+//   planned      not on this OS yet, but meant to be (the screen says so)
+//   unsupported  won't work here
+export type SupportLevel = 'native' | 'proton' | 'via-wine' | 'planned' | 'unsupported'
+
+// The parts that can differ: playing (and the client's mods/configs) vs hosting
+export type SupportArea = 'client' | 'server' | 'mods'
+
+export interface OsSupport {
+  client: SupportLevel
+  server: SupportLevel
+  // client mods (server mods go with 'server')
+  mods: SupportLevel
+  // shown on the "not on your OS" screen: a workaround, or what's planned
+  note?: string
+}
+
 // 'ready': implemented. 'coming-soon': registered so it shows in the library, its tabs say
 // what's coming (the Valheim stub while its logic is being written)
 export type GameStatus = 'ready' | 'coming-soon'
@@ -71,6 +92,31 @@ export interface ConfigFileDescriptor {
   help?: string
 }
 
+// A workaround WE provide for something that normally doesn't work on an OS or setup (a
+// Windows-only server through Wine/Proton on Linux, copying mods to a server that can't
+// download them). Always labeled as our fix, always opt-in, honest about how tested it is,
+// and undoable. The descriptor lists them (pure data, the screens show them); the game's
+// main side applies and undoes them (GameMain.compatFixes).
+export interface CompatFix {
+  // [a-z0-9-], unique within the game
+  id: string
+  // the tab it makes work (or work better)
+  capability: Capability
+  // the OSes it's for
+  platforms: HostPlatform[]
+  title: string
+  // plain words: what's normally broken and what the fix does about it
+  explanation: string
+  // 'experimental': we think it works; 'tested': checked on real setups
+  status: 'experimental' | 'tested'
+  // what it changes on the PC, one line each (shown before it's turned on)
+  changes: string[]
+  // how it's undone (the app does it, this says what that means)
+  undo: string
+  // the support level the capability has while the fix is on (default 'native')
+  gives?: SupportLevel
+}
+
 export interface GameDescriptor {
   // [a-z0-9-], also the IPC namespace (game:<id>:*) and the data folder name
   id: string
@@ -84,7 +130,8 @@ export interface GameDescriptor {
   serverSteamAppId?: number
   // SteamCMD anonymous login works for the server
   serverAnonymous?: boolean
-  platforms: HostPlatform[]
+  // per OS, what works. An OS that isn't listed: nothing does (the game page says so)
+  platforms: Partial<Record<HostPlatform, OsSupport>>
   // which tabs the game page gets, in this order: launch=Play, server=Server, mods=Mods,
   // configs=Configs, saves=Saves. 'share' is the "Share my setup" button, not a tab
   capabilities: Capability[]
@@ -94,6 +141,8 @@ export interface GameDescriptor {
   configs?: { files: ConfigFileDescriptor[] }
   // a line for each capability that isn't there yet ("coming soon" tabs say this)
   roadmap?: Partial<Record<Capability, string>>
+  // workarounds we offer (see CompatFix)
+  compatFixes?: CompatFix[]
 }
 
 // ── What the core hands a game (main side) ─────────────────────────────────
@@ -124,6 +173,8 @@ export interface GameInstall {
   version?: string
   // the dedicated server's folder, when one was found
   serverDir?: string
+  // Linux: the Windows build runs through Proton; the game's Windows home folder (users/steamuser) is in userDir
+  proton?: { prefix: string; userDir: string }
 }
 
 // ── Providers (main side) ──────────────────────────────────────────────────
@@ -312,6 +363,12 @@ export interface GameMain {
   diagnostics?(ctx: CoreContext): Promise<{ lines: string[]; secrets: string[] }>
   // after the window is up (background checks)
   onReady?(ctx: CoreContext): void
+  // applies and undoes the descriptor's CompatFixes. The core remembers which are on
+  // (<game data>/fixes.json) and only calls these when the user asked
+  compatFixes?: {
+    apply(fixId: string, ctx: CoreContext): Promise<{ success: boolean; message?: string }>
+    undo(fixId: string, ctx: CoreContext): Promise<{ success: boolean; message?: string }>
+  }
 }
 
 // ── What the window gets back from the core about each game ─────────────────

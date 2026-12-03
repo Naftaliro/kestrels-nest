@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Home, RotateCw, Search, Plus, Check, Loader, Ale
 import { formatBytes } from '../lib/profile'
 import { isWorkshopId } from '../../shared/modCore'
 import { steamImageUrl } from '../../../../shared/steam/workshopItem'
+import { pzApi } from '../api'
 
 // The real Steam Workshop in a webview. We don't scrape anything to find mods any more:
 // the user browses Steam normally and we watch which item page they're on, then use
@@ -159,8 +160,8 @@ export default function WorkshopBrowser({ addedIds, buildVersion, onAdd, searchR
     setSkipRequired([])
     try {
       const [detailRes, collectionRes] = await Promise.all([
-        window.electronAPI.mods.getDetails([id]),
-        window.electronAPI.mods.getCollection(id),
+        pzApi.mods.getDetails([id]),
+        pzApi.mods.getCollection(id),
       ])
       if (collectionRes.success && collectionRes.isCollection) {
         setItem({ id, loading: false, collection: collectionRes.mods, required: [], details: detailRes.mods[0] })
@@ -183,7 +184,7 @@ export default function WorkshopBrowser({ addedIds, buildVersion, onAdd, searchR
       }
       requiredIds = (Array.isArray(requiredIds) ? requiredIds : []).filter(r => isWorkshopId(r) && r !== id)
       if (requiredIds.length > 0) {
-        const req = await window.electronAPI.mods.getDetails(requiredIds)
+        const req = await pzApi.mods.getDetails(requiredIds)
         setItem(prev => (prev && prev.id === id ? { ...prev, required: req.mods } : prev))
       }
     } catch (e) {
@@ -194,7 +195,7 @@ export default function WorkshopBrowser({ addedIds, buildVersion, onAdd, searchR
   // quick-add from a tile skips the required-items check (that needs the item page open),
   // the Mods tab flags anything missing once the files are downloaded
   const quickAdd = async (id: string) => {
-    const res = await window.electronAPI.mods.getDetails([id])
+    const res = await pzApi.mods.getDetails([id])
     if (res.mods[0]) {
       await onAddRef.current(res.mods)
       showToast(`Added ${res.mods[0].name}`)
@@ -288,7 +289,7 @@ export default function WorkshopBrowser({ addedIds, buildVersion, onAdd, searchR
     try {
       if (item.collection) {
         // the full pack: collections inside it plus the mods each one requires
-        const pack = await window.electronAPI.mods.resolvePack([item.id], true)
+        const pack = await pzApi.mods.resolvePack([item.id], true)
         const mods = pack.success && pack.details.length ? pack.details : item.collection
         const fresh = mods.filter(m => !addedIds.includes(m.workshopId))
         await onAdd(mods)
@@ -359,7 +360,7 @@ export default function WorkshopBrowser({ addedIds, buildVersion, onAdd, searchR
           </label>
         )}
 
-        <button onClick={() => window.electronAPI.shell.openExternal(url)} className="btn-ghost p-1.5" title="Open in your browser">
+        <button onClick={() => pzApi.shell.openExternal(url)} className="btn-ghost p-1.5" title="Open in your browser">
           <ExternalLink size={14} />
         </button>
       </div>

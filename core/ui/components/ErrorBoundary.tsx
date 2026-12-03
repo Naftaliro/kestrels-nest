@@ -13,7 +13,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
   }
 
   componentDidCatch(error: Error) {
-    window.electronAPI.diagnostics.reportError('screen', `${error.message}\n${error.stack || ''}`)
+    window.hub.diagnostics.reportError('screen', `${error.message}\n${error.stack || ''}`)
   }
 
   render() {

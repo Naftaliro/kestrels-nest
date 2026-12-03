@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { BRAND } from '../../../shared/brand'
 import { Download, X, ExternalLink, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react'
 
 interface UpdateInfo {
@@ -13,7 +14,7 @@ interface UpdateInfo {
   publishedAt: string
 }
 
-type UpdateState = 'idle' | 'checking' | 'available' | 'downloading' | 'done' | 'error' | 'uptodate'
+type UpdateState = 'idle' | 'checking' | 'available' | 'downloading' | 'done' | 'error' | 'uptodate' | 'noreleases'
 
 // Exposed so the TitleBar can trigger a manual check
 export let triggerManualUpdateCheck: (() => void) | null = null
@@ -34,7 +35,7 @@ export default function UpdateBanner() {
     }, 4000)
 
     // Listen for download progress from main process
-    const cleanup = window.electronAPI.updater.onProgress((data: { stage: string; pct: number }) => {
+    const cleanup = window.hub.updater.onProgress((data: { stage: string; pct: number }) => {
       setProgressStage(data.stage)
       setProgress(data.pct)
     })
@@ -56,7 +57,7 @@ export default function UpdateBanner() {
     setState('checking')
     setErrorMsg('')
     try {
-      const result = await window.electronAPI.updater.check()
+      const result = await window.hub.updater.check()
       if (!result.success) {
         if (isManual) {
           // Show error to user on manual check
@@ -66,6 +67,12 @@ export default function UpdateBanner() {
           // Silently fail on auto startup check
           setState('idle')
         }
+        return
+      }
+      // no releases published yet (shared/brand.ts): nothing to check against
+      if (result.noReleases) {
+        setState(isManual ? 'noreleases' : 'idle')
+        if (isManual) setTimeout(() => setState('idle'), 8000)
         return
       }
       if (result.available) {
@@ -94,7 +101,7 @@ export default function UpdateBanner() {
 
     if (!updateInfo.downloadUrl) {
       // No direct download — open GitHub releases page
-      window.electronAPI.updater.openReleasePage(updateInfo.releaseUrl)
+      window.hub.updater.openReleasePage(updateInfo.releaseUrl)
       return
     }
 
@@ -103,7 +110,7 @@ export default function UpdateBanner() {
     setProgressStage('Starting download...')
 
     try {
-      const result = await window.electronAPI.updater.install(updateInfo.downloadUrl, updateInfo.assetName)
+      const result = await window.hub.updater.install(updateInfo.downloadUrl, updateInfo.assetName)
       if (result.success) {
         setState('done')
         setProgressStage('Update ready — restarting...')
@@ -119,9 +126,9 @@ export default function UpdateBanner() {
 
   const handleOpenReleasePage = () => {
     if (updateInfo) {
-      window.electronAPI.updater.openReleasePage(updateInfo.releaseUrl)
+      window.hub.updater.openReleasePage(updateInfo.releaseUrl)
     } else {
-      window.electronAPI.updater.openReleasePage(`https://github.com/Naftaliro/pz-server-manager/releases/latest`)
+      if (BRAND.releases) window.hub.updater.openReleasePage(`https://github.com/${BRAND.releases.owner}/${BRAND.releases.repo}/releases/latest`)
     }
   }
 
@@ -144,12 +151,24 @@ export default function UpdateBanner() {
     )
   }
 
-  // Up to date — small green pill
+  if (state === 'noreleases') {
+    return (
+      <div className="flex items-center gap-2 px-4 py-1.5 bg-pz-blue/10 border-b border-pz-blue/20 text-xs text-pz-blue">
+        <CheckCircle size={12} />
+        <span>This is a development build. There are no releases to update from yet.</span>
+        <button onClick={() => setState('idle')} className="ml-auto btn-ghost p-0.5">
+          <X size={11} />
+        </button>
+      </div>
+    )
+  }
+
+  // Up to date: small green pill
   if (state === 'uptodate') {
     return (
       <div className="flex items-center gap-2 px-4 py-1.5 bg-pz-green/10 border-b border-pz-green/20 text-xs text-pz-green">
         <CheckCircle size={12} />
-        <span>Knox Launcher is up to date</span>
+        <span>{BRAND.shortName} is up to date</span>
         <button onClick={() => setState('idle')} className="ml-auto btn-ghost p-0.5">
           <X size={11} />
         </button>

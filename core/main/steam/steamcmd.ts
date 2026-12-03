@@ -13,6 +13,8 @@ import fs from 'fs'
 import { redirectTarget } from '../security/httpsOnly'
 import { platform, paths, HOST_OS } from '../platform/index'
 import type { LibsAdvice } from '../../../shared/platform'
+import { libraryFolders } from './locations'
+import { realFs } from './realFs'
 
 // SteamCMD can't run here until the user installs something (Linux: its 32-bit libraries).
 // The message says what, the window also gets the command to copy
@@ -77,15 +79,7 @@ export function workshopItemArgs(appId: string | number, installDir: string, wor
 // Every Steam library folder (they can be on any drive), from Steam's own list. Where Steam
 // is: the registry on Windows, ~/.steam (or the Flatpak's or Snap's folder) on Linux
 export async function steamLibraries(): Promise<string[]> {
-  const libs = new Set<string>()
-  for (const steam of await platform.steamRoots()) {
-    libs.add(steam)
-    try {
-      const vdf = readFileSync(join(steam, 'steamapps', 'libraryfolders.vdf'), 'utf-8')
-      for (const m of vdf.matchAll(/"path"\s+"([^"]+)"/gi)) libs.add(HOST_OS === 'windows' ? m[1].replace(/\\\\/g, '\\') : m[1])
-    } catch { /* only the main library then */ }
-  }
-  return [...libs]
+  return libraryFolders(await platform.steamRoots(), realFs)
 }
 
 export async function ensureSteamCmd(targetDir: string): Promise<string> {

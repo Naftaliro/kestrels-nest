@@ -13,6 +13,7 @@ import { deepMerge, flatten, getPath, pathKey, parseIni, mergeIni } from '../../
 import type { SettingValue, SettingsTree } from '../../shared/gameConfig'
 import { INI_GUIDE, INI_POPULAR, INI_TABS, INI_HIDDEN } from '../../shared/settingsGuide'
 import { osPath, osFacts } from '../lib/platform'
+import { pzApi } from '../api'
 
 type AppFields = Pick<ServerProfile, 'name' | 'description' | 'buildVersion' | 'serverInstallPath' | 'worldSavePath' | 'memory' | 'adminPassword' | 'serverPassword' | 'launchMode'>
 
@@ -86,7 +87,7 @@ export default function ServerEditor() {
       }))
       if (!saved) throw new Error('That server is no longer in your list.')
       // the profile's own values win for these, same as when the server starts
-      const r = await window.electronAPI.config.writeIni(getServerName(saved), profileDataPath(saved), {
+      const r = await pzApi.config.writeIni(getServerName(saved), profileDataPath(saved), {
         ...saved.iniSettings,
         DefaultPort: saved.port,
         UDPPort: saved.udpPort,
@@ -106,9 +107,9 @@ export default function ServerEditor() {
   }
 
   const importIni = async () => {
-    const file = await window.electronAPI.dialog.openFile({ filters: [{ name: 'Server settings', extensions: ['ini'] }, { name: 'All files', extensions: ['*'] }] })
+    const file = await pzApi.dialog.openFile({ filters: [{ name: 'Server settings', extensions: ['ini'] }, { name: 'All files', extensions: ['*'] }] })
     if (!file) return
-    const r = await window.electronAPI.fs.readFile(file)
+    const r = await pzApi.fs.readFile(file)
     if (!r.success || !r.content) { say('error', r.message || "Couldn't read that file."); return }
     // ports, passwords and mods belong to this server, not the one the file came from
     const values = Object.fromEntries(Object.entries(parseIni(r.content).values).filter(([k]) => !INI_HIDDEN.has(k)))
@@ -119,15 +120,15 @@ export default function ServerEditor() {
 
   const exportIni = async () => {
     const text = mergeIni(schema?.fileText || '', { ...profile.iniSettings, ...edits })
-    const path = await window.electronAPI.dialog.saveFile({ defaultPath: `${getServerName(profile)}.ini`, filters: [{ name: 'Server settings', extensions: ['ini'] }] })
+    const path = await pzApi.dialog.saveFile({ defaultPath: `${getServerName(profile)}.ini`, filters: [{ name: 'Server settings', extensions: ['ini'] }] })
     if (!path) return
-    await window.electronAPI.fs.writeFile(path, text)
+    await pzApi.fs.writeFile(path, text)
     say('ok', 'Saved to the file.')
   }
 
   const wipe = async () => {
     setConfirm(null)
-    const r = await window.electronAPI.world.wipe(getServerName(profile), profileDataPath(profile))
+    const r = await pzApi.world.wipe(getServerName(profile), profileDataPath(profile))
     say(r.success ? 'ok' : 'error', r.message)
   }
 
@@ -256,13 +257,13 @@ function BasicsTab({ profile, form, set, errors }: {
   const checkPath = async (dir: string) => {
     if (!dir.trim()) { setPathStatus('idle'); return }
     setPathStatus('checking')
-    const result = await window.electronAPI.fs.findServerBat(dir)
+    const result = await pzApi.fs.findServerBat(dir)
     if (result.success && result.path && result.path !== dir) { setPathFoundAt(result.path); setPathStatus('found') }
     else setPathStatus(result.success ? 'ok' : 'notfound')
   }
 
   const browse = async (key: 'serverInstallPath' | 'worldSavePath') => {
-    const folder = await window.electronAPI.dialog.openFolder()
+    const folder = await pzApi.dialog.openFolder()
     if (!folder) return
     set(key, folder)
     if (key === 'serverInstallPath') void checkPath(folder)

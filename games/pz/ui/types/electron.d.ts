@@ -1,4 +1,4 @@
-interface ElectronAPI {
+interface PzElectronAPI {
   platform: { os: import('../../../../shared/platform').HostOS }
   window: {
     minimize: () => void
@@ -429,9 +429,8 @@ interface WorkshopMod {
 }
 
 declare global {
-  interface Window {
-    electronAPI: ElectronAPI
-  }
+  // what the PZ screens call (games/pz/ui/api.ts): Knox Launcher's window.electronAPI
+  type ElectronAPI = PzElectronAPI
   type WorkshopModDetails = WorkshopMod
   type PlayServer = PlayServerInfo
   type ModFileInfo = ModInfo

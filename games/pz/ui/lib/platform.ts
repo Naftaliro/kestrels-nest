@@ -4,7 +4,8 @@
 import { platformFacts, platformText, joinPath, linuxFirewallCommands, type HostOS, type PlatformFacts, type PlatformText } from '../../../../shared/platform'
 
 export function currentOS(): HostOS {
-  return (typeof window !== 'undefined' && window.electronAPI?.platform?.os) || 'windows'
+  const w = typeof window !== 'undefined' ? (window as unknown as { hub?: { platform?: { os?: HostOS } } }) : undefined
+  return w?.hub?.platform?.os || 'windows'
 }
 
 export const isLinux = () => currentOS() === 'linux'

@@ -57,16 +57,42 @@
     },
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "zip", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "build/icon.png",
       "signAndEditExecutable": true
     },
     "linux": {
       "target": [
-        { "target": "AppImage", "arch": ["x64"] },
-        { "target": "deb", "arch": ["x64"] }
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "pacman",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "build/icon.png",
       "executableName": "gamehub",
@@ -76,8 +102,15 @@
       "maintainer": "Naftaliro <266143704+Naftaliro@users.noreply.github.com>",
       "vendor": "Naftaliro"
     },
-    "appImage": { "artifactName": "GameHub-${version}-x86_64.AppImage" },
-    "deb": { "artifactName": "gamehub_${version}_amd64.deb" },
+    "appImage": {
+      "artifactName": "GameHub-${version}-x86_64.AppImage"
+    },
+    "deb": {
+      "artifactName": "gamehub_${version}_amd64.deb"
+    },
+    "pacman": {
+      "artifactName": "gamehub-${version}-x86_64.pacman"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -96,10 +129,16 @@
       {
         "from": "games/pz/local-mods",
         "to": "games/pz/local-mods",
-        "filter": ["**/*", "!install.ps1", "!README.md"]
+        "filter": [
+          "**/*",
+          "!install.ps1",
+          "!README.md"
+        ]
       }
     ],
-    "electronLanguages": ["en-US"]
+    "electronLanguages": [
+      "en-US"
+    ]
   },
   "overrides": {
     "tar": "^8.0.5",

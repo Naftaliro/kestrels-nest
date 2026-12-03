@@ -8,8 +8,9 @@ import { useAppStore } from '../store/useAppStore'
 import { quickPicks, whenLabel, dayLabel, REASON_LABELS, type QuickPickKey } from '../../shared/backups'
 import { formatBytes, everyMinutes } from '../lib/profile'
 import { useNavHold } from '../lib/leaveGuard'
+import { pzApi } from '../api'
 
-type Check = Awaited<ReturnType<typeof window.electronAPI.backups.check>>
+type Check = Awaited<ReturnType<typeof pzApi.backups.check>>
 
 type Step =
   | { kind: 'pick' }
@@ -54,17 +55,17 @@ export default function RollbackDialog({ profile, startWith, undo, job, onClose:
   // the result has been seen: the app can forget it
   const onClose = () => {
     for (const j of useAppStore.getState().busy.jobs) {
-      if (j.done && j.kind === 'rollback' && j.profileId === profile.id) void window.electronAPI.busy.dismiss(j.id)
+      if (j.done && j.kind === 'rollback' && j.profileId === profile.id) void pzApi.busy.dismiss(j.id)
     }
     close()
   }
 
   const load = () => {
-    window.electronAPI.server.listBackups(profile.id).then(setBackups).catch(() => setBackups([]))
-    window.electronAPI.backups.summary(profile.id).then(s => setCurrent(s.current)).catch(() => undefined)
+    pzApi.server.listBackups(profile.id).then(setBackups).catch(() => setBackups([]))
+    pzApi.backups.summary(profile.id).then(s => setCurrent(s.current)).catch(() => undefined)
   }
   useEffect(load, [profile.id])
-  useEffect(() => window.electronAPI.backups.onProgress((id, text) => { if (id === profile.id) setProgress(text) }), [profile.id])
+  useEffect(() => pzApi.backups.onProgress((id, text) => { if (id === profile.id) setProgress(text) }), [profile.id])
 
   const run = async (go: () => Promise<RollbackResult>, isUndo = false) => {
     setProgress('')
@@ -77,7 +78,7 @@ export default function RollbackDialog({ profile, startWith, undo, job, onClose:
   }
 
   useEffect(() => {
-    if (undo && !job) void run(() => window.electronAPI.backups.undoRollback(profile.id, { stopFirst: true, warnMinutes: 1 }), true)
+    if (undo && !job) void run(() => pzApi.backups.undoRollback(profile.id, { stopFirst: true, warnMinutes: 1 }), true)
   }, [])
 
   const busy = step.kind === 'working'
@@ -106,7 +107,7 @@ export default function RollbackDialog({ profile, startWith, undo, job, onClose:
             <CheckStep
               profile={profile} backup={byId(step.id)} id={step.id} now={now} running={running}
               onBack={() => setStep({ kind: 'pick' })}
-              onGo={(opts) => run(() => window.electronAPI.backups.rollback(profile.id, step.id, opts))}
+              onGo={(opts) => run(() => pzApi.backups.rollback(profile.id, step.id, opts))}
             />
           )}
           {step.kind === 'working' && (
@@ -163,7 +164,7 @@ function Pick({ backups, now, current, showList, setShowList, onPick, profile, r
 
   const remove = async (id: string) => {
     setDeleting(id)
-    await window.electronAPI.backups.delete(profile.id, id)
+    await pzApi.backups.delete(profile.id, id)
     setDeleting(null)
     reload()
   }
@@ -225,7 +226,7 @@ function Pick({ backups, now, current, showList, setShowList, onPick, profile, r
               </div>
             ))}
             <button
-              onClick={async () => window.electronAPI.shell.openPath(await window.electronAPI.server.openBackups(profile.id))}
+              onClick={async () => pzApi.shell.openPath(await pzApi.server.openBackups(profile.id))}
               className="text-xs text-pz-green hover:underline flex items-center gap-1"
             >
               <FolderOpen size={12} /> Open backups folder
@@ -264,7 +265,7 @@ function CheckStep({ profile, backup, id, now, running, onBack, onGo }: {
   const [force, setForce] = useState(false)
   const [advanced, setAdvanced] = useState(false)
 
-  useEffect(() => { window.electronAPI.backups.check(profile.id, id).then(setCheck).catch(e => setCheck({ success: false, message: String(e) })) }, [id])
+  useEffect(() => { pzApi.backups.check(profile.id, id).then(setCheck).catch(e => setCheck({ success: false, message: String(e) })) }, [id])
 
   const when = backup ? whenLabel(Date.parse(backup.createdAt), now) : ''
   if (!check) return <p className="text-sm text-pz-muted flex items-center gap-2 py-6"><Loader size={14} className="animate-spin" /> Checking the game version, mods and settings...</p>
@@ -467,7 +468,7 @@ function Done({ profile, result, undo, onClose, onBack }: { profile: ServerProfi
   }
   const start = async () => {
     setStarting(true)
-    await window.electronAPI.server.start(profile.id)
+    await pzApi.server.start(profile.id)
     onClose()
   }
   return (

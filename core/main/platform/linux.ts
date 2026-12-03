@@ -15,6 +15,8 @@ import { parseProcStat, descendantsOf, childEnv, LIBS32, isElf32 } from './linux
 import { BRAND } from '../../../shared/brand'
 import { libs32Advice, parseOsRelease } from '../../../shared/platform'
 import type { Platform } from './types'
+import { linuxSteamRootCandidates, existingSteamRoots } from '../steam/locations'
+import { realFs } from '../steam/realFs'
 
 // Linux paths, also when the tests run this on Windows
 const { join } = posix
@@ -138,30 +140,11 @@ async function steamCmdMissing() {
 
 export const home = () => process.env.HOME || os.homedir()
 
-// Native Steam, the Flatpak and the Snap, most common first
-function steamRootCandidates(): string[] {
-  return [
-    join(home(), '.steam', 'steam'),
-    join(home(), '.local', 'share', 'Steam'),
-    join(home(), '.steam', 'root'),
-    join(home(), '.var', 'app', 'com.valvesoftware.Steam', '.local', 'share', 'Steam'),
-    join(home(), 'snap', 'steam', 'common', '.local', 'share', 'Steam'),
-  ]
-}
+// Native Steam, the Flatpak and the Snap (steam/locations.ts has the list and the rules)
+const steamRootCandidates = () => linuxSteamRootCandidates(home())
 
 async function steamRoots(): Promise<string[]> {
-  const out: string[] = []
-  const seen = new Set<string>()
-  for (const dir of steamRootCandidates()) {
-    try {
-      if (!existsSync(join(dir, 'steamapps'))) continue
-      const real = realpathSync(dir)
-      if (seen.has(real)) continue
-      seen.add(real)
-      out.push(dir)
-    } catch { /* not there */ }
-  }
-  return out
+  return existingSteamRoots(steamRootCandidates(), realFs)
 }
 
 // Other drives: /mnt/<disk>, /media/<user>/<disk>, /run/media/<user>/<disk> (Steam Deck's SD

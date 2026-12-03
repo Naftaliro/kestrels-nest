@@ -4,6 +4,7 @@ import type { SettingDef, SettingsTree } from '../../shared/gameConfig'
 import { presetValues, PRESETS } from './presets'
 import type { PresetKey } from './presets'
 import type { ServerProfile } from '../store/useAppStore'
+import { pzApi } from '../api'
 
 // server: this server's own file. template: another server's (it hasn't started yet).
 // preset: only the game's preset file was found, so no descriptions
@@ -23,7 +24,7 @@ export interface SandboxSchema extends Schema {
 }
 
 export async function loadSandboxSchema(profile: ServerProfile): Promise<SandboxSchema> {
-  const r = await window.electronAPI.config.sources(profile.id)
+  const r = await pzApi.config.sources(profile.id)
   if (!r.success) throw new Error(r.message || "Couldn't read the server's files.")
   const presets: SandboxSchema['presets'] = {}
   for (const key of Object.keys(PRESETS) as PresetKey[]) if (r.presets?.[key]) presets[key] = presetValues(r.presets[key])
@@ -51,7 +52,7 @@ export async function loadSandboxSchema(profile: ServerProfile): Promise<Sandbox
 }
 
 export async function loadIniSchema(profile: ServerProfile): Promise<Schema> {
-  const r = await window.electronAPI.config.sources(profile.id)
+  const r = await pzApi.config.sources(profile.id)
   if (!r.success) throw new Error(r.message || "Couldn't read the server's files.")
   const own = r.ini ? parseIni(r.ini) : undefined
   if (own && own.defs.some(d => d.description)) return { defs: own.defs, fileValues: own.values, fileText: r.ini, source: 'server' }

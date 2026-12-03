@@ -4,6 +4,7 @@ import { useAppStore } from '../store/useAppStore'
 import InstallRunner from '../components/InstallRunner'
 import PlayitSetup from '../components/PlayitSetup'
 import { isLinux, fallbackServerDir, fallbackSteamCmdDir } from '../lib/platform'
+import { pzApi } from '../api'
 
 type Step = 'welcome' | 'install' | 'finish'
 
@@ -21,47 +22,47 @@ export default function Setup() {
   const [fwMsg, setFwMsg] = useState('')
   const [showPlayit, setShowPlayit] = useState(false)
 
-  useEffect(() => { window.electronAPI.steamcmd.findSteamInstall().then(setSteamDir).catch(() => undefined) }, [])
+  useEffect(() => { pzApi.steamcmd.findSteamInstall().then(setSteamDir).catch(() => undefined) }, [])
 
   const pickFolder = async () => {
-    const folder = await window.electronAPI.dialog.openFolder()
+    const folder = await pzApi.dialog.openFolder()
     if (!folder) return
     // pointed at an existing install (or a folder containing one)? use that
-    const found = await window.electronAPI.fs.findServerBat(folder)
+    const found = await pzApi.fs.findServerBat(folder)
     setServerDir(found.success && found.path ? found.path : folder)
     setAlreadyThere(!!found.success)
   }
 
   const checkExisting = async () => {
     setChecking(true)
-    setAlreadyThere(await window.electronAPI.steamcmd.checkInstalled(serverDir))
+    setAlreadyThere(await pzApi.steamcmd.checkInstalled(serverDir))
     setChecking(false)
   }
 
   const useServer = async (dir: string, steamManaged: boolean) => {
-    setSettings(await window.electronAPI.settings.set({ serverInstallPath: dir, steamManaged }))
+    setSettings(await pzApi.settings.set({ serverInstallPath: dir, steamManaged }))
     setServerDir(dir)
-    window.electronAPI.network.firewallStatus().then(r => setFirewallDone(r.exists)).catch(() => undefined)
+    pzApi.network.firewallStatus().then(r => setFirewallDone(r.exists)).catch(() => undefined)
     setStep('finish')
   }
 
   const allowFirewall = async () => {
     setFwBusy(true)
     setFwMsg('')
-    const r = await window.electronAPI.network.addFirewallRule(serverDir)
+    const r = await pzApi.network.addFirewallRule(serverDir)
     setFwBusy(false)
     setFirewallDone(r.success)
     if (!r.success) setFwMsg(r.message || "That didn't work, you can try again later in App settings.")
   }
 
   const finish = async () => {
-    setSettings(await window.electronAPI.settings.set({ setupComplete: true, role: 'host' }))
+    setSettings(await pzApi.settings.set({ setupComplete: true, role: 'host' }))
     setActiveView('home')
   }
 
   // friends who only join someone else's server don't need any of the server setup
   const justPlay = async () => {
-    setSettings(await window.electronAPI.settings.set({ setupComplete: true, role: 'player' }))
+    setSettings(await pzApi.settings.set({ setupComplete: true, role: 'player' }))
     setActiveView('play')
   }
 

@@ -5,6 +5,7 @@ import { addModsToProfile, finishImport } from '../lib/mods'
 import { patchProfile, formatBytes } from '../lib/profile'
 import { parseWorkshopIds, comparePack } from '../../shared/modCore'
 import { planImport, importSummary } from '../../shared/collectionImport'
+import { pzApi } from '../api'
 
 interface PackResult {
   ids: string[]
@@ -52,7 +53,7 @@ export default function ModPackPanel({ profile, onDone }: { profile: ServerProfi
     setResult(null)
     setApplied(null)
     try {
-      const res = await window.electronAPI.mods.resolvePack(ids, true)
+      const res = await pzApi.mods.resolvePack(ids, true)
       if (!res.success) { setError(res.message || "Couldn't reach Steam."); return }
       if (res.mods.length === 0) { setError('Steam says that collection is empty (or private).'); return }
       setResult({ ids: res.mods, details: res.details, addedDeps: res.addedDeps, collections: res.collections, unchecked: res.unchecked, depsChecked: res.depsChecked })
@@ -239,7 +240,7 @@ function Row({ id, name, note }: { id: string; name: string; note?: string }) {
         {note && <span className="text-xs text-pz-muted ml-2">{note}</span>}
       </span>
       <button
-        onClick={() => window.electronAPI.shell.openExternal(`https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`)}
+        onClick={() => pzApi.shell.openExternal(`https://steamcommunity.com/sharedfiles/filedetails/?id=${id}`)}
         className="btn-ghost p-1" title="Open on Steam"
       >
         <ExternalLink size={11} />

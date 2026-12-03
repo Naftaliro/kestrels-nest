@@ -15,6 +15,7 @@ import { applyFix, inviteMessage, splitAddress } from '../lib/fixes'
 import { PLAYIT_INTEGRATION } from '../lib/features'
 import { steamSwitchSteps } from '../../shared/gameVersion'
 import { useBusyFor } from '../lib/leaveGuard'
+import { pzApi } from '../api'
 
 export default function OverviewPanel({ profile }: { profile: ServerProfile }) {
   const { serverStatuses, players, problems, clearProblems, openServer, modUpdates, setModUpdates, settings, setActiveView } = useAppStore()
@@ -29,7 +30,7 @@ export default function OverviewPanel({ profile }: { profile: ServerProfile }) {
   const [notice, setNotice] = useState('')
   const [restarting, setRestarting] = useState(false)
   const [serverUpdate, setServerUpdate] = useState<ServerUpdateInfo | null>(null)
-  const checkUpdate = () => window.electronAPI.steamcmd.checkUpdate(profile.serverInstallPath).then(setServerUpdate).catch(() => undefined)
+  const checkUpdate = () => pzApi.steamcmd.checkUpdate(profile.serverInstallPath).then(setServerUpdate).catch(() => undefined)
   // hidden until asked for, like on the Settings tab (streams, screenshots)
   const [showAdminPw, setShowAdminPw] = useState(false)
 
@@ -37,17 +38,17 @@ export default function OverviewPanel({ profile }: { profile: ServerProfile }) {
 
   useEffect(() => {
     if (status !== 'stopped') return
-    window.electronAPI.server.preflight(profile.id).then(setIssues).catch(() => setIssues([]))
+    pzApi.server.preflight(profile.id).then(setIssues).catch(() => setIssues([]))
   }, [profile.id, profile.updatedAt, status])
 
   useEffect(() => {
-    window.electronAPI.server.networkInfo().then(setNet).catch(() => setNet({ publicIp: null, lanIps: [] }))
+    pzApi.server.networkInfo().then(setNet).catch(() => setNet({ publicIp: null, lanIps: [] }))
   }, [profile.id])
   // again after every start and stop: a rollback or update in between can change the game version
   useEffect(() => { void checkUpdate() }, [profile.id, status])
 
   const loadWorld = () => {
-    window.electronAPI.world.getSize(getServerName(profile), dataPath(profile)).then(r => {
+    pzApi.world.getSize(getServerName(profile), dataPath(profile)).then(r => {
       setWorld(r.success ? { exists: !!r.exists, sizeMb: r.sizeMb, path: r.path } : null)
     })
   }
@@ -55,17 +56,17 @@ export default function OverviewPanel({ profile }: { profile: ServerProfile }) {
 
   const restart = async () => {
     setRestarting(true)
-    try { await window.electronAPI.server.restart(profile.id) } finally { setRestarting(false) }
+    try { await pzApi.server.restart(profile.id) } finally { setRestarting(false) }
   }
 
   const fix = async (issue: ServerPreflightIssue) => {
     say(await applyFix(issue, profile))
-    window.electronAPI.server.preflight(profile.id).then(setIssues).catch(() => undefined)
+    pzApi.server.preflight(profile.id).then(setIssues).catch(() => undefined)
   }
 
   const wipe = async () => {
     setWipeOpen(false)
-    const r = await window.electronAPI.world.wipe(getServerName(profile), dataPath(profile))
+    const r = await pzApi.world.wipe(getServerName(profile), dataPath(profile))
     say(r.success ? 'World wiped. The next start makes a brand new map.' : r.message)
     loadWorld()
   }
@@ -127,7 +128,7 @@ export default function OverviewPanel({ profile }: { profile: ServerProfile }) {
               {profile.restartOnModUpdate !== false && ' It will restart by itself in a few minutes (players get a warning in chat).'}
             </p>
             {profile.restartOnModUpdate === false && (
-              <button onClick={async () => { await window.electronAPI.server.restartWithWarning(profile.id, 2); setModUpdates(profile.id, []) }} className="btn-outline text-xs py-1 px-2">
+              <button onClick={async () => { await pzApi.server.restartWithWarning(profile.id, 2); setModUpdates(profile.id, []) }} className="btn-outline text-xs py-1 px-2">
                 Restart in 2 min
               </button>
             )}
@@ -215,7 +216,7 @@ export default function OverviewPanel({ profile }: { profile: ServerProfile }) {
         danger
         onConfirm={async () => {
           // the dialog promises a backup first: no backup, no wipe (unless there's no world to back up)
-          const backup = await window.electronAPI.server.backupNow(profile.id)
+          const backup = await pzApi.server.backupNow(profile.id)
           if (!backup.success && !backup.noWorld) {
             setWipeOpen(false)
             say(`Nothing was wiped, because the backup before wiping didn't work: ${backup.message}`)
@@ -253,7 +254,7 @@ function InviteCard({ profile, net, playitOn, running, branch, gameVersion }: {
   const { setActiveView, settings, setSettings } = useAppStore()
   // for streams and screenshots, remembered across servers and restarts
   const hideAddress = !!settings?.hidePublicIp
-  const toggleAddress = async () => setSettings(await window.electronAPI.settings.set({ hidePublicIp: !hideAddress }))
+  const toggleAddress = async () => setSettings(await pzApi.settings.set({ hidePublicIp: !hideAddress }))
   const [helpOpen, setHelpOpen] = useState(false)
   const [playit, setPlayit] = useState<PlayitState | null>(null)
   const [pasted, setPasted] = useState(profile.playitAddress || '')
@@ -263,7 +264,7 @@ function InviteCard({ profile, net, playitOn, running, branch, gameVersion }: {
 
   useEffect(() => {
     if (!playitOn || !PLAYIT_INTEGRATION) return
-    const load = () => window.electronAPI.playit.state().then(setPlayit).catch(() => undefined)
+    const load = () => pzApi.playit.state().then(setPlayit).catch(() => undefined)
     load()
     const t = setInterval(load, 10000)
     return () => clearInterval(t)
@@ -286,7 +287,7 @@ function InviteCard({ profile, net, playitOn, running, branch, gameVersion }: {
 
   const runCheck = async () => {
     setChecking(true)
-    try { setUpnp(await window.electronAPI.network.checkUpnp(profile.port, net?.publicIp || null)) } finally { setChecking(false) }
+    try { setUpnp(await pzApi.network.checkUpnp(profile.port, net?.publicIp || null)) } finally { setChecking(false) }
   }
 
   return (
@@ -332,7 +333,7 @@ function InviteCard({ profile, net, playitOn, running, branch, gameVersion }: {
           ) : (
             <p className="text-pz-subtext">
               {PLAYIT_INTEGRATION ? `No playit tunnel for port ${profile.port} yet. ` : 'Paste the address playit gives your tunnel for '}
-              {PLAYIT_INTEGRATION ? <><button onClick={() => window.electronAPI.playit.openDashboard()} className="text-pz-green underline">Make one on playit.gg</button> (UDP, local port {profile.port}), or paste your playit address here:</> : <>port {profile.port} (<button onClick={() => window.electronAPI.playit.openDashboard()} className="text-pz-green underline">open my playit tunnels</button>):</>}
+              {PLAYIT_INTEGRATION ? <><button onClick={() => pzApi.playit.openDashboard()} className="text-pz-green underline">Make one on playit.gg</button> (UDP, local port {profile.port}), or paste your playit address here:</> : <>port {profile.port} (<button onClick={() => pzApi.playit.openDashboard()} className="text-pz-green underline">open my playit tunnels</button>):</>}
             </p>
           )}
           <div className="flex gap-2">
@@ -374,14 +375,14 @@ function InviteCard({ profile, net, playitOn, running, branch, gameVersion }: {
 
 // ── Players with kick/ban/admin buttons ───────────────────────────────────────
 
-type KnownPlayer = NonNullable<Awaited<ReturnType<typeof window.electronAPI.server.knownPlayers>>['players']>[number]
+type KnownPlayer = NonNullable<Awaited<ReturnType<typeof pzApi.server.knownPlayers>>['players']>[number]
 
 function PlayersCard({ profile, online, running, say }: { profile: ServerProfile; online: string[]; running: boolean; say: (m?: string) => void }) {
   const [confirm, setConfirm] = useState<{ action: 'kick' | 'ban' | 'unban' | 'admin'; name: string } | null>(null)
   // everyone with an account, from the game's database
   const [known, setKnown] = useState<KnownPlayer[]>([])
   const [showAll, setShowAll] = useState(false)
-  const loadKnown = () => window.electronAPI.server.knownPlayers(profile.id).then(r => setKnown(r.players || [])).catch(() => undefined)
+  const loadKnown = () => pzApi.server.knownPlayers(profile.id).then(r => setKnown(r.players || [])).catch(() => undefined)
   useEffect(() => { void loadKnown() }, [profile.id, running, online.length])
   const bannedCount = known.filter(p => p.banned).length
 
@@ -389,7 +390,7 @@ function PlayersCard({ profile, online, running, say }: { profile: ServerProfile
     if (!confirm) return
     const { action, name } = confirm
     setConfirm(null)
-    const r = await window.electronAPI.server.playerAction(profile.id, action, name)
+    const r = await pzApi.server.playerAction(profile.id, action, name)
     // what the server answered, a "doesn't exist" too
     say(r.success ? r.message : `Didn't work: ${r.message}`)
     // the game writes its database a moment later
@@ -469,7 +470,7 @@ function WorldCard({ profile, world, stopped, onWipe, say }: {
   onWipe: () => void
   say: (m?: string) => void
 }) {
-  const [summary, setSummary] = useState<Awaited<ReturnType<typeof window.electronAPI.backups.summary>> | null>(null)
+  const [summary, setSummary] = useState<Awaited<ReturnType<typeof pzApi.backups.summary>> | null>(null)
   const [dialog, setDialog] = useState<null | 'pick' | 'list' | 'undo' | 'job'>(null)
   const [undoOpen, setUndoOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -478,13 +479,13 @@ function WorldCard({ profile, world, stopped, onWipe, say }: {
   const rollbackJob = own?.kind === 'rollback' ? own : finishedRollback
   useEffect(() => { if (rollbackJob && !dialog) setDialog('job') }, [rollbackJob?.id])
 
-  const load = () => window.electronAPI.backups.summary(profile.id).then(setSummary).catch(() => setSummary(null))
+  const load = () => pzApi.backups.summary(profile.id).then(setSummary).catch(() => setSummary(null))
   useEffect(() => { void load() }, [profile.id, stopped, profile.updatedAt])
-  useEffect(() => window.electronAPI.backups.onChanged(id => { if (id === profile.id) void load() }), [profile.id])
+  useEffect(() => pzApi.backups.onChanged(id => { if (id === profile.id) void load() }), [profile.id])
 
   const backupNow = async () => {
     setBusy(true)
-    const r = await window.electronAPI.server.backupNow(profile.id)
+    const r = await pzApi.server.backupNow(profile.id)
     setBusy(false)
     say(r.message)
     void load()
@@ -514,7 +515,7 @@ function WorldCard({ profile, world, stopped, onWipe, say }: {
           {busy ? <Loader size={12} className="animate-spin" /> : <Archive size={12} />} Back up now
         </button>
         <button onClick={() => setDialog('list')} disabled={count === 0} className="btn-outline text-xs">All backups ({count})</button>
-        {world?.path && <button onClick={() => window.electronAPI.shell.openPath(world.path!)} className="btn-outline text-xs"><FolderOpen size={12} /> Open folder</button>}
+        {world?.path && <button onClick={() => pzApi.shell.openPath(world.path!)} className="btn-outline text-xs"><FolderOpen size={12} /> Open folder</button>}
         <button onClick={onWipe} disabled={!world?.exists || !stopped} className="btn-outline text-xs text-pz-red disabled:opacity-40"><Trash2 size={12} /> Wipe world</button>
       </div>
 

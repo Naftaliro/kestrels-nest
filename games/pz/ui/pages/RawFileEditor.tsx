@@ -5,6 +5,7 @@ import { getServerName, dataPath } from '../lib/profile'
 import { osPath } from '../lib/platform'
 import { useLeaveGuard } from '../lib/leaveGuard'
 import ConfirmDialog from '../../../../core/ui/components/ConfirmDialog'
+import { pzApi } from '../api'
 
 type FileTab = 'ini' | 'sandbox'
 
@@ -82,7 +83,7 @@ export default function RawFileEditor() {
     setLoading(true)
     setError('')
     try {
-      const result = await window.electronAPI.fs.readFile(filePath)
+      const result = await pzApi.fs.readFile(filePath)
       if (result.success && result.content !== undefined) {
         if (which === 'ini') { setIniContent(result.content); setIniExists(true) }
         else { setSandboxContent(result.content); setSandboxExists(true) }
@@ -106,7 +107,7 @@ export default function RawFileEditor() {
     setSaving(true)
     setError('')
     try {
-      const result = await window.electronAPI.fs.writeFile(filePath, content)
+      const result = await pzApi.fs.writeFile(filePath, content)
       if (result.success) {
         keep(activeTab, content)
         setSaved(true)
@@ -125,14 +126,14 @@ export default function RawFileEditor() {
 
   const handleBrowse = async () => {
     const ext = activeTab === 'ini' ? ['ini'] : ['lua']
-    const filePath = await window.electronAPI.dialog.openFile({
+    const filePath = await pzApi.dialog.openFile({
       filters: [
         { name: activeTab === 'ini' ? 'Server settings' : 'Lua file', extensions: ext },
         { name: 'All files', extensions: ['*'] },
       ]
     })
     if (!filePath) return
-    const result = await window.electronAPI.fs.readFile(filePath)
+    const result = await pzApi.fs.readFile(filePath)
     if (result.success && result.content !== undefined) {
       if (activeTab === 'ini') { setIniContent(result.content); setIniPath(filePath); setIniExists(true) }
       else { setSandboxContent(result.content); setSandboxPath(filePath); setSandboxExists(true) }

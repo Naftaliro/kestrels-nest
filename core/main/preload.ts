@@ -124,6 +124,15 @@ const hub = {
     import: (code: string) => ipcRenderer.invoke('hub:share:import', code),
   },
 
+  // our compatibility fixes: which are on, and turning one on or off
+  fixes: {
+    state: (gameId: string) => ipcRenderer.invoke('hub:fixes:state', gameId),
+    set: (gameId: string, fixId: string, on: boolean) => ipcRenderer.invoke('hub:fixes:set', gameId, fixId, on),
+  },
+
+  // Steam's own pictures of a game (header, capsule), when it's installed
+  art: (gameId: string) => ipcRenderer.invoke('hub:games:art', gameId),
+
   servers: {
     list: (gameId: string) => ipcRenderer.invoke('hub:servers:list', gameId),
   },

@@ -1,0 +1,11 @@
+// The window side of each game (GameUi), for core/ui. A game without an entry here (Valheim
+// while it's coming soon) gets the core's generic panels and "coming soon" tabs.
+
+import type { GameUi } from '../shared/games/ui'
+import { pzUi } from './pz/ui'
+
+export const GAME_UIS: readonly GameUi[] = [pzUi]
+
+export function gameUi(id: string): GameUi | undefined {
+  return GAME_UIS.find(g => g.id === id)
+}

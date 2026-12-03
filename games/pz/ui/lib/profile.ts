@@ -1,6 +1,7 @@
 import { useAppStore } from '../store/useAppStore'
 import type { ServerProfile } from '../store/useAppStore'
 import { osFacts } from './platform'
+import { pzApi } from '../api'
 
 export function sanitizeServerName(name: string): string {
   return name.replace(/[^a-zA-Z0-9_-]/g, '_')
@@ -32,8 +33,8 @@ export { formatModIds } from '../../shared/modCore'
 
 // Save a profile and refresh the store, returns the saved copy
 export async function saveProfile(profile: Partial<ServerProfile> & { id?: string }): Promise<ServerProfile> {
-  const saved = await window.electronAPI.profiles.save(profile)
-  const profiles = await window.electronAPI.profiles.list()
+  const saved = await pzApi.profiles.save(profile)
+  const profiles = await pzApi.profiles.list()
   useAppStore.getState().setProfiles(profiles)
   return saved
 }
@@ -46,7 +47,7 @@ export function patchProfile(id: string, patch: (p: ServerProfile) => Partial<Se
     // start from what's on disk, not the copy in memory: the server side (mod scans,
     // RCON password, lastStarted) and hand edits to profiles.json write there too,
     // and saving the in-memory copy would quietly undo those
-    const current = (await window.electronAPI.profiles.get(id)) || useAppStore.getState().profiles.find(p => p.id === id)
+    const current = (await pzApi.profiles.get(id)) || useAppStore.getState().profiles.find(p => p.id === id)
     if (!current) return undefined
     return saveProfile({ ...current, ...patch(current), updatedAt: new Date().toISOString() })
   })

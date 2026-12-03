@@ -2,6 +2,7 @@
 // install (media/lua/shared/Sandbox), so they always match the server's build.
 import { parseSandbox, deepMerge, isTree, VANILLA_BLOCKS } from '../../shared/gameConfig'
 import type { SettingsTree } from '../../shared/gameConfig'
+import { pzApi } from '../api'
 
 export const PRESETS = {
   Apocalypse: { label: 'Apocalypse', blurb: 'The normal game. Cleared areas stay clear. A good default if you\'re not sure.' },
@@ -27,7 +28,7 @@ export function applyPreset(current: SettingsTree, preset: SettingsTree): Settin
 }
 
 export async function loadPresets(installPath?: string): Promise<Partial<Record<PresetKey, SettingsTree>>> {
-  const files = await window.electronAPI.config.presets(installPath).catch(() => ({} as Record<string, string>))
+  const files = await pzApi.config.presets(installPath).catch(() => ({} as Record<string, string>))
   const out: Partial<Record<PresetKey, SettingsTree>> = {}
   for (const key of Object.keys(PRESETS) as PresetKey[]) if (files[key]) out[key] = presetValues(files[key])
   return out

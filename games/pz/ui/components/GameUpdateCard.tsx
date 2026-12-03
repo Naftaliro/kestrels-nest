@@ -4,6 +4,7 @@ import { useAppStore } from '../store/useAppStore'
 import type { ServerProfile } from '../store/useAppStore'
 import { shortVersion, steamSwitchSteps } from '../../shared/gameVersion'
 import { useBusyFor, useNavHold } from '../lib/leaveGuard'
+import { pzApi } from '../api'
 
 const skipKey = (dir: string) => dir.toLowerCase()
 
@@ -19,7 +20,7 @@ export default function GameUpdateCard({ profile, update, onUpdated }: { profile
   const [stillStopped, setStillStopped] = useState<string[]>([])
   const installDir = profile.serverInstallPath
 
-  useEffect(() => window.electronAPI.backups.onUpdateProgress((dir, text) => { if (skipKey(dir) === skipKey(installDir)) setProgress(text) }), [installDir])
+  useEffect(() => pzApi.backups.onUpdateProgress((dir, text) => { if (skipKey(dir) === skipKey(installDir)) setProgress(text) }), [installDir])
 
   // an update of these game files going on, also one started before this page was opened
   // (here, from App settings, or by a rollback switching versions)
@@ -64,13 +65,13 @@ export default function GameUpdateCard({ profile, update, onUpdated }: { profile
   const runningOnIt = sharing.filter(p => (serverStatuses[p.id] || 'stopped') !== 'stopped')
 
   const notNow = async () => {
-    setSettings(await window.electronAPI.settings.set({ skippedServerUpdate: { ...settings?.skippedServerUpdate, [skipKey(installDir)]: update.latest || '' } }))
+    setSettings(await pzApi.settings.set({ skippedServerUpdate: { ...settings?.skippedServerUpdate, [skipKey(installDir)]: update.latest || '' } }))
   }
 
   const run = async () => {
     setPhase('working')
     setProgress('Getting ready...')
-    const r = await window.electronAPI.backups.updateGame(installDir, { warnMinutes: 1 })
+    const r = await pzApi.backups.updateGame(installDir, { warnMinutes: 1 })
     setStillStopped(r.stillStopped || [])
     if (r.success) { setPhase('done'); onUpdated() } else { setError(r.message); setPhase('error') }
   }

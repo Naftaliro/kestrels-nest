@@ -6,6 +6,7 @@ import {
 import { accountProblem, suggestPassword } from '../../shared/serverPack'
 import { osPath } from '../lib/platform'
 import { playerVersionCheck, type ClientGame } from '../../shared/gameVersion'
+import { pzApi } from '../api'
 
 // Play mode: join a friend's server with the same mods. The host sends a server pack
 // (made in their Mods tab), this page compares it with this PC, installs the host's
@@ -20,7 +21,7 @@ export default function Play() {
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
 
   const refresh = async () => {
-    const r = await window.electronAPI.client.listServers()
+    const r = await pzApi.client.listServers()
     if (r.success) { setServers(r.servers || []); setGameDir(r.gameDir); setGame(r.game || null) }
     else setMsg({ tone: 'error', text: r.message || "Couldn't read your servers." })
     setLoading(false)
@@ -28,19 +29,19 @@ export default function Play() {
   useEffect(() => { void refresh() }, [])
 
   const useDir = async (dir: string) => {
-    const r = await window.electronAPI.client.useGameDir(dir)
+    const r = await pzApi.client.useGameDir(dir)
     if (r.success) { setFound(null); setMsg(null); await refresh() }
     else setMsg({ tone: 'error', text: r.message || "That folder didn't work." })
   }
 
   const pickFolder = async () => {
-    const dir = await window.electronAPI.dialog.openFolder()
+    const dir = await pzApi.dialog.openFolder()
     if (dir) await useDir(dir)
   }
 
   const findIt = async () => {
     setSearching(true)
-    const r = await window.electronAPI.client.searchDrives()
+    const r = await pzApi.client.searchDrives()
     setSearching(false)
     const hits = r.found || []
     if (hits.length === 1) await useDir(hits[0])
@@ -49,7 +50,7 @@ export default function Play() {
 
   const openPack = async () => {
     setMsg(null)
-    const r = await window.electronAPI.client.openPack()
+    const r = await pzApi.client.openPack()
     if (!r.success) setMsg({ tone: 'error', text: r.message || "Couldn't open that pack." })
     else if (!r.cancelled) { setMsg({ tone: 'ok', text: 'Server added.' }); await refresh() }
   }
@@ -147,7 +148,7 @@ function ServerCard({ server, gameFound, game, onChange }: { server: PlayServer;
   const saveAccount = async () => {
     const problem = accountProblem({ username, password })
     if (problem) { setNote({ tone: 'error', text: problem }); return }
-    const r = await window.electronAPI.client.setAccount(server.id, { username, password })
+    const r = await pzApi.client.setAccount(server.id, { username, password })
     if (!r.success) { setNote({ tone: 'error', text: r.message || "Couldn't save that." }); return }
     setNote(null)
     setEditing(false)
@@ -156,7 +157,7 @@ function ServerCard({ server, gameFound, game, onChange }: { server: PlayServer;
 
   const install = async () => {
     setBusy('install')
-    const r = await window.electronAPI.client.installFixes(server.id)
+    const r = await pzApi.client.installFixes(server.id)
     setBusy('')
     if (!r.success) { setNote({ tone: 'error', text: r.message || "Couldn't install the fixes." }); return }
     setNote({
@@ -172,7 +173,7 @@ function ServerCard({ server, gameFound, game, onChange }: { server: PlayServer;
     // the game's login box can't be filled in from outside, so the password goes on the
     // clipboard and the card shows exactly what to type
     if (join && account) await navigator.clipboard.writeText(account.password).catch(() => undefined)
-    const r = await window.electronAPI.client.launch(server.id, join)
+    const r = await pzApi.client.launch(server.id, join)
     setBusy('')
     if (!r.success) setNote({ tone: 'error', text: r.message || "Couldn't start the game." })
     else if (join) { setNote(null); setShowLogin(true) }
@@ -199,7 +200,7 @@ function ServerCard({ server, gameFound, game, onChange }: { server: PlayServer;
           </div>
         </div>
         <button
-          onClick={async () => { await window.electronAPI.client.removeServer(server.id); onChange() }}
+          onClick={async () => { await pzApi.client.removeServer(server.id); onChange() }}
           className="btn-ghost p-1.5 text-pz-red hover:text-pz-red" title="Remove from my list"
         >
           <Trash2 size={12} />

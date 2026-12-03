@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Archive, FolderOpen, Loader, CheckCircle } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { formatBytes } from '../lib/profile'
+import { pzApi } from '../api'
 
 // App settings: keep a copy of every Workshop mod the servers use, all in one folder
 export default function ModBackupsCard() {
@@ -11,19 +12,19 @@ export default function ModBackupsCard() {
   const [msg, setMsg] = useState('')
 
   const load = async (withSize = true) => {
-    const r = await window.electronAPI.modBackups.status(withSize)
+    const r = await pzApi.modBackups.status(withSize)
     if (r.success) setStatus({ enabled: !!r.enabled, dir: r.dir || '', count: Object.keys(r.items || {}).length, sizeBytes: r.sizeBytes })
   }
   useEffect(() => { void load() }, [])
 
   const configure = async (patch: { enabled?: boolean; dir?: string }) => {
-    await window.electronAPI.modBackups.configure(patch)
-    setSettings(await window.electronAPI.settings.get())
+    await pzApi.modBackups.configure(patch)
+    setSettings(await pzApi.settings.get())
     await load(false)
   }
 
   const pickDir = async () => {
-    const dir = await window.electronAPI.dialog.openFolder()
+    const dir = await pzApi.dialog.openFolder()
     if (dir) await configure({ dir })
   }
 
@@ -37,7 +38,7 @@ export default function ModBackupsCard() {
   const backupNow = async () => {
     setBusy(true)
     setMsg('')
-    const r = await window.electronAPI.modBackups.backupNow(allMods())
+    const r = await pzApi.modBackups.backupNow(allMods())
     setBusy(false)
     if (!r.success) { setMsg(r.message || "Couldn't make the backups."); return }
     setMsg([
@@ -85,7 +86,7 @@ export default function ModBackupsCard() {
               {busy ? <Loader size={12} className="animate-spin" /> : <Archive size={12} />} {busy ? 'Copying...' : 'Back up every mod now'}
             </button>
             {status.count > 0 && (
-              <button onClick={() => window.electronAPI.shell.openPath(status.dir)} className="btn-ghost text-xs"><FolderOpen size={12} /> Open folder</button>
+              <button onClick={() => pzApi.shell.openPath(status.dir)} className="btn-ghost text-xs"><FolderOpen size={12} /> Open folder</button>
             )}
           </div>
           {msg && <p className="text-xs text-pz-green">{msg}</p>}

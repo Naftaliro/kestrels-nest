@@ -1,0 +1,19 @@
+// Project Zomboid's screens for the shell (GameUi). Configs has no panel here: the core's
+// schema editor shows the server .ini from the descriptor's schema.
+
+import type { GameUi } from '../../../shared/games/ui'
+import PzRoot from './PzRoot'
+import { PlayTab, ServerTab, ModsTab, SavesTab } from './tabs'
+import AppSettings from './pages/AppSettings'
+
+export const pzUi: GameUi = {
+  id: 'pz',
+  Root: PzRoot,
+  tabs: {
+    launch: PlayTab,
+    server: ServerTab,
+    mods: ModsTab,
+    saves: SavesTab,
+  },
+  SettingsPanel: AppSettings,
+}

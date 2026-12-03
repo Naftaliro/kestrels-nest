@@ -2,6 +2,7 @@ import { useAppStore } from '../store/useAppStore'
 import type { ModEntry, ModFileEntry, ServerProfile } from '../store/useAppStore'
 import { patchProfile } from './profile'
 import { enabledIds, orderModIds, wrongBuildMods, isListSorted, isWorkshopId, sortModList, type OrderProblem } from '../../shared/modCore'
+import { pzApi } from '../api'
 
 export { enabledIds }
 
@@ -146,7 +147,7 @@ export async function scanMods(profileId: string, workshopIds?: string[]): Promi
   const profile = useAppStore.getState().profiles.find(p => p.id === profileId)
   if (!profile) return
   const ids = workshopIds || profile.mods.map(m => m.workshopId).filter(Boolean)
-  const result = await window.electronAPI.mods.scanInstalled(profile.serverInstallPath, ids)
+  const result = await pzApi.mods.scanInstalled(profile.serverInstallPath, ids)
   if (!result.success) return
   const found = result.found
   if (Object.keys(found).length === 0) return
@@ -167,7 +168,7 @@ export function downloadAndScan(profileId: string, ids: string[]): Promise<void>
   const job = downloading.then(async () => {
     // into this server's own install, which isn't always the one in App settings
     const installDir = useAppStore.getState().profiles.find(p => p.id === profileId)?.serverInstallPath
-    const result = await window.electronAPI.steamcmd.downloadMods(workshopIds, (e) => {
+    const result = await pzApi.steamcmd.downloadMods(workshopIds, (e) => {
       setModDownload(e.workshopId, { state: e.state, bytes: e.bytes, message: e.message })
     }, installDir)
     if (!result.success && result.message) {

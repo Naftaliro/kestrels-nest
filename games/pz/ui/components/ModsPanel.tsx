@@ -17,6 +17,7 @@ import { patchProfile, formatBytes, formatModIds } from '../lib/profile'
 import { sortModList, orderModIds, orderedModMaps, diffSnapshot, parseModLines } from '../../shared/modCore'
 import { steamImageUrl } from '../../../../shared/steam/workshopItem'
 import { osPath } from '../lib/platform'
+import { pzApi } from '../api'
 
 type SubTab = 'list' | 'browse' | 'pack' | 'import'
 
@@ -48,13 +49,13 @@ export default function ModsPanel({ profile }: { profile: ServerProfile }) {
   const [useCopyOf, setUseCopyOf] = useState<ModEntry | null>(null)
   const [copyMsg, setCopyMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   useEffect(() => {
-    window.electronAPI.modBackups.status().then(r => setBackups(r.items || {})).catch(() => undefined)
+    pzApi.modBackups.status().then(r => setBackups(r.items || {})).catch(() => undefined)
   }, [profile.id])
 
   // swap the Workshop mod for the saved copy, as a local mod in Zomboid\mods
   const switchToCopy = async (mod: ModEntry) => {
     setUseCopyOf(null)
-    const r = await window.electronAPI.modBackups.use(mod.workshopId, profile.worldSavePath)
+    const r = await pzApi.modBackups.use(mod.workshopId, profile.worldSavePath)
     if (!r.success || !r.infos) { setCopyMsg({ tone: 'error', text: r.message || "Couldn't use the saved copy." }); return }
     const ids = r.infos.map(i => i.id)
     const keep = enabledIds(mod).filter(id => ids.includes(id))
@@ -416,7 +417,7 @@ function ModRow({ profileId, mod, index, total, advanced, wrongBuild, download, 
           )}
           {!isLocalMod(mod) && (
             <button
-              onClick={() => window.electronAPI.shell.openExternal(`https://steamcommunity.com/sharedfiles/filedetails/?id=${mod.workshopId}`)}
+              onClick={() => pzApi.shell.openExternal(`https://steamcommunity.com/sharedfiles/filedetails/?id=${mod.workshopId}`)}
               className="btn-ghost p-1.5" title="Open on Steam"
             >
               <ExternalLink size={12} />
@@ -517,7 +518,7 @@ function ImportExport({ profile }: { profile: ServerProfile }) {
     setWorking(true)
     setMsg(null)
     try {
-      const res = await window.electronAPI.mods.getDetails(workshopIds)
+      const res = await pzApi.mods.getDetails(workshopIds)
       const byId = new Map(res.mods.map(m => [m.workshopId, m]))
       // anything Steam didn't know about still gets added so nothing is lost
       const items = workshopIds.map(id => byId.get(id) || {
@@ -546,16 +547,16 @@ function ImportExport({ profile }: { profile: ServerProfile }) {
   }
 
   const importFile = async () => {
-    const path = await window.electronAPI.dialog.openFile({ filters: [{ name: 'Server config', extensions: ['ini', 'txt'] }, { name: 'All Files', extensions: ['*'] }] })
+    const path = await pzApi.dialog.openFile({ filters: [{ name: 'Server config', extensions: ['ini', 'txt'] }, { name: 'All Files', extensions: ['*'] }] })
     if (!path) return
-    const res = await window.electronAPI.fs.readFile(path)
+    const res = await pzApi.fs.readFile(path)
     if (res.success && res.content) runImport(res.content)
     else setMsg({ tone: 'error', text: res.message || "Couldn't read that file" })
   }
 
   const saveExport = async () => {
-    const path = await window.electronAPI.dialog.saveFile({ defaultPath: `${profile.name}_mods.txt`, filters: [{ name: 'Text', extensions: ['txt'] }] })
-    if (path) await window.electronAPI.fs.writeFile(path, exportText)
+    const path = await pzApi.dialog.saveFile({ defaultPath: `${profile.name}_mods.txt`, filters: [{ name: 'Text', extensions: ['txt'] }] })
+    if (path) await pzApi.fs.writeFile(path, exportText)
   }
 
   return (
@@ -615,13 +616,13 @@ function SharePack({ profile }: { profile: ServerProfile }) {
 
   useEffect(() => {
     if (address) return
-    window.electronAPI.server.networkInfo().then(n => { if (n.publicIp) setAddress(a => a || n.publicIp!) }).catch(() => undefined)
+    pzApi.server.networkInfo().then(n => { if (n.publicIp) setAddress(a => a || n.publicIp!) }).catch(() => undefined)
   }, [])
 
   const save = async () => {
     setBusy(true)
     setMsg(null)
-    const r = await window.electronAPI.client.exportPack(profile.id, { address, includePassword: withPassword, includeSettings: withSettings })
+    const r = await pzApi.client.exportPack(profile.id, { address, includePassword: withPassword, includeSettings: withSettings })
     setBusy(false)
     if (!r.success) setMsg({ tone: 'error', text: r.message || "Couldn't make the pack." })
     else if (!r.cancelled) setMsg({ tone: 'ok', text: `Saved. Send that file to your friends (Discord works). It has ${r.workshopItems} Workshop mods and ${r.fixMods} fix${r.fixMods === 1 ? '' : 'es'}.` })

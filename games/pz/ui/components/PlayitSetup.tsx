@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Download, Link2, ExternalLink, CheckCircle, Loader, AlertTriangle, RefreshCw, Globe } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { PLAYIT_INTEGRATION } from '../lib/features'
+import { pzApi } from '../api'
 
 export default function PlayitSetup({ compact = false }: { compact?: boolean }) {
   return PLAYIT_INTEGRATION ? <PlayitIntegrated compact={compact} /> : <PlayitGuide compact={compact} />
@@ -13,8 +14,8 @@ export default function PlayitSetup({ compact = false }: { compact?: boolean }) 
 function PlayitGuide({ compact }: { compact: boolean }) {
   const { settings, setSettings } = useAppStore()
   const enabled = !!settings?.playitEnabled
-  const setEnabled = async (v: boolean) => setSettings(await window.electronAPI.settings.set({ playitEnabled: v }))
-  const open = (url: string) => window.electronAPI.shell.openExternal(url)
+  const setEnabled = async (v: boolean) => setSettings(await pzApi.settings.set({ playitEnabled: v }))
+  const open = (url: string) => pzApi.shell.openExternal(url)
 
   return (
     <div className="space-y-4">
@@ -35,7 +36,7 @@ function PlayitGuide({ compact }: { compact: boolean }) {
         <li>
           On playit's site, <b className="text-pz-text">Add Tunnel</b>, pick <b className="text-pz-text">UDP</b>, and set the local port to
           {' '}<b className="text-pz-text">16261</b> (your server's port). Make a second one for <b className="text-pz-text">16262</b>.{' '}
-          <button onClick={() => window.electronAPI.playit.openDashboard()} className="text-pz-green underline inline-flex items-center gap-1">
+          <button onClick={() => pzApi.playit.openDashboard()} className="text-pz-green underline inline-flex items-center gap-1">
             Open my tunnels <ExternalLink size={11} />
           </button>
         </li>
@@ -64,7 +65,7 @@ function PlayitIntegrated({ compact = false }: { compact?: boolean }) {
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState('')
 
-  const refresh = async () => setState(await window.electronAPI.playit.state())
+  const refresh = async () => setState(await pzApi.playit.state())
 
   // keep checking while they're doing things in playit's window / website
   useEffect(() => {
@@ -74,12 +75,12 @@ function PlayitIntegrated({ compact = false }: { compact?: boolean }) {
   }, [])
 
   const enabled = !!settings?.playitEnabled
-  const setEnabled = async (v: boolean) => setSettings(await window.electronAPI.settings.set({ playitEnabled: v }))
+  const setEnabled = async (v: boolean) => setSettings(await pzApi.settings.set({ playitEnabled: v }))
 
   const install = async () => {
     setBusy('install')
     setMsg('')
-    const r = await window.electronAPI.playit.install()
+    const r = await pzApi.playit.install()
     setBusy('')
     if (!r.success && r.message) setMsg(r.message)
     refresh()
@@ -87,7 +88,7 @@ function PlayitIntegrated({ compact = false }: { compact?: boolean }) {
 
   const start = async () => {
     setBusy('start')
-    const r = await window.electronAPI.playit.start()
+    const r = await pzApi.playit.start()
     setBusy('')
     if (!r.success) setMsg("playit didn't start. Try opening the playit app from the Start menu once.")
     refresh()
@@ -124,7 +125,7 @@ function PlayitIntegrated({ compact = false }: { compact?: boolean }) {
           </Step>
 
           <Step n={3} done={step > 3} active={step === 3} title="Link your playit account">
-            <button onClick={() => window.electronAPI.playit.setup()} className="btn-primary text-sm"><Link2 size={14} /> Link my account</button>
+            <button onClick={() => pzApi.playit.setup()} className="btn-primary text-sm"><Link2 size={14} /> Link my account</button>
             <p className="text-xs text-pz-muted mt-1">
               A playit window opens with a link. Open it, sign up or log in (it's free), and accept. This page notices when you're done.
             </p>
@@ -137,7 +138,7 @@ function PlayitIntegrated({ compact = false }: { compact?: boolean }) {
                   On playit's site, click <b>Add Tunnel</b>, pick <b>UDP</b>, and set the <b>local port</b> to your server's port
                   (<b>16261</b> unless you changed it). Make a second one for the next port up (<b>16262</b>) too.
                 </p>
-                <button onClick={() => window.electronAPI.playit.openDashboard()} className="btn-outline text-sm"><ExternalLink size={14} /> Open my playit tunnels</button>
+                <button onClick={() => pzApi.playit.openDashboard()} className="btn-outline text-sm"><ExternalLink size={14} /> Open my playit tunnels</button>
               </>
             ) : (
               <div className="space-y-1">
@@ -149,7 +150,7 @@ function PlayitIntegrated({ compact = false }: { compact?: boolean }) {
                     {t.disabled && <span className="text-pz-red">{t.disabledReason || 'disabled'}</span>}
                   </div>
                 ))}
-                <button onClick={() => window.electronAPI.playit.openDashboard()} className="text-xs text-pz-green hover:underline">Manage tunnels on playit.gg</button>
+                <button onClick={() => pzApi.playit.openDashboard()} className="text-xs text-pz-green hover:underline">Manage tunnels on playit.gg</button>
               </div>
             )}
           </Step>
@@ -174,7 +175,7 @@ function PlayitIntegrated({ compact = false }: { compact?: boolean }) {
 
       <p className="text-[11px] text-pz-muted">
         Works with playit.gg. playit is a separate service by Developed Methods LLC, with its own{' '}
-        <button onClick={() => window.electronAPI.shell.openExternal('https://playit.gg/terms')} className="underline">terms</button>.
+        <button onClick={() => pzApi.shell.openExternal('https://playit.gg/terms')} className="underline">terms</button>.
       </p>
     </div>
   )

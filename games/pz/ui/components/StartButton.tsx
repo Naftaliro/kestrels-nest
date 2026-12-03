@@ -4,6 +4,7 @@ import { useAppStore } from '../store/useAppStore'
 import type { ServerProfile } from '../store/useAppStore'
 import { applyFix } from '../lib/fixes'
 import { useBusyFor } from '../lib/leaveGuard'
+import { pzApi } from '../api'
 
 // Start/Stop in one button. Before starting it runs the pre-start checks and,
 // if something would break the server, explains it with a button to fix it.
@@ -24,7 +25,7 @@ export default function StartButton({ profile, className = '', big = false }: { 
     setError('')
     try {
       if (!force) {
-        const found = await window.electronAPI.server.preflight(profile.id)
+        const found = await pzApi.server.preflight(profile.id)
         if (found.some(i => i.level === 'error')) {
           setNoBackup(false)
           setIssues(found)
@@ -33,7 +34,7 @@ export default function StartButton({ profile, className = '', big = false }: { 
       }
       setIssues(null)
       clearProblems(profile.id)
-      const result = await window.electronAPI.server.start(profile.id, withoutBackup ? { withoutBackup: true } : undefined)
+      const result = await pzApi.server.start(profile.id, withoutBackup ? { withoutBackup: true } : undefined)
       if (result.needsConfirm === 'no-backup') {
         setNoBackup(true)
         setIssues([{ level: 'error', message: result.message }])
@@ -45,7 +46,7 @@ export default function StartButton({ profile, className = '', big = false }: { 
 
   const stop = async () => {
     setBusy(true)
-    try { await window.electronAPI.server.stop(profile.id) } finally { setBusy(false) }
+    try { await pzApi.server.stop(profile.id) } finally { setBusy(false) }
   }
 
   const fix = async (issue: ServerPreflightIssue) => {

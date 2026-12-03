@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Send, Trash2, ChevronDown, Terminal, Copy, CheckCircle } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import type { ServerProfile } from '../store/useAppStore'
+import { pzApi } from '../api'
 
 const QUICK_COMMANDS = [
   { label: 'Players', cmd: 'players' },
@@ -44,7 +45,7 @@ export default function ConsolePanel({ profile }: { profile: ServerProfile }) {
   const send = async (cmd: string) => {
     if (!cmd.trim()) return
     // the backend echoes the command and its output into the console
-    await window.electronAPI.server.sendCommand(profile.id, cmd)
+    await pzApi.server.sendCommand(profile.id, cmd)
     setHistory(prev => [cmd, ...prev.filter(c => c !== cmd).slice(0, 49)])
     setHistoryIdx(-1)
   }

@@ -178,3 +178,22 @@ input[type="range"]::-webkit-slider-runnable-track {
 .toggle-thumb {
   @apply absolute left-0.5 top-0.5 w-4 h-4 rounded-full bg-white transition-transform duration-200;
 }
+
+/* Keyboard: a clear ring on whatever has focus from the keyboard, nothing on mouse clicks */
+@layer base {
+  button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid #cba6f7; /* Mauve */
+    outline-offset: 2px;
+  }
+}
+
+/* Restrained motion: panels fade in, and nothing moves for people who asked for less motion */
+@keyframes hub-fade-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+.fade-in { animation: hub-fade-in 160ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .fade-in { animation: none; }
+  * { transition-duration: 0ms !important; }
+}

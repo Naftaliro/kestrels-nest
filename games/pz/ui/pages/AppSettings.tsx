@@ -4,18 +4,16 @@ import { useAppStore } from '../store/useAppStore'
 import InstallRunner from '../components/InstallRunner'
 import { buildOfBranch, shortVersion, steamSwitchSteps } from '../../shared/gameVersion'
 import PlayitSetup from '../components/PlayitSetup'
-import { triggerManualUpdateCheck } from '../../../../core/ui/components/UpdateBanner'
-import CopyDiagnosticsButton from '../../../../core/ui/components/CopyDiagnosticsButton'
 import ModBackupsCard from '../components/ModBackupsCard'
 import CommandBox from '../components/CommandBox'
 import { isLinux, osText, fallbackServerDir, fallbackSteamCmdDir, linuxFirewallCommands } from '../lib/platform'
+import { pzApi } from '../api'
 
 export default function AppSettings() {
   const { settings, setSettings, profiles } = useAppStore()
   const [installed, setInstalled] = useState<boolean | null>(null)
-  const [version, setVersion] = useState('')
   const [mode, setMode] = useState<'install' | 'update'>('update')
-  const [firewall, setFirewall] = useState<Awaited<ReturnType<typeof window.electronAPI.network.firewallStatus>> | null>(null)
+  const [firewall, setFirewall] = useState<Awaited<ReturnType<typeof pzApi.network.firewallStatus>> | null>(null)
   const [fwBusy, setFwBusy] = useState(false)
   const [fwMsg, setFwMsg] = useState('')
   const [serverUpdate, setServerUpdate] = useState<ServerUpdateInfo | null>(null)
@@ -27,25 +25,25 @@ export default function AppSettings() {
   const serverDir = settings?.serverInstallPath || fallbackServerDir()
   const advanced = !!settings?.advancedMode
 
-  const refreshInstalled = () => window.electronAPI.steamcmd.checkInstalled(serverDir).then(ok => {
+  const refreshInstalled = () => pzApi.steamcmd.checkInstalled(serverDir).then(ok => {
     setInstalled(ok)
     setMode(ok ? 'update' : 'install')
   })
 
   useEffect(() => { refreshInstalled() }, [serverDir])
-  const refreshFirewall = () => window.electronAPI.network.firewallStatus().then(setFirewall).catch(() => setFirewall(null))
+  const refreshFirewall = () => pzApi.network.firewallStatus().then(setFirewall).catch(() => setFirewall(null))
   useEffect(() => { void refreshFirewall() }, [])
-  const refreshUpdate = () => window.electronAPI.steamcmd.checkUpdate(serverDir).then(setServerUpdate).catch(() => undefined)
+  const refreshUpdate = () => pzApi.steamcmd.checkUpdate(serverDir).then(setServerUpdate).catch(() => undefined)
   useEffect(() => { void refreshUpdate() }, [serverDir, installed])
   // Steam's list of game versions, only once someone opens the advanced options
   useEffect(() => {
     if (!advanced || branches) return
-    window.electronAPI.steamcmd.branches().then(r => setBranches(r.branches || [])).catch(() => setBranches([]))
+    pzApi.steamcmd.branches().then(r => setBranches(r.branches || [])).catch(() => setBranches([]))
   }, [advanced])
 
   const pickBranch = async (name: string) => {
     setBranchMsg('')
-    const r = await window.electronAPI.steamcmd.chooseBranch(serverDir, name === serverUpdate?.branch ? '' : name)
+    const r = await pzApi.steamcmd.chooseBranch(serverDir, name === serverUpdate?.branch ? '' : name)
     if (!r.success) { setBranchMsg(r.message || "Couldn't pick that."); return }
     // new servers default to the build the branch is
     await update({ buildVersion: buildOfBranch(name) })
@@ -55,7 +53,7 @@ export default function AppSettings() {
   const allowFirewall = async () => {
     setFwBusy(true)
     setFwMsg('')
-    const r = await window.electronAPI.network.addFirewallRule(serverDir)
+    const r = await pzApi.network.addFirewallRule(serverDir)
     setFwBusy(false)
     await refreshFirewall()
     if (!r.success && r.message) setFwMsg(r.message)
@@ -64,35 +62,34 @@ export default function AppSettings() {
   const removeFirewall = async () => {
     setFwBusy(true)
     setFwMsg('')
-    const r = await window.electronAPI.network.removeFirewallRule()
+    const r = await pzApi.network.removeFirewallRule()
     setFwBusy(false)
     await refreshFirewall()
     if (!r.success && r.message) setFwMsg(r.message)
   }
-  useEffect(() => { window.electronAPI.updater.getVersion().then(v => setVersion(v.version)).catch(() => undefined) }, [])
 
-  const update = async (patch: Partial<NonNullable<typeof settings>>) => setSettings(await window.electronAPI.settings.set(patch))
+  const update = async (patch: Partial<NonNullable<typeof settings>>) => setSettings(await pzApi.settings.set(patch))
 
   const pickServerDir = async () => {
-    const folder = await window.electronAPI.dialog.openFolder()
+    const folder = await pzApi.dialog.openFolder()
     if (!folder) return
-    const found = await window.electronAPI.fs.findServerBat(folder)
+    const found = await pzApi.fs.findServerBat(folder)
     const dir = found.success && found.path ? found.path : folder
     await update({ serverInstallPath: dir })
     // keep existing servers pointed at the same install
     for (const p of profiles) {
       if (p.serverInstallPath === dir) continue
       // latest copy from disk, so this doesn't undo changes made since the list was loaded
-      const latest = (await window.electronAPI.profiles.get(p.id)) || p
-      await window.electronAPI.profiles.save({ ...latest, serverInstallPath: dir })
+      const latest = (await pzApi.profiles.get(p.id)) || p
+      await pzApi.profiles.save({ ...latest, serverInstallPath: dir })
     }
-    useAppStore.getState().setProfiles(await window.electronAPI.profiles.list())
+    useAppStore.getState().setProfiles(await pzApi.profiles.list())
   }
 
   return (
-    <div className="h-full overflow-y-auto p-6">
-      <div className="max-w-2xl mx-auto space-y-4">
-        <h1 className="text-xl font-semibold text-pz-text">App settings</h1>
+    // a section of the app's Settings page (the shell has the page, startup and About)
+    <div>
+      <div className="space-y-4">
 
         <div className="card p-5 space-y-4">
           <h3 className="section-title flex items-center gap-2"><HardDrive size={14} /> Game server files</h3>
@@ -226,7 +223,7 @@ export default function AppSettings() {
               placeholder="Paste your key here"
             />
             <button
-              onClick={() => window.electronAPI.shell.openExternal('https://steamcommunity.com/dev/apikey')}
+              onClick={() => pzApi.shell.openExternal('https://steamcommunity.com/dev/apikey')}
               className="btn-outline flex-shrink-0 text-xs"
             >
               <ExternalLink size={12} /> Get a free key
@@ -237,7 +234,6 @@ export default function AppSettings() {
           </p>
         </div>
 
-        <StartupCard />
 
         <ModBackupsCard />
 
@@ -285,31 +281,20 @@ export default function AppSettings() {
                 <div className="flex gap-2">
                   <input value={settings?.steamcmdDir || ''} onChange={e => update({ steamcmdDir: e.target.value })} className="input" />
                   <button
-                    onClick={async () => { const f = await window.electronAPI.dialog.openFolder(); if (f) update({ steamcmdDir: f }) }}
+                    onClick={async () => { const f = await pzApi.dialog.openFolder(); if (f) update({ steamcmdDir: f }) }}
                     className="btn-outline flex-shrink-0"
                   >
                     <FolderOpen size={14} />
                   </button>
                 </div>
               </div>
-              <button onClick={() => window.electronAPI.shell.openAppData()} className="btn-outline text-xs">
+              <button onClick={() => pzApi.shell.openAppData()} className="btn-outline text-xs">
                 <FolderOpen size={12} /> Open app data folder
               </button>
             </div>
           )}
         </div>
 
-        <div className="card p-5 space-y-3">
-          <h3 className="section-title flex items-center gap-2"><Info size={14} /> About</h3>
-          <p className="text-sm text-pz-subtext">Knox Launcher {version && `v${version}`}</p>
-          <p className="text-xs text-pz-muted">Something not working? Copy the diagnostics and paste them into your report. Passwords, IPs and Steam IDs are left out.</p>
-          <div className="flex gap-2 flex-wrap">
-            <button onClick={() => triggerManualUpdateCheck?.()} className="btn-outline text-xs"><RefreshCw size={12} /> Check for app updates</button>
-            <button onClick={() => window.electronAPI.shell.openExternal('https://pzwiki.net/wiki/Dedicated_server')} className="btn-outline text-xs"><ExternalLink size={12} /> PZ server wiki</button>
-            <CopyDiagnosticsButton />
-            <button onClick={() => window.electronAPI.shell.openExternal('https://github.com/Naftaliro/pz-server-manager/issues/new')} className="btn-outline text-xs"><ExternalLink size={12} /> Report a problem</button>
-          </div>
-        </div>
       </div>
     </div>
   )
@@ -337,37 +322,3 @@ function LinuxFirewallCard({ ports }: { ports: number[] }) {
   )
 }
 
-// Start with Windows (on Linux: when you log in), so servers set to "Start when Knox Launcher
-// opens" come back after a reboot
-function StartupCard() {
-  const { profiles, openServer } = useAppStore()
-  const [on, setOn] = useState<boolean | null>(null)
-  // a copy running from a temp folder can't start with Windows (it's gone next login)
-  const [problem, setProblem] = useState<string | null>(null)
-  useEffect(() => {
-    window.electronAPI.system.startWithWindows().then(setOn).catch(() => undefined)
-    window.electronAPI.system.startupProblem().then(setProblem).catch(() => undefined)
-  }, [])
-  const autoServers = profiles.filter(p => p.startWithApp)
-
-  return (
-    <div className="card p-5 space-y-3">
-      <h3 className="section-title flex items-center gap-2"><Power size={14} /> Startup</h3>
-      <button onClick={async () => setOn(await window.electronAPI.system.startWithWindows(!on))} disabled={on === null || (!!problem && !on)} className="w-full flex items-center gap-3 text-left disabled:opacity-60">
-        <div className={`w-10 h-5 rounded-full relative transition-colors flex-shrink-0 ${on ? 'bg-pz-green' : 'bg-pz-border'}`}>
-          <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-pz-text transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`} />
-        </div>
-        <div>
-          <div className="text-sm text-pz-text">{osText().startWithLogin}</div>
-          <div className="text-xs text-pz-muted">It opens minimized when you log in. Daily restarts and mod update restarts only happen while the app is open.</div>
-        </div>
-      </button>
-      {problem && !on && <p className="text-xs text-pz-yellow">{problem}</p>}
-      <p className="text-xs text-pz-subtext">
-        {autoServers.length > 0
-          ? <>Starts by itself when the app opens: {autoServers.map((p, i) => <span key={p.id}>{i > 0 && ', '}<button onClick={() => openServer(p.id, 'settings')} className="text-pz-green underline">{p.name}</button></span>)}.</>
-          : 'No server starts by itself yet. Turn on "Start when Knox Launcher opens" in a server\'s Settings tab.'}
-      </p>
-    </div>
-  )
-}

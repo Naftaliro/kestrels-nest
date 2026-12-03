@@ -9,6 +9,7 @@ import { patchProfile, RECOMMENDED_MEMORY_MB, getServerName, dataPath } from '..
 import { useLeaveGuard } from '../lib/leaveGuard'
 import { isLinux, osPath, osText } from '../lib/platform'
 import type { SettingsTree } from '../../shared/gameConfig'
+import { pzApi } from '../api'
 
 // The settings normal people actually change. Everything else is one click away under "More settings".
 export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
@@ -49,9 +50,9 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
 
   useEffect(() => { setForm(fromProfile()) }, [profile.id, profile.updatedAt])
   useEffect(() => { loadPresets(profile.serverInstallPath).then(setPresets) }, [profile.serverInstallPath])
-  useEffect(() => { window.electronAPI.system.info().then(i => setTotalMem(i.totalMemMb)).catch(() => undefined) }, [])
+  useEffect(() => { pzApi.system.info().then(i => setTotalMem(i.totalMemMb)).catch(() => undefined) }, [])
   const [withWindows, setWithWindows] = useState<boolean | null>(null)
-  useEffect(() => { window.electronAPI.system.startWithWindows().then(setWithWindows).catch(() => undefined) }, [])
+  useEffect(() => { pzApi.system.startWithWindows().then(setWithWindows).catch(() => undefined) }, [])
 
   const dirty = JSON.stringify(form) !== JSON.stringify(fromProfile())
   const [leaveOpen, setLeaveOpen] = useState(false)
@@ -95,19 +96,19 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
     const preset = presets[key]
     if (!preset) return
     const saved = await patchProfile(profile.id, p => ({ sandboxSettings: presetOver((p.sandboxSettings || {}) as SettingsTree, preset) }))
-    await window.electronAPI.config.writeSandbox(getServerName(profile), dataPath(profile), (saved?.sandboxSettings || {}) as SettingsTree)
+    await pzApi.config.writeSandbox(getServerName(profile), dataPath(profile), (saved?.sandboxSettings || {}) as SettingsTree)
     setPresetMsg(`Switched to ${PRESETS[key].label}.${running ? ' It applies the next time the server starts.' : ''}`)
     setTimeout(() => setPresetMsg(''), 5000)
   }
 
   const duplicate = async () => {
-    const dup = await window.electronAPI.profiles.duplicate(profile.id)
-    setProfiles(await window.electronAPI.profiles.list())
+    const dup = await pzApi.profiles.duplicate(profile.id)
+    setProfiles(await pzApi.profiles.list())
     if (dup) openServer(dup.id, 'settings')
   }
 
   const remove = async () => {
-    await window.electronAPI.profiles.delete(profile.id)
+    await pzApi.profiles.delete(profile.id)
     removeProfile(profile.id)
     setActiveProfileId(null)
     setActiveView('home')
@@ -184,7 +185,7 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
           {form.startWithApp && withWindows === false && (
             <p className="text-xs text-pz-subtext -mt-2 pl-[3.25rem]">
               To have it back up after the {osText().machine} restarts, also{' '}
-              <button onClick={async () => setWithWindows(await window.electronAPI.system.startWithWindows(true))} className="text-pz-green underline">{isLinux() ? 'start Knox Launcher when you log in' : 'start Knox Launcher with Windows'}</button>.
+              <button onClick={async () => setWithWindows(await pzApi.system.startWithWindows(true))} className="text-pz-green underline">{isLinux() ? 'start Knox Launcher when you log in' : 'start Knox Launcher with Windows'}</button>.
             </p>
           )}
           <Toggle label="Restart if it crashes" hint="Brings the server back by itself if it stops unexpectedly (gives up after 3 crashes in 30 minutes)." value={form.autoRestart} onChange={v => set('autoRestart', v)} />
@@ -336,15 +337,15 @@ function DataFolderCard({ profile, running }: { profile: ServerProfile; running:
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
 
-  useEffect(() => { window.electronAPI.server.dataFolder(profile.id).then(setInfo).catch(() => undefined) }, [profile.id, profile.worldSavePath])
+  useEffect(() => { pzApi.server.dataFolder(profile.id).then(setInfo).catch(() => undefined) }, [profile.id, profile.worldSavePath])
 
   const move = async () => {
     setConfirm(false)
     setBusy(true)
     try {
-      const r = await window.electronAPI.server.useOwnDataFolder(profile.id)
+      const r = await pzApi.server.useOwnDataFolder(profile.id)
       setResult({ ok: r.success, text: r.message })
-      if (r.success) setProfiles(await window.electronAPI.profiles.list())
+      if (r.success) setProfiles(await pzApi.profiles.list())
     } finally {
       setBusy(false)
     }
@@ -357,7 +358,7 @@ function DataFolderCard({ profile, running }: { profile: ServerProfile; running:
       <p className="text-xs text-pz-subtext -mt-1">Where this server keeps its world, settings, players and log.</p>
       <div className="flex items-center gap-2">
         <code className="text-xs text-pz-text bg-pz-darker border border-pz-border rounded-md px-3 py-1.5 flex-1 truncate select-text" title={info.path}>{info.path}</code>
-        {info.exists && <button onClick={() => window.electronAPI.shell.openPath(info.path)} className="btn-outline text-xs flex-shrink-0"><FolderOpen size={12} /> Open folder</button>}
+        {info.exists && <button onClick={() => pzApi.shell.openPath(info.path)} className="btn-outline text-xs flex-shrink-0"><FolderOpen size={12} /> Open folder</button>}
       </div>
       {shares && (
         <div className="text-xs text-pz-subtext space-y-2">
@@ -434,7 +435,7 @@ function DiscordSettings({ webhook, playerEvents, serverName, onWebhook, onPlaye
 
   const sendTest = async () => {
     setTest({ busy: true })
-    const r = await window.electronAPI.discord.test(webhook, serverName)
+    const r = await pzApi.discord.test(webhook, serverName)
     setTest({ ok: r.success, message: r.success ? 'Sent! Check your Discord channel.' : r.message })
   }
 

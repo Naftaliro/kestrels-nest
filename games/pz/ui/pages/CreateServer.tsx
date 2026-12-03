@@ -14,6 +14,7 @@ import { steamImageUrl } from '../../../../shared/steam/workshopItem'
 import { freeGamePort, freeRconPort } from '../../shared/ports'
 import { fallbackServerDir } from '../lib/platform'
 import { ModdedPresetList, ReadyToBuild } from '../components/ModdedPresets'
+import { pzApi } from '../api'
 
 type Step = 0 | 1 | 2
 
@@ -36,7 +37,7 @@ export default function CreateServer() {
   const [serverBuild, setServerBuild] = useState<string | null>(null)
   useEffect(() => {
     if (!settings?.serverInstallPath) return
-    window.electronAPI.mods.serverBuild(settings.serverInstallPath).then(r => setServerBuild(r.buildId || null)).catch(() => undefined)
+    pzApi.mods.serverBuild(settings.serverInstallPath).then(r => setServerBuild(r.buildId || null)).catch(() => undefined)
   }, [settings?.serverInstallPath])
   const [pvp, setPvp] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -44,7 +45,7 @@ export default function CreateServer() {
 
   // don't ask for more memory than the PC can spare
   useEffect(() => {
-    window.electronAPI.system.info().then(({ totalMemMb }) => {
+    pzApi.system.info().then(({ totalMemMb }) => {
       const spare = totalMemMb - 4096
       setMemory(Math.max(4096, Math.min(RECOMMENDED_MEMORY_MB, Math.floor(spare / 1024) * 1024)))
     }).catch(() => undefined)
@@ -63,7 +64,7 @@ export default function CreateServer() {
   const [leftOut, setLeftOut] = useState<{ pack: ServerPack; path: string; dropped: string[] } | null>(null)
   const copyPack = async () => {
     setPackError('')
-    const r = await window.electronAPI.client.openPackForHost()
+    const r = await pzApi.client.openPackForHost()
     if (!r.success) { setPackError(r.message || "Couldn't open that pack."); return }
     if (r.cancelled || !r.pack?.host || !r.path) return
     if (r.droppedSettings?.length) { setLeftOut({ pack: r.pack, path: r.path, dropped: r.droppedSettings }); return }
@@ -75,7 +76,7 @@ export default function CreateServer() {
   const [versionWarn, setVersionWarn] = useState<{ pack: ServerPack; path: string; text: string } | null>(null)
   const checkVersion = async (pack: ServerPack, path: string) => {
     const theirs = pack.server.game?.branch
-    const mine = theirs ? await window.electronAPI.steamcmd.checkUpdate(settings?.serverInstallPath || fallbackServerDir()).catch(() => null) : null
+    const mine = theirs ? await pzApi.steamcmd.checkUpdate(settings?.serverInstallPath || fallbackServerDir()).catch(() => null) : null
     if (theirs && mine?.installed && mine.branch !== theirs) {
       const name = (b: string) => (b === 'public' ? 'the normal version' : `the "${b}" version`)
       setVersionWarn({
@@ -124,7 +125,7 @@ export default function CreateServer() {
         updatedAt: new Date().toISOString(),
       })
       if (pack.localMods.length > 0) {
-        const fixes = await window.electronAPI.client.installPackFixes(path, saved.worldSavePath)
+        const fixes = await pzApi.client.installPackFixes(path, saved.worldSavePath)
         if (!fixes.success) setPackError(`The server was made, but its fix mods couldn't be installed: ${fixes.message}`)
       }
       const workshopIds = host.mods.map(m => m.workshopId).filter(Boolean)
@@ -179,13 +180,13 @@ export default function CreateServer() {
         // keep a copy of every mod as it downloads (App settings → Mod backups), so a known-good
         // version is there if a mod gets pulled or an update breaks it. Turned on before the
         // downloads start, the copies are made right after each one
-        const backups = await window.electronAPI.modBackups.status().catch(() => null)
+        const backups = await pzApi.modBackups.status().catch(() => null)
         if (backups?.success && !backups.enabled) {
-          await window.electronAPI.modBackups.configure({ enabled: true })
+          await pzApi.modBackups.configure({ enabled: true })
           if (settings) useAppStore.getState().setSettings({ ...settings, modBackups: true })
         }
         // if this fails, the pre-start check names the missing fix mod when Start is pressed
-        if (modded.localMods.length > 0) await window.electronAPI.mods.installLocal(modded.localMods, saved.worldSavePath)
+        if (modded.localMods.length > 0) await pzApi.mods.installLocal(modded.localMods, saved.worldSavePath)
         void downloadAndScan(saved.id, modded.mods.map(m => m.workshopId).filter(Boolean))
       }
       openServer(saved.id, thenMods || modded ? 'mods' : 'overview')

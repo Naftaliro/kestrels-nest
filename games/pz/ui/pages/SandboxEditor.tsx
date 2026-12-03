@@ -14,6 +14,7 @@ import {
   deepMerge, setPath, flatten, getPath, pathKey, mergeSandbox, parseSandbox, isGameWritten,
 } from '../../shared/gameConfig'
 import type { SettingValue, SettingsTree } from '../../shared/gameConfig'
+import { pzApi } from '../api'
 
 // World & zombies: every sandbox setting, read from the game's own SandboxVars.lua
 export default function SandboxEditor() {
@@ -49,7 +50,7 @@ export default function SandboxEditor() {
     setSaving(true)
     try {
       const saved = await patchProfile(profile.id, p => ({ sandboxSettings: deepMerge((p.sandboxSettings || {}) as SettingsTree, edits) }))
-      const r = await window.electronAPI.config.writeSandbox(getServerName(profile), profileDataPath(profile), (saved?.sandboxSettings || {}) as SettingsTree)
+      const r = await pzApi.config.writeSandbox(getServerName(profile), profileDataPath(profile), (saved?.sandboxSettings || {}) as SettingsTree)
       if (!r.success) throw new Error(r.message)
       setEdits({})
       say('ok', running ? 'Saved. Restart the server to use the new settings.' : 'Saved.')
@@ -76,9 +77,9 @@ export default function SandboxEditor() {
   }
 
   const importFile = async () => {
-    const file = await window.electronAPI.dialog.openFile({ filters: [{ name: 'Sandbox settings', extensions: ['lua'] }, { name: 'All files', extensions: ['*'] }] })
+    const file = await pzApi.dialog.openFile({ filters: [{ name: 'Sandbox settings', extensions: ['lua'] }, { name: 'All files', extensions: ['*'] }] })
     if (!file) return
-    const r = await window.electronAPI.fs.readFile(file)
+    const r = await pzApi.fs.readFile(file)
     if (!r.success || !r.content) { say('error', r.message || "Couldn't read that file."); return }
     // works for a SandboxVars.lua and for the game's preset files
     const values = presetValues(r.content)
@@ -91,9 +92,9 @@ export default function SandboxEditor() {
   const exportFile = async () => {
     const values = deepMerge((profile.sandboxSettings || {}) as SettingsTree, edits)
     const text = mergeSandbox(schema?.fileText || '', values, !isGameWritten(schema?.fileText || ''))
-    const path = await window.electronAPI.dialog.saveFile({ defaultPath: `${getServerName(profile)}_SandboxVars.lua`, filters: [{ name: 'Sandbox settings', extensions: ['lua'] }] })
+    const path = await pzApi.dialog.saveFile({ defaultPath: `${getServerName(profile)}_SandboxVars.lua`, filters: [{ name: 'Sandbox settings', extensions: ['lua'] }] })
     if (!path) return
-    await window.electronAPI.fs.writeFile(path, text)
+    await pzApi.fs.writeFile(path, text)
     say('ok', `Saved ${parseSandbox(text).defs.length} settings to the file.`)
   }
 

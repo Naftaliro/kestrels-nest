@@ -16,6 +16,10 @@ import { detectFromDescriptor } from './steam/detect'
 import { readConfig, writeConfigValues, writeConfigRaw, undoLastConfigSave, configHistory, type ConfigDeps } from './configs'
 import { encodeShareCode, decodeShareCode, describeBundle } from '../../shared/share/shareCode'
 import { recordAppError, type GameSection } from './diagnostics'
+import { fixesOn, setFix } from './fixes'
+import { findLibraryArt, imageDataUrl } from './steam/art'
+import { realFs } from './steam/realFs'
+import { platform } from './platform/index'
 
 const log = (id: string) => ({
   info: (msg: string) => console.log(`[${id}] ${msg}`),
@@ -103,6 +107,17 @@ export function setupGames() {
     return Promise.all(ids.map(detectOne))
   })
   ipcMain.handle('hub:games:cached', async () => [...detected.values()])
+  // Steam's header and capsule pictures for a game, as data: URLs (none: the placeholder)
+  const artCache = new Map<string, { header?: string; capsule?: string }>()
+  ipcMain.handle('hub:games:art', async (_e, id: unknown) => {
+    const game = typeof id === 'string' ? gameById(id) : undefined
+    if (!game?.steamAppId) return {}
+    if (artCache.has(game.id)) return artCache.get(game.id)
+    const files = findLibraryArt(await platform.steamRoots().catch(() => []), game.steamAppId, realFs)
+    const art = { header: imageDataUrl(files.header), capsule: imageDataUrl(files.capsule) }
+    if (art.header || art.capsule) artCache.set(game.id, art)
+    return art
+  })
 
   // ── Configs ──
   ipcMain.handle('hub:configs:scopes', wrap(async (id: unknown) => {
@@ -155,6 +170,17 @@ export function setupGames() {
     } catch (e) {
       return { success: false, message: e instanceof Error ? e.message : String(e) }
     }
+  })
+
+  // ── Our compatibility fixes (opt-in, per game) ──
+  ipcMain.handle('hub:fixes:state', async (_e, id: unknown) => {
+    const game = typeof id === 'string' ? gameById(id) : undefined
+    return game ? { on: fixesOn(contextFor(game.id)) } : { on: [] }
+  })
+  ipcMain.handle('hub:fixes:set', async (_e, id: unknown, fixId: unknown, on: unknown) => {
+    const game = typeof id === 'string' ? gameById(id) : undefined
+    if (!game) return { success: false, message: "That game isn't here.", on: [] }
+    return setFix(game, GAME_MAINS.find(g => g.id === game.id), fixId, on, contextFor(game.id))
   })
 
   // ── Servers and saves, the generic view (the library's "running" dots) ──

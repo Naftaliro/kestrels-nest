@@ -4,6 +4,7 @@ import type { BuildVersion } from '../store/useAppStore'
 import { parseSteamProgress, gbDone } from '../lib/steamProgress'
 import CommandBox from './CommandBox'
 import { isLinux, osPath } from '../lib/platform'
+import { pzApi } from '../api'
 
 type Phase = 'idle' | 'steamcmd' | 'server' | 'done' | 'error'
 
@@ -52,7 +53,7 @@ export default function InstallRunner({ steamcmdDir, serverDir, buildVersion, mo
     try {
       setPhase('steamcmd')
       onLine('Getting SteamCMD (Valve\'s download tool)...')
-      const dl = await window.electronAPI.steamcmd.download(steamcmdDir)
+      const dl = await pzApi.steamcmd.download(steamcmdDir)
       if (!dl.success) {
         if (dl.command) {
           setError(dl.message)
@@ -65,7 +66,7 @@ export default function InstallRunner({ steamcmdDir, serverDir, buildVersion, mo
       const exe = dl.path || osPath(steamcmdDir, isLinux() ? 'steamcmd.sh' : 'steamcmd.exe')
 
       setPhase('server')
-      const fn = mode === 'install' ? window.electronAPI.steamcmd.installServer : window.electronAPI.steamcmd.updateServer
+      const fn = mode === 'install' ? pzApi.steamcmd.installServer : pzApi.steamcmd.updateServer
       const result = await fn(exe, serverDir, onLine, buildVersion)
       if (!result.success) throw new Error(result.message)
 
