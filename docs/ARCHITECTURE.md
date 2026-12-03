@@ -198,3 +198,59 @@ config-history (the last 10 versions of each edited file).
   keys in tab bars, Ctrl+1..9 for games, Ctrl+, for Settings).
 - Every game's pure logic has unit tests; real-game checks happen in disposable test folders
   (`C:\GHTest\...`), never in the user's real saves.
+
+## Server alerts (branch `alerts`, roadmap #6)
+`shared/notify/` (pure, tested) + `core/main/notify/` (main) + `core/ui/notify/` (window).
+
+- **Events** (`shared/notify/events.ts`): `AlertEvent = { gameId, profileId?, serverName? } &` one of
+  `server-started | server-ready (address?, joinCode?, back?) | server-stopped |
+  server-crashed (how: crashed/restarting/gave-up/start-failed, detail?) |
+  server-restarting (minutes, reason?) | server-saved | player-joined/left (player, online?) |
+  backup-done/failed (detail?) | update-available (what: game/server/mods, names?, version?) |
+  mod-problem (detail, mod?)`. `cleanAlert()` checks anything published (unknown kinds and
+  fields are dropped, lengths capped).
+- **Bus** (`core/main/notify/bus.ts`): `alerts.publish(e)` / `alerts.subscribe(fn, kinds?)`.
+  Synchronous; a listener that throws never reaches the publisher.
+- **Publishing**: supervised servers need nothing: `core/main/games.ts` taps the controller's
+  `onState`/`onEvent` (`serverAlertTap`): starting -> started, starting->running -> ready (an
+  adopted server isn't), a new join code -> ready with the code, stopped (not after a crash),
+  crashed (start-failed while starting), player joined/left with a count (a join seen twice is
+  one alert, so log + polling sources can both feed it), saved, problems mentioning a mod.
+  Anything else (custom servers, backups, update checks, mod checks) calls
+  `ctx.notify?.({ kind, ... })` (new optional `CoreContext.notify`, the core fills in gameId).
+  **Hook for the update watcher (profiles branch)**: publish
+  `ctx.notify({ kind: 'update-available', what: 'game' | 'server' | 'mods', names?, version? })`
+  once per new build; there's nothing to subscribe to.
+- **Routing** (`shared/notify/settings.ts` `routeAlert`): the bell lists what's turned on in
+  `events`; pop-ups and desktop notifications follow too, except in quiet hours (crashes can
+  still show) and desktop only when the window isn't in front. Discord: each enabled webhook
+  target for that game (whole game, or that `profileId`) with its own event list.
+- **Destinations** (`service.ts`): history (`notification-history.json`, last 200, unread
+  count) and `hub:notify:new` to the window (toast via `core/ui/ds` toast); Electron
+  `Notification` (Windows toasts under `BRAND.appId`, libnotify on Linux), a click brings the
+  window up and sends `hub:notify:open` -> the game's `actions.openServer(profileId)` + Server
+  tab; Discord through `DiscordQueue` (`discordQueue.ts`: per-webhook queue, joins/leaves of
+  one server batched for 8 s into one embed, >= 1.2 s between posts and <= 25 a minute, up
+  to 10 embeds a post, 429 `retry_after` obeyed, network/5xx retried 5 times with doubling
+  backoff (2 s .. 60 s, +-20% jitter), 401/403/404 = link gone, nothing more until replaced,
+  last error shown in Settings). Quitting waits up to 3 s for the queue.
+- **Webhook links are secrets** (`shared/notify/webhook.ts`): only
+  `https://{discord,discordapp,canary.discord,ptb.discord,...}.com/api[/vN]/webhooks/<id>/<token>`
+  (no port, query, userinfo); kept in `notification-secrets.json` encrypted with
+  `safeStorage` (plain, owner-only file when there's no keyring), never in
+  `notifications.json`, profiles, share codes, logs or IPC answers: the window gets
+  `masked` (`discord.com/api/webhooks/1234…/••••abcd`). Diagnostics list them masked and
+  scrub the real ones. When `palworld-app`'s core secrets module lands, the store's
+  `SecretBox` is the one place to switch over.
+- **Knox's PZ Discord settings**: `games/pz/main/discordAlerts.ts` moves each profile's
+  `discordWebhook`/`discordPlayerEvents` to a webhook target for that server (events: ready,
+  crashed, stopped, restarting; joins/leaves if they were on; Knox's wording kept in the
+  embeds), then clears the old fields. PZ's `serverManager`/`backups` publish alerts instead
+  of posting. `discord:test` stays for older callers.
+- **Tray** (`tray.ts`, `trayMenu.ts`): optional; running servers of every game (from each
+  controller) with Open/Stop, Open app, Quit (shows the window, then the usual quit question).
+  "Keep servers running when the window closes" (needs the tray) is the one addition to
+  `quitGuard.ts`: `guardQuit(win, running, { hideInstead })` hides the window instead of
+  asking when servers run; quitting still asks.
+- IPC `hub:notify:*` (get/set/history/read/clear/example, webhook add/update/replace/remove/test),
+  `window.hub.notify` in the preload.

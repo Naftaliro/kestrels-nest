@@ -182,13 +182,20 @@ export function setupNotify(win: () => BrowserWindow | null, iconPath: string) {
       await c?.stop(profileId).catch(e => recordAppError('tray stop', e))
       void tray?.refresh()
     },
-    quit: () => app.quit(),
+    // the window comes up first: the question about running servers is asked on it
+    quit: () => { showWindow(); app.quit() },
   })
   tray.setEnabled(settings().tray)
 
-  app.on('before-quit', () => {
+  // the last alerts ("stopped", from the quit question) still reach Discord: quitting waits up
+  // to 3 s for them, once
+  let flushed = false
+  app.on('will-quit', (e) => {
     theStore().flushHistory()
-    void queue?.flush(3_000)
+    if (flushed || !queue || queue.isIdle()) return
+    flushed = true
+    e.preventDefault()
+    void queue.flush(3_000).finally(() => app.quit())
   })
 
   ipcMain.handle('hub:notify:get', async () => view())

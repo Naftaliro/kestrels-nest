@@ -74,3 +74,24 @@ Added on branch valheim-app (2026-12-03):
 
 Not done / left for later:
 - PZ's own settings section still uses some technical words (Knox's screen as it was).
+
+Added on branch alerts (2026-12-03): server alerts, roadmap #6
+- core/main/notify: typed alert bus, notification service (history, toasts, desktop
+  notifications, Discord queue with batching/rate limits/backoff), encrypted webhook store,
+  tray icon. Supervised servers publish by themselves (games.ts taps the controller); games
+  publish the rest with ctx.notify (new optional CoreContext field). See ARCHITECTURE.md,
+  "Server alerts".
+- core/ui/notify: bell + notification center in the title bar, Settings > Alerts, Discord
+  channel cards (also in PZ's server settings).
+- PZ: Knox's per-server Discord links move to alerts once (old profile fields cleared);
+  server/backup/mod-update news goes through the bus. Knox's Discord wording kept.
+- quitGuard: one optional `hideInstead` (tray option); nothing else changed.
+- Tests: bus, Discord queue (batching, rate limit, 429, retry/backoff, gone links), link
+  checks and masking, wording/embeds, routing, quiet hours, settings cleaning, the Knox
+  migration, the store (encryption, history), tray menu.
+- Smoke: built app with a throwaway profile (C:\GHTest\alerts), PZ profile with a Knox link
+  migrated and masked (no token in the window, settings or secrets file), example alerts,
+  bell, center, settings, tray on/off, desktop notification while minimized; screenshots in
+  C:\GHTest\alerts\shots. No game or server started, nothing posted to Discord.
+Not tested here: a real Discord channel (by rule), Linux libnotify and tray (AppIndicator)
+on a real desktop, clicking a Windows toast (needs a person).
