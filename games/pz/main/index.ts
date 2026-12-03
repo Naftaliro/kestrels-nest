@@ -28,7 +28,13 @@ import { resolveDataPath } from './dataFolder'
 import { configFolders, appFolders } from './appFolders'
 import { pzDiagnostics } from './diagnostics'
 import { moveDiscordToAlerts } from './discordAlerts'
-import { facts, IS_WINDOWS } from '../../../core/main/platform/index'
+import { facts, IS_WINDOWS, HOST_OS } from '../../../core/main/platform/index'
+import { pzClientProfiles, realPzClientDeps, isClientProfileId } from './clientProfiles'
+import { playerDataDir, clientGame } from './client'
+import { scanWorkshopItem, scanModFolders, listDirs } from './modScan'
+import { buildOfBranch } from '../shared/gameVersion'
+import { gameDataDir } from '../../../core/main/paths'
+import { DiagnoseService } from '../../../core/main/mods/diagnose'
 
 async function detect(): Promise<GameInstall | null> {
   const game = await findGame().catch(() => null)
@@ -145,6 +151,37 @@ const controller: ServerController = {
   players: async (id) => serverPlayers(id).map(name => ({ name })),
 }
 
+// Client mod profiles (the main menu's mod list, Zomboid/mods/default.txt); servers keep their own lists
+const clientDeps = realPzClientDeps({
+  findGame, playerDataDir, clientBranch: async () => (await clientGame())?.branch ?? null,
+  scanWorkshopItem, scanModFolders, listDirs, buildOfBranch,
+})
+const clientProfiles = pzClientProfiles(clientDeps)
+const pzCtx = (): CoreContext => ({ os: HOST_OS === 'windows' ? 'win32' : 'linux', dataDir: gameDataDir('pz'), steamcmdDir: '', log: { info: () => undefined, warn: () => undefined, error: () => undefined } })
+
+function setupClientModHandlers() {
+  const wrap = (fn: (...a: any[]) => Promise<unknown>) => async (_e: unknown, ...a: any[]) => {
+    try { return { success: true, ...((await fn(...a)) as object || {}) } } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+  }
+  ipcMain.handle('clientMods:installed', wrap(async () => ({ mods: await clientDeps.installed() })))
+  ipcMain.handle('clientMods:profile', wrap(async (id: unknown) => {
+    if (!isClientProfileId(id)) throw new Error('Pick a mod profile.')
+    return { profile: await clientProfiles.profile(id, pzCtx()), zomboidFound: !!(await clientDeps.zomboidDir()) }
+  }))
+  ipcMain.handle('clientMods:setList', wrap(async (id: unknown, mods: unknown) => {
+    if (!isClientProfileId(id) || !Array.isArray(mods)) throw new Error('Pick a mod profile.')
+    if (new DiagnoseService(clientProfiles, pzCtx()).running) throw new Error('"Find the broken mod" is going on. Finish it or press "Restore my mods" first.')
+    const clean = mods.slice(0, 2000).filter((m): m is Record<string, unknown> => !!m && typeof m === 'object' && typeof (m as { id?: unknown }).id === 'string')
+      .map(m => ({
+        id: String(m.id).slice(0, 200), name: typeof m.name === 'string' ? m.name.slice(0, 200) : String(m.id), enabled: m.enabled !== false,
+        ...(typeof m.workshopId === 'string' && /^\d{1,20}$/.test(m.workshopId) ? { workshopId: m.workshopId } : {}),
+        ...(Array.isArray(m.requires) ? { requires: m.requires.filter((r): r is string => typeof r === 'string').slice(0, 100) } : {}),
+      }))
+    await clientProfiles.setList(id, clean, pzCtx())
+    return {}
+  }))
+}
+
 export const pzMain: GameMain = {
   id: 'pz',
   detect,
@@ -171,6 +208,7 @@ export const pzMain: GameMain = {
     setupClientHandlers()
     setupWorkshopHandlers()
     setupWorldHandlers()
+    setupClientModHandlers()
 
     // Search a folder (and one level below) for the server launcher. Helps people who point
     // at a Steam library instead of the server's own folder
@@ -188,6 +226,8 @@ export const pzMain: GameMain = {
       return { success: false, message: `${facts.serverLauncher} not found in selected directory or immediate subdirectories.` }
     })
   },
+
+  profiles: clientProfiles,
 
   allowedFolders: () => ({ config: configFolders(), open: appFolders() }),
 

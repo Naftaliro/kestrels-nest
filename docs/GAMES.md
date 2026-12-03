@@ -19,3 +19,17 @@ Order after Valheim is decided later from the catalog (friends' games first, the
 
 ## Long term
 - Our own mods for supported games, installed and configured through the app.
+
+## Project Zomboid: client mod profiles (branch `profiles`)
+Knox only managed servers: each server keeps its own Mods=/WorkshopItems= list and players get
+those from Steam when they join. That stays as it was. New: profiles for the player's own game,
+over `Zomboid/mods/default.txt` (the main menu's list, used for single-player and before
+joining). The first time, the list already in the game becomes "My mods" (so nothing is lost);
+changes made in the game's own Mods screen are taken into the profile that's on; a list made
+while Vanilla was on becomes its own profile; the original file is kept once as
+`default.txt.gamehub-backup`. Workshop mods have no versions (Steam always gives the newest),
+so a "last working setup" is which mods were on and their order. Rolling the game back: Steam
+betas (Properties > Game Versions & Betas); servers: the Server tab's version card (Knox).
+Culprits: `Zomboid/console.txt` (Lua errors tagged with `| MOD:`, missing requirements, Java
+crashes). Not verified: the B42 client writing `mod = \Id,` (the codec keeps whatever style
+the file already has).

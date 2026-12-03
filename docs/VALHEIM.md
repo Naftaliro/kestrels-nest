@@ -750,3 +750,22 @@ The built worker (`dist-electron/valheimIndex.js`) was run separately: index + s
 Not tested for real: the firewall rule (needs an admin prompt), launching the game client
 (Steam), a player joining (no second machine), the r2modman upload (no uploads during tests).
 
+
+## 14. Mod profiles on the core (branch `profiles`)
+
+Valheim's profiles now run on the core's profile service (`games/valheim/main/profiles.ts`, the
+adapter): nothing moved on disk (`profiles/<id>/gamehub-mods.json` + `BepInEx/`, `valheim.json`
+`activeProfile`), and the existing `mods:*` IPC calls go through the service, so the old rules
+hold and the core's are added (unique names, Vanilla, "turn off all mods" with a way back).
+
+- Server mod sets are profiles too (`server:<id>`) for update warnings and last working setups;
+  each server's `steamapps/appmanifest_896660.acf` is watched. They aren't in the switcher (a
+  server's set belongs to the server) and "find the broken mod" is for client profiles.
+- A snapshot is the set's mods at exact versions plus `BepInEx/config` (up to 16 MB); a rollback
+  reinstalls those versions from Thunderstore and puts the configs back, undoable.
+- Valheim can't be rolled back on Steam (no older branches besides the public test), and the
+  advice says so: roll back the mods or play without them until mod authors catch up.
+- Culprits (`games/valheim/shared/crashLog.ts`): BepInEx's `LogOutput.log` in the profile: mods
+  that failed to load, were skipped for a missing dependency, targeted another BepInEx, threw
+  in their own namespace or show up in stack traces; ranked with the lines as evidence.
+- Play tab: the profile switcher instead of the select. Mods tab: the switcher above the sets.

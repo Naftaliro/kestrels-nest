@@ -11,6 +11,7 @@ import { setUserDataFolder } from './paths'
 import { setupCoreSettingsHandlers } from './settings'
 import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised } from './games'
 import { guardQuit } from './quitGuard'
+import { setupModHub, startModWatch } from './mods/hub'
 import { setupNotify, hideToTrayOnClose, notifyDiagnostics } from './notify/service'
 import { setupGameFirewallHandlers } from './net/gameFirewall'
 import { lockDownSession } from './security/workshopSession'
@@ -176,8 +177,10 @@ app.whenReady().then(() => {
   // server alerts (bell, desktop, Discord, tray) before the games, so nothing they publish is missed
   setupNotify(() => mainWindow, join(__dirname, '../build/icon.png'))
   setupGames()
+  setupModHub()
   setupGameFirewallHandlers()
   gamesReady()
+  startModWatch()
   // closing with game servers running asks first (stop them, keep them running, or cancel)
   // (or, with the tray's "keep servers running when the window closes", hides to the tray)
   if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: hideToTrayOnClose })

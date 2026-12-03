@@ -116,3 +116,23 @@ Not done / for later:
   saving is refused by the core anyway, and Palworld's tab shows a banner.
 - UPnP: only checks; when it maps ports it must use portsToOpen.
 - Notify webhook links could move to CoreContext.secrets (one place: notify/store.ts SecretBox).
+
+Mod profiles, update warnings, find the broken mod (branch `profiles`, roadmap #3 #4 #5)
+- shared/mods: types (the ModProfilesAdapter contract), profiles (names, share-code bundles,
+  culprit merging), halving (the wizard's algorithm, dependencies kept together), watch (clean
+  sessions, the warning rule). All pure and tested.
+- core/main/mods: ProfileService, DiagnoseService, hub.ts (IPC, launching a test run, the
+  watcher's wiring). core/main/updates: UpdateWatcher, process polling, typed events.
+- core/ui/mods: ProfileSwitcher, UpdateWarning (in GamePage), DiagnoseWizard.
+- Shared files touched (additive): shared/games/types.ts (GameMain.profiles?), core/main/games.ts
+  (serverStateListeners; profile codes in the Share paste box), core/main/main.ts (setup + start),
+  core/main/preload.ts (profiles/updates/diagnose), core/ui/game/GamePage.tsx (the banner).
+- Tests: profile service, PZ and Valheim adapters, watcher with fake appmanifests (build
+  changes, clean/short/crashed sessions, servers, rollback + undo, alerts), halving (single,
+  pair, dependencies, not-mods, worst cases), diagnose service, BepInEx and console.txt
+  heuristics with realistic fixture logs.
+- Smoke: built app, throwaway profile under C:\GHTest\profiles (fake Valheim library on build
+  20000002 with a last working setup on 20000001, BepInEx log with a failing mod, a fake
+  Zomboid folder). Update warning, switcher, share code, wizard from log culprits to "Found it",
+  restore, turn off / back on, PZ "Your game" list. Screenshots in C:\GHTest\profiles\shots.
+  No game or server started.

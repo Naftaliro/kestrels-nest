@@ -10,6 +10,8 @@ import type { GameTabProps } from '../../../shared/games/ui'
 import { useAppStore } from './store/useAppStore'
 import { pzApi } from './api'
 import ModsPanel from './components/ModsPanel'
+import ClientModsPanel from './components/ClientModsPanel'
+import ProfileSwitcher from '../../../core/ui/mods/ProfileSwitcher'
 import RollbackDialog from './components/RollbackDialog'
 import Setup from './pages/Setup'
 import Home from './pages/Home'
@@ -89,11 +91,19 @@ function ServerPicker({ label, pick }: { label: string; pick: ReturnType<typeof 
   )
 }
 
+// Mods: the player's own game (mod profiles over the main menu's mod list), then each
+// server's own list, as Knox had it
 export function ModsTab() {
   const pick = useServerPick()
-  if (!pick.profiles.length) return <ServerPicker label="Mods" pick={pick} />
+  const [refresh, setRefresh] = useState(0)
   return (
     <div className="h-full overflow-y-auto p-6 space-y-4">
+      <h2 className="text-lg font-semibold text-hub-text">Your game</h2>
+      <ProfileSwitcher gameId="pz" gameName="Project Zomboid" onChange={() => setRefresh(n => n + 1)}
+        subtitle="The mods your own game loads: single-player, and the main menu before you join a server. Switching never deletes anything." />
+      <ClientModsPanel refresh={refresh} />
+      <h2 className="text-lg font-semibold text-hub-text pt-2">Your servers</h2>
+      <p className="text-sm text-hub-subtext -mt-2">Every server keeps its own mod list. Players get a server's mods from Steam when they join.</p>
       <ServerPicker label="Mods" pick={pick} />
       {pick.profile && <ModsPanel key={pick.profile.id} profile={pick.profile} />}
     </div>

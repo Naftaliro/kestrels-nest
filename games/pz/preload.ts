@@ -191,6 +191,14 @@ export function pzPreload(ipcRenderer: GameIpcRenderer) {
       installPackFixes: (path: string, worldSavePath?: string) => ipcRenderer.invoke('client:installPackFixes', path, worldSavePath),
     },
 
+    // client mod profiles: what's in one, and the mods the game can load (the profile
+    // switching itself is the core's window.hub.profiles)
+    clientMods: {
+      installed: () => ipcRenderer.invoke('clientMods:installed'),
+      profile: (id: string) => ipcRenderer.invoke('clientMods:profile', id),
+      setList: (id: string, mods: unknown[]) => ipcRenderer.invoke('clientMods:setList', id, mods),
+    },
+
     // World management
     world: {
       wipe: (serverName: string, dataPath: string) => ipcRenderer.invoke('world:wipe', serverName, dataPath),

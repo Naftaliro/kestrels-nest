@@ -1,0 +1,39 @@
+[Message:   BepInEx] BepInEx 5.4.2360 - valheim (12/3/2026 2:10:41 PM)
+[Info   :   BepInEx] Running under Unity v2022.3.50.8521881
+[Message:   BepInEx] Preloader started
+[Info   :   BepInEx] Loaded 1 patcher method from [BepInEx.Preloader 5.4.2360.0]
+[Message:   BepInEx] Preloader finished
+[Message:   BepInEx] Chainloader ready
+[Message:   BepInEx] Chainloader started
+[Info   :   BepInEx] 6 plugins to load
+[Warning:   BepInEx] Plugin [BetterArchery 1.9.2] targets a wrong version of BepInEx (5.4.19) and might not work until you update
+[Error  :   BepInEx] Could not load [Epic Loot 0.9.38] because it has missing dependencies: randyknapp.mods.auga (v1.3.0 or newer)
+[Info   :   BepInEx] Loading [Jotunn 2.30.3]
+[Message:     Jotunn] Version 2.30.3 is running
+[Info   :   BepInEx] Loading [PlantEverything 1.18.1]
+[Info   :   BepInEx] Loading [Map Sharing 1.1.0]
+[Info   :   BepInEx] Loading [Valheim Plus 0.9.9.11]
+[Error  :   BepInEx] Error loading [Valheim Plus 0.9.9.11] : Exception has been thrown by the target of an invocation.
+System.Reflection.TargetInvocationException: Exception has been thrown by the target of an invocation. ---> System.MissingMethodException: Method not found: void ZNet.SetServerPassword(string)
+  at ValheimPlus.ValheimPlusPlugin.Awake () [0x0004c] in <8f1d3a2b0c4e4f6a9d2e7b1c5a3f0e9d>:0
+  at (wrapper managed-to-native) System.Reflection.RuntimeMethodInfo.InternalInvoke(System.Reflection.RuntimeMethodInfo,object,object[],System.Exception&)
+[Info   :   BepInEx] Loading [BetterArchery 1.9.2]
+[Message:   BepInEx] Chainloader startup complete (4 loaded, 1 skipped, 1 failed)
+[Info   : Unity Log] 12/03/2026 14:11:02: Valheim version: l-0.220.5 (network version 34)
+[Error  : Unity Log] Failed to create agent because it is not close enough to the NavMesh
+[Error  : Unity Log] NullReferenceException: Object reference not set to an instance of an object
+Stack trace:
+PlantEverything.PlantEverything.InitPieceRefs () (at <a1b2c3d4e5f60718293a4b5c6d7e8f90>:0)
+PlantEverything.PlantEverything.ObjectDBAwake (ObjectDB __instance) (at <a1b2c3d4e5f60718293a4b5c6d7e8f90>:0)
+ObjectDB.Awake () (at <0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f>:0)
+[Error  :PlantEverything] Could not find piece table for cultivator; plant pieces were not added
+[Error  : Unity Log] ArgumentException: The Object you want to instantiate is null.
+Stack trace:
+UnityEngine.Object.Instantiate (UnityEngine.Object original) (at <00000000000000000000000000000000>:0)
+Player.UpdatePlacementGhost (System.Boolean flashGuardStone) (at <0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f>:0)
+[Error  : Unity Log] NullReferenceException: Object reference not set to an instance of an object
+Stack trace:
+PlantEverything.PlantEverything.InitPieceRefs () (at <a1b2c3d4e5f60718293a4b5c6d7e8f90>:0)
+ZNetScene.Awake () (at <0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f>:0)
+[Error  :PlantEverything] Could not find piece table for cultivator; plant pieces were not added
+[Info   :MapSharing] Map shared with 0 players

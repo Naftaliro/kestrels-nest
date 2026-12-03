@@ -1,0 +1,28 @@
+LOG  : General      f:0, t:1764786000101> version=42.12.3 7c1fd3f0 2025-11-20 14:02:12 (ZB)
+LOG  : General      f:0, t:1764786000102> cachedir set to "C:\Users\Player\Zomboid"
+LOG  : Mod          f:0, t:1764786004410> loading tsarslib
+LOG  : Mod          f:0, t:1764786004412> mod "tsarslib" overrides media/scripts/vehicles/template_tsar.txt
+LOG  : Mod          f:0, t:1764786004520> loading BetterSortCC
+LOG  : Mod          f:0, t:1764786004601> loading SpnCloth
+LOG  : Mod          f:0, t:1764786004702> loading ModManager
+LOG  : Lua          f:0, t:1764786009011> Loading: C:/Program Files (x86)/Steam/steamapps/workshop/content/108600/2392709985/mods/tsarslib/42/media/lua/shared/TsarLib.lua
+ERROR: General      f:0, t:1764786009300, st:3,301> ExceptionLogger.logException> Exception thrown
+	java.lang.RuntimeException: attempted index: getModData of non-table: null at KahluaThread.tableget line:1689.
+	at se.krka.kahlua.vm.KahluaThread.tableget(KahluaThread.java:1689)
+	at se.krka.kahlua.vm.KahluaThread.luaMainloop(KahluaThread.java:493)
+LOG  : General      f:0, t:1764786009301> -----------------------------------------
+STACK TRACE
+-----------------------------------------
+function: initSortRules -- file: BetterSorting.lua line # 88 | MOD: Better Sorting
+function: OnGameBoot -- file: BetterSorting.lua line # 12 | MOD: Better Sorting
+ERROR: General      f:0, t:1764786009302, st:3,302> ExceptionLogger.logException> Exception thrown
+	java.lang.RuntimeException: attempted index: getModData of non-table: null at KahluaThread.tableget line:1689.
+	at se.krka.kahlua.vm.KahluaThread.tableget(KahluaThread.java:1689)
+LOG  : General      f:0, t:1764786009303> -----------------------------------------
+STACK TRACE
+-----------------------------------------
+function: initSortRules -- file: BetterSorting.lua line # 88 | MOD: Better Sorting
+ERROR: General      f:0, t:1764786010000, st:3,999> ScriptManager.ParseScript> Error parsing item SpnCloth.Hoodie_Black: unknown field "BodyLocation=Hoodie2" in C:/Program Files (x86)/Steam/steamapps/workshop/content/108600/2087000001/mods/SpnCloth/42/media/scripts/clothing.txt
+ERROR: General      f:0, t:1764786010100, st:4,100> visitFileFailed> java.nio.file.NoSuchFileException: C:\Program Files (x86)\Steam\steamapps\workshop\content\108600\2392709985\mods\tsarslib\42\media\AnimSets
+ERROR: General      f:120, t:1764786071000, st:61,100> GameWindow.uncaughtException> Unhandled java.lang.OutOfMemoryError thrown by thread MainThread.
+	java.lang.OutOfMemoryError: Java heap space

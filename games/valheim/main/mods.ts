@@ -40,6 +40,8 @@ export interface SetFile {
   // BepInExPack version in the set
   loader?: string
   mods: ModEntry[]
+  // a working copy made by "find the broken mod" (core/main/mods/diagnose.ts)
+  temporary?: boolean
 }
 
 export const SET_FILE = 'gamehub-mods.json'
@@ -63,6 +65,7 @@ export function readSet(dir: string): SetFile {
     name: typeof raw?.name === 'string' ? raw.name : 'Mods',
     createdAt: typeof raw?.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
     ...(typeof raw?.loader === 'string' ? { loader: raw.loader } : {}),
+    ...(raw?.temporary === true ? { temporary: true } : {}),
     mods: Array.isArray(raw?.mods) ? raw!.mods.filter(m => m && typeof m.fullName === 'string' && typeof m.version === 'string').map(m => ({
       fullName: m.fullName, version: m.version, enabled: m.enabled !== false, root: m.root !== false,
       ...(m.side ? { side: m.side } : {}), dirs: Array.isArray(m.dirs) ? m.dirs.filter(d => typeof d === 'string') : [],
