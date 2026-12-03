@@ -3,8 +3,9 @@
 
 import type { GameUi } from '../shared/games/ui'
 import { pzUi } from './pz/ui'
+import { valheimUi } from './valheim/ui'
 
-export const GAME_UIS: readonly GameUi[] = [pzUi]
+export const GAME_UIS: readonly GameUi[] = [pzUi, valheimUi]
 
 export function gameUi(id: string): GameUi | undefined {
   return GAME_UIS.find(g => g.id === id)

@@ -34,6 +34,17 @@ import {
 import { exportBundle, importBundle, previewLines, compareWithHost, joinInfo } from './share'
 import { findClient, launchSpec } from './client'
 import { THUNDERSTORE_HOSTS } from './modIndex'
+import { installDirProblem, insidePickedFolder } from '../../../core/main/security/allowedPaths'
+
+// where SteamCMD may put the server: the default folder, one a server already uses, or one the
+// user picked in a folder dialog; never a system folder (installDirProblem)
+function checkedInstallDir(ctx: CoreContext, dir: string): string {
+  const known = [defaultInstallDir(ctx), ...listServers(ctx).map(s => s.installDir)]
+  if (!known.includes(dir) && !insidePickedFolder(dir)) throw new Error('Pick the folder with "Choose another folder" first.')
+  const why = installDirProblem(dir)
+  if (why) throw new Error(why)
+  return dir
+}
 
 // servers running now (the supervisor's states, as the provider's hook sees them)
 const running = new Set<string>()
@@ -229,7 +240,7 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     const s = createServer(ctx(), {
       ...(typeof i.name === 'string' ? { name: i.name.trim() } : {}), ...(typeof i.world === 'string' ? { world: i.world.trim() } : {}),
       ...(typeof i.password === 'string' ? { password: i.password } : {}), ...(typeof i.crossplay === 'boolean' ? { crossplay: i.crossplay } : {}),
-      ...(typeof i.installDir === 'string' && i.installDir.trim() ? { installDir: i.installDir.trim() } : {}),
+      ...(typeof i.installDir === 'string' && i.installDir.trim() ? { installDir: checkedInstallDir(ctx(), i.installDir.trim()) } : {}),
       ...(i.preset && typeof i.preset === 'string' && i.preset !== 'normal' ? { modifierMode: 'apply' as const, preset: i.preset as never } : {}),
     })
     return { server: serverView(ctx(), s.id) }
@@ -249,7 +260,7 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     return {}
   }))
   ipc.handle('servers:install', wrap(async (dir: unknown, validate: unknown) => {
-    const target = typeof dir === 'string' && dir.trim() ? dir.trim() : defaultInstallDir(ctx())
+    const target = checkedInstallDir(ctx(), typeof dir === 'string' && dir.trim() ? dir.trim() : defaultInstallDir(ctx()))
     return installServer(ctx(), target, validate !== false)
   }))
   ipc.handle('servers:start', wrap(async (id: unknown) => controller().start(String(id))))
@@ -413,7 +424,10 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     }
   }))
   ipc.handle('play:setClientDir', wrap(async (dir: unknown) => {
-    saveSettings(ctx(), { clientDir: typeof dir === 'string' && dir.trim() ? dir.trim() : undefined })
+    const d = typeof dir === 'string' && dir.trim() ? dir.trim() : undefined
+    // the mod loader's starter files go into this folder: only one the user picked, with the game in it
+    if (d && (!insidePickedFolder(d) || !['valheim.exe', 'valheim.x86_64'].some(f => existsSync(join(d, f))))) throw new Error("That folder doesn't have Valheim in it.")
+    saveSettings(ctx(), { clientDir: d })
     return {}
   }))
   ipc.handle('play:launch', wrap(async (profileId: unknown, join: unknown) => {

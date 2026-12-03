@@ -4,18 +4,13 @@
 
 import { existsSync, readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
-import type { ConfigFileDescriptor, ConfigProvider, CoreContext } from '../../../shared/games/types'
-import { SERVER_FORM, CFG_CODEC, cfgSchema, cfgFileId } from '../shared/coreSchemas'
+import type { ConfigProvider, CoreContext } from '../../../shared/games/types'
+import { CFG_CODEC, cfgSchema, cfgFileId } from '../shared/coreSchemas'
 import { normalizeServer, isServerId, toValheimProfile } from '../shared/storedServer'
 import { validateServerProfile } from '../shared/serverArgs'
 import { getServer, listServers, saveServer, readJson } from './store'
 import { serverFile, serverModsDir, profileDir, saveDirOf, logFileOf } from './paths'
 import { isProfileId, readSet } from './mods'
-
-export const SERVER_FILE: ConfigFileDescriptor = {
-  id: 'server', label: 'Server settings', format: 'json', scope: 'server', schema: SERVER_FORM,
-  help: "Valheim has no settings file: these are what the app starts the server with.",
-}
 
 // a scope is a server (s-...) or a client profile (p-...)
 export function setDirOfScope(ctx: CoreContext, scope: string | null): string | null {

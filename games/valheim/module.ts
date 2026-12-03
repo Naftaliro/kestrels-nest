@@ -1,13 +1,14 @@
-// Valheim: registered so it shows in the library, with "coming soon" tabs. Its pure logic is
-// being written on the `valheim` branch under games/valheim/shared/ (arg builders, world
-// files, config schemas) against this contract; the main side and screens come after.
+// Valheim: dedicated servers (crossplay, join codes, snapshots), mod profiles from
+// Thunderstore with BepInEx, configs and share codes. Pure logic in games/valheim/shared, the
+// main side in games/valheim/main, the screens in games/valheim/ui.
 
 import type { GameDescriptor } from '../../shared/games/types'
+import { SERVER_FORM } from './shared/coreSchemas'
 
 export const valheimGame: GameDescriptor = {
   id: 'valheim',
   name: 'Valheim',
-  status: 'coming-soon',
+  status: 'ready',
   art: { accent: 'teal', initials: 'VH', tagline: 'A brutal exploration and survival game.' },
   steamAppId: 892970,
   serverSteamAppId: 896660,
@@ -30,6 +31,14 @@ export const valheimGame: GameDescriptor = {
     ],
   },
   mods: { sources: ['thunderstore'], loader: { id: 'bepinex', name: 'BepInEx' } },
+  // the server's settings (Valheim has none on disk: the app keeps them as JSON and starts the
+  // server with them). Each mod's .cfg is added per server or profile by the main side
+  configs: {
+    files: [{
+      id: 'server', label: 'Server settings', format: 'json', scope: 'server', schema: SERVER_FORM,
+      help: 'Valheim has no settings file: these are what the app starts the server with.',
+    }],
+  },
   roadmap: {
     launch: 'Start Valheim with your mods from here, in one click.',
     server: 'Host your own world for friends: name, password, crossplay, public or friends only.',
@@ -38,7 +47,8 @@ export const valheimGame: GameDescriptor = {
     saves: 'Snapshots of your worlds you can go back to.',
     share: 'One code that gives friends the same mods and the server address.',
   },
-  // The example of a labeled fix (a stub: nothing applies it until Valheim's main side exists).
+  // The example of a labeled fix. Nothing applies it automatically: the app never edits Steam's
+  // files, so the Play tab shows the launch option to paste instead (games/valheim/ui/PlayTab).
   // Real problem: under Proton, Wine loads its own winhttp.dll, so the mod loader never starts
   compatFixes: [
     {
