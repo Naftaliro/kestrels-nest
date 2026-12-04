@@ -24,3 +24,11 @@ Done: vanilla and modded (tModLoader) servers, new worlds without the game's men
 on the server, matching the player's tModLoader, world snapshots, share codes with the exact mod
 list. Next: the Linux checks in docs/TERRARIA.md section 6; TCP firewall rules in the core;
 tModLoader ModConfigs in the Configs tab (JSON, nested); a Journey/secret-seed preset picker.
+
+## Headless server mode (branch `headless`, roadmap #8)
+
+Built: `kestrels-nest --headless` serves the app's own window to paired browsers (pairing code,
+per-device cookie, HTTPS on the LAN, a fail-closed IPC allowlist). Design, threat model, systemd
+units and the review: docs/HEADLESS.md. Not built yet: the desktop app as a client ("Remote" in
+the sidebar, plan in docs/HEADLESS.md section 6), roles (a "viewer" device), and a graceful stop
+for a windowless Windows host.

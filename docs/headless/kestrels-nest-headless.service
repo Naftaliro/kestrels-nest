@@ -1,0 +1,33 @@
+# Kestrel's Nest without a screen, as a systemd USER service (docs/HEADLESS.md, "Running it").
+#
+#   mkdir -p ~/.config/systemd/user
+#   cp kestrels-nest-headless.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now kestrels-nest-headless
+#   sudo loginctl enable-linger "$USER"     # keep it running when nobody is logged in
+#   kestrels-nest --pair                    # a pairing code for your browser
+#   journalctl --user -u kestrels-nest-headless -f
+#
+# ExecStart: the .deb and pacman packages put the app on PATH as kestrels-nest. With the
+# AppImage, use its full path instead (for example %h/Apps/Kestrels-Nest.AppImage).
+# Add --lan to reach it from other computers (HTTPS, check the fingerprint when pairing).
+
+[Unit]
+Description=Kestrel's Nest (headless)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/kestrels-nest --headless
+# Stopping the service saves and stops the game servers first (up to 2 minutes for big
+# worlds). Only the app gets the stop signal: it stops the servers itself, in their own
+# graceful way, and with --keep-servers-on-exit it leaves them running for the next start
+# to pick up again.
+KillMode=process
+TimeoutStopSec=150
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
