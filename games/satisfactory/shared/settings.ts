@@ -8,7 +8,6 @@
 
 import type { ConfigSchema } from '../../../shared/config/schema'
 import { ueKey } from './ueIni'
-import { MAX_PLAYERS } from './constants'
 
 export type ApiFieldType = 'bool' | 'minutes' | 'enum' | 'int'
 
@@ -92,17 +91,12 @@ export function cleanApiChanges(fields: ApiField[], values: Record<string, unkno
   return { changes, problems }
 }
 
-// ── The ini files (core config editor) ──
+// ── The ini files ──
+// Game.ini's MaxPlayers is written by the app before every start (the server deletes Game.ini
+// when it stops); Engine.ini is in the core config editor.
 
 export const GAME_SESSION = '/Script/Engine.GameSession'
 export const MAX_PLAYERS_KEY = ueKey(GAME_SESSION, 'MaxPlayers')
-
-export const GAME_INI_SCHEMA: ConfigSchema = {
-  categories: ['Players'],
-  fields: [
-    { key: MAX_PLAYERS_KEY, label: 'Max players', type: 'int', min: 1, max: MAX_PLAYERS, default: 4, category: 'Players', help: 'The game\'s own limit is 4 unless this is set. More than 8 needs a strong PC and a good upload speed.' },
-  ],
-}
 
 export const ENGINE_INI_SCHEMA: ConfigSchema = {
   categories: ['Saves', 'Network'],

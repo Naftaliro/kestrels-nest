@@ -8,7 +8,7 @@
 import type { GameDescriptor } from '../../shared/games/types'
 import { SATISFACTORY_CLIENT_APP_ID, SATISFACTORY_SERVER_APP_ID } from './shared/constants'
 import { SATISFACTORY_SERVER_TEMPLATE } from './shared/serverTemplate'
-import { ENGINE_INI_SCHEMA, GAME_INI_SCHEMA } from './shared/settings'
+import { ENGINE_INI_SCHEMA } from './shared/settings'
 
 const PLAYER_MODS_NOTE = 'Server mods are installed here from ficsit.app. Players need the same mods: the share code lists them and the Play tab shows what each player is missing. Installing them on players\' PCs from the app is planned; until then players use the Satisfactory Mod Manager.'
 
@@ -36,10 +36,6 @@ export const satisfactoryGame: GameDescriptor = {
   mods: { sources: ['custom'] },
   configs: {
     files: [
-      {
-        id: 'game', label: 'Players (Game.ini)', format: 'ini', scope: 'server', schema: GAME_INI_SCHEMA, writeWhen: 'stopped',
-        help: 'How many players fit. The server reads it when it starts and may write its ini files back when it stops, so change it while it\'s stopped.',
-      },
       {
         id: 'engine', label: 'Saves and network (Engine.ini)', format: 'ini', scope: 'server', schema: ENGINE_INI_SCHEMA, writeWhen: 'stopped',
         help: 'How many autosaves are kept, and network timing. Change it while the server is stopped.',

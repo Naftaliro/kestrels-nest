@@ -120,7 +120,7 @@ function FieldGroup({ s, kind, title, icon, fields, values, pending, live, known
 
 function IniFiles({ s, files }: { s: ServerView; files: ConfigFileDescriptor[] }) {
   const { states, refresh } = useSf()
-  const [fileId, setFileId] = useState(files[0]?.id || 'game')
+  const [fileId, setFileId] = useState(files[0]?.id || 'engine')
   const [busy, setBusy] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const state = stateOf(s, states)
@@ -140,7 +140,7 @@ function IniFiles({ s, files }: { s: ServerView; files: ConfigFileDescriptor[] }
       <div className="px-5 pt-5">
         <CardHeader icon={<FileText size={18} />} title="Server files" subtitle="A few settings that live in the server's ini files." />
         <div className="flex gap-2 flex-wrap mb-3" role="tablist" aria-label="File">
-          {files.map(f => (
+          {files.length > 1 && files.map(f => (
             <button key={f.id} role="tab" aria-selected={f.id === fileId} onClick={() => setFileId(f.id)}
               className={`h-9 px-3 rounded-lg border text-sm ${f.id === fileId ? 'border-hub-accent bg-hub-accent/10 text-hub-text' : 'border-hub-border text-hub-subtext hover:text-hub-text'}`}>{f.label}</button>
           ))}
