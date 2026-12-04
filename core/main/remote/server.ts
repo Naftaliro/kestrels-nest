@@ -185,6 +185,7 @@ export class RemoteServer {
       }
 
       // pages that need no device
+      if (method === 'GET' && path === '/favicon.ico') { this.headers(res, { 'Cache-Control': 'no-cache' }); res.statusCode = 204; res.end(); return }
       if (method !== 'POST' && (path === '/pair' || path === '/pair.js' || path === '/pair.css')) return this.pairAsset(res, path)
       if (method === 'POST' && path === '/api/pair') return await this.pair(req, res, ip)
 
