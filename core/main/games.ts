@@ -45,6 +45,11 @@ export function secretsOf(id: string): GameSecrets {
   return secretStores.get(id)!
 }
 
+// true when a text holds a secret the app keeps for any game (a file about to go to the window)
+export function holdsStoredSecret(text: string): boolean {
+  return GAME_MAINS.some(g => { try { return leaksSecret(text, allSecretValues(secretsOf(g.id))) } catch { return false } })
+}
+
 export function contextFor(id: string): CoreContext {
   const s = loadCoreSettings()
   const dataDir = gameDataDir(id)
