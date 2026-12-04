@@ -72,7 +72,7 @@ export interface ModsView {
   gameDir: string | null
   running: boolean
   status: null | {
-    nml: { installed: boolean; version?: string; updateState: 'not-installed' | 'up-to-date' | 'update-available' | 'unknown'; latestVersion?: string; checkError?: string; ncmsPresent: boolean }
+    nml: { installed: boolean; version?: string; updateState: 'not-installed' | 'up-to-date' | 'update-available' | 'unknown'; latestVersion?: string; checkError?: string; ncmsPresent: boolean; hasBackup?: boolean }
     suite: SuiteRow[]
     coreInstalled: number
     coreTotal: number

@@ -128,6 +128,8 @@ export interface NmlStatus {
   ncmsPresent: boolean
   /** A memload variant instead of the plain dll */
   memloadVariant: boolean
+  /** NeoModLoader.dll.bak (the copy from before the last install) is there to go back to */
+  hasBackup?: boolean
 }
 
 export async function readNmlStatus(install: GameInstall): Promise<NmlStatus> {
@@ -135,6 +137,7 @@ export async function readNmlStatus(install: GameInstall): Promise<NmlStatus> {
   let entries: string[] = []
   try { entries = await fs.readdir(install.nativeModsDir) } catch { /* no mods dir yet */ }
   status.ncmsPresent = entries.some(e => /^NCMS.*\.dll$/i.test(e))
+  status.hasBackup = entries.includes('NeoModLoader.dll.bak')
   let dllPath = install.nmlDll
   if (!entries.includes('NeoModLoader.dll') && entries.includes('NeoModLoader_memload.dll')) {
     dllPath = path.join(install.nativeModsDir, 'NeoModLoader_memload.dll')
@@ -266,13 +269,15 @@ export async function installNml(opts: {
   return { installed: true, version: release.version, backupPath, message: `NeoModLoader ${release.version} installed.` }
 }
 
-/** Put the previous NeoModLoader.dll back (after an update that broke something). */
+/**
+ * Put the previous NeoModLoader.dll back (after an update that broke something). The .bak is
+ * moved into place, not copied: left behind it would be the same file as the dll, and "go back"
+ * would be offered again with nothing to go back to. Installing again is the way forward.
+ */
 export async function restoreNmlBackup(install: GameInstall, isGameRunning: () => Promise<boolean>): Promise<boolean> {
   if (await isGameRunning()) return false
   const bak = `${install.nmlDll}.bak`
   try { await fs.access(bak) } catch { return false }
-  const tmp = `${install.nmlDll}.restore-${process.pid}`
-  await fs.copyFile(bak, tmp)
-  await fs.rename(tmp, install.nmlDll)
+  await fs.rename(bak, install.nmlDll)
   return true
 }

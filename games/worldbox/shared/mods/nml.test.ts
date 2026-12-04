@@ -116,7 +116,11 @@ describe.skipIf(!hasRealDll)('with the real NeoModLoader.dll (read-only)', () =>
     const status = await readNmlStatus(g)
     expect(nmlUpdateState(status, release)).toBe('up-to-date')
     expect(status.version).toBe(readPeVersion(real)!.strings.FileVersion)
+    expect(status.hasBackup).toBe(true)
     expect(await restoreNmlBackup(g, async () => false)).toBe(true)
     expect(readFileSync(g.nmlDll, 'utf8')).toBe('old loader')
+    // moved, not copied: nothing left to "go back" to until the next install
+    expect((await readNmlStatus(g)).hasBackup).toBe(false)
+    expect(await restoreNmlBackup(g, async () => false)).toBe(false)
   })
 })

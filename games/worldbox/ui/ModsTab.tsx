@@ -97,11 +97,11 @@ function NmlCard({ view, busy, running, run }: { view: ModsView; busy: string | 
             {nml.installed ? 'Update NeoModLoader' : 'Install NeoModLoader'}
           </Button>
         )}
-        {nml.installed && <Button variant="ghost" icon={<Undo2 size={16} />} disabled={running || !!busy} onClick={() => run('nml-undo', () => call('mods:nmlUndo'), 'The earlier NeoModLoader is back')}>Go back to the earlier version</Button>}
+        {nml.installed && nml.hasBackup && <Button variant="ghost" icon={<Undo2 size={16} />} disabled={running || !!busy} onClick={() => run('nml-undo', () => call('mods:nmlUndo'), 'The earlier NeoModLoader is back')}>Go back to the earlier version</Button>}
       </div>
       {nml.checkError && <p className={HELP}>Couldn't check for a newer version: {nml.checkError}</p>}
       {nml.ncmsPresent && <p className={HELP}>The old NCMS loader is also in the game. NeoModLoader's own instructions say to remove it.</p>}
-      <p className={HELP}>From NeoModLoader's GitHub releases (WorldBoxOpenMods/ModLoader), checked against the size and checksum the release lists. The old copy is kept so you can go back.</p>
+      <p className={HELP}>From NeoModLoader's GitHub releases (WorldBoxOpenMods/ModLoader), checked against the size and checksum the release lists. The copy it replaces is kept so you can go back once.</p>
     </Card>
   )
 }
