@@ -263,3 +263,14 @@ Remaining
   - World & zombies only has "Most changed" until the server is installed (the list comes
     from the server's files).
   - NSIS uninstall step: compiled into the installer, not run on a real machine yet.
+
+Who can find this server? (branch `listing`)
+------------------------------------------
+  - ServerListingChoice({ listing, value, onChange, friendsJoin?, problem?, disabled?,
+    showQuestion = true }) in core/ui/game/ServerListing.tsx: the question with two big choices
+    (Segmented): "Just friends" (pre-selected, "Not in the public server list. Friends still get
+    in.") and "Everyone". Under it, the line for the picked one (how friends get in / what
+    Everyone means), the game's caveat, a problem line. Put it right under the server name.
+  - ServerListingNote({ listing }): the one line for games with no question (always listed / no
+    public list). ServerListingCard: the same question in a card on a server's page; it saves on
+    click and can say when the change takes effect.

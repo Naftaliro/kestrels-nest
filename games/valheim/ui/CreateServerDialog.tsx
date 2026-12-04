@@ -4,6 +4,11 @@
 import { useState } from 'react'
 import { Server } from 'lucide-react'
 import { Button, Details, Dialog, toast } from '../../../core/ui/ds'
+import { ServerListingChoice } from '../../../core/ui/game/ServerListing'
+import { DEFAULT_VISIBILITY } from '../../../shared/games/listing'
+import type { ServerVisibility } from '../../../shared/games/types'
+import { valheimGame } from '../module'
+import { valheimFriendsJoin, valheimListingProblem } from '../shared/listing'
 import { call, hub, FIELD, LABEL, HELP } from './api'
 import { useVh } from './store'
 import { createProblems, PRESETS } from './logic'
@@ -15,18 +20,20 @@ export default function CreateServerDialog() {
   const [world, setWorld] = useState('MyWorld')
   const [password, setPassword] = useState('')
   const [crossplay, setCrossplay] = useState(true)
+  const [visibility, setVisibility] = useState<ServerVisibility>(DEFAULT_VISIBILITY)
   const [preset, setPreset] = useState('normal')
   const [installDir, setInstallDir] = useState('')
   const [busy, setBusy] = useState(false)
   const [tried, setTried] = useState(false)
   const problems = createProblems({ name, world, password })
+  const listingProblem = valheimListingProblem(visibility, password)
   const dir = installDir || servers[0]?.installDir || defaultInstallDir
 
   const create = async () => {
     setTried(true)
-    if (Object.keys(problems).length) return
+    if (Object.keys(problems).length || listingProblem) return
     setBusy(true)
-    const r = await call<{ server: ServerView }>('servers:create', { name, world, password, crossplay, preset, installDir: dir })
+    const r = await call<{ server: ServerView }>('servers:create', { name, world, password, crossplay, visibility, preset, installDir: dir })
     setBusy(false)
     if (!r.success) { toast({ tone: 'danger', title: "The server wasn't made", body: r.message }); return }
     closeCreate()
@@ -53,6 +60,8 @@ export default function CreateServerDialog() {
           <input id="vh-name" className={FIELD} value={name} onChange={e => setName(e.target.value)} maxLength={64} />
           {tried && problems.name && <p className="text-xs text-hub-danger mt-1">{problems.name}</p>}
         </div>
+        <ServerListingChoice listing={valheimGame.server?.listing} value={visibility} onChange={setVisibility}
+          friendsJoin={valheimFriendsJoin(crossplay)} problem={tried ? listingProblem : undefined} />
         <div>
           <label className={LABEL} htmlFor="vh-world">World</label>
           <input id="vh-world" className={FIELD} value={world} onChange={e => setWorld(e.target.value)} maxLength={64} />

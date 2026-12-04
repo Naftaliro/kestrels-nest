@@ -274,3 +274,6 @@ Passed in 67 s:
 
 Only the test's own server process was started and stopped (the core's supervisor, by its PID).
 The game also opens UDP 11000 for its LAN announcer by itself.
+
+## Public listing (branch `listing`)
+New servers ask "Who can find this server?": Just friends writes `ServerVisibility` 0, Everyone 2. Before, a new server kept the shipped file's 2 (public). A server on 1 shows as Just friends and stays 1 until changed on the Server tab. See docs/GAMES.md, "Public listing".

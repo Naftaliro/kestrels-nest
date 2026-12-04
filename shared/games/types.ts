@@ -130,6 +130,31 @@ export interface CompatFix {
   gives?: SupportLevel
 }
 
+// Who can find a server: the question every new server asks (core/ui/game/ServerListing.tsx).
+//   friends   not in the game's public server list; friends still join with the share code,
+//             the join link, the address (and the password if there is one)
+//   everyone  in the game's public server list
+export type ServerVisibility = 'friends' | 'everyone'
+
+// What "public" means for one game's servers, so the core asks the question the same way for
+// every game (and the game only maps the answer to its own setting):
+//   choice  the game has a public list and a way to stay off it: the app asks, "Just friends" first
+//   always  the game lists every online server and has no way to hide one: no question, said plainly
+//   none    the game has no public server list: no question, one line says why
+export interface ServerListing {
+  kind: 'choice' | 'always' | 'none'
+  // the game's own setting the answer is written to, for docs and diagnostics ("-public 0 / 1")
+  setting?: string
+  // plain words: how friends get in when the server isn't listed (or at all, for always/none)
+  friendsJoin: string
+  // choice: the line under "Everyone" (a password is a good idea)
+  everyone?: string
+  // choice: anything that still shows a "Just friends" server somewhere, said honestly
+  caveat?: string
+  // always / none: the line shown instead of the question
+  why?: string
+}
+
 export interface GameDescriptor {
   // [a-z0-9-], also the IPC namespace (game:<id>:*) and the data folder name
   id: string
@@ -149,7 +174,9 @@ export interface GameDescriptor {
   // configs=Configs, saves=Saves. 'share' is the "Share my setup" button, not a tab
   capabilities: Capability[]
   detect?: DetectHints
-  server?: { defaultPorts: PortSpec[] }
+  // listing: whether and how a server can be kept out of the game's public server list
+  // (required for a ready game with a server; see ServerListing)
+  server?: { defaultPorts: PortSpec[]; listing?: ServerListing }
   mods?: { sources: ModSource[]; loader?: { id: string; name: string } }
   configs?: { files: ConfigFileDescriptor[] }
   // a line for each capability that isn't there yet ("coming soon" tabs say this)

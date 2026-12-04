@@ -217,3 +217,13 @@ Don't Starve Together (branch `dst`, 2026-12-04)
 - The server's own Workshop download failed on this PC without a token; the game downloads mods
   with SteamCMD (core workshopItemArgs) instead. See docs/DST.md section 6.
 - Real test and screenshots: docs/DST.md section 10; screenshots in C:\KNTest\dst\shots.
+
+Who can find this server? (branch `listing`, 2026-12-04)
+- Descriptor server.listing (ServerListing: choice / always / none), shared/games/listing.ts
+  (ServerVisibility, DEFAULT_VISIBILITY 'friends', asVisibility, listingProblems in the registry
+  check), core/ui/game/ServerListing.tsx (ServerListingChoice / ServerListingNote /
+  ServerListingCard). No new IPC channels: games take `visibility` in servers:create.
+- Games: Valheim -public, Palworld -publiclobby, 7 Days to Die ServerVisibility (new servers no
+  longer inherit the shipped 2), PZ Public= (also for a copy of a friend's server); DST always
+  listed (said plainly); Satisfactory and Terraria have no list. Details: docs/GAMES.md.
+- Real run: one Valheim start, see docs/VALHEIM.md "Public listing". PZ: unit tests only.

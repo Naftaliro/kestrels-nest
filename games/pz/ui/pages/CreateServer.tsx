@@ -16,6 +16,10 @@ import { fallbackServerDir } from '../lib/platform'
 import { ModdedPresetList, ReadyToBuild } from '../components/ModdedPresets'
 import { pzApi } from '../api'
 import { Button, Card, Field, Stepper, Switch, inputClass } from '../../../../core/ui/ds'
+import { ServerListingChoice } from '../../../../core/ui/game/ServerListing'
+import { DEFAULT_VISIBILITY } from '../../../../shared/games/listing'
+import type { ServerVisibility } from '../../../../shared/games/types'
+import { PZ_LISTING, pzPublic } from '../../shared/listing'
 
 type Step = 0 | 1 | 2
 
@@ -26,6 +30,8 @@ export default function CreateServer() {
   const [step, setStep] = useState<Step>(0)
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
+  // "Who can find this server?": Public= in the .ini, "Just friends" unless picked
+  const [visibility, setVisibility] = useState<ServerVisibility>(DEFAULT_VISIBILITY)
   const [maxPlayers, setMaxPlayers] = useState(8)
   const [preset, setPreset] = useState<PresetKey>('Apocalypse')
   // the game's own preset files, from the server install
@@ -119,6 +125,8 @@ export default function CreateServer() {
           ...publicIni(host.ini),
           ...(host.baseMap ? { Map: host.baseMap } : {}),
           PublicName: copyName,
+          // their server being listed doesn't make the copy listed: the question on this page decides
+          Public: pzPublic(visibility),
           RCONPort: nextRconPort(),
         },
         sandboxSettings: host.sandbox,
@@ -168,6 +176,7 @@ export default function CreateServer() {
           ...(modded?.iniSettings || {}),
           // what was asked on the first page wins over the preset
           PVP: pvp,
+          Public: pzPublic(visibility),
           PublicName: name.trim(),
           Open: true,
           // each server gets its own RCON port so two can run side by side
@@ -201,7 +210,7 @@ export default function CreateServer() {
   const steps = [{ id: '0', label: 'Name' }, { id: '1', label: 'Difficulty' }, { id: '2', label: 'Mods' }]
 
   // once something's typed or picked, mouse back/forward and Cancel ask before throwing it away
-  const touched = step > 0 || !!name || !!password || pvp || !!moddedKey || preset !== 'Apocalypse' || maxPlayers !== 8
+  const touched = step > 0 || !!name || !!password || pvp || visibility !== DEFAULT_VISIBILITY || !!moddedKey || preset !== 'Apocalypse' || maxPlayers !== 8
   const [leaveOpen, setLeaveOpen] = useState(false)
   const leaveGuard = useLeaveGuard(touched && !creating, () => setLeaveOpen(true))
 
@@ -214,7 +223,7 @@ export default function CreateServer() {
           <div className="space-y-5">
             <div>
               <h1 className="text-2xl font-semibold text-hub-text">What should your server be called?</h1>
-              <p className="text-sm text-hub-subtext mt-1">Only you and your friends see this.</p>
+              <p className="text-sm text-hub-subtext mt-1">Players see it in the game.</p>
             </div>
             <Field label="Server name" error={nameTaken ? 'You already have a server with that name.' : undefined}>
               {id => (
@@ -230,6 +239,8 @@ export default function CreateServer() {
                 />
               )}
             </Field>
+
+            <ServerListingChoice listing={PZ_LISTING} value={visibility} onChange={setVisibility} />
 
             <Card className="space-y-5">
               <Field label="Password (optional)" icon={<Lock size={14} />} hint="Leave it empty and anyone with the address can join.">

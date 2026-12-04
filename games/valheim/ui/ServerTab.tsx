@@ -13,6 +13,10 @@ import { useVh, stateOf } from './store'
 import { serverStatus, milestones, players, ago } from './logic'
 import type { ServerView } from './types'
 import CreateServerDialog from './CreateServerDialog'
+import { ServerListingCard } from '../../../core/ui/game/ServerListing'
+import type { ServerVisibility } from '../../../shared/games/types'
+import { valheimGame } from '../module'
+import { valheimFriendsJoin, valheimPublic, valheimVisibility } from '../shared/listing'
 
 export default function ServerTab(_props: GameTabProps) {
   const { servers, loaded, selected, select, openCreate, states } = useVh()
@@ -94,6 +98,7 @@ function ServerPage({ s }: { s: ServerView }) {
       </Card>
 
       {on && <JoinCard s={s} />}
+      <ListingCard s={s} running={on} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <PlayersCard s={s} running={on} />
@@ -139,6 +144,19 @@ function InstallServer({ s }: { s: ServerView }) {
       <Details label="Where it goes"><p className="text-sm text-hub-subtext break-all">{s.installDir}</p></Details>
     </div>
   )
+}
+
+// "Who can find this server?" for a server that exists: shows what it is now, changes only on a click
+function ListingCard({ s, running }: { s: ServerView; running: boolean }) {
+  const change = async (v: ServerVisibility) => {
+    if (v === 'everyone' && !s.hasPassword) { toast({ tone: 'warn', title: 'Set a password first', body: 'Valheim only lists servers with a password of 5 or more characters (Configs tab, Server settings).' }); return }
+    const r = await call<{ note?: string }>('servers:update', s.id, { public: valheimPublic(v) })
+    if (!r.success) toast({ tone: 'danger', title: "That wasn't changed", body: r.message })
+    else if (r.note) toast({ tone: 'info', title: r.note })
+    useVh.getState().refresh()
+  }
+  return <ServerListingCard listing={valheimGame.server?.listing} value={valheimVisibility(s)} onChange={change} friendsJoin={valheimFriendsJoin(s.crossplay)}
+    footnote={running ? 'A change takes effect when the server starts again.' : undefined} />
 }
 
 function JoinCard({ s }: { s: ServerView }) {

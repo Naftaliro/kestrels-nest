@@ -299,3 +299,6 @@ own --user-data-dir on the same dev server walking every Satisfactory page: no r
 Packaged app (`vite build` + `scripts/build.mjs --win --dir`) with a throwaway --user-data-dir
 opened on the Satisfactory overview; no error lines. No server was started by either.
 Screenshots: C:\KNTest\satisfactory\shots.
+
+## Public listing (branch `listing`)
+Satisfactory has no public server list (players add a server by address in the Server Manager), so the create dialog only says that in one line. See docs/GAMES.md, "Public listing".

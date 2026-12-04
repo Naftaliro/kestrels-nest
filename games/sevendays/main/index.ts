@@ -31,6 +31,8 @@ import { exportBundle, importBundle, previewLines, friendPasswordKey } from './s
 import { checkedDir } from './installDir'
 import { run, saveWorld } from './telnet'
 import { parseSandboxOptions } from '../shared/sandbox'
+import { sevenDaysVisibilityValue } from '../shared/listing'
+import { asVisibility } from '../../../shared/games/listing'
 
 // servers running now (the supervisor's states, as the provider's hook sees them)
 const running = new Set<string>()
@@ -156,7 +158,9 @@ function gameValues(i: Record<string, unknown>): Record<string, string> {
     if (!Number.isInteger(n) || n < 1 || n > MAX_PLAYERS) throw new Error(`Max players is 1 to ${MAX_PLAYERS}.`)
     out.ServerMaxPlayerCount = String(n)
   }
-  if (typeof i.visibility === 'string' && ['0', '1', '2'].includes(i.visibility)) out.ServerVisibility = i.visibility
+  // "Who can find this server?" as the window asks it, or the game's own value
+  if (i.visibility === 'friends' || i.visibility === 'everyone') out.ServerVisibility = sevenDaysVisibilityValue(i.visibility)
+  else if (typeof i.visibility === 'string' && ['0', '1', '2'].includes(i.visibility)) out.ServerVisibility = i.visibility
   if (typeof i.eac === 'boolean') out.EACEnabled = i.eac ? 'true' : 'false'
   return out
 }
@@ -200,7 +204,9 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
   })))
   ipc.handle('servers:create', wrap(async (input: unknown) => {
     const i = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
-    const values = gameValues({ ...i, ...(i.sandboxCode === undefined ? { sandboxCode: DEFAULT_SANDBOX_CODE } : {}) })
+    // a new server is never listed unless "Everyone" was picked (the shipped file says 2, public)
+    const visibility = typeof i.visibility === 'string' && ['0', '1', '2'].includes(i.visibility) ? i.visibility : asVisibility(i.visibility)
+    const values = gameValues({ ...i, visibility, ...(i.sandboxCode === undefined ? { sandboxCode: DEFAULT_SANDBOX_CODE } : {}) })
     const id = newServerId()
     const branch = isBranchName(i.branch) ? i.branch : PUBLIC_BRANCH
     const installDir = typeof i.installDir === 'string' && i.installDir.trim() ? checkedDir(ctx(), i.installDir.trim()) : defaultInstallDir(ctx(), branch)

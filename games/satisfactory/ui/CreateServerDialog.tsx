@@ -6,6 +6,8 @@
 import { useState } from 'react'
 import { Server } from 'lucide-react'
 import { Button, Details, Dialog, Field, Switch, inputClass, toast } from '../../../core/ui/ds'
+import { ServerListingNote } from '../../../core/ui/game/ServerListing'
+import { satisfactoryGame } from '../module'
 import { call, hub } from './api'
 import { useSf, installServer } from './store'
 import { createProblems } from './logic'
@@ -44,6 +46,7 @@ export default function CreateServerDialog() {
         <Field label="Server name" htmlFor="sf-name" error={tried ? problems.name : undefined} hint="What friends see in their Server Manager. Your world gets this name too.">
           <input id="sf-name" className={inputClass()} value={name} onChange={e => setName(e.target.value)} maxLength={64} />
         </Field>
+        <ServerListingNote listing={satisfactoryGame.server?.listing} />
         <Field label="Admin password" htmlFor="sf-admin" error={tried ? problems.adminPassword : undefined}
           hint="Leave it empty and the app makes a strong one. Either way the app keeps it safe and uses it to save and stop the server; you can copy it later.">
           <input id="sf-admin" type="password" className={inputClass()} value={adminPassword} onChange={e => setAdminPassword(e.target.value)} autoComplete="new-password" />

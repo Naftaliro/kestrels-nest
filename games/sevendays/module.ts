@@ -8,6 +8,7 @@ import type { GameDescriptor } from '../../shared/games/types'
 import { SERVERCONFIG_SCHEMA } from './shared/configSchema'
 import { SEVENDAYS_CLIENT_APP_ID, SEVENDAYS_SERVER_APP_ID } from './shared/constants'
 import { SEVENDAYS_SERVER_TEMPLATE } from './shared/serverTemplate'
+import { SEVENDAYS_LISTING } from './shared/listing'
 
 export const sevenDaysGame: GameDescriptor = {
   id: 'sevendays',
@@ -29,7 +30,7 @@ export const sevenDaysGame: GameDescriptor = {
     markers: { win32: ['7DaysToDie.exe', '7dLauncher.exe'], linux: ['7DaysToDie.x86_64', '7DaysToDie.sh'] },
     serverMarkers: { win32: ['7DaysToDieServer.exe'], linux: ['7DaysToDieServer.x86_64'] },
   },
-  server: { defaultPorts: SEVENDAYS_SERVER_TEMPLATE.ports },
+  server: { defaultPorts: SEVENDAYS_SERVER_TEMPLATE.ports, listing: SEVENDAYS_LISTING },
   mods: { sources: ['local', 'nexus'] },
   configs: {
     files: [{

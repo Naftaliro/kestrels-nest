@@ -12,6 +12,8 @@ import type { SettingsTree } from '../../shared/gameConfig'
 import { pzApi } from '../api'
 import { buttonClass } from '../../../../core/ui/ds'
 import { ServerDiscordCard } from '../../../../core/ui/notify/Webhooks'
+import { ServerListingChoice } from '../../../../core/ui/game/ServerListing'
+import { PZ_LISTING, pzPublic, pzVisibility } from '../../shared/listing'
 
 // The settings normal people actually change. Everything else is one click away under "More settings".
 export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
@@ -26,7 +28,7 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
     maxPlayers: profile.maxPlayers,
     memory: profile.memory,
     pvp: profile.iniSettings?.PVP !== false,
-    isPublic: profile.iniSettings?.Public === true,
+    isPublic: pzVisibility(profile.iniSettings) === 'everyone',
     publicDescription: String(profile.iniSettings?.PublicDescription || ''),
     welcome: String(profile.iniSettings?.ServerWelcomeMessage || ''),
     port: profile.port,
@@ -153,7 +155,10 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
 
         <Card title="Gameplay">
           <Toggle label="PvP" hint="Players can hurt each other." value={form.pvp} onChange={v => set('pvp', v)} />
-          <Toggle label="Show in the public server list" hint="Strangers can find and join it. Use a password if you turn this on." value={form.isPublic} onChange={v => set('isPublic', v)} />
+        </Card>
+
+        <Card title="Who can find this server?">
+          <ServerListingChoice showQuestion={false} listing={PZ_LISTING} value={form.isPublic ? 'everyone' : 'friends'} onChange={v => set('isPublic', pzPublic(v))} />
           {form.isPublic && (
             <Field label="Public description">
               <input value={form.publicDescription} onChange={e => set('publicDescription', e.target.value)} className="input" />

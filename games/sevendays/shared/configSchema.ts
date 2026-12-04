@@ -30,8 +30,8 @@ const F: ConfigField[] = [
   // Joining
   { key: 'ServerPassword', label: 'Join password', type: 'password', default: '', secret: true, category: 'Joining', side: 'server', help: 'What friends type to join. Empty: anyone who finds the server can join.' },
   { key: 'ServerVisibility', label: 'Who can find it', type: 'enum', default: '2', category: 'Joining', side: 'server', options: [
-    { value: '2', label: 'Everyone (public server list)' }, { value: '1', label: 'Friends only' }, { value: '0', label: 'Nobody (join by address only)' },
-  ], help: '"Friends only" only works once the first player has joined by address: a dedicated server has no Steam friends of its own.' },
+    { value: '2', label: 'Everyone (public server list)' }, { value: '1', label: 'Steam friends of players on it' }, { value: '0', label: 'Just friends (not listed: join by address)' },
+  ], help: 'New servers from the app start on "Just friends". "Steam friends of players on it" only works once the first player has joined by address: a dedicated server has no Steam friends of its own.' },
   num('ServerMaxPlayerCount', 'Max players', 8, 1, 64, 'Joining', 'How many can play at once. Eight is what the game is made for; more needs a strong PC.'),
   yes('ServerAllowCrossplay', 'Let console players join (crossplay)', false, 'Joining', 'Xbox and PlayStation players can join. Needs the anti-cheat on, no mods, and at most 8 players.'),
   num('ServerReservedSlots', 'Reserved slots', 0, 0, 64, 'Joining', 'Of the max players, this many are kept for players with a set permission level.', { advanced: true }),

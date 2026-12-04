@@ -150,3 +150,19 @@ describe('core only reaches games through the registries', () => {
     expect(bad).toEqual([])
   })
 })
+
+describe('who can find a server (server.listing)', () => {
+  it('every ready server game says whether its servers can stay out of a public list', () => {
+    const kinds = Object.fromEntries(GAMES.filter(g => g.capabilities.includes('server')).map(g => [g.id, g.server?.listing?.kind]))
+    expect(kinds).toEqual({ pz: 'choice', valheim: 'choice', palworld: 'choice', sevendays: 'choice', dst: 'always', satisfactory: 'none', terraria: 'none' })
+    // no dedicated server, so no question at all
+    for (const id of ['lethalcompany', 'repo', 'worldbox']) expect(gameById(id)!.server?.listing).toBeUndefined()
+  })
+
+  it('catches a server game without one, and a listing that leaves friends guessing', () => {
+    const vh = gameById('valheim')!
+    expect(descriptorProblems({ ...vh, server: { defaultPorts: vh.server!.defaultPorts } }).join()).toMatch(/server\.listing/)
+    expect(descriptorProblems({ ...vh, server: { ...vh.server!, listing: { kind: 'choice', friendsJoin: '' } } }).join()).toMatch(/how friends get in|name the game's setting/)
+    expect(descriptorProblems({ ...vh, server: { ...vh.server!, listing: { kind: 'none', friendsJoin: 'By address.' } } }).join()).toMatch(/why there's no question/)
+  })
+})

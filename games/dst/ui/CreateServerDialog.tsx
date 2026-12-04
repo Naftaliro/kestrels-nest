@@ -5,6 +5,8 @@
 import { useState } from 'react'
 import { Server, Globe, Home } from 'lucide-react'
 import { Button, Dialog, Field, Segmented, Switch, inputClass, toast } from '../../../core/ui/ds'
+import { ServerListingNote } from '../../../core/ui/game/ServerListing'
+import { dstGame } from '../module'
 import { call } from './api'
 import { useDst, installServer } from './store'
 import { ACCESS_CHOICES, createProblems } from './logic'
@@ -52,6 +54,7 @@ export default function CreateServerDialog() {
             { id: 'internet', label: ACCESS_CHOICES.internet.label, description: ACCESS_CHOICES.internet.help, icon: <Globe size={16} /> },
             { id: 'home', label: ACCESS_CHOICES.home.label, description: ACCESS_CHOICES.home.help, icon: <Home size={16} /> },
           ]} />
+          {access === 'internet' && <ServerListingNote className="mt-2" listing={dstGame.server?.listing} showQuestion={false} />}
         </div>
         <Field label="World style" htmlFor="dst-style" hint={playstyles.find(p => p.id === playstyle)?.help}>
           <select id="dst-style" className={inputClass()} value={playstyle} onChange={e => setPlaystyle(e.target.value)}>

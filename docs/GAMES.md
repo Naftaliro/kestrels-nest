@@ -76,3 +76,30 @@ conflict with the Satisfactory row next to it).
   (downloaded by the app with SteamCMD, options from modinfo.lua read without running Lua),
   snapshots, share codes listing the mods friends must get. Research and real test: docs/DST.md.
 - Linux needs a real run (docs/DST.md section 11).
+
+## Public listing: "Who can find this server?" (branch `listing`)
+Every new server asks it. **Just friends** is picked by default: the server stays out of the
+game's public server list, and friends still get in with the share code or link (which carry the
+address, or Valheim's join code) and the password. **Everyone** puts it in the public list (a
+password is suggested). Existing servers show the current answer on their Server tab (Project
+Zomboid: the server's Settings) and change it there; nothing changes without a click. How it
+works: docs/ARCHITECTURE.md, "Who can find this server?".
+
+| Game | What the app sets | Just friends: how friends get in | Notes |
+|---|---|---|---|
+| Valheim | `-public 0` / `-public 1` | join code (crossplay) or the address, and the password | The game wants a password of 5+ characters for a listed server, so "Everyone" asks for one. Real run 2026-12-04: a server made with no answer started with `-public 0` (read from the running process) and still got its join code in 42 s. The server log has no line about being listed or not. |
+| Palworld | `-publiclobby` (a "community server") or not | Join Multiplayer Game with the address and port (a share code fills it in) | Xbox and PlayStation players can't type an address: they only find listed (community) servers, so "Just friends" is friends on PC. The old "Let console friends join" switch is this same setting. |
+| 7 Days to Die | `ServerVisibility` 0 or 2 in serverconfig.xml | Join a Game, Connect to IP, with the address (a share code fills it in) | The shipped serverconfig.xml says 2 (public); before this branch a new server kept that (how a smoke test server once showed up in the public list). New servers now get 0. A server someone set to 1 (Steam friends of players on it) shows as "Just friends" and stays 1 until they pick again. |
+| Project Zomboid | `Public=false` / `true` in the server's .ini | Join, Add server, with the address and port (a share code fills it in) | Hosting guides say Steam's own server list (in the Steam app, not the game) can still show a Steam server; the app says so under "Just friends". A copy of a friend's server (server pack) follows the question, never their Public value. Unit tests only. |
+| Don't Starve Together | nothing to set | Browse Games, find it by name (the share code says the name), or `c_connect` with the address | The game lists every online server in its browser and has no way to hide one (Klei's dedicated server guide), so there's no question: the dialog and the Server tab say so and suggest a password. "Only my home network" servers aren't listed, but can't be joined from outside. |
+| Satisfactory | nothing to set | Server Manager, Add Server, with the address | No public server list: the dialog says so in one line. |
+| Terraria (vanilla and tModLoader) | nothing to set | Multiplayer, Join via IP, with the address | No public server list (the app starts tModLoader with `-nosteam`): one line in the dialog. |
+| Lethal Company, R.E.P.O., WorldBox | | | No dedicated server, so no question. |
+
+Share codes don't depend on the listing: for every game they hold the address the host typed
+(Valheim: also the join code). For a "Just friends" server that address is how friends find it,
+so put it in when making the code (Valheim with crossplay works without one).
+
+Checked in the dev app (throwaway profile, no renderer errors): the create flow of all seven server
+games, "Everyone" picked in Valheim, 7 Days to Die and Project Zomboid, and an existing server's
+card on Valheim, 7 Days to Die and Palworld. Screenshots: C:\KNTest\listing\shots.

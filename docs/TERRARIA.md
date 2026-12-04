@@ -191,3 +191,6 @@ eal-test.log.
 - The vanilla `TerrariaServer.bin.x86_64` started directly with `MONO_IOMAP=all`, and its output lines.
 - Unpacking the dotnet tar.gz with the system tar, and the executable bit on `dotnet`.
 - The client folders under XDG_DATA_HOME and Flatpak Steam's Workshop folder for "Match my tModLoader".
+
+## Public listing (branch `listing`)
+Terraria has no public server list (vanilla, and tModLoader started with `-nosteam`), so the create dialog only says that in one line. See docs/GAMES.md, "Public listing".

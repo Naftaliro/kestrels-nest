@@ -16,6 +16,10 @@ import { useSeven, stateOf, installServer } from './store'
 import { serverStatus, milestones, players, worldLine, difficultyName, worldName } from './logic'
 import type { PreStartProblem, ServerView } from './types'
 import CreateServerDialog from './CreateServerDialog'
+import { ServerListingCard } from '../../../core/ui/game/ServerListing'
+import type { ServerVisibility } from '../../../shared/games/types'
+import { sevenDaysGame } from '../module'
+import { sevenDaysVisibility } from '../shared/listing'
 
 export default function ServerTab(_props: GameTabProps) {
   const { servers, loaded, selected, select, openCreate, states } = useSeven()
@@ -124,6 +128,7 @@ function ServerPage({ s }: { s: ServerView }) {
         <JoinCard s={s} />
         <DifficultyCard s={s} running={state === 'running'} />
       </div>
+      <ListingCard s={s} running={on} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <PlayersCard s={s} running={state === 'running' && !!s.live?.ready} />
@@ -177,6 +182,18 @@ function ChecksCard({ s }: { s: ServerView }) {
       </div>
     </Card>
   )
+}
+
+// "Who can find this server?": ServerVisibility, shown as it is now, changed only on a click
+function ListingCard({ s, running }: { s: ServerView; running: boolean }) {
+  const change = async (v: ServerVisibility) => {
+    const r = await call<{ note?: string }>('servers:setGame', s.id, { visibility: v })
+    if (!r.success) toast({ tone: 'danger', title: "That wasn't changed", body: r.message })
+    else if (r.note) toast({ tone: 'info', title: r.note })
+    useSeven.getState().refresh()
+  }
+  return <ServerListingCard listing={sevenDaysGame.server?.listing} value={sevenDaysVisibility(s.settings.visibility)} onChange={change}
+    footnote={running ? 'A change takes effect when the server starts again.' : undefined} />
 }
 
 function JoinCard({ s }: { s: ServerView }) {
