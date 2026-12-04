@@ -49,6 +49,7 @@ const LAUNCH = deny('starts the game client on the host: desktop only')
 const CLIPBOARD = deny('puts a password on the host\'s clipboard; the window never gets a secret')
 const ADMIN_PROMPT = deny('needs an admin prompt (UAC) on the host\'s screen')
 const CLIENT_DIR = deny('sets a game client folder from a path the browser typed')
+const REMOTE_HOSTS = deny('the desktop app\'s own list of remote hosts it is paired with: desktop only, and a browser never reaches another host through this one')
 
 // ── checks for guarded channels ─────────────────────────────────────────────
 
@@ -186,6 +187,16 @@ export const CORE_RULES: Record<string, ChannelRule> = {
   'updater:install': deny('downloads and runs an installer from a URL the window sends'),
   'updater:openReleasePage': SHELL,
   'updater:getVersion': READ,
+
+  // the desktop app as a client of other headless hosts (docs/HEADLESS.md section 6): this
+  // PC's own list of hosts, their keys and windows. Not registered in headless mode at all
+  'remote:hosts:list': REMOTE_HOSTS,
+  'remote:hosts:check': REMOTE_HOSTS,
+  'remote:hosts:inspect': REMOTE_HOSTS,
+  'remote:hosts:pair': deny('pairs this PC with another host and keeps that host\'s key here: desktop only'),
+  'remote:hosts:rename': REMOTE_HOSTS,
+  'remote:hosts:remove': REMOTE_HOSTS,
+  'remote:hosts:open': deny('opens a paired host in a window on this PC\'s screen: desktop only'),
 }
 
 // ── each game's own channels (game:<id>:<channel>) ──────────────────────────

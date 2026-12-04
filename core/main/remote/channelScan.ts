@@ -54,7 +54,9 @@ export function scanChannels(root: string): { found: FoundChannel[]; problems: s
 
   for (const f of walk(join(root, 'core', 'main'))) {
     const r = rel(f)
-    if (r.startsWith('core/main/remote/')) continue
+    // headless mode's own plumbing wraps ipcMain (bridge.ts) and registers nothing; the desktop
+    // client of remote hosts (clientElectron.ts) registers channels like any other core file
+    if (r.startsWith('core/main/remote/') && r !== 'core/main/remote/clientElectron.ts') continue
     if (r === 'core/main/mods/thunderstore/clientGame.ts') {
       scan(f, (ch, recv) => (recv === 'ipc' ? clientGames.map(id => `game:${id}:${ch}`) : null))
       continue

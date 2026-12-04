@@ -505,6 +505,13 @@ Full design: docs/HEADLESS.md. What it adds to the core, all behind `--headless`
 - **Rule for every branch: a new `ipcMain.handle/on` channel needs a line in
   `core/main/remote/channels.ts`** (allow, deny or guard, with the reason).
   `channels.test.ts` fails until it has one, and browsers can't call it until then.
+- **The desktop app as a client** (branch `remote-client`, HEADLESS.md section 6): Settings >
+  Remote hosts and the sidebar's "Remote" list. `shared/remote/client.ts` (addresses, pinning
+  decision, partition names, navigation rule; pure), `core/main/remote/hostStore.ts` (hosts.json
+  + keys in the secrets store), `client.ts` (pair/probe/remove over a `ClientTransport`),
+  `clientElectron.ts` (Electron `net` in a pinned in-memory session per host, the host windows,
+  the `remote:hosts:*` channels; desktop only, denied for browsers). UI in `core/ui/remote/`.
+  The channel scan skips `core/main/remote/` except `clientElectron.ts`.
 
 ## WorldBox (branch `worldbox`)
 Two small core additions. `ConfigProvider.locked?(fileId, scopeId, ctx)` lets a game refuse config

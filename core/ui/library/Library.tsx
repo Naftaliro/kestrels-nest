@@ -1,4 +1,5 @@
-// The sidebar: Library (all games), each game with its state, "Join a friend" and Settings.
+// The sidebar: Library (all games), each game with its state, the paired remote hosts (once
+// there are any), "Join a friend" and Settings.
 // Arrow keys move through the games (one Tab stop for the whole list). Under 1100px wide it
 // folds into a rail of icons so the page keeps its room (small laptops, Steam Deck docked).
 
@@ -11,6 +12,7 @@ import { cardInfo } from './libraryState'
 import { GameIcon } from './GameArt'
 import { listIndex } from '../ds/logic'
 import { IconButton } from '../ds'
+import RemoteNav from '../remote/RemoteNav'
 
 // kept here too: older screens import it from the library
 export { GameIcon } from './GameArt'
@@ -99,6 +101,9 @@ export default function Library({ onRefresh }: { onRefresh: () => void }) {
           </div>
         )}
       </div>
+
+      {/* paired headless hosts: only there once one is added in Settings */}
+      <RemoteNav />
 
       <div className="p-3 border-t border-hub-border space-y-1">
         <NavButton icon={<Link2 size={18} />} label="Join a friend" active={false} onClick={() => openJoin()} />

@@ -14,7 +14,8 @@ kestrels-nest --revoke <id|name|all>
 
 This document is the design, the security reasoning, how to run it, and a review of the
 result. Code: `core/main/remote/` (server side), `shared/remote/wire.ts` and
-`shared/hubApi.ts` (both sides), `core/ui/remote/install.ts` (the browser side).
+`shared/hubApi.ts` (both sides), `core/ui/remote/install.ts` (the browser side). The desktop
+app as a client of a host: section 6.
 
 ## 1. Approach: the same Electron app without a window
 
@@ -646,6 +647,13 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `playit:setup` | deny | opens playit's interactive setup console on the host's screen |
 | `playit:start` | allow | starts the playit agent the host already has (found by the app, not named by the browser) |
 | `playit:state` | allow | reads app or game state, no side effects outside the app |
+| `remote:hosts:check` | deny | the desktop app's own list of remote hosts it is paired with: desktop only, and a browser never reaches another host through this one |
+| `remote:hosts:inspect` | deny | the desktop app's own list of remote hosts it is paired with: desktop only, and a browser never reaches another host through this one |
+| `remote:hosts:list` | deny | the desktop app's own list of remote hosts it is paired with: desktop only, and a browser never reaches another host through this one |
+| `remote:hosts:open` | deny | opens a paired host in a window on this PC's screen: desktop only |
+| `remote:hosts:pair` | deny | pairs this PC with another host and keeps that host's key here: desktop only |
+| `remote:hosts:remove` | deny | the desktop app's own list of remote hosts it is paired with: desktop only, and a browser never reaches another host through this one |
+| `remote:hosts:rename` | deny | the desktop app's own list of remote hosts it is paired with: desktop only, and a browser never reaches another host through this one |
 | `shell:openAppData` | deny | opens a folder in the host's file manager: desktop only |
 | `shell:openExternal` | deny | opens a program or web page on the host's screen: desktop only |
 | `shell:openPath` | deny | opens a folder in the host's file manager: desktop only |
@@ -744,23 +752,227 @@ keeps it running, systemd units included. Keep a `wsl` session open (or a schedu
 `wsl -e sleep infinity`) if you run it there for real. Browsers on Windows reach it at the
 WSL address that `--lan` prints.
 
-## 6. The desktop app as a client (plan, not built)
+## 6. The desktop app as a client (branch `remote-client`)
 
-A "Remote" entry in the sidebar that opens a paired headless host inside the app:
+The desktop app can manage a headless host itself, so you don't need a browser for it.
+**Settings > Remote hosts** adds a host. Once at least one is added, a **Remote** list in the
+sidebar shows each host and whether it's online. Clicking a host opens it in a window of its
+own. People who never add a host see only the Settings card.
 
-1. Settings → Remote hosts: add `https://box:7979`, show the fingerprint, enter the pairing
-   code. The app pairs with a `net.request` POST and keeps the device token encrypted with
-   `safeStorage` (it never reaches the renderer).
-2. Opening the host makes a separate `BrowserWindow` (or a `WebContentsView`) with its own
-   `session` partition, loading the host's URL. The token goes in as the cookie of that
-   partition only. `setCertificateVerifyProc` on that partition accepts exactly the pinned
-   fingerprint (no warning page, and no other certificate is accepted).
-3. That window has no preload: it is just a browser tab with a pinned certificate, so the
-   shim takes over and nothing of the local app's IPC is reachable from the remote page.
-4. The local app's `will-navigate`/`setWindowOpenHandler` rules apply to it.
+### Adding a host
 
-What it needs from the core: a sidebar entry, a settings page, and the pinned-session window.
-The server side needs nothing new.
+1. **Address.** You can type `https://box:7979`, `box`, `box:7979`, `192.168.1.20`, `[fd7a::1]:7979`
+   or `127.0.0.1:7979`. Without a port the app uses 7979; without a scheme it uses https, and on
+   this computer it falls back to http. The checks are in `shared/remote/client.ts`
+   (`parseHostAddress`):
+   - plain http only for loopback (127/8, `::1`, `localhost`)
+   - no user name or password, path, query or fragment
+   - no `0.0.0.0`
+   - no number forms that a URL parser would read as another address (`127.0.0.010`,
+     `1.2.3`, `0x7f.1`, `2130706433`)
+2. **Looking.** The main process reads the certificate with a bare TLS hello: it sends nothing
+   else and closes the connection. Then it asks `GET /api/session` without a key, through a
+   scratch session pinned to that certificate. A headless host answers 401 with its own JSON.
+   Anything else gets a plain message:
+   - 421: "use one of its printed addresses or `--allow-host`"
+   - nothing answers: "is it running"
+   - a name that isn't found
+   - not https: "a host on the network needs `--lan`"
+3. **Checking the certificate.** The dialog shows the SHA-256 fingerprint in four lines of
+   eight pairs. **Pair** stays disabled until you tick "It matches the fingerprint the host
+   printed". This step is skipped for plain http on this computer.
+4. **Pairing code.** You also give the host a name in this app, and this PC a name on the
+   host (by default the computer's name). `POST /api/pair` goes through a fresh scratch session
+   that accepts only the certificate you were shown. If the host shows another one in
+   between, the request fails before anything is sent, and you start again. The key comes out
+   of that session's cookie jar, goes into the store, and the scratch session is cleared.
+
+Failures:
+
+| What happened | What you see |
+|---|---|
+| Wrong code (403) | "That code isn't right. Check it on the host and type it again. After a few wrong tries the host makes everyone wait 15 minutes." |
+| Expired, used up, none made, too many devices | The host's own message, which already says what to run |
+| Rate limited (429) | The host's "Too many wrong codes. Try again in N minute(s)." |
+| Certificate moved during pairing | Nothing sent; back to the address step |
+
+### Where the key lives
+
+`<userData>/remote-hosts/hosts.json` holds the name, the origin, the pinned fingerprint, and this
+PC's device id and name on the host. Nothing in it is secret.
+
+`<userData>/remote-hosts/secrets.json` holds each host's device key. It goes through the app's
+secrets store (`createSecretStore`), so it's encrypted with `safeStorage` where the OS offers it,
+with the same fallback as every other secret where it doesn't.
+
+Only the main process reads the key, for two things:
+
+- to put it into that host's window session as the host's own `HttpOnly` cookie
+- to ask that host about this PC (`/api/session`, `/api/logout`, `/api/devices/revoke`)
+
+What the window gets (`viewOf`, the `remote:hosts:*` answers) never contains it. A unit test
+checks this, and the real test checks it again against the actual files.
+
+### The host's window
+
+- **A session per host and pin.** The partition is `kn-remote-<id>-<first 16 hex of the
+  fingerprint>` (`-http` for plain http). There's no `persist:`, so it lives in memory only: the
+  cookie never lands in a browser profile on disk. A new pinned certificate is a new session, so
+  nothing the old one cached carries over: connections, or Chromium's per-session memory of a
+  verified certificate (measured: Chromium asks the verify procedure only once per session).
+- **Pinning** (`setCertificateVerifyProc` + `pinDecision`). For the host's own name, only the
+  pinned fingerprint is accepted (`callback(0)`). Any other certificate for that name, even a
+  CA-signed one, is refused (`-2`) and remembered as "certificate changed". There's never a
+  warning page or a "continue anyway". Other hostnames get Chromium's normal checks (`-3`): the
+  host's page loads mod pictures from Steam's and Thunderstore's servers, and its own CSP
+  already limits what it may load.
+- **The window.** It's a normal framed `BrowserWindow` titled "<host name> - Kestrel's Nest",
+  with:
+  - no menu
+  - **no preload**, `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`,
+    `webviewTag: false`
+  - devtools only in unpackaged runs
+
+  The host's page brings its own `window.hub` (the browser shim). Nothing of this app's IPC
+  exists there. The `remote:hosts:*` handlers also refuse any sender that isn't the app's own
+  window.
+- **Navigation** (`remoteNavigation`, used by `will-navigate`, `will-redirect` and the window
+  open handler):
+  - the host's own origin: allowed
+  - its `/pair` page: the window closes, because the host no longer knows this PC and the app
+    takes over
+  - other http(s) links: the user's browser, as in the app's own window
+  - anything else (`file:`, `data:`, `javascript:`, another app's protocol, credentials in the
+    URL): blocked
+- **Permissions.** The session grants only `clipboard-sanitized-write` (the page's Copy
+  buttons). Camera, location, notifications, devices and downloads are refused.
+- **Closing.** Closing the app's main window closes the host windows.
+
+### States and what the app does
+
+The app checks every host when it starts, every 30 seconds while hosts exist, and when the
+window comes back to the front. Each check is `GET /api/session` with the key, 5 seconds at most.
+
+| State | When | Sidebar | What to do |
+|---|---|---|---|
+| online | 200 | green dot, "Online" | click opens the window |
+| offline | nothing answered | grey, "Offline" | click says "didn't answer, is it running" |
+| removed | 401: revoked on the host, or idle 90 days | yellow, "Pair again" | click opens Settings at that host; "Pair again" keeps its name and id and replaces the key |
+| cert-changed | the host's name showed another certificate | red, "Certificate changed" | never accepted on its own. Settings explains it: normal after a new certificate, but also what someone in between looks like. "Check and pair again" shows the old fingerprint struck through, the new one, the same tick box, and asks for a **new pairing code**. On success the new certificate is pinned, and the host's old entry for this PC is revoked with the new key. |
+| busy | 429 | yellow, "Wait a bit" | try later |
+| problem | 421 or anything else | yellow, with the message | |
+
+Why a cert change needs a new pairing code and not just "trust the new fingerprint": on
+`kestrels-nest --pair` the host prints the code right next to its fingerprint, so the person has
+to look at the host's own screen. If someone in between is presenting the new certificate,
+trusting it would hand them this PC's key, while a new code gives them nothing they can reuse.
+
+If the window is open when the host revokes this PC, the shim's event stream fails and it goes
+to `/pair`. The app catches that navigation, closes the window, marks the host "removed" and
+shows a toast with "Open Settings". A main-frame load failure closes the window with the reason
+from a fresh check.
+
+**Removing** a host closes its window. If the host can be reached through the pinned session
+with its key, the app sends `POST /api/logout`, so the host forgets this PC too. The entry and
+the key are then deleted and the session is cleared. If the host couldn't be told, the toast
+gives the `--revoke` line to run there.
+
+### Roles
+
+The client only pairs. Whatever the host decides about this device at pairing (a "view only"
+role, branch `headless-roles`) is the host's business. The window shows the host's own page,
+which applies the role as it would in any browser. Nothing here depends on roles or blocks them.
+
+### Channels
+
+`remote:hosts:list`, `check`, `inspect`, `pair`, `rename`, `remove` and `open` are desktop-only.
+They're denied for browsers on a headless host (section 4) and aren't even registered in
+headless mode. The window's events are `remote:hosts:changed` (the list) and
+`remote:hosts:problem` (a window had to close). The channel scan reads
+`core/main/remote/clientElectron.ts`, while the rest of `core/main/remote/` stays skipped.
+
+### Code
+
+- `shared/remote/client.ts`: addresses, fingerprints, `pinDecision`, `partitionFor`,
+  `remoteNavigation`, status words. Pure: the window bundle uses it too.
+- `core/main/remote/hostStore.ts`: hosts.json, the keys, and `viewOf`.
+- `core/main/remote/client.ts`: inspect, pair, probe, prepareOpen, rename and remove, over a
+  `ClientTransport`.
+- `core/main/remote/clientElectron.ts`: the Electron transport (`net.request` in the pinned
+  session, `tls` for the certificate), the windows, and IPC.
+- `core/ui/remote/remoteHostsStore.ts`, `RemoteNav.tsx`, `RemoteHostsSettings.tsx`.
+
+### Tests
+
+- `shared/remote/client.test.ts`:
+  - address validation: accepted forms; refused schemes, paths, credentials, ports and
+    numeric tricks; http only on loopback
+  - fingerprint forms
+  - the pinning decision: accept, changed, another host, no pin
+  - partition naming: per host and pin, never `persist:`
+  - cookie names
+  - the navigation rule
+- `core/main/remote/client.test.ts`, against the real `RemoteServer` over real HTTP(S):
+  - https pairing with the checked certificate
+  - the key encrypted on disk and absent from every view
+  - the scratch session cleared
+  - http on this computer only
+  - a wrong code, then the 15-minute lockout
+  - the host's own words for a missing code
+  - a different certificate refused without the code being sent
+  - revoked on the host -> removed -> pair again in place
+  - certificate changed -> refused without sending the key -> re-pair pins the new one and
+    revokes the old device
+  - offline
+  - rename
+  - remove telling the host (and not, when it's gone)
+  - the cookie names matching the server's
+  - a damaged or hand-edited hosts file
+
+**Real test on Windows (2026-12-04).** Two copies of the unpackaged app from this branch (vite
+build) ran side by side:
+
+- a headless host with its own `--user-data-dir` (`C:\KNTest\remote-host`)
+- the desktop app with its own data folder (`C:\KNTest\remote-client`), driven over CDP
+
+Port 7980 was used because another branch's dev host had 7979. Two runs:
+
+- **http**: the host on `127.0.0.1:7980`.
+- **https**: `--bind 127.0.0.2`. That's loopback, so nothing is on the LAN, but the host
+  treats it as a non-loopback bind, so it's HTTPS with its own certificate.
+
+Both runs passed:
+
+- **Address and certificate.** `http://192.168.1.50` was refused with the plain-http message.
+  Over https, the dialog showed exactly the fingerprint of the host's `cert.pem`, and **Pair**
+  stayed disabled until the box was ticked.
+- **Pairing.** A wrong code showed the friendly message. The right code paired: the host's
+  `--list-devices` showed this PC, and the sidebar got "Remote hosts / This computer, Online".
+- **The key.** `secrets.json` holds it as `enc: "os"` (DPAPI), and it appears nowhere in
+  `remote:hosts:list`.
+- **Opening the host from the sidebar.** The window loaded the host's page ("Remote:
+  127.0.0.x:7980" in the title bar). There, `document.cookie` was empty and there was no
+  `require`, `process` or IPC. `window.hub.remoteHosts.list()` was refused by the host
+  ("only works in the app on the host"). The guide was skipped and the **Valheim page**
+  opened.
+- **The window's limits.** `location.href = 'file:///...'` was blocked, and `window.open` of
+  it returned null.
+- **Revoke.** `--revoke all` on the host: the window closed by itself within the event
+  stream's re-check. The app showed "needs pairing again" with "Open Settings", and the host
+  read "Pair again". "Pair again" with a new code brought it back online in place.
+- **Certificate change** (https). The host was restarted with its `tls` folder deleted, so it
+  had a new certificate. The check reported `cert-changed` with the new fingerprint, the pin
+  was unchanged, and opening was refused with the warning. "Check and pair again" showed the
+  old fingerprint struck through next to the new one, the tick box, and a new code. After
+  that it was online with the new pin, and the host listed only the new device (the old one
+  was revoked).
+- **Remove.** `{ toldHost: true }`. The host's `--list-devices` was empty, and the sidebar
+  entry was gone.
+- **Renderer errors** in the client's log: none.
+
+Not tested: a host on another machine over the real LAN (`--lan` on 0.0.0.0, the Windows
+firewall prompt), Linux as the client, and `npm run dev` with the vite dev server. The test
+used the built renderer so the client could have its own data folder.
 
 ## 7. Review
 
