@@ -13,7 +13,9 @@ import {
   type SignatureInfo,
 } from '../platform/winScripts'
 import { redirectTarget } from '../security/httpsOnly'
-import { BRAND } from '../../../shared/brand'
+import { BRAND, userAgentFor } from '../../../shared/brand'
+// where downloaded updates wait (under the temp or local app data folder)
+export const UPDATE_TEMP_FOLDER = `${BRAND.dataFolderName}-update`
 import { IS_WINDOWS } from '../platform/index'
 import { isAppImage, parseChecksums, childEnv } from '../platform/linuxCore'
 
@@ -34,7 +36,7 @@ function isInstalledCopy(): boolean {
 }
 
 // what GitHub's API sees as the client
-const userAgent = () => `KnoxLauncher/${getCurrentVersion()}`
+const userAgent = () => userAgentFor(getCurrentVersion())
 
 // Read the version fresh each time from the app — never cache at module load
 function getCurrentVersion(): string {
@@ -287,7 +289,7 @@ export async function unpackAndCheckUpdate(zipPath: string, extractDir: string, 
 // Copying the zip over an installed copy worked, but Windows "Apps & features" kept
 // showing the old version. The setup exe updates it properly:
 //   1. Same checks as the zip: only this repo's release downloads, a plain file name
-//   2. Download to %LOCALAPPDATA%\pz-manager-update\ (all of it, see downloadFile)
+//   2. Download to %LOCALAPPDATA%\<brand>-update\ (all of it, see downloadFile)
 //   3. Check it's a Windows program and an NSIS installer before running anything
 //   4. Check Windows says it's validly signed by RELEASE_SIGNER. The signature covers the
 //      whole installer, app files included, and only the release build can make one
@@ -303,7 +305,7 @@ async function installWithSetup(downloadUrl: string, assetName: string): Promise
   }
 
   const localAppData = process.env.LOCALAPPDATA || app.getPath('temp')
-  const tempDir = path.join(localAppData, 'pz-manager-update')
+  const tempDir = path.join(localAppData, UPDATE_TEMP_FOLDER)
   const setupPath = path.join(tempDir, assetName)
   cleanTempDir(tempDir)
   try {
@@ -397,13 +399,13 @@ async function installAppImage(downloadUrl: string, assetName: string): Promise<
 
   const dir = path.dirname(target)
   const partial = path.join(dir, `.${path.basename(target)}.update`)
-  const tempDir = path.join(app.getPath('temp'), 'knox-launcher-update')
+  const tempDir = path.join(app.getPath('temp'), UPDATE_TEMP_FOLDER)
   const sumsPath = path.join(tempDir, CHECKSUMS_ASSET)
   const cleanup = () => { try { fs.rmSync(partial, { force: true }) } catch { /* gone */ } cleanTempDir(tempDir) }
   try {
     fs.accessSync(dir, fs.constants.W_OK)
   } catch {
-    return { success: false, message: `Knox Launcher can't write to the folder it's in (${dir}), so it can't replace itself. ${manual}` }
+    return { success: false, message: `${BRAND.shortName} can't write to the folder it's in (${dir}), so it can't replace itself. ${manual}` }
   }
 
   cleanup()
@@ -513,7 +515,7 @@ export function setupUpdaterHandlers() {
   //
   // Strategy (the portable copy; an installed copy gets the setup exe, see installWithSetup):
   //   1. Clean any leftover temp dir from a previous attempt
-  //   2. Download the zip to %LOCALAPPDATA%\pz-manager-update\
+  //   2. Download the zip to %LOCALAPPDATA%\<brand>-update\
   //   3. Verify the zip magic bytes
   //   4. Unpack it next to the zip and check the signatures (updatePackageProblem): the exe
   //      has to be signed by RELEASE_SIGNER like the installer. The app's own files
@@ -538,7 +540,7 @@ export function setupUpdaterHandlers() {
 
     // Use %LOCALAPPDATA% — more reliable than %TEMP% on Windows for persisting across sessions
     const localAppData = process.env.LOCALAPPDATA || app.getPath('temp')
-    const tempDir = path.join(localAppData, 'pz-manager-update')
+    const tempDir = path.join(localAppData, UPDATE_TEMP_FOLDER)
     const zipPath = path.join(tempDir, assetName)
     const extractDir = path.join(tempDir, 'extracted')
 

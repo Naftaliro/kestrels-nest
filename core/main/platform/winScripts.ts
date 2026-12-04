@@ -242,7 +242,8 @@ export function isNsisInstaller(head: Uint8Array): boolean {
 // no thumbprint to pin. What stays the same, and what signedByUs checks: the name (CN and O),
 // that Microsoft's ID-verified code signing CA issued it, and the Artifact Signing marker in it.
 // Not the city and state, those change if the publisher moves
-export const RELEASE_SIGNER = 'Mitchell Berg'
+// It lives in shared/brand.ts (releaseSigner), with the rest of what a product rename changes
+export const RELEASE_SIGNER: string = BRAND.releaseSigner
 // "Microsoft ID Verified CS AOC CA 01", "... EOC CA 03" and so on. Microsoft adds new ones now
 // and then (03 and 04 in 2026), so only the start of the name
 export const RELEASE_ISSUER_PREFIX = 'Microsoft ID Verified CS '
