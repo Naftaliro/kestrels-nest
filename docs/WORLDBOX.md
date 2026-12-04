@@ -144,6 +144,7 @@ local one; up to 8 addresses (home network, Tailscale, internet). `inviteFromBun
 every field (version, key length, each address is an IPv4/IPv6/host name, ports 1-65535,
 names cleaned).
 - Pasting it in "Join a friend" (sidebar, setup guide) or clicking the link: the Join dialog
+  says it's an invite to a friend's WorldBox world (new `ShareProvider.importDescription`),
   shows "Join Ana's WorldBox world...", the button says "Go to the world" (new
   `ShareProvider.importLabel`), and using it opens WorldBox's Play tab with the invite waiting;
   the person picks a name and presses Join. Nothing is installed.
@@ -184,7 +185,8 @@ lease, removed on stop.
 | # | Finding | Fix |
 |---|---|---|
 | S1 | Listened on every adapter (0.0.0.0) by default. | Binds to the home network's addresses (or 127.0.0.1); 0.0.0.0 only when the person ticks it. [listener: "listens only where it was told"; reach tests] |
-| S2 | No explicit check of the secret; the host did work and answered for anyone; the guest never checked the host. | Both sides prove the code: HMAC-SHA256 over both nonces with an HKDF-derived key, compared with `crypto.timingSafeEqual`; the host hangs up on a mismatch before anything else happens; the guest refuses a host without the code. 256-bit secret, 32-byte nonces, own magic (`KNWBCOOP`). [handshake tests] |
+| S2 | No explicit check of the secret; the host did work and answered for anyone; the guest never checked the host. | Both sides prove the code: HMAC-SHA256 over the transcript (both random values and both public keys) with an HKDF-derived key, compared with `crypto.timingSafeEqual`; the host hangs up on a mismatch before anything else happens; the guest refuses a host without the code. 256-bit secret, 32-byte nonces, own magic (`KNWBCOOP`), protocol version 2. [handshake tests] |
+| S10 | Keys came from the code and the nonces alone: anyone who recorded a session and later got the code could decrypt it. | A fresh X25519 key pair on each side for every connection, sent in the hello; the session keys come from HKDF-SHA256 over the X25519 shared secret and the code's secret, salted with the transcript. An all-zero shared secret is refused. A recorded session plus the code no longer gives the keys (forward secrecy); the code is still needed, so someone in the middle without it gets nowhere. [handshake tests: "a recorded session plus the code does not give its keys"] |
 | S3 | 32 MB frames accepted from guests; deflated guest messages unpacked up to 32 MB. | Guest frames capped at 16 KB (the connection closes); deflated messages from guests ignored. [what a guest can send] |
 | S4 | No cap on connections waiting for the handshake, no per-address limit; 8 s timeouts. | 16 waiting at most, 6 tries per address then one per 5 s, 5 s for the handshake and 5 s for the join; `maxConnections` on the server. [listener tests] |
 | S5 | A guest could flood messages, ask for the whole world again without limit (an amplifier), or stop reading so the host queued without end. | 120 messages/s (burst 240) or the guest is dropped; one full resend per 5 s; a guest whose queue passes 32 MB is dropped. [flooding, resync tests] |
@@ -196,15 +198,17 @@ lease, removed on stop.
 **Accepted** (written down, not changed):
 - Whoever has the code can join until "New code" or Stop hosting; the code lands in chat logs.
   It's hidden on screen (streaming); Copy still works.
-- Anyone who has the code *and* recorded a session can decrypt it (keys come from the code and
-  the nonces, no Diffie-Hellman). Fine for friends; not a secure channel against the code leaking.
+- Someone who has the code *while* hosting runs can join, or sit in the middle of a new
+  connection (they can prove the code to both sides). New code or Stop hosting ends that;
+  sessions recorded earlier stay closed to them (S10).
 - The code holds the host's addresses (home network, Tailscale, the public one when the router
   was asked): friends learn them. The host sees each guest's address (hover on the name).
 - A guest at **Build** (the default, as in Studio) can still change a lot: terrain anywhere,
   up to 30 powers a second. "Harmful" is the mod's guess from the power's id. The host can set
   Watch, remove the guest or make a new code; a snapshot of the world before hosting is the undo
   (worlds aren't saved by co-op itself).
-- With the internet way on, anyone can knock: each knock costs the host one HKDF and one HMAC,
+- With the internet way on, anyone can knock: each knock costs the host one X25519 key pair and
+  exchange, one HKDF and one HMAC,
   and the limits above apply. Through playit.gg every guest arrives from 127.0.0.1, so the
   per-address limit is shared (6 quick joins, then one per 5 s).
 - Anything running as the same user can read `coop_bridge.json` and drive the game (the mod's
@@ -222,8 +226,9 @@ setDefaultLevel|kick|chat`, `guest:join|leave|act|cursor|pause|chat`, `pending:c
 Remote rules in `core/main/remote/channels.ts` (docs/HEADLESS.md table).
 
 ### Core changes (small, additive)
-- `ShareProvider.importLabel?(bundle)` and `importBundle(...).title`: the Join dialog's button
-  and toast for a code that isn't a setup to add; `hub:share:preview` returns `action`.
+- `ShareProvider.importLabel?(bundle)`, `importDescription?(bundle)` and
+  `importBundle(...).title`: the Join dialog's button, the line under its title and the toast
+  for a code that isn't a setup to add; `hub:share:preview` returns `action` and `description`.
 - `core/main/net/upnp.ts`: `openTcpPort`, `closeTcpPort`, `isRouterUrl` (S8 applies to the old
   check too); SOAP values escaped.
 - `core/ui/game/ShareDialog.tsx`: `CopyRow` (with `masked`, `onReveal`) and `LinkRows` exported.

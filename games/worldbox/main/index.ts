@@ -310,6 +310,7 @@ export const worldboxMain: GameMain = {
     // a co-op invite (made on the Play tab while hosting) is a share code too: the Join dialog
     // shows what it is and hands it to the co-op screen, where the person picks a name and joins
     importLabel: (bundle) => (isCoopBundle(bundle) ? 'Go to the world' : undefined),
+    importDescription: (bundle) => (isCoopBundle(bundle) ? "An invite to a friend's WorldBox world: watch it live and use god powers in it together." : undefined),
     previewImport: async (bundle) => {
       if (!isCoopBundle(bundle)) return describeBundle(bundle, 'WorldBox')
       const r = inviteFromBundle(bundle)

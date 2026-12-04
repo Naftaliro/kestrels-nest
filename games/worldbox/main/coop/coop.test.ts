@@ -8,7 +8,8 @@ import path from 'path'
 import zlib from 'zlib'
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'fs'
 import {
-  acceptSecure, applyMapUpdate, connectAny, connectSecure, decodeMapUpdate, deriveKeys, encodeFullLayer, HandshakeError, proofOf, sameProof,
+  acceptSecure, applyMapUpdate, connectAny, connectSecure, decodeMapUpdate, deriveKeys, encodeFullLayer, ephemeral, HandshakeError, proofOf, sameProof,
+  sharedSecret, PROTOCOL, type Keys, type Transcript,
   KIND_JSON, KIND_ZJSON, type MapLayer,
 } from './wire'
 import { CoopHost } from './host'
@@ -54,17 +55,82 @@ const rawConnect = (port: number) => new Promise<net.Socket>((resolve, reject) =
 const closed = (s: net.Socket, ms = 3000) => new Promise<boolean>(r => { if (s.destroyed) { r(true); return } const t = setTimeout(() => r(false), ms); s.once('close', () => { clearTimeout(t); r(true) }) })
 
 describe('the handshake', () => {
-  it('proofs are compared in constant time and only match for the same key and nonces', () => {
-    const secret = crypto.randomBytes(32), nG = crypto.randomBytes(32), nH = crypto.randomBytes(32)
-    const k = deriveKeys(secret, nG, nH)
-    const p = proofOf(k, 'guest', nG, nH)
-    expect(sameProof(p, proofOf(deriveKeys(secret, nG, nH), 'guest', nG, nH))).toBe(true)
-    expect(sameProof(p, proofOf(k, 'host', nG, nH))).toBe(false)
-    expect(sameProof(p, proofOf(deriveKeys(crypto.randomBytes(32), nG, nH), 'guest', nG, nH))).toBe(false)
-    expect(sameProof(p, proofOf(k, 'guest', crypto.randomBytes(32), nH))).toBe(false)
+  it('proofs are compared in constant time and only match for the same keys and transcript', () => {
+    const secret = crypto.randomBytes(32)
+    const g = ephemeral(), h = ephemeral()
+    const t: Transcript = { nG: crypto.randomBytes(32), nH: crypto.randomBytes(32), pG: g.pub, pH: h.pub }
+    const dh = sharedSecret(g, h.pub)
+    // both ends get the same X25519 secret
+    expect(dh.equals(sharedSecret(h, g.pub))).toBe(true)
+    const k = deriveKeys(dh, secret, t)
+    const p = proofOf(k, 'guest', t)
+    expect(sameProof(p, proofOf(deriveKeys(sharedSecret(h, g.pub), secret, t), 'guest', t))).toBe(true)
+    expect(sameProof(p, proofOf(k, 'host', t))).toBe(false)
+    expect(sameProof(p, proofOf(deriveKeys(dh, crypto.randomBytes(32), t), 'guest', t))).toBe(false)
+    expect(sameProof(p, proofOf(deriveKeys(crypto.randomBytes(32), secret, t), 'guest', t))).toBe(false)
+    expect(sameProof(p, proofOf(k, 'guest', { ...t, nG: crypto.randomBytes(32) }))).toBe(false)
+    expect(sameProof(p, proofOf(k, 'guest', { ...t, pH: ephemeral().pub }))).toBe(false)
     expect(sameProof(p, p.subarray(0, 16))).toBe(false)
     // the two directions never share a key
     expect(k.g2h.equals(k.h2g)).toBe(false)
+  })
+
+  it('a public key that gives an all-zero secret is refused', () => {
+    expect(() => sharedSecret(ephemeral(), Buffer.alloc(32))).toThrow(HandshakeError)
+  })
+
+  it('a recorded session plus the code does not give its keys (fresh X25519 keys per connection)', async () => {
+    const secret = crypto.randomBytes(32)
+    // the host, and a relay in front of it that records every byte both ways
+    const server = net.createServer(s => {
+      acceptSecure(s, secret).then(ch => ch.sendJson({ t: 'welcome', note: 'secret stuff' }), () => s.destroy())
+    })
+    await new Promise<void>(r => server.listen(0, '127.0.0.1', r))
+    cleanups.push(() => server.close())
+    const up: Buffer[] = [], down: Buffer[] = []
+    const relay = net.createServer(c => {
+      const s = net.connect({ host: '127.0.0.1', port: (server.address() as net.AddressInfo).port })
+      c.on('data', d => { up.push(d); s.write(d) })
+      s.on('data', d => { down.push(d); c.write(d) })
+      c.on('close', () => s.destroy()); s.on('close', () => c.destroy())
+      c.on('error', () => undefined); s.on('error', () => undefined)
+    })
+    await new Promise<void>(r => relay.listen(0, '127.0.0.1', r))
+    cleanups.push(() => relay.close())
+
+    // the guest's own key pair, so the test can check its reading of the recording is right
+    const eph = ephemeral()
+    const ch = await connectSecure('127.0.0.1', (relay.address() as net.AddressInfo).port, secret, 3000, eph)
+    cleanups.push(() => ch.close())
+    const got = await new Promise<Buffer>(r => ch.once('message', (_k: number, d: Buffer) => r(d)))
+    expect(JSON.parse(got.toString()).note).toBe('secret stuff')
+
+    // the recording: two hellos in the clear, the proofs, then encrypted frames
+    const helloLen = 8 + 1 + 32 + 32
+    const G = Buffer.concat(up), H = Buffer.concat(down)
+    expect(G.readUInt32BE(0)).toBe(helloLen)
+    expect(G[4 + 8]).toBe(PROTOCOL)
+    const t: Transcript = {
+      nG: G.subarray(4 + 9, 4 + 41), pG: G.subarray(4 + 41, 4 + helloLen),
+      nH: H.subarray(4 + 9, 4 + 41), pH: H.subarray(4 + 41, 4 + helloLen),
+    }
+    expect(t.pG.equals(eph.pub)).toBe(true)
+    const firstFrame = H.subarray(4 + helloLen + 4 + 32 + 4, 4 + helloLen + 4 + 32 + 4 + H.readUInt32BE(4 + helloLen + 4 + 32))
+    const opens = (keys: Keys) => {
+      try {
+        const dc = crypto.createDecipheriv('aes-256-gcm', keys.h2g, Buffer.alloc(12))
+        dc.setAuthTag(firstFrame.subarray(firstFrame.length - 16))
+        return Buffer.concat([dc.update(firstFrame.subarray(0, firstFrame.length - 16)), dc.final()]).subarray(1).toString()
+      } catch { return null }
+    }
+    // with the guest's private key (which never leaves its process) the recording opens...
+    expect(opens(deriveKeys(sharedSecret(eph, t.pH), secret, t))).toContain('secret stuff')
+    // ...with the code and everything that went over the wire, it doesn't
+    const guesses = [Buffer.alloc(0), Buffer.alloc(32), t.pG, t.pH, Buffer.concat([t.pG, t.pH]), crypto.createHash('sha256').update(Buffer.concat([t.pG, t.pH])).digest()]
+    for (const dh of guesses) expect(opens(deriveKeys(dh, secret, t))).toBeNull()
+    // and a fresh key pair of one's own against the recorded public keys gives other keys
+    expect(opens(deriveKeys(sharedSecret(ephemeral(), t.pH), secret, t))).toBeNull()
+    expect(opens(deriveKeys(sharedSecret(ephemeral(), t.pG), secret, t))).toBeNull()
   })
 
   it('right secret: an encrypted channel both ways; wrong secret: the host hangs up and the guest says so', async () => {

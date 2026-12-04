@@ -134,9 +134,10 @@ under Proton); the app never edits Steam's files, so the Play tab shows the laun
   (PZ's profile `iniSettings`).
 - `SaveProvider`: `list`, `snapshots`, `snapshot`, `restore` (always makes an undo snapshot
   first), optional `import`, and `requiresStopped` per operation.
-- `ShareProvider`: `exportBundle`, `previewImport`, `importBundle`, optional `importLabel` (the
-  Join dialog's button text for a code that isn't a setup to add, e.g. a WorldBox co-op invite;
-  `importBundle` may return a `title` for the toast).
+- `ShareProvider`: `exportBundle`, `previewImport`, `importBundle`, optional `importLabel` and
+  `importDescription` (the Join dialog's button text and the line under its title for a code that
+  isn't a setup to add, e.g. a WorldBox co-op invite; `importBundle` may return a `title` for the
+  toast).
 - `PlayerListsProvider`: admin/ban/allow lists with an id format hint.
 - `launch()`: a `ClientLaunch` (`via: 'steam' | 'exe'`, url/exe/args, `launchOptionsRequired`
   for the one-time manual Steam launch option some Linux setups need, warnings).

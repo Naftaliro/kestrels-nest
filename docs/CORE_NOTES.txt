@@ -220,8 +220,8 @@ Don't Starve Together (branch `dst`, 2026-12-04)
 - Real test and screenshots: docs/DST.md section 10; screenshots in C:\KNTest\dst\shots.
 
 WorldBox co-op (branch `worldbox-coop`, 2026-12-04)
-- Core (additive): ShareProvider.importLabel + importBundle(...).title, hub:share:preview
-  returns `action`, JoinFlow uses both; upnp.ts openTcpPort/closeTcpPort/isRouterUrl (router
+- Core (additive): ShareProvider.importLabel + importDescription + importBundle(...).title,
+  hub:share:preview returns `action` and `description`, JoinFlow/JoinDialog use them; upnp.ts openTcpPort/closeTcpPort/isRouterUrl (router
   URLs must be private, answers capped, SOAP values escaped); ShareDialog exports CopyRow (with
   masked/onReveal) and LinkRows. New channels game:worldbox:coop:* classified in channels.ts.
 - Everything else in games/worldbox/{shared,main,ui}/coop. Design and the listener's security

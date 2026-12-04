@@ -4,16 +4,18 @@
 //
 // Rebuilt from WorldBox Studio's coopCore.ts with the security review's changes
 // (docs/WORLDBOX.md, "Co-op: security review"):
-//   1. guest -> host  HELLO  "KNWBCOOP", version, 32 random bytes (nG)
-//   2. host -> guest  HELLO  same, its own 32 random bytes (nH)
-//   3. guest -> host  PROOF  HMAC-SHA256(kAuth, "guest" | nG | nH)
+//   1. guest -> host  HELLO  "KNWBCOOP", version, 32 random bytes (nG), a fresh X25519 public key (pG)
+//   2. host -> guest  HELLO  same, its own random bytes (nH) and fresh X25519 key (pH)
+//   3. guest -> host  PROOF  HMAC-SHA256(kAuth, "guest" | transcript)
 //      the host compares it in constant time (crypto.timingSafeEqual) and drops the connection
 //      on a mismatch, before anything else happens for that connection
-//   4. host -> guest  PROOF  HMAC-SHA256(kAuth, "host" | nG | nH), checked the same way, so a
-//      guest never talks to something that doesn't hold the invite either
+//   4. host -> guest  PROOF  HMAC-SHA256(kAuth, "host" | transcript), checked the same way, so
+//      a guest never talks to something that doesn't hold the invite either
 //   5. from then on every frame is AES-256-GCM, a key per direction, the frame counter as IV
-// kAuth and both keys come from HKDF-SHA256 over the invite's 32-byte secret, salted with both
-// fresh nonces: nothing from one connection can be replayed into another.
+// kAuth and both keys come from HKDF-SHA256 over the X25519 shared secret and the invite's
+// 32-byte secret, salted with the transcript (both random values and both public keys). The
+// X25519 keys live only for the connection: someone who recorded a session and later gets the
+// code still can't work out its keys. Nothing from one connection can be replayed into another.
 // Frames are u32 big-endian length + body; each side caps what it accepts (LIMITS).
 
 import crypto from 'crypto'
@@ -22,11 +24,12 @@ import { EventEmitter } from 'events'
 import zlib from 'zlib'
 import { LIMITS } from '../../shared/coop/rules'
 
-export const PROTOCOL = 1
+export const PROTOCOL = 2
 export const DEFAULT_HOST_PORT = 27780
 const MAGIC = Buffer.from('KNWBCOOP')
 const NONCE = 32
-const HELLO_LEN = MAGIC.length + 1 + NONCE
+const PUB = 32
+const HELLO_LEN = MAGIC.length + 1 + NONCE + PUB
 const PROOF_LEN = 32
 
 export const KIND_JSON = 1
@@ -65,16 +68,42 @@ export class FrameReader {
 
 // ── keys ────────────────────────────────────────────────────────────────────
 
-interface Keys { auth: Buffer; g2h: Buffer; h2g: Buffer }
+export interface Keys { auth: Buffer; g2h: Buffer; h2g: Buffer }
+/** What both sides said in the clear: both random values and both public keys. */
+export interface Transcript { nG: Buffer; nH: Buffer; pG: Buffer; pH: Buffer }
 
-export function deriveKeys(secret: Buffer, nonceGuest: Buffer, nonceHost: Buffer): Keys {
-  const salt = Buffer.concat([nonceGuest, nonceHost])
-  const k = (info: string) => Buffer.from(crypto.hkdfSync('sha256', secret, salt, Buffer.from(info), 32))
-  return { auth: k('kn-wbx-coop auth'), g2h: k('kn-wbx-coop guest->host'), h2g: k('kn-wbx-coop host->guest') }
+/** A fresh X25519 key pair for one connection; `pub` is the raw 32 bytes sent in the hello. */
+export interface Ephemeral { priv: crypto.KeyObject; pub: Buffer }
+export function ephemeral(): Ephemeral {
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('x25519')
+  return { priv: privateKey, pub: Buffer.from(publicKey.export({ format: 'jwk' }).x!, 'base64url') }
 }
 
-export function proofOf(keys: Keys, who: 'guest' | 'host', nonceGuest: Buffer, nonceHost: Buffer): Buffer {
-  return crypto.createHmac('sha256', keys.auth).update(who).update(nonceGuest).update(nonceHost).digest()
+/** The X25519 shared secret with the other side's raw public key; refuses keys that give all zeros. */
+export function sharedSecret(mine: Ephemeral, theirPub: Buffer): Buffer {
+  let out: Buffer
+  try {
+    const pub = crypto.createPublicKey({ key: { kty: 'OKP', crv: 'X25519', x: theirPub.toString('base64url') }, format: 'jwk' })
+    out = crypto.diffieHellman({ privateKey: mine.priv, publicKey: pub })
+  } catch {
+    throw new HandshakeError("That isn't a WorldBox co-op host.", 'not-coop')
+  }
+  if (out.every(b => b === 0)) throw new HandshakeError("That isn't a WorldBox co-op host.", 'not-coop')
+  return out
+}
+
+const transcriptBytes = (t: Transcript) => Buffer.concat([t.nG, t.nH, t.pG, t.pH])
+
+/** Session keys: HKDF over the X25519 shared secret and the invite's secret, salted with the transcript. */
+export function deriveKeys(dh: Buffer, secret: Buffer, t: Transcript): Keys {
+  const ikm = Buffer.concat([dh, secret])
+  const salt = crypto.createHash('sha256').update(transcriptBytes(t)).digest()
+  const k = (info: string) => Buffer.from(crypto.hkdfSync('sha256', ikm, salt, Buffer.from(info), 32))
+  return { auth: k('kn-wbx-coop/2 auth'), g2h: k('kn-wbx-coop/2 guest->host'), h2g: k('kn-wbx-coop/2 host->guest') }
+}
+
+export function proofOf(keys: Keys, who: 'guest' | 'host', t: Transcript): Buffer {
+  return crypto.createHmac('sha256', keys.auth).update(who).update(transcriptBytes(t)).digest()
 }
 
 /** Constant-time: how long it takes doesn't depend on where the two differ. */
@@ -175,7 +204,7 @@ function frame(body: Buffer): Buffer {
   return Buffer.concat([head, body])
 }
 
-const helloFrame = (nonce: Buffer) => frame(Buffer.concat([MAGIC, Buffer.from([PROTOCOL]), nonce]))
+const helloFrame = (nonce: Buffer, pub: Buffer) => frame(Buffer.concat([MAGIC, Buffer.from([PROTOCOL]), nonce, pub]))
 
 export class HandshakeError extends Error {
   constructor(message: string, readonly code: 'timeout' | 'closed' | 'not-coop' | 'version' | 'wrong-code') { super(message) }
@@ -225,7 +254,8 @@ function readHello(socket: net.Socket, ms: number, pending: Buffer) {
   return readFrame(socket, HELLO_LEN, ms, pending).then(({ body, rest }) => {
     if (!body.subarray(0, MAGIC.length).equals(MAGIC)) throw new HandshakeError("That isn't a WorldBox co-op host.", 'not-coop')
     const version = body[MAGIC.length]
-    return { version, nonce: Buffer.from(body.subarray(MAGIC.length + 1)), rest }
+    const nonce = Buffer.from(body.subarray(MAGIC.length + 1, MAGIC.length + 1 + NONCE))
+    return { version, nonce, pub: Buffer.from(body.subarray(MAGIC.length + 1 + NONCE)), rest }
   })
 }
 
@@ -240,16 +270,19 @@ export async function acceptSecure(socket: net.Socket, secret: Buffer, timeoutMs
   const h = await readHello(socket, left(), Buffer.alloc(0))
   if (h.version !== PROTOCOL) throw new HandshakeError(`The guest speaks co-op version ${h.version}, this app ${PROTOCOL}.`, 'version')
   const mine = crypto.randomBytes(NONCE)
-  socket.write(helloFrame(mine))
-  const keys = deriveKeys(secret, h.nonce, mine)
+  const eph = ephemeral()
+  const dh = sharedSecret(eph, h.pub)
+  socket.write(helloFrame(mine, eph.pub))
+  const t: Transcript = { nG: h.nonce, nH: mine, pG: h.pub, pH: eph.pub }
+  const keys = deriveKeys(dh, secret, t)
   const p = await readFrame(socket, PROOF_LEN, left(), h.rest)
-  if (!sameProof(p.body, proofOf(keys, 'guest', h.nonce, mine))) throw new HandshakeError('Wrong invite code.', 'wrong-code')
-  socket.write(frame(proofOf(keys, 'host', h.nonce, mine)))
+  if (!sameProof(p.body, proofOf(keys, 'guest', t))) throw new HandshakeError('Wrong invite code.', 'wrong-code')
+  socket.write(frame(proofOf(keys, 'host', t)))
   return new SecureChannel(socket, keys.h2g, keys.g2h, LIMITS.guestFrame, p.rest)
 }
 
 /** Guest side: connect, prove we have the code, check the host has it too. */
-export async function connectSecure(host: string, port: number, secret: Buffer, timeoutMs = 6000): Promise<SecureChannel> {
+export async function connectSecure(host: string, port: number, secret: Buffer, timeoutMs = 6000, eph: Ephemeral = ephemeral()): Promise<SecureChannel> {
   const socket = await new Promise<net.Socket>((resolve, reject) => {
     const s = net.connect({ host, port })
     const timer = setTimeout(() => { s.destroy(); reject(new HandshakeError('No answer in time.', 'timeout')) }, timeoutMs)
@@ -261,18 +294,19 @@ export async function connectSecure(host: string, port: number, secret: Buffer, 
   socket.setNoDelay(true)
   try {
     const mine = crypto.randomBytes(NONCE)
-    socket.write(helloFrame(mine))
+    socket.write(helloFrame(mine, eph.pub))
     const h = await readHello(socket, timeoutMs, Buffer.alloc(0))
     if (h.version !== PROTOCOL) throw new HandshakeError(`The host's app speaks co-op version ${h.version}, this one ${PROTOCOL}: update both.`, 'version')
-    const keys = deriveKeys(secret, mine, h.nonce)
-    socket.write(frame(proofOf(keys, 'guest', mine, h.nonce)))
+    const t: Transcript = { nG: mine, nH: h.nonce, pG: eph.pub, pH: h.pub }
+    const keys = deriveKeys(sharedSecret(eph, h.pub), secret, t)
+    socket.write(frame(proofOf(keys, 'guest', t)))
     let p: { body: Buffer; rest: Buffer }
     try { p = await readFrame(socket, PROOF_LEN, timeoutMs, h.rest) } catch (e) {
       // the host hangs up right after a wrong proof
       if (e instanceof HandshakeError && e.code === 'closed') throw new HandshakeError("The host didn't take the code: it's old or wrong.", 'wrong-code')
       throw e
     }
-    if (!sameProof(p.body, proofOf(keys, 'host', mine, h.nonce))) throw new HandshakeError("That host doesn't have this invite.", 'wrong-code')
+    if (!sameProof(p.body, proofOf(keys, 'host', t))) throw new HandshakeError("That host doesn't have this invite.", 'wrong-code')
     return new SecureChannel(socket, keys.g2h, keys.h2g, LIMITS.hostFrame, p.rest)
   } catch (e) {
     socket.destroy()
