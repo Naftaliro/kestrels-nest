@@ -114,6 +114,11 @@ describe('parseLogLine', () => {
     expect(parseLogLine('12/03/2026 12:00:00: World load error, saving disabled! Recover your .old file or backups!').event?.type).toBe('worldLoadError');
     expect(parseLogLine('09/06/2026 11:59:18: Moved old World save into backup!').event).toEqual({ type: 'legacyWorldMigrated' });
   });
+
+  it('flags crossplay failing to load on Linux (real line, Ubuntu 26.04 without libpulse0)', () => {
+    expect(parseLogLine('DllNotFoundException: libParty.so assembly:<unknown assembly> type:<unknown type> member:(null)').event).toEqual({ type: 'crossplayUnavailable', library: 'libParty.so' });
+    expect(parseLogLine('12/03/2026 23:36:48: Sending PlayFab login request (attempt 1)').event).toBeUndefined();
+  });
 });
 
 describe('patterns', () => {

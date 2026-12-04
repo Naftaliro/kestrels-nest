@@ -32,6 +32,8 @@ export type ValheimLogEvent =
   | { type: 'legacyWorldMigrated' }
   | { type: 'worldLoadError'; message: string }
   | { type: 'badPassword'; message: string }
+  /** Linux: crossplay's PlayFab Party library didn't load (libparty.so needs libpulse), so no join code comes. */
+  | { type: 'crossplayUnavailable'; library: string }
   | { type: 'shutdown' }
   | { type: 'stopped' }
   | { type: 'bepinex'; version: string; process?: string }
@@ -87,6 +89,7 @@ const RULES: Rule[] = [
   [/^Moved old World save into backup/, () => ({ type: 'legacyWorldMigrated' })],
   [/^(World load (?:error|failed).*|World db couldn't load correctly.*|WORLD SAVE DISABLED.*)$/, (m) => ({ type: 'worldLoadError', message: m[1] })],
   [/^Error bad password:?\s*(.*)$/, (m) => ({ type: 'badPassword', message: m[1].trim() })],
+  [/^DllNotFoundException: (libParty\.so|libparty\.so)\b/, (m) => ({ type: 'crossplayUnavailable', library: m[1] })],
   [/^Shutting down\s*$/, () => ({ type: 'shutdown' })],
   [/^Net scene destroyed\s*$/, () => ({ type: 'stopped' })],
   [/^isModded: (True|False)/, (m) => ({ type: 'modded', value: m[1] === 'True' })],
@@ -229,6 +232,7 @@ export class ServerStateTracker {
         break;
       case 'worldLoadError': s.errors.push(ev.message); break;
       case 'badPassword': s.errors.push(`Bad password: ${ev.message}`); break;
+      case 'crossplayUnavailable': s.errors.push(`Crossplay library failed to load (${ev.library})`); break;
       default: break;
     }
   }

@@ -14,6 +14,11 @@ import { getServer, listServers } from './store'
 import { logFileOf, saveDirOf, serverModsDir } from './paths'
 import { takeSnapshot } from './saves'
 
+// Linux: crossplay's library (valheim_server_Data/Plugins/libparty.so) needs the PulseAudio
+// client library, which a server or minimal desktop often lacks; the server then runs Steam-only
+// and never gets a join code (seen on Ubuntu 26.04 without libpulse0)
+export const CROSSPLAY_LIBS_MISSING = "Crossplay couldn't start, so this server won't get a join code: this computer is missing the sound library Valheim's crossplay needs (libpulse). Install it (Ubuntu/Debian: sudo apt install libpulse0, Fedora: sudo dnf install pulseaudio-libs, Arch: sudo pacman -S libpulse) and restart the server, or turn crossplay off so friends join by address."
+
 export interface ValheimServerProfile extends ServerProfileBase {
   world: string
   crossplay: boolean
@@ -88,6 +93,7 @@ export function eventsOf(id: string, line: string): ServerEvent[] {
     case 'worldSaved': out.push({ kind: 'saved' }); break
     case 'worldLoadError': out.push({ kind: 'problem', message: ev.message }); break
     case 'badPassword': out.push({ kind: 'problem', message: `The password was refused: ${ev.message}`, fatal: true }); break
+    case 'crossplayUnavailable': out.push({ kind: 'problem', message: CROSSPLAY_LIBS_MISSING }); break
     case 'incompatibleVersion': out.push({ kind: 'problem', message: `A player couldn't join: their game version is different (${ev.detail}).` }); break
     case 'wrongPassword': out.push({ kind: 'problem', message: 'A player typed the wrong password.' }); break
     case 'notPermitted': out.push({ kind: 'problem', message: "A player who isn't on the allow list tried to join." }); break
