@@ -23,6 +23,7 @@ import { parseWebhookUrl, maskWebhook, webhookProblem, scrubWebhooks } from '../
 import { classify, resultMessage } from './discordQueue'
 import { applyNotifyPatch, applyTargetPatch, discordDefaults, routeAlert, type WebhookTarget } from '../../../shared/notify/settings'
 import type { AlertEvent } from '../../../shared/notify/events'
+import { forwardToRemote } from '../remote/bridge'
 
 const gameName = (id: string) => gameById(id)?.name || id
 
@@ -30,12 +31,16 @@ let queue: DiscordQueue | null = null
 let tray: AppTray | null = null
 let getWindow: () => BrowserWindow | null = () => null
 let appIcon = ''
+// headless mode: no tray icon and no desktop notifications (nobody is at the host's screen)
+let noDesktop = false
 // desktop notifications are kept until closed: one that's garbage collected loses its click
 const shown = new Set<Notification>()
 
 function send(channel: string, ...args: unknown[]) {
   const w = getWindow()
   if (w && !w.isDestroyed() && !w.webContents.isDestroyed()) w.webContents.send(channel, ...args)
+  // headless mode: to the paired browsers too (no-op otherwise)
+  forwardToRemote(channel, ...args)
 }
 
 // brings the window up, on a game's server when there is one
@@ -64,6 +69,7 @@ function theQueue(): DiscordQueue {
 }
 
 function desktop(item: HistoryItem) {
+  if (noDesktop) return
   try {
     if (!Notification.isSupported()) return
     const n = new Notification({
@@ -159,15 +165,16 @@ async function postTest(url: string, label: string): Promise<{ success: boolean;
   return { success: false, message: resultMessage(r) || "It didn't go through." }
 }
 
-export function setupNotify(win: () => BrowserWindow | null, iconPath: string) {
+export function setupNotify(win: () => BrowserWindow | null, iconPath: string, opts: { headless?: boolean } = {}) {
   getWindow = win
   appIcon = iconPath
+  noDesktop = opts.headless === true
   // Windows shows notifications under the app's id (the installer's shortcut has the same one)
   if (process.platform === 'win32') app.setAppUserModelId(BRAND.appId)
 
   alerts.subscribe(e => deliver(e))
   onSettingsChanged(s => {
-    tray?.setEnabled(s.tray)
+    if (!noDesktop) tray?.setEnabled(s.tray)
     send('hub:notify:settings', s)
   })
 
@@ -185,7 +192,7 @@ export function setupNotify(win: () => BrowserWindow | null, iconPath: string) {
     // the window comes up first: the question about running servers is asked on it
     quit: () => { showWindow(); app.quit() },
   })
-  tray.setEnabled(settings().tray)
+  if (!noDesktop) tray.setEnabled(settings().tray)
 
   // the last alerts ("stopped", from the quit question) still reach Discord: quitting waits up
   // to 3 s for them, once

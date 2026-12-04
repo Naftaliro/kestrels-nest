@@ -11,8 +11,8 @@ Goal: support every game we reasonably can. A full researched catalog lives in `
 | 4 | **Palworld** | yes (SteamCMD 2394010) | Steam Workshop (Windows server only) | yes | worlds (Level.sav + Players) | ready (branch palworld-app) |
 | 5 | **Lethal Company** | no (hosted in the game) | Thunderstore / BepInEx | mod .cfg | save copies | ready (branch thunderstore-games) |
 | 6 | **R.E.P.O.** | no (hosted in the game) | Thunderstore / BepInEx | mod .cfg | save copies | ready (branch thunderstore-games) |
-| | 7 Days to Die | yes | | | | candidate |
-| | Satisfactory | yes | | | | candidate |
+| 8 | **7 Days to Die** | yes (SteamCMD 294420) | modlets (zip/folder; server-only vs. everyone) | serverconfig.xml | world snapshots | ready (branch 7dtd) |
+| 9 | **Satisfactory** | yes (SteamCMD 1690800, claimed and run through its HTTPS API) | ficsit.app (server mods; players get the list in the share code) | API options + Engine.ini | per-world snapshots (shared saves folder) | ready (branch satisfactory) |
 | 7 | **Terraria** (vanilla + tModLoader) | yes (terraria.org zip / tModLoader GitHub release) | Steam Workshop (tModLoader) | serverconfig.txt | worlds (.wld + .twld) | ready (branch terraria) |
 | | Assetto Corsa | yes | | | | candidate |
 | | CS2 (community server only) | yes | | | | candidate |
@@ -59,6 +59,16 @@ it" and the anti-cheat said plainly, share codes listing the mods friends need. 
 passed (docs/SEVENDAYS.md section 14). Linux server/client paths still to check on a real box.
 The table row above still says "candidate": update it when merging (left alone here to avoid a
 conflict with the Satisfactory row next to it).
+## Satisfactory (branch `satisfactory`)
+- Dedicated server (SteamCMD 1690800, anonymous, Windows and Linux): created, claimed, given a
+  world and stopped (save, then shutdown) through the server's HTTPS API, with the certificate
+  pinned. Players from the API, options and advanced game settings through the API, the player
+  limit written before every start, a few Engine.ini lines in the config editor.
+- Saves: every server on a PC shares one saves folder, so snapshots and restore work per world
+  (session); upload and download through the API.
+- Mods: ficsit.app server mods with dependencies (SML included); the share code carries the list
+  and the Play tab shows each player what to get. Installing player mods from the app: planned.
+- Epic version out of scope. Details: docs/SATISFACTORY.md.
 
 ## Don't Starve Together: two-world servers (branch `dst`)
 - Ready: dedicated server (SteamCMD 343050, one install for all clusters), surface + caves run

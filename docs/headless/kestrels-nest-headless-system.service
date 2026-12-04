@@ -1,0 +1,39 @@
+# Kestrel's Nest without a screen, as a SYSTEM service run by a dedicated user
+# (docs/HEADLESS.md, "Running it"). The user unit (kestrels-nest-headless.service) is simpler;
+# use this one on a box where nobody logs in.
+#
+#   sudo useradd --system --create-home --home-dir /var/lib/kestrels-nest --shell /usr/sbin/nologin kestrel
+#   sudo cp kestrels-nest-headless-system.service /etc/systemd/system/kestrels-nest-headless.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now kestrels-nest-headless
+#   sudo -u kestrel kestrels-nest --pair    # a pairing code (also in the file it names)
+#   journalctl -u kestrels-nest-headless -f
+#
+# Never run it as root: game servers and mods would run as root too.
+
+[Unit]
+Description=Kestrel's Nest (headless)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=kestrel
+Group=kestrel
+WorkingDirectory=/var/lib/kestrels-nest
+Environment=HOME=/var/lib/kestrels-nest
+# --lan: reachable from the local network over HTTPS. Leave it out to reach it only through
+# an SSH tunnel (ssh -L 7979:127.0.0.1:7979 kestrel-box).
+ExecStart=/usr/bin/kestrels-nest --headless --lan
+KillMode=process
+TimeoutStopSec=150
+Restart=on-failure
+RestartSec=10
+# Light hardening that game servers and SteamCMD still work under
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

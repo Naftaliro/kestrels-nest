@@ -1,0 +1,28 @@
+LogInit: Display: Running engine for game: FactoryGame
+LogInit: Display: Project file not found: C:/KNTest/satisfactory/server/FactoryGame/FactoryGame.uproject
+LogInit: Display: 	Attempting to find via project info helper.
+[2026.12.04-15.28.33:527][  0]LogServer: Display: Server API listening on 127.0.0.1:7777
+[2026.12.04-15.28.33:563][  0]LogServer: Display: Generated a new Self-Signed certificate for the Server API (old certificate invalid or expired)
+[2026.12.04-15.28.33:564][  0]LogServer: Warning: ==============================================================
+[2026.12.04-15.28.33:564][  0]LogServer: Warning: Server API is running using a Self-Signed Certificate.
+[2026.12.04-15.28.33:564][  0]LogServer: Warning: To verify the certificate integrity on the Client, make sure the following Fingerprint matches with the Client one: 
+[2026.12.04-15.28.33:565][  0]LogServer: Warning: SHA256:p0dyiaASMYSBGBmYVteJu99juakjT1cSpmxMxAsCHsI=
+[2026.12.04-15.28.33:565][  0]LogServer: Warning: ==============================================================
+[2026.12.04-15.28.33:567][  0]LogServer: Display: Server API listening on '127.0.0.1:7777' Dedicated Server
+[2026.12.04-15.28.33:569][  0]LogInit: Display: Game Engine Initialized.
+[2026.12.04-15.28.33:573][  0]LogInit: Display: Starting Game.
+[2026.12.04-15.28.33:573][  0]LogGlobalStatus: UEngine::Browse Started Browse: "/Game/FactoryGame/Map/DedicatedserverEntry?Name=Player"
+[2026.12.04-15.28.33:573][  0]LogNet: Browse: /Game/FactoryGame/Map/DedicatedserverEntry?Name=Player
+[2026.12.04-15.28.33:609][  0]LogNet: Created socket for bind address: 127.0.0.1:7777
+[2026.12.04-15.28.33:635][  0]LogReliableMessaging: Server streaming socket bound to port 8888
+[2026.12.04-15.28.33:636][  0]LogGameState: Match State Changed from EnteringMap to WaitingToStart
+[2026.12.04-15.28.33:637][  0]LogGlobalStatus: UEngine::LoadMap Load map complete /Game/FactoryGame/Map/DedicatedserverEntry
+[2026.12.04-15.28.33:653][  0]LogInit: Display: Engine is initialized. Leaving FEngineLoop::Init()
+[2026.12.04-15.28.34:918][ 37]LogGlobalStatus: UEngine::Browse Started Browse: "/Game/FactoryGame/Map/GameLevel01/Persistent_Level?sessionName=KN Satisfactory Test?startloc=Grass Fields?skiponboarding"
+[2026.12.04-15.28.34:918][ 37]LogNet: Browse: /Game/FactoryGame/Map/GameLevel01/Persistent_Level?sessionName=KN Satisfactory Test?startloc=Grass Fields?skiponboarding
+[2026.12.04-15.28.34:923][ 37]LogExit: Name:GameNetDriver Def:GameNetDriver FGDSIpNetDriver_2147482167 shut down
+[2026.12.04-15.28.35:333][ 37]LogServer: Display: Re-claiming Server Socket from Server Subsystem
+[2026.12.04-15.28.35:333][ 37]LogNet: Created socket for bind address: 127.0.0.1:0
+[2026.12.04-15.28.35:863][ 37]LogReliableMessaging: Server streaming socket bound to port 8888
+[2026.12.04-15.28.42:831][ 37]LogGameState: Match State Changed from EnteringMap to WaitingToStart
+[2026.12.04-15.28.42:832][ 37]LogGlobalStatus: UEngine::LoadMap Load map complete /Game/FactoryGame/Map/GameLevel01/Persistent_Level

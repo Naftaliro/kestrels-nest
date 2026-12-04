@@ -12,8 +12,8 @@ import type { GameDescriptor } from '../shared/games/types'
 const ROOT = join(__dirname, '..')
 
 describe('game registry', () => {
-  it("has Project Zomboid, Valheim, Palworld, Lethal Company, R.E.P.O., Terraria, WorldBox, 7 Days to Die and Don't Starve Together ready", () => {
-    expect(GAMES.map(g => g.id)).toEqual(['pz', 'valheim', 'palworld', 'lethalcompany', 'repo', 'terraria', 'worldbox', 'sevendays', 'dst'])
+  it("has Project Zomboid, Valheim, Palworld, Lethal Company, R.E.P.O., Terraria, WorldBox, 7 Days to Die, Satisfactory and Don't Starve Together ready", () => {
+    expect(GAMES.map(g => g.id)).toEqual(['pz', 'valheim', 'palworld', 'lethalcompany', 'repo', 'terraria', 'worldbox', 'sevendays', 'satisfactory', 'dst'])
     expect(gameById('palworld')?.status).toBe('ready')
     expect(gameById('pz')?.status).toBe('ready')
     expect(gameById('valheim')?.status).toBe('ready')

@@ -203,6 +203,13 @@ Review fixes (branch `fixes`, 2026-12-03)
   saveworld (saved only on "World saved"), shutdown; players() = `lp`.
 - Real test: games/sevendays/main/__tests__/real.windows.test.ts (KN_REAL_7DTD), results in
   docs/SEVENDAYS.md section 14.
+Satisfactory (branch `satisfactory`, 2026-12-04)
+- Core: core/main/net/pinnedHttps.ts (+ test): HTTPS to a local/LAN server with a self-signed
+  certificate, pinned by the game's checkCert before anything is sent. Additive, nothing else uses it.
+- Everything else is in games/satisfactory. Registry: games/index.ts, main.ts, ui.ts, preload.ts,
+  registry.test.ts (one line each).
+- Finding: on Windows the server's saves always go to %LOCALAPPDATA%\FactoryGame (shared by
+  every server on the PC); see docs/SATISFACTORY.md section 6.
 
 Don't Starve Together (branch `dst`, 2026-12-04)
 - Core: process groups in the supervisor (SupervisedServer.processes, startGroup, per-part

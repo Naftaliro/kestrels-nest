@@ -1,4 +1,5 @@
 import { ipcMain, app, BrowserWindow, shell } from 'electron'
+import { forwardToRemote } from '../remote/bridge'
 import https from 'https'
 import fs from 'fs'
 // plain fs, without Electron's asar patching: the extracted update contains
@@ -59,6 +60,7 @@ function safeSend(channel: string, payload: unknown): void {
   } catch {
     // Swallow — window may have been destroyed between the check and the send
   }
+  forwardToRemote(channel, payload)
 }
 
 interface GithubRelease {

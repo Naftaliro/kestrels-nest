@@ -1,0 +1,146 @@
+LogIoDispatcher: Display: Reading toc: ../../../FactoryGame/Content/Paks/global.utoc
+LogIoDispatcher: Display: Toc loaded : ../../../FactoryGame/Content/Paks/global.utoc, Id=ffffffffffffffff, Order=0, EntryCount=1, SignatureHash=8A5FD485796CC0B68E2B303DE697A49C8B740620
+LogIoDispatcher: Display: Mounting container '../../../FactoryGame/Content/Paks/global.utoc' in location slot 0
+LogPakFile: Display: Initialized I/O dispatcher file backend. Mounted the global container: ../../../FactoryGame/Content/Paks/global.utoc
+LogPakFile: Display: Found Pak file ../../../FactoryGame/Content/Paks/FactoryGame-WindowsServer.pak attempting to mount.
+LogPakFile: Display: Mounting pak file ../../../FactoryGame/Content/Paks/FactoryGame-WindowsServer.pak.
+LogIoDispatcher: Display: Reading toc: ../../../FactoryGame/Content/Paks/FactoryGame-WindowsServer.utoc
+LogIoDispatcher: Display: Toc loaded : ../../../FactoryGame/Content/Paks/FactoryGame-WindowsServer.utoc, Id=f672c6f540abc53b, Order=4, EntryCount=27252, SignatureHash=F78FE64F038A58B07DE7EE653687111847906D60
+LogIoDispatcher: Display: Mounting container '../../../FactoryGame/Content/Paks/FactoryGame-WindowsServer.utoc' in location slot 0
+LogPakFile: Display: Mounted IoStore container "../../../FactoryGame/Content/Paks/FactoryGame-WindowsServer.utoc"
+LogPakFile: Display: Mounted Pak file '../../../FactoryGame/Content/Paks/FactoryGame-WindowsServer.pak', mount point: '../../../'
+LogAudio: Display: Audio Device Manager not initializing due to all audio being disabled. If this is not intentional, please check command line arguments for "-nosound".
+LogOnline: Warning: OSS: TryLoadSubsystemAndSetDefault: LoadSubsystemModule([None]) failed
+LogPluginManager: Display: Skipping loading modules for WebMMedia. Plugin is not enabled for current target.
+LogHAL: Display: Platform has ~ 64 GB [68053491712 / 68719476736 / 64], which maps to Largest [LargestMinGB=32, LargerMinGB=12, DefaultMinGB=8, SmallerMinGB=6, SmallestMinGB=0)
+LogObj: Display: Attempting to load config data for Default__SlateThemeManager before the Class has been constructed/registered/linked (likely during module loading or early startup). This will result in the load silently failing and should be fixed.
+LogStreaming: Display: FlushAsyncLoading(1): 1 QueuedPackages, 0 AsyncPackages
+LogAudioCaptureCore: Display: No Audio Capture implementations found. Audio input will be silent.
+LogMetaSound: Display: MetaSound Page Target Initialized to 'Default'
+LogAudioCaptureCore: Display: No Audio Capture implementations found. Audio input will be silent.
+LogGauntlet: Display: Gauntlet Initialized
+LogAudio: Display: Registering Engine Module Parameter Interfaces...
+LogStringTable: Warning: Failed to find string table entry for 'Menus_UI' 'Players/Messages/YouGotKicked'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Menus_UI' 'Sessions/JoinSession/Header'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Menus_UI' 'Sessions/JoinSession/Body'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Messages_UI' 'Warnings/JoinSession/FailedToDestroyOldSession'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Messages_UI' 'Warnings/JoinSession/FailedToLookupFriendsId'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Messages_UI' 'Warnings/JoinSession/FailedToLookupHostId'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Messages_UI' 'Warnings/JoinSession/FailedToJoinSession'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Menus_UI' 'Sessions/SessionExpired/Header'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Menus_UI' 'Session/SessionExpired/Body'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Menus_UI' 'Session/ClientSessionTimeout/Header'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Menus_UI' 'Session/ClientSessionTimeout/Body'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Menus_UI' 'Sessions/Errors/OfflineFallback/aTitle'. Did you forget to add a string table redirector?
+LogStringTable: Warning: Failed to find string table entry for 'Menus_UI' 'Sessions/Errors/OfflineFallback/Body'. Did you forget to add a string table redirector?
+LogStreaming: Warning: Failed to read file '../../../FactoryGame/Saved/DebugUI/Settings.data' error.
+LogAssetManager: Display: Ignoring PrimaryAssetType Profiling - Conflicts with Map - Asset: Map_UI-Profile
+LogWwiseSoundEngine: Display: Loading Wwise SoundEngine 2025.1.9 (Integration 2025.1)
+LogOnlineSchema: Error: Invalid schema category Lobby: Service descriptor id Lobby not found.
+LogOnlineSchema: Error: Invalid schema category LobbyMember: Service descriptor id LobbyMember not found.
+LogOnlineServices: Error: [FLobbiesCommon::Initialize] Failed to initialize schema registry
+LogCommonUser: Warning: HandleNetworkConnectionStatusChanged(Context:Offline, ServiceName:, OldStatus:Connected, NewStatus:Connected)
+LogStreaming: Warning: Failed to read file 'C:/Users/player/AppData/Local/FactoryGame/Saved/SaveGames/ServerSettings.7777.sav' error.
+LogServer: Display: Server API listening on 127.0.0.1:7777
+LogServer: Display: Generated a new Self-Signed certificate for the Server API (old certificate invalid or expired)
+LogServer: Warning: ==============================================================
+LogServer: Warning: Server API is running using a Self-Signed Certificate.
+LogServer: Warning: To verify the certificate integrity on the Client, make sure the following Fingerprint matches with the Client one: 
+LogServer: Warning: SHA256:hJ2CVWxkDaCpPS3pK4aHNAXrz97c/fncjjYMewU/8XE=
+LogServer: Warning: ==============================================================
+LogServer: Display: Server API listening on '127.0.0.1:7777' Dedicated Server
+LogInit: Display: Game Engine Initialized.
+LogInit: Display: Starting Game.
+LogStreaming: Warning: Failed to read file 'C:/Users/player/AppData/Local/FactoryGame/Saved/SaveGames/TelemetrySettings.sav' error.
+LogReplicationGraph: Display: SetActorDiscoveryBudget set to 20 kBps (5333 bits per network tick).
+LogGameMode: Display: Match State Changed from EnteringMap to WaitingToStart
+LogGame: Error: IFGOptionInterfaceImpl::GetOptionValue - Could not find user setting with id 'conveyor.UseExperimental'
+LogInit: Display: Engine is initialized. Leaving FEngineLoop::Init()
+LogServer: Display: Server startup time elapsed and saving/level loading is done, auto-pause is allowed to proceed from now on (if enabled in server settings). WorldTimeSeconds = 30.10
+LogJson: Error: JsonObjectToUStruct - Missing JSON value named GameModeSettings
+LogJson: Error: JsonValueToUProperty - Unable to import JSON object into FGServerNewGameData property NewGameData
+LogJson: Error: JsonObjectToUStruct - Missing JSON value named GameModeSettings
+LogJson: Error: JsonValueToUProperty - Unable to import JSON object into FGServerNewGameData property NewGameData
+LogGame: Error: Attempt to access option 'FG.GameMode.EnergyCostMultiplier' value as type '10' but it's type was '14' on Option Interface 'FGGameModeSettings /Engine/Transient.FGGameModeSettings_2147482145'
+LogGame: Error: Attempt to access option 'FG.GameMode.PartsCostMultiplier' value as type '10' but it's type was '14' on Option Interface 'FGGameModeSettings /Engine/Transient.FGGameModeSettings_2147482145'
+LogGame: Error: Attempt to access option 'FG.GameMode.SpacePartsCostMultiplier' value as type '10' but it's type was '14' on Option Interface 'FGGameModeSettings /Engine/Transient.FGGameModeSettings_2147482145'
+LogWorldPartition: Display: WorldPartition initialize started...
+LogWorldPartition: Display: WorldPartition initialize took 7.095 ms
+LogReplicationGraph: Display: SetActorDiscoveryBudget set to 20 kBps (5333 bits per network tick).
+LogServer: Display: Re-claiming Server Socket from Server Subsystem
+LogStringTable: Warning: Failed to find string table entry for 'Player_UI' 'BuildMenu/Tabs/Cheats'. Did you forget to add a string table redirector?
+LogNavigation: Warning: Navigation System: registration queue full! System:/Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:NavigationSystemV1_2147482075 NavData:/Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGEliteNavMesh_UAID_04421A9712A5C28A02-Elite
+LogNavigation: Warning: Navigation System: registration queue full! System:/Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:NavigationSystemV1_2147482075 NavData:/Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGEliteNavMesh_UAID_107C613DF100648602-Elite
+LogNavigation: Warning: Navigation System: registration queue full! System:/Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:NavigationSystemV1_2147482075 NavData:/Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGGiraffeNavMesh_UAID_04421A9712A5C28A02-Giraffe
+LogNavigation: Warning: Navigation System: registration queue full! System:/Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:NavigationSystemV1_2147482075 NavData:/Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGGiraffeNavMesh_UAID_107C613DF100648602-Giraffe
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGAlphaNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGAlphaNavMesh_UAID_107C613DF100648602-Alpha. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigation: Warning: NavData RegistrationFailed_AgentAlreadySupported, specified agent type already has its navmesh implemented.
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGDefaultNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGDefaultNavMesh_UAID_107C613DF100648602-Default. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigation: Warning: NavData RegistrationFailed_AgentAlreadySupported, specified agent type already has its navmesh implemented.
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGCritterNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGCritterNavMesh_UAID_107C613DF100648602-Critter. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigation: Warning: NavData RegistrationFailed_AgentAlreadySupported, specified agent type already has its navmesh implemented.
+LogNavigation: Warning: NavData RegistrationFailed_AgentNotValid, NavData instance contains navmesh that doesn't support any of expected agent types.
+LogNavigation: Warning: NavData RegistrationFailed_AgentNotValid, NavData instance contains navmesh that doesn't support any of expected agent types.
+LogNavigation: Warning: NavData RegistrationFailed_AgentNotValid, NavData instance contains navmesh that doesn't support any of expected agent types.
+LogNavigation: Warning: NavData RegistrationFailed_AgentNotValid, NavData instance contains navmesh that doesn't support any of expected agent types.
+LogNavigation: Warning: NavData RegistrationFailed_AgentNotValid, NavData instance contains navmesh that doesn't support any of expected agent types.
+LogNavigation: Warning: NavData RegistrationFailed_AgentNotValid, NavData instance contains navmesh that doesn't support any of expected agent types.
+LogNavigation: Warning: NavData RegistrationFailed_AgentNotValid, NavData instance contains navmesh that doesn't support any of expected agent types.
+LogNavigation: Warning: NavData RegistrationFailed_AgentNotValid, NavData instance contains navmesh that doesn't support any of expected agent types.
+LogNavigation: Warning: NavData RegistrationFailed_AgentNotValid, NavData instance contains navmesh that doesn't support any of expected agent types.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D488DC301_1756062899.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4867C501_1719327323.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4893C301_1873925957.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D48CFC301_1960588519.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4893C301_2008175959.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4896C301_1149918480.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4896C301_1838890481.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4893C301_1793936956.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4893C301_1954321958.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D488DC301_1756062899.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4867C501_1719327323.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4893C301_1873925957.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D48CFC301_1960588519.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4893C301_2008175959.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4896C301_1149918480.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4896C301_1838890481.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4893C301_1793936956.
+LogNavigation: Warning: FNavigationOctree::AddNode: Empty bounds, ignoring FGWaterVolume /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGWaterVolume_UAID_04421A971D4893C301_1954321958.
+LogGameMode: Display: Match State Changed from EnteringMap to WaitingToStart
+LogGame: Error: IFGOptionInterfaceImpl::GetOptionValue - Could not find user setting with id 'conveyor.UseExperimental'
+LogCreature: Error: Nav Data for agent Elite was not found. This is quite the problem and will likely result in creatures not moving. Sadge.
+LogCreature: Error: Nav Data for agent Giraffe was not found. This is quite the problem and will likely result in creatures not moving. Sadge.
+LogNavigationDataBuild: Display:    RebuildAll building NavData:  Name Alpha class /Script/FactoryGame.FGAlphaNavMesh agent radius 120.0.
+LogNavigationDataBuild: Display:    ANavigationData::RebuildAll load time: 0.00s
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGAlphaNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGAlphaNavMesh_UAID_107C613DF100648602-Alpha. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGAlphaNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGAlphaNavMesh_UAID_107C613DF100648602-Alpha. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigationDataBuild: Display:    RebuildAll building NavData:  Name Default class /Script/FactoryGame.FGDefaultNavMesh agent radius 85.5.
+LogNavigationDataBuild: Display:    ANavigationData::RebuildAll load time: 0.00s
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGDefaultNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGDefaultNavMesh_UAID_107C613DF100648602-Default. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGDefaultNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGDefaultNavMesh_UAID_107C613DF100648602-Default. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigationDataBuild: Display:    RebuildAll building NavData:  Name Critter class /Script/FactoryGame.FGCritterNavMesh agent radius 20.0.
+LogNavigationDataBuild: Display:    ANavigationData::RebuildAll load time: 0.00s
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGCritterNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGCritterNavMesh_UAID_107C613DF100648602-Critter. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGCritterNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGCritterNavMesh_UAID_107C613DF100648602-Critter. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigationDataBuild: Display: UNavigationSystemV1::Build started...
+LogNavigationDataBuild: Display:    RebuildAll building NavData:  Name Alpha class /Script/FactoryGame.FGAlphaNavMesh agent radius 120.0.
+LogNavigationDataBuild: Display:    ANavigationData::RebuildAll load time: 0.00s
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGAlphaNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGAlphaNavMesh_UAID_107C613DF100648602-Alpha. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGAlphaNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGAlphaNavMesh_UAID_107C613DF100648602-Alpha. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigationDataBuild: Display:    RebuildAll building NavData:  Name Default class /Script/FactoryGame.FGDefaultNavMesh agent radius 85.5.
+LogNavigationDataBuild: Display:    ANavigationData::RebuildAll load time: 0.00s
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGDefaultNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGDefaultNavMesh_UAID_107C613DF100648602-Default. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGDefaultNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGDefaultNavMesh_UAID_107C613DF100648602-Default. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigationDataBuild: Display:    RebuildAll building NavData:  Name Critter class /Script/FactoryGame.FGCritterNavMesh agent radius 20.0.
+LogNavigationDataBuild: Display:    ANavigationData::RebuildAll load time: 0.00s
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGCritterNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGCritterNavMesh_UAID_107C613DF100648602-Critter. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigation: Error: Navmesh bounds are too large! Limiting requested tiles count (306440) to: (65536) for FGCritterNavMesh /Game/FactoryGame/Map/GameLevel01/Persistent_Level.Persistent_Level:PersistentLevel.FGCritterNavMesh_UAID_107C613DF100648602-Critter. To resolve this, try using bigger tiles or increasing the TileNumberHardLimit in the NavMesh properties.
+LogNavigationDataBuild: Display: UNavigationSystemV1::Build total execution time: 0.01s
+LogSave: Warning: New/Old Root size mismatch!
+LogSave: Warning: New/Old Root size mismatch!
+LogServer: Display: Server startup time elapsed and saving/level loading is done, auto-pause is allowed to proceed from now on (if enabled in server settings). WorldTimeSeconds = 31.16
+LogSave: Warning: New/Old Root size mismatch!
+LogServer: Display: Server startup time elapsed and saving/level loading is done, auto-pause is allowed to proceed from now on (if enabled in server settings). WorldTimeSeconds = 37.92
+LogServer: Display: Shutting down the server as per Remote Request from Admin at (127.0.0.1)
+LogInit: Display: PreExit Game.
+LogWwiseSoundEngine: Display: Unloading WwiseSoundEngine

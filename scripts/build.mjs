@@ -14,6 +14,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 const LINUX_PRODUCT_NAME = 'kestrels-nest'
 
@@ -33,8 +34,11 @@ if (!/^[0-9A-Za-z._-]+$/.test(LINUX_PRODUCT_NAME)) throw new Error('LINUX_PRODUC
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 if (!pkg.build?.linux?.desktop?.entry?.Name) throw new Error('package.json build.linux.desktop.entry.Name is missing: the menu would show the plain Linux name')
 
-const bin = process.platform === 'win32' ? 'electron-builder.cmd' : 'electron-builder'
+// from node_modules/.bin, so it also works when this script is run with plain `node` (no npm PATH)
+const bin = fileURLToPath(new URL(`../node_modules/.bin/electron-builder${process.platform === 'win32' ? '.cmd' : ''}`, import.meta.url))
 for (const platformArgs of runs) {
-  const r = spawnSync(bin, [...platformArgs, ...rest], { stdio: 'inherit', shell: process.platform === 'win32' })
+  // a .cmd needs the shell on Windows; quote the path in case the folder has spaces
+  const win32 = process.platform === 'win32'
+  const r = spawnSync(win32 ? `"${bin}"` : bin, [...platformArgs, ...rest], { stdio: 'inherit', shell: win32 })
   if (r.status !== 0) process.exit(r.status ?? 1)
 }

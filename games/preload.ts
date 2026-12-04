@@ -10,6 +10,7 @@ import { repoPreload } from './repo/preload'
 import { terrariaPreload } from './terraria/preload'
 import { worldboxPreload } from './worldbox/preload'
 import { sevenDaysPreload } from './sevendays/preload'
+import { satisfactoryPreload } from './satisfactory/preload'
 import { dstPreload } from './dst/preload'
 
 export const GAME_PRELOADS: Record<string, (ipc: GameIpcRenderer) => unknown> = {
@@ -21,5 +22,6 @@ export const GAME_PRELOADS: Record<string, (ipc: GameIpcRenderer) => unknown> = 
   terraria: terrariaPreload,
   worldbox: worldboxPreload,
   sevendays: sevenDaysPreload,
+  satisfactory: satisfactoryPreload,
   dst: dstPreload,
 }
