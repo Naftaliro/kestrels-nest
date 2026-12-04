@@ -23,3 +23,10 @@ export function codecFor(format: ConfigFormat): ConfigCodec | null {
 }
 
 export const FORM_FORMATS = Object.keys(CODECS) as ConfigFormat[]
+
+// Whether the form editor can show a config file: it has a schema, and either the core has a
+// codec for its format or the game's main side brings its own (gameCodec, e.g. 7 Days to Die's
+// serverconfig.xml); otherwise it opens raw
+export function formEditable(file: { schema?: unknown; format: ConfigFormat; gameCodec?: boolean }): boolean {
+  return !!file.schema && (FORM_FORMATS.includes(file.format) || !!file.gameCodec)
+}

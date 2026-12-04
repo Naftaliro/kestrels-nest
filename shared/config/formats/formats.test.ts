@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { parseIni, updateIni } from './ini'
 import { parseFlatJson, updateFlatJson } from './json'
-import { codecFor, FORM_FORMATS } from './index'
+import { codecFor, FORM_FORMATS, formEditable } from './index'
 
 const CRLF = String.fromCharCode(13, 10)
 const BOM = String.fromCharCode(0xfeff)
@@ -77,5 +77,15 @@ describe('codec registry', () => {
     expect(FORM_FORMATS.sort()).toEqual(['ini', 'json', 'kv'])
     expect(codecFor('lua')).toBeNull()
     expect(codecFor('ini')!.read('A=1')).toEqual({ A: '1' })
+  })
+})
+
+describe('formEditable', () => {
+  it('opens a form for a schema in a format with a codec, or with a codec of the game', () => {
+    expect(formEditable({ schema: { fields: [] }, format: 'ini' })).toBe(true)
+    expect(formEditable({ schema: { fields: [] }, format: 'xml' })).toBe(false)
+    expect(formEditable({ schema: { fields: [] }, format: 'xml', gameCodec: true })).toBe(true)
+    expect(formEditable({ format: 'xml', gameCodec: true })).toBe(false)
+    expect(formEditable({ format: 'ini' })).toBe(false)
   })
 })

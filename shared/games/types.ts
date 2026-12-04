@@ -100,6 +100,9 @@ export interface ConfigFileDescriptor {
   // PalWorldSettings.ini back at shutdown), so the core refuses to save it while the scope's
   // server is starting, running or stopping, with a plain message instead of losing the edit
   writeWhen?: 'stopped'
+  // the game's main side gives this file's reader/writer (ConfigProvider.codec), so the form
+  // works for a format the core has no codec of its own for (7 Days to Die's serverconfig.xml)
+  gameCodec?: boolean
 }
 
 // A workaround WE provide for something that normally doesn't work on an OS or setup (a
