@@ -283,6 +283,25 @@ export interface ServerHandle {
   pid: number
   // write a line to the server's stdin (console command); false when it has none
   write(line: string): boolean
+  // a server made of several processes (SupervisedServer.processes): which one this is
+  part?: string
+}
+
+// One process of a server that is several processes started and stopped together (Don't
+// Starve Together: a surface shard and a caves shard, each its own program). The core
+// supervises each on its own: the server is 'running' once every process is ready, 'crashed'
+// when one of them closes on its own (the others are then saved and stopped), and a stop
+// asks all of them at once. They're never left running when the app quits (no adoption)
+export interface ServerProcessSpec {
+  // [a-z0-9-], unique within the server ("master", "caves")
+  id: string
+  // what people call it ("Caves"), in log lines and messages
+  label: string
+  launch: LaunchSpec
+  // its own ready line (default: the provider's readyPattern)
+  readyPattern?: RegExp
+  // files to tail besides its stdout
+  logFiles?: string[]
 }
 
 // Two ways to run servers. Most games fit 'supervised': the game builds the command line,
@@ -296,13 +315,18 @@ export interface SupervisedServer<P extends ServerProfileBase = ServerProfileBas
   // the game's server profiles (it stores them, the core runs them)
   profiles(ctx: CoreContext): Promise<P[]>
   buildLaunch(profile: P, ctx: CoreContext): LaunchSpec
+  // a server that is several processes (see ServerProcessSpec): when given, the core starts
+  // these instead of buildLaunch's one (buildLaunch then only describes the first, for
+  // screens that show a command line)
+  processes?(profile: P, ctx: CoreContext): ServerProcessSpec[]
   // the log line that means it's loaded (use parseLine for more than that)
   readyPattern: RegExp
   // lines that mean it died even if the process lingers
   crashPatterns?: RegExp[]
   // every log line, for the game to turn into events (players, join codes, saves). A game
   // can keep its own log-fed state tracker behind this; players() can read from it
-  parseLine?(line: string, profile: P): ServerEvent | ServerEvent[] | null
+  // part: which process printed it, for a server made of several (ServerProcessSpec.id)
+  parseLine?(line: string, profile: P, part?: string): ServerEvent | ServerEvent[] | null
   // files to tail besides stdout (games that log to a file)
   logFiles?(profile: P, ctx: CoreContext): string[]
   // graceful stop (save then quit). The supervisor kills the tree after stopTimeoutMs
@@ -394,8 +418,9 @@ export interface ServerController {
   undoPreStartFix?(profileId: string, undoId: string): Promise<{ success: boolean; message?: string }>
   preStartUndos?(profileId: string): Promise<PreStartUndo[]>
   // type a line into a running server's console (servers started with a stdin pipe); false
-  // when it isn't running or has no console the app can type into
-  command?(profileId: string, line: string): Promise<boolean>
+  // when it isn't running or has no console the app can type into. part: one process of a
+  // server made of several (default: the first)
+  command?(profileId: string, line: string, part?: string): Promise<boolean>
 }
 
 // Where mods go. Mods are per server profile on the server side (PZ keeps a list per server)

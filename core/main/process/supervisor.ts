@@ -94,6 +94,29 @@ interface Running {
 
 const DEFAULT_STOP_TIMEOUT = 30_000
 
+// One process of a server made of several (ServerProcessSpec on the game side)
+export interface GroupPart {
+  id: string
+  label: string
+  spec: LaunchSpec
+  opts: SuperviseOptions
+}
+
+// A server made of several processes: each part runs under an inner supervisor of its own
+// (piped, never detached or adopted); this keeps the server's one state from theirs
+interface Group {
+  inner: ProcessSupervisor
+  parts: Array<{ id: string; label: string; key: string }>
+  stopping: boolean
+  // a part closed on its own: the rest are being stopped, then the server is 'crashed'
+  crash?: string
+  handle: ServerHandle
+  gone: Promise<void>
+  killed: boolean
+}
+
+const partKey = (profileId: string, part: string) => `${profileId}~${part}`
+
 // What's wrong with a launch spec, null when it can run: a full path to the program, plain
 // string arguments, no NUL anywhere (spawn would refuse it anyway, this says why)
 export function launchProblem(spec: LaunchSpec): string | null {
@@ -134,6 +157,7 @@ export function readRunRecords(runDir: string): RunRecord[] {
 
 export class ProcessSupervisor {
   private running = new Map<string, Running>()
+  private groups = new Map<string, Group>()
   private states = new Map<string, ServerState>()
   // starts between the first check and the 'spawn' event: a second start in that window
   // would make a second copy of the server
@@ -147,19 +171,32 @@ export class ProcessSupervisor {
     return this.states.get(profileId) || 'stopped'
   }
 
-  handle(profileId: string): ServerHandle | undefined {
+  // part: one process of a server made of several (startGroup); without it, the first
+  handle(profileId: string, part?: string): ServerHandle | undefined {
+    const g = this.groups.get(profileId)
+    if (g) {
+      if (part === undefined) return g.handle
+      const p = g.parts.find(x => x.id === part)
+      const h = p && g.inner.handle(p.key)
+      return h ? { ...h, profileId, part: p!.id } : undefined
+    }
     return this.running.get(profileId)?.handle
   }
 
   isRunning(profileId: string): boolean {
     if (this.pending.has(profileId)) return true
+    // a server made of several processes counts until the last one is gone
+    if (this.groups.has(profileId)) return true
     const s = this.state(profileId)
     return s === 'starting' || s === 'running' || s === 'stopping'
   }
 
   // the servers this supervisor has going, and whether each can outlive the app
   runningServers(): Array<{ profileId: string; detachable: boolean }> {
-    return [...this.running.entries()].map(([profileId, r]) => ({ profileId, detachable: r.detachable }))
+    return [
+      ...[...this.running.entries()].map(([profileId, r]) => ({ profileId, detachable: r.detachable })),
+      ...[...this.groups.keys()].map(profileId => ({ profileId, detachable: false })),
+    ]
   }
 
   private setState(profileId: string, state: ServerState, detail?: string) {
@@ -358,6 +395,7 @@ export class ProcessSupervisor {
   // Gracefully, then by force. Resolves once the process is gone; killed: it didn't stop in
   // time and was closed by force
   async stop(profileId: string): Promise<{ killed: boolean }> {
+    if (this.groups.has(profileId)) return this.stopGroup(profileId)
     const r = this.running.get(profileId)
     if (!r) { if (this.state(profileId) !== 'stopped') this.setState(profileId, 'stopped'); return { killed: false } }
     if (r.stopping) { await r.exited; return { killed: false } }
@@ -401,12 +439,127 @@ export class ProcessSupervisor {
   }
 
   isJoinable(profileId: string): boolean {
+    const g = this.groups.get(profileId)
+    if (g) return g.parts.every(p => g.inner.isJoinable(p.key))
     return !!this.running.get(profileId)?.joinable
   }
 
   // Everything this supervisor started, stopped (the app is quitting)
   async stopAll(): Promise<void> {
-    await Promise.all([...this.running.keys()].map(id => this.stop(id)))
+    await Promise.all([...this.running.keys(), ...this.groups.keys()].map(id => this.stop(id)))
+  }
+
+  // ── Servers made of several processes ──
+
+  // Starts every part in order (each one's own launch spec and options) as one server under
+  // profileId. If one can't be started, the ones already going are stopped again. The handle
+  // writes to the first part; handle(profileId, part) gives the others
+  async startGroup(profileId: string, parts: GroupPart[]): Promise<ServerHandle> {
+    if (this.isRunning(profileId)) throw new Error('That server is already running.')
+    if (!parts.length) throw new Error('No program to start.')
+    const ids = new Set<string>()
+    for (const p of parts) {
+      if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(p.id) || ids.has(p.id)) throw new Error(`The server's part "${p.id}" has a bad or repeated name.`)
+      ids.add(p.id)
+      const problem = launchProblem(p.spec)
+      if (problem) throw new Error(`${p.label}: ${problem}`)
+    }
+    this.pending.add(profileId)
+    try {
+      return await this.spawnGroup(profileId, parts)
+    } finally {
+      this.pending.delete(profileId)
+    }
+  }
+
+  private async spawnGroup(profileId: string, parts: GroupPart[]): Promise<ServerHandle> {
+    const labelOf = (key: string) => parts.find(p => partKey(profileId, p.id) === key)?.label || key
+    let group: Group | undefined
+    let resolveGone!: () => void
+    const gone = new Promise<void>(r => { resolveGone = r })
+    const inner: ProcessSupervisor = new ProcessSupervisor({
+      killTree: this.deps.killTree,
+      ...(this.deps.spawn ? { spawn: this.deps.spawn } : {}),
+      ...(this.deps.os ? { os: this.deps.os } : {}),
+      ...(this.deps.isPidAlive ? { isPidAlive: this.deps.isPidAlive } : {}),
+      ...(this.deps.ctrlC ? { ctrlC: this.deps.ctrlC } : {}),
+      ...(this.deps.startOwnConsole ? { startOwnConsole: this.deps.startOwnConsole } : {}),
+      ...(this.deps.pollMs !== undefined ? { pollMs: this.deps.pollMs } : {}),
+      onLine: (key, line) => this.deps.onLine?.(profileId, `[${labelOf(key)}] ${line}`),
+      onEvent: (_key, e) => this.deps.onEvent?.(profileId, e),
+      onState: (key, s, detail) => { if (group) this.groupPartState(profileId, group, key, s, detail, resolveGone) },
+    })
+    const started: string[] = []
+    try {
+      for (const p of parts) {
+        const key = partKey(profileId, p.id)
+        const opts: SuperviseOptions = {
+          ...p.opts,
+          // the game's own stop sees the server's id and which part it is
+          ...(p.opts.gracefulStop ? { gracefulStop: (h: ServerHandle) => p.opts.gracefulStop!({ ...h, profileId, part: p.id }) } : {}),
+        }
+        // parts are always piped children: they stop with the app and are never adopted
+        await inner.start(key, { ...p.spec, detachable: false }, opts)
+        started.push(key)
+      }
+    } catch (e) {
+      await Promise.all(started.map(k => inner.stop(k).catch(() => undefined)))
+      throw e
+    }
+    const first = partKey(profileId, parts[0].id)
+    const firstHandle = inner.handle(first)!
+    group = {
+      inner,
+      parts: parts.map(p => ({ id: p.id, label: p.label, key: partKey(profileId, p.id) })),
+      stopping: false,
+      handle: { profileId, pid: firstHandle.pid, part: parts[0].id, write: line => inner.handle(first)?.write(line) ?? false },
+      gone,
+      killed: false,
+    }
+    this.groups.set(profileId, group)
+    this.setState(profileId, 'starting')
+    // a part that went 'running' (or died) before the group was set up
+    for (const p of group.parts) this.groupPartState(profileId, group, p.key, inner.state(p.key), undefined, resolveGone)
+    return group.handle
+  }
+
+  private groupPartState(profileId: string, g: Group, key: string, s: ServerState, detail: string | undefined, resolveGone: () => void) {
+    if (this.groups.get(profileId) !== g) return
+    const states = g.parts.map(p => g.inner.state(p.key))
+    const label = g.parts.find(p => p.key === key)?.label || key
+    const allGone = states.every(x => x === 'stopped' || x === 'crashed')
+    if (!g.stopping && !g.crash && s === 'crashed') {
+      // one part closed on its own: the server is broken, so save and stop the others
+      g.crash = `${label}: ${detail || 'It closed on its own.'}`
+      this.deps.onLine?.(profileId, `${label} stopped unexpectedly, so the rest of the server is being saved and stopped.`)
+      if (!allGone) {
+        this.setState(profileId, 'stopping', g.crash)
+        void Promise.all(g.parts.map(p => g.inner.stop(p.key).catch(() => ({ killed: false })))).then(r => { if (r.some(x => x.killed)) g.killed = true })
+      }
+    }
+    if (allGone) {
+      this.groups.delete(profileId)
+      if (g.crash) this.setState(profileId, 'crashed', g.crash)
+      else if (g.stopping) this.setState(profileId, 'stopped')
+      else this.setState(profileId, 'crashed', `${label}: ${detail || 'It closed on its own.'}`)
+      resolveGone()
+      return
+    }
+    if (g.stopping || g.crash) return
+    const now = this.state(profileId)
+    if (states.every(x => x === 'running')) { if (now !== 'running') this.setState(profileId, 'running') }
+  }
+
+  private async stopGroup(profileId: string): Promise<{ killed: boolean }> {
+    const g = this.groups.get(profileId)!
+    if (g.stopping || g.crash) { await g.gone; return { killed: g.killed } }
+    g.stopping = true
+    this.setState(profileId, 'stopping')
+    // every part is asked at once (each saves its own world); each is killed after its own timeout
+    const results = await Promise.all(g.parts.map(p => g.inner.stop(p.key).catch(() => ({ killed: false }))))
+    if (results.some(r => r.killed)) g.killed = true
+    await g.gone
+    return { killed: g.killed }
   }
 
   // The app is quitting and the user wants these to keep running: stop following them, keep

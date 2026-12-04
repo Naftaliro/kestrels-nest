@@ -10,7 +10,7 @@
 // 'error' problem is there and hands the problems back; fixes are run here (server stopped)
 // and their undo points kept (preStartUndo.ts).
 
-import type { CoreContext, PlayerInfo, PreStartProblem, PreStartUndo, ServerController, ServerEvent, ServerProfileBase, SupervisedServer, ServerState } from '../../../shared/games/types'
+import type { CoreContext, PlayerInfo, PreStartProblem, PreStartUndo, ServerController, ServerEvent, ServerProcessSpec, ServerProfileBase, SupervisedServer, ServerState } from '../../../shared/games/types'
 import { ProcessSupervisor, readRunRecords, type SupervisorDeps, type SuperviseOptions } from './supervisor'
 import { startPlayerPoller, type PlayerPoller } from './playerPoller'
 import { addUndo, dropUndo, listUndos, takeUndo } from './preStartUndo'
@@ -118,6 +118,17 @@ export function supervisedController<P extends ServerProfileBase>(
     }
   }
 
+  // one process of a server made of several (SupervisedServer.processes)
+  const partOptions = (p: P, c: CoreContext, part: ServerProcessSpec): SuperviseOptions => {
+    const base = optionsFor(p, c)
+    return {
+      ...base,
+      readyPattern: part.readyPattern || provider.readyPattern,
+      logFiles: part.logFiles || [],
+      ...(provider.parseLine ? { parseLine: (line: string) => provider.parseLine!(line, p, part.id) } : {}),
+    }
+  }
+
   const checks = async (p: P): Promise<PreStartProblem[]> => {
     if (!provider.preStart) return []
     const list = await provider.preStart.check(p, ctx())
@@ -137,7 +148,9 @@ export function supervisedController<P extends ServerProfileBase>(
       const why = await provider.beforeStart?.(p, c)
       if (why) return { success: false, message: why }
       started.set(id, p)
-      await supervisor.start(id, provider.buildLaunch(p, c), optionsFor(p, c))
+      const parts = provider.processes?.(p, c)
+      if (parts) await supervisor.startGroup(id, parts.map(part => ({ id: part.id, label: part.label, spec: part.launch, opts: partOptions(p, c, part) })))
+      else await supervisor.start(id, provider.buildLaunch(p, c), optionsFor(p, c))
       return { success: true }
     } catch (e) {
       started.delete(id)
@@ -210,8 +223,8 @@ export function supervisedController<P extends ServerProfileBase>(
       return r
     },
     preStartUndos: async (id) => (deps.preStartDir ? listUndos(deps.preStartDir, id) : []),
-    command: async (id, line) => {
-      const h = supervisor.handle(id)
+    command: async (id, line, part) => {
+      const h = supervisor.handle(id, part)
       return !!h && h.write(line)
     },
     // servers an earlier run of the app left running (the user chose "keep running"):
