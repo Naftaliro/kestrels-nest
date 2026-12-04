@@ -41,3 +41,11 @@ A Knox Launcher install on the same PC is offered once ("We found Knox Launcher.
 servers, backups and settings over?"). Servers keep their worlds and backups where Knox had them
 (nothing is copied), Knox keeps working, and it can be undone. Client mod profiles
 (mod-profiles.json) are the app's own; Knox had none, so nothing comes over for them.
+
+## WorldBox: WorldBox Studio ported in (branch `worldbox`)
+Library card, Play (Windows, Linux native and Proton), NeoModLoader, the suite mods and other NML
+mods (on/off through NML's compile records), mod profiles and share codes, slots with snapshots,
+restore and repair, suite mod settings, Performance mode and presets. Studio keeps working next to
+it: only one app updates the suite mods, with an explicit hand-over and a one-time, undoable
+import. Co-op, map and world editors, chronicles and slot copy/import are phase 2. Details and the
+phase-2 plan: [WORLDBOX.md](WORLDBOX.md).
