@@ -29,7 +29,7 @@ export default function ModsTab({ nav }: GameTabProps) {
     <div className="h-full overflow-y-auto">
       <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
         <div className="flex items-end gap-4 flex-wrap">
-          <Segmented value={where} onChange={setWhere} label="Mods for"
+          <Segmented value={where} onChange={setWhere} label="Mods for" className="w-80"
             options={[{ id: 'server' as const, label: 'A server', icon: <Server size={14} /> }, { id: 'client' as const, label: 'My game', icon: <Monitor size={14} /> }]} />
           {where === 'server' && servers.length > 1 && s && (
             <div className="w-72">
