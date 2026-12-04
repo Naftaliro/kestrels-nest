@@ -20,7 +20,8 @@ libxdamage1, libxrandr2, libcups2t64, libfuse2t64, fuse3, lib32gcc-s1, lib32stdc
 desktop-file-utils, build-essential (and x11-apps, imagemagick). Added by this test:
 libarchive-tools (bsdtar: electron-builder's pacman target needs it on the build machine), and
 `apt install ./gamehub_0.1.0_amd64.deb` pulled libsecret-1-0, libsecret-common and (Recommends)
-libappindicator3-1, libdbusmenu-glib4, libdbusmenu-gtk3-4.
+libappindicator3-1, libdbusmenu-glib4, libdbusmenu-gtk3-4. Last, libpulse0
+(--no-install-recommends; 10 packages with libsndfile1 and codecs) to check Valheim crossplay (5).
 
 
 1. npm ci, tsc, vitest
@@ -57,6 +58,12 @@ libappindicator3-1, libdbusmenu-glib4, libdbusmenu-gtk3-4.
   (Linux packaging only). Tests touched that also run on Windows: knoxImport.test.ts,
   clientGame.test.ts, server.test.ts, logParser.test.ts. The main session should re-run
   `npx vitest run` on Windows.
+- After merging main 03f73de (Terraria): 4 new failures on Linux, all in
+  games/terraria/main/__tests__/main.test.ts, same cause as knoxImport (a win32 ctx and win32
+  layouts on the real Linux disk, so backslash paths don't line up). The two install tests are
+  about the Windows zips and the win-x64 .NET runtime, so they run on Windows only (winOnly); the
+  new-world and .twld snapshot tests now use the host's layout (HOST). No app code changed.
+  Then: tsc clean; 152 files passed, 7 skipped; 1285 tests passed, 40 skipped.
 
 
 2. npm run dev under WSLg
@@ -97,7 +104,10 @@ AppImage
   renderer errors. No --no-sandbox needed here: electron-builder's AppRun adds --no-sandbox by
   itself only when `unshare -Ur true` fails (Ubuntu 24.04+ with AppArmor's userns restriction,
   some hardened kernels). So the app doesn't need to handle it.
-- Without FUSE: see "Pending after the quiet period" below.
+- Without FUSE (APPIMAGE_EXTRACT_AND_RUN=1, what users without libfuse2 do): extracts to
+  /tmp/appimage_extracted_<hash>, loads resources/app.asar from there, renders, no renderer
+  errors (shots/pending/C1). Autostart from the AppImage writes Exec="$APPIMAGE" (the .AppImage
+  file itself, not the temporary mount), so it survives a reboot.
 - Join links: an AppImage has no installed .desktop file, so the join-link protocol is NOT
   registered for it (setAsDefaultProtocolClient can only point xdg at gamehub.desktop, which only
   the deb/pacman install). Same as most AppImages; AppImageLauncher or a desktop-integration step
@@ -200,6 +210,11 @@ Valheim (real.linux.test.ts, through the app's own modules, 2026-12-04, about 3 
   or to turn crossplay off (commit 77849db). VALHEIM.md section 2.1 already lists Iron Gate's
   packages (libatomic1 libpulse-dev libpulse0); the app had them in LINUX_SERVER_PACKAGES but
   never used them.
+  Checked the fix: with libpulse0 alone the problem still shows (ldd: libpulse-mainloop-glib.so.0
+  still "not found"; Debian/Ubuntu ship it in libpulse-mainloop-glib0, Fedora in
+  pulseaudio-libs-glib2, Arch's libpulse has it). With libpulse0 + libpulse-mainloop-glib0 the
+  same test got a join code ({"kind":"joinable","joinCode":"578170"}) and no problem. The message
+  now names both packages (follow-up commit).
 - Through the installed .deb app (UI + IPC, throwaway HOME, server files hard-linked into the
   default install folder): created a server (crossplay off), Server tab, Start: "Ready to join",
   Started / World loaded / Friends can join, the Linux firewall card lists 2456/udp and 2457/udp
@@ -240,7 +255,9 @@ which never appears; stdout carries the progress lines on Linux, so it still wor
   "basic_text" (and false with --password-store=gnome-libsecret too); encryptString throws.
 - The app: hub.secrets.status('palworld') -> {protectedByOs: false}; alerts view encrypted: false.
   So secrets.json is written as plain values with mode 0600 (the fallback), and the windows say so
-  (Palworld's Admin password card, the Alerts page once a link exists).
+  (Palworld's Admin password card, the Alerts page once a link exists). Checked in the installed
+  .deb: after creating a Palworld server, secrets.json is -rw------- with "enc":"plain", and the
+  Admin password card shows the no-keyring note (shots/pending/A1, A2).
 - Checked whether the alert links' store (notify/state.ts, which uses isEncryptionAvailable() alone
   and not the basic_text rule in secrets.ts electronCipher) could claim "encrypted" with
   basic_text: not with Electron 44, which reports basic_text as unavailable. No change made.
@@ -261,7 +278,11 @@ docs/CORE_NOTES.txt ("Still needs a real Linux machine"):
   .deb VERIFIED (desktop entry valid, join link via second launch works; generic xdg-open
   FAILS because of the quoted path, see 3), pacman BUILT and inspected, dependencies FIXED
   (commit 3d84e7a), not installable here. Window frame: the app's own frameless title bar renders
-  under WSLg (screenshots); a real desktop's window manager: NOT TESTABLE. Autostart: see pending.
+  under WSLg (screenshots); a real desktop's window manager: NOT TESTABLE. Autostart: VERIFIED
+  (on writes ~/.config/autostart/gamehub.desktop with --started-with-windows, off removes it;
+  .deb: Exec="/opt/GameHub (working name)/gamehub", AppImage: Exec="$APPIMAGE"); whether a real
+  desktop session starts it at login: NOT TESTABLE (no session autostart in WSLg). The .deb's
+  Exec has the same quoted-path issue as the join link (see 3).
 - PZ's Linux server path (start-server.sh, named pipe): NOT TESTED (PZ belongs to the other
   session; ports 16261-16262 reserved for it).
 - Supervisor stop by SIGINT with a real server: VERIFIED (Valheim, 3 s, saved; also after adoption).
@@ -278,8 +299,9 @@ docs/VALHEIM.md section 11:
 2. SIGINT -> save + clean exit: VERIFIED, 3 s, "World save (5/5) done" 44 ms.
 3. BepInEx via env vars only: VERIFIED (LD_PRELOAD with LD_LIBRARY_PATH=./doorstop_libs, cwd =
    server folder).
-4. Packages / glibc: on Ubuntu 26.04 the server runs; crossplay needs libpulse0 (FAILED, the app
-   now says so: commit 77849db). steamclient.so to ~/.steam/sdk64 not needed (SteamCMD in its
+4. Packages / glibc: on Ubuntu 26.04 the server runs; crossplay needs libpulse0 and
+   libpulse-mainloop-glib0 (FAILED without them, the app now says so: commit 77849db plus the
+   follow-up; VERIFIED join code with both installed). steamclient.so to ~/.steam/sdk64 not needed (SteamCMD in its
    own folder). Debian/Fedora/Arch/SteamOS: NOT TESTABLE here.
 5. Client save folders under Flatpak/Snap: NOT TESTABLE (no client).
 6. Client launch (native script, Flatpak, Proton): NOT TESTABLE (no Steam client, no game).
@@ -288,13 +310,17 @@ docs/VALHEIM.md section 11:
 9. Detached server, output file, SIGINT stop, kill after 90 s: VERIFIED except the 90 s kill
    (never needed: it always stopped in 3 s). Nothing left running.
 10. Keep running + reopen -> adopted via readlink /proc/<pid>/exe: VERIFIED through the app's
-    modules (5); through the installed app: see pending.
+    modules (5) and through the installed .deb app: started from the Server tab, app killed with
+    SIGKILL, server kept running; app reopened: "Ready to join" with Stop/Restart (adopted),
+    Stop -> "World save (5/5) done", process gone, run record removed (shots/pending/A4, B1, B2).
+    See "Detached servers inherit the app's open files" below.
 11. Modded server from its own mod set: VERIFIED (absolute DOORSTOP_TARGET_ASSEMBLY outside the
     server folder, BepInEx log in the mod set folder).
 12. Client profiles via steam -applaunch: NOT TESTABLE (no Steam client).
 13. Firewall card on Linux (crossplay off): VERIFIED wording/ports in the installed app; a real
     desktop with/without ufw: NOT TESTABLE (no firewall in WSL).
-14. Thunderstore index worker under AppImage/.deb: see pending.
+14. Thunderstore index worker under AppImage/.deb: VERIFIED in the .deb (the worker thread loads
+    from app.asar; mods search returned 6,655 Valheim packages).
 
 docs/PALWORLD.md section 11 and "Linux, still to check":
 - SIGINT/SIGTERM: VERIFIED, neither saves (exit 130/143 in 1.3 s, Level.sav untouched); REST stop
@@ -311,6 +337,26 @@ docs/PALWORLD.md section 11 and "Linux, still to check":
 docs/UX_NOTES.txt (Linux .desktop MimeType): VERIFIED in the .deb (3); see the quoted-Exec issue.
 
 
-Pending after the quiet period
-------------------------------
-(filled in below once run)
+8. Found, not fixed (for the main session to decide)
+----------------------------------------------------
+- Quoted Exec from productName "GameHub (working name)" breaks join links under xdg-open's generic
+  mode (3). Fix at the rename: a productName without spaces or brackets.
+- AppImage: no join-link protocol (no installed .desktop) (3).
+- Detached servers inherit the app's open files. A Valheim server started from the installed app
+  had, besides its own files, about 80 descriptors from the Electron main process: app.asar,
+  icudtl.dat, the .pak files, Local Storage leveldb files, eventfds, unix sockets, and the app's
+  stdout/stderr (Chromium opens some of them without close-on-exec, and Node's spawn doesn't close
+  descriptors above 2). Seen effects: a program that runs the app with pipes (a terminal
+  `gamehub | tee`, a test driver) never sees end-of-file while the server runs, and the server
+  kept the app's --remote-debugging-port listener open after the app was gone. Expected for the
+  AppImage: the server keeps the /tmp/.mount_* squashfs busy while it runs. Nothing broke for a
+  user here (adoption and stop work), so no change made: the supervisor is shared with Windows and
+  a fix needs a Linux-only wrapper that closes descriptors 3+ before exec (bash `exec N>&-` over
+  /proc/self/fd, or a small helper), which must not run doorstop's LD_PRELOAD in the wrapper itself.
+- After adoption, the update watcher starts the session clock at the reopen, not at the run
+  record's startedAt: the adopted Valheim server that ran ~8 minutes logged "only ran 0 minutes
+  (a clean run is 20+)". Only makes the "last working setup" judgement more cautious. Not
+  Linux-specific (Windows adopts own-console servers the same way).
+- Join a friend with a bad code shows the reason twice in different words: the ErrorPanel body is
+  shareCode's message plus JoinFlow's own "Ask your friend to send it again and copy all of it."
+  (shots/deb-link/01). UX nit, not Linux-specific.
