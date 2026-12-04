@@ -18,10 +18,14 @@ import { AUTOTRASH_TMOD, VANILLA_1462_WLD, TML_1449_WLD, bytesOf } from '../../s
 const tmp = mkdtempSync(join(tmpdir(), 'gh-terraria-'))
 afterAll(() => rmSync(tmp, { recursive: true, force: true }))
 let n = 0
-function ctxFor(): CoreContext {
+// These tests use the real file system, so Windows layouts (backslash paths) only line up on Windows.
+// Tests that aren't about Windows run with the host's own layout; Windows-only ones skip elsewhere.
+const HOST = process.platform === 'win32' ? 'win32' as const : 'linux' as const
+const winOnly = it.skipIf(process.platform !== 'win32')
+function ctxFor(os: 'win32' | 'linux' = 'win32'): CoreContext {
   const d = join(tmp, `c${n++}`)
   mkdirSync(d, { recursive: true })
-  return { os: 'win32', dataDir: join(d, 'data'), steamcmdDir: join(d, 'steamcmd'), log: { info: () => {}, warn: () => {}, error: () => {} } }
+  return { os, dataDir: join(d, 'data'), steamcmdDir: join(d, 'steamcmd'), log: { info: () => {}, warn: () => {}, error: () => {} } }
 }
 
 function makeZip(files: Array<{ name: string; data: Uint8Array | string }>): Uint8Array {
@@ -55,12 +59,12 @@ function fakeHttp(routes: Record<string, Uint8Array | string | object>): Install
 
 describe('a new server and its first start', () => {
   it('passes the new world on the command line, keeps the managed keys out of serverconfig.txt', () => {
-    const ctx = ctxFor()
+    const ctx = ctxFor(HOST)
     let s = createServer(ctx, { name: 'T', installDir: join(tmp, 'srv1'), extraArgs: ['-ip', '127.0.0.1'] })
     s = planNewWorld(ctx, s, { name: 'Our World', size: 'large', difficulty: 'master', evil: 'corruption', seed: '42' })
     expect(s.worldFile).toBe('Our_World.wld')
     expect(s.newWorld?.seedCode).toBe('3.3.1.42')
-    const l = layoutOf('win32', s)
+    const l = layoutOf(HOST, s)
     expect(readFileSync(l.configFile, 'utf-8')).toMatch(/^difficulty=2$/m)
     writeFileSync(l.configFile, `${readFileSync(l.configFile, 'utf-8')}port=9999\nworld=C:\\elsewhere.wld\nmotd=hi\n`)
     prepare(ctx, s)
@@ -95,7 +99,7 @@ describe('a new server and its first start', () => {
 })
 
 describe('installing', () => {
-  it('vanilla: the newest zip from the list, the folder for this OS, the portable build too', async () => {
+  winOnly('vanilla: the newest zip from the list, the folder for this OS, the portable build too', async () => {
     const ctx = ctxFor()
     const s = createServer(ctx, { installDir: join(tmp, 'iv') })
     const zip = makeZip([
@@ -115,7 +119,7 @@ describe('installing', () => {
     expect(installState('win32', s)).toMatchObject({ installed: true, record: { code: '1462', portable: true } })
     expect((await installVanilla('win32', s, deps, () => {})).upToDate).toBe(true)
   })
-  it("tModLoader: GitHub's sha256 is checked, the .NET runtime it asks for comes along", async () => {
+  winOnly("tModLoader: GitHub's sha256 is checked, the .NET runtime it asks for comes along", async () => {
     const ctx = ctxFor()
     const s = createServer(ctx, { variant: 'tmodloader', installDir: join(tmp, 'it') })
     const zip = makeZip([{ name: 'tModLoader.dll', data: 'dll' }, { name: 'tModLoader.runtimeconfig.json', data: '{"runtimeOptions":{"framework":{"name":"Microsoft.NETCore.App","version":"8.0.0"}}}' }])
@@ -139,7 +143,7 @@ describe('installing', () => {
 
 describe('worlds and snapshots', () => {
   it('a modded world with its .twld: snapshot, import, restore', async () => {
-    const ctx = ctxFor()
+    const ctx = ctxFor(HOST)
     const s = createServer(ctx, { variant: 'tmodloader', installDir: join(tmp, 'w1'), worldFile: 'Mod_Test.wld' })
     const src = join(tmp, 'client-worlds')
     mkdirSync(src, { recursive: true })
@@ -152,9 +156,9 @@ describe('worlds and snapshots', () => {
     expect((await importWorld(ctx, s, sources, 0, '..\\x.wld')).success).toBe(false)
     const im = await importWorld(ctx, s, sources, 0, 'Mod_Test.wld')
     expect(im).toMatchObject({ success: true, worldFile: 'Mod_Test.wld' })
-    const l = layoutOf('win32', getServer(ctx, s.id))
+    const l = layoutOf(HOST, getServer(ctx, s.id))
     expect(readFileSync(join(l.worldsDir, 'Mod_Test.twld'), 'utf-8')).toBe('modded part')
-    expect(snapshotPaths('win32', s).some(p => p.endsWith('Mod_Test.twld'))).toBe(true)
+    expect(snapshotPaths(HOST, s).some(p => p.endsWith('Mod_Test.twld'))).toBe(true)
     const snap = await takeSnapshot(ctx, s.id, 'manual', { manual: true })
     expect(snap?.files).toBeGreaterThanOrEqual(2)
     writeFileSync(join(l.worldsDir, 'Mod_Test.twld'), 'changed')
