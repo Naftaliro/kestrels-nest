@@ -52,8 +52,9 @@ So `--headless` is a switch on the normal app. What it changes:
 - **`clipboard`.** Writes go to the host's clipboard, which nobody sees: the channels that copy
   secrets are denied; the report "copy" channels also return the text, and the page copies it
   in the browser.
-- **Single instance.** Unchanged. A second `--headless` (or a desktop start while headless runs)
-  says the app is already running and quits. `--pair`, `--list-devices` and `--revoke` run
+- **Single instance.** Unchanged. A second `--headless` says the app is already running and
+  quits; a desktop start while headless runs quits as before, and the headless log says where
+  the app is. `--pair`, `--list-devices` and `--revoke` run
   before that lock: they work while the server runs, sharing `devices.json` under a lock file.
 
 Everything headless is additive and behind the switch: `earlyHeadless(argv)` returns null for
@@ -595,7 +596,7 @@ logged.
   Needs `sudo loginctl enable-linger $USER`: without linger the user's systemd stops about 10
   seconds after the last login session ends and takes the service with it (seen in the WSL
   test: the service stopped 10 s after the last shell closed; the servers were saved, but they
-  are stopped). Tested in WSL (systemd 257, user manager, no linger) with a test copy of this
+  are stopped). Tested in WSL (systemd 259, user manager, no linger) with a test copy of this
   unit: start, `systemctl --user stop` with Valheim running (world saved, 3 s), restart.
 - **System unit** with a dedicated user:
   [`docs/headless/kestrels-nest-headless-system.service`](headless/kestrels-nest-headless-system.service).

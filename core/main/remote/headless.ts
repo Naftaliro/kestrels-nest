@@ -187,6 +187,9 @@ export async function startHeadless(o: HeadlessOptions, deps: HeadlessDeps): Pro
   } else say(`  ${store.list().length} paired device(s). Another one: kestrels-nest --pair`)
   say('')
   headlessLog(`listening on ${scheme}://${o.bind.includes(':') ? `[${o.bind}]` : o.bind}:${o.port}`)
+  // someone opened the app on this computer while it runs headless: that copy quits (one app
+  // at a time), so say where the app is instead
+  app.on('second-instance', () => headlessLog(`the app was opened again on this computer; it is running without a window at ${scheme}://${shown[0].includes(":") ? `[${shown[0]}]` : shown[0]}:${o.port}`))
 }
 
 export async function stopHeadlessServer(): Promise<void> {
