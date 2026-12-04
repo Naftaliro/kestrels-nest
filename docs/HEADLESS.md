@@ -877,6 +877,27 @@ compromised paired browser. Findings and what was done:
   like the real one: same PID, stdin stop, a server made of several processes (each part in
   its own scope), and the plain start when the launcher says no. PZ's start through it
   (`games/pz/main/platform/linux.test.ts`).
+- Server scopes in WSL (Ubuntu, systemd 259, a test copy of the user unit, a real Valheim
+  server started from a browser, not public). The server ran in
+  `kestrels-nest-valheim-<id>-<time>.scope` with the app as its parent (pipes) and its own
+  process group and session; the scope was ordered `Before=` the service and, when Chromium had
+  moved the app (the second start, both times), `Before=` the `app-kestrels\x2dnest-<pid>.scope` too (that
+  name needed its backslash doubled for systemd-run, found here). A user-manager shutdown,
+  without shutting one down: one `systemctl --user stop` of the service, Chromium's scope,
+  `dbus.service` and the server's scope, twice (with and without Chromium's scope). Each time
+  the app's SIGINT stopped Valheim (`OnApplicationQuit`, `World save (5/5) done`), the server's
+  scope ended empty without a signal from systemd, then the app said bye, then the service, then
+  the bus stopped. Before the D-Bus ordering a real user-manager stop (no linger, the last WSL
+  session ended) killed the app 30 ms into its stop (H12). Not tested: a real shutdown of the
+  box, a distribution without systemd, the system unit (both fall back to the old start: unit
+  tests), Project Zomboid (never started in tests).
+- View-only role end to end (Windows, `npx electron . --headless` with a test data folder,
+  headless Chrome over CDP, one full and one view-only browser, 22 checks): the badge, greyed-out
+  buttons with the tip (and nothing greyed for the full browser), tabs still usable, a greyed
+  button shows the toast and asks the host nothing, the host refuses an act in plain words with
+  the toast, reads work, no password in a viewer's answers or page, the viewer can't make codes
+  or change roles, no act call refused that nobody pressed, a role change reloads the viewer's
+  page, no renderer errors.
 - End to end (headless Chrome over CDP, from Windows): pairing page, pairing, the app renders
   with "Remote: ...", cookie flags, `document.cookie` empty, games listed, Valheim page and
   Server tab open, denied channels refused, unknown channel 403, foreign Origin 403, missing
