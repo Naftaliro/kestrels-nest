@@ -13,14 +13,14 @@ import { steamLibraries } from '../../../core/main/steam/steamcmd'
 import { installDirProblem, insidePickedFolder } from '../../../core/main/security/allowedPaths'
 import { userAgentFor } from '../../../shared/brand'
 import { layoutOf, serverPorts, type StoredServer } from '../shared/storedServer'
-import { checkNewWorld, planAutocreate, worldFileName, type NewWorldOptions } from '../shared/worldGen'
+import { checkNewWorld, worldFileName, type NewWorldOptions } from '../shared/worldGen'
 import { initialServerConfig } from '../shared/configSchema'
 import { redactArgs } from '../shared/launch'
 import { DEFAULT_PLAYERS, MAX_PLAYERS, TERRARIA_APP_ID, TMODLOADER_APP_ID, STEAM_FOLDER, type Variant } from '../shared/constants'
 import { listServers, getServer, createServer, updateServer, deleteServer, loadSettings, newServerId, patchServer } from './store'
 import { defaultInstallDir, downloadsDir, serversDir, serversInstallRoot, logFileOf } from './paths'
 import { terrariaServer, liveInfo, launchFor, checksFor, trackerOf, waitForSave, platformOf, prepare } from './server'
-import { terrariaSaves, setServerHooks, snapshotList, takeSnapshot, restore, removeSnapshot, serverWorlds, worldSources, worldsIn, importWorld, useWorld, NOTHING_YET } from './saves'
+import { terrariaSaves, setServerHooks, planNewWorld, snapshotList, takeSnapshot, restore, removeSnapshot, serverWorlds, worldSources, worldsIn, importWorld, useWorld, NOTHING_YET } from './saves'
 import { terrariaConfigs } from './configs'
 import { tailLog } from './log'
 import { cleanLeftovers, freeBytes, installState, installTml, installVanilla, realInstallDeps } from './install'
@@ -153,22 +153,6 @@ function newWorldFrom(i: unknown): NewWorldOptions {
   const c = checkNewWorld(o)
   if (!c.ok) throw new Error(Object.values(c.problems)[0] || 'Check the world settings.')
   return o
-}
-
-/** A new world for the server's next start (it makes it with these settings). */
-function planNewWorld(ctx: CoreContext, s: StoredServer, w: NewWorldOptions): StoredServer {
-  const plan = planAutocreate(w)
-  const l = layoutOf(platformOf(ctx), s)
-  // a world file name that isn't taken in this server's folder
-  let file = worldFileName(w.name)
-  for (let n = 2; existsSync(join(l.worldsDir, file)) && n < 100; n++) file = worldFileName(`${w.name} ${n}`)
-  const next = patchServer(ctx, s.id, { worldFile: file, newWorld: { ...w, seedCode: plan.seed } })
-  // the difficulty a word seed can't carry goes into the config file
-  prepare(ctx, next)
-  const text = readText(l.configFile)
-  const line = `difficulty=${plan.configDifficulty}`
-  writeFileSync(l.configFile, /^difficulty=.*$/m.test(text) ? text.replace(/^difficulty=.*$/m, line) : `${text.replace(/\n?$/, '\n')}${line}\n`)
-  return next
 }
 
 function readText(p: string): string {

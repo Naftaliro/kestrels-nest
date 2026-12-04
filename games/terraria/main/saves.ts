@@ -3,18 +3,19 @@
 // list; going back to one (what's there now is kept first); the worlds in the server's folder;
 // and bringing in a world from the player's own Terraria or tModLoader, or from another server.
 
-import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'fs'
 import { basename, join } from 'path'
 import type { CoreContext, SaveInfo, SaveProvider, SnapshotInfo } from '../../../shared/games/types'
 import { createSnapshot, deleteSnapshot, isSnapshotId, listSnapshots, pruneSnapshots, restoreSnapshot, type SnapshotMeta } from '../../../core/main/backups/snapshots'
 import { DEFAULT_RETENTION } from '../../../core/main/backups/retention'
 import { layoutOf, type StoredServer } from '../shared/storedServer'
 import { worldFamily, sizeOf, versionLabel, canLoad } from '../shared/worldFile'
+import { planAutocreate, worldFileName, type NewWorldOptions } from '../shared/worldGen'
 import { clientFolders } from '../shared/clientPaths'
 import { WORLD_VERSION, type ServerPlatform } from '../shared/constants'
 import { getServer, listServers, patchServer } from './store'
 import { snapshotsRoot } from './paths'
-import { platformOf, worldHeaderOf } from './server'
+import { platformOf, prepare, worldHeaderOf } from './server'
 
 export const NOTHING_YET = "There's nothing to back up yet: the world is made the first time the server starts."
 
@@ -185,6 +186,23 @@ export function importWorld(ctx: CoreContext, s: StoredServer, sources: WorldSou
     if (s.variant === 'vanilla' && existsSync(join(src.dir, `${fam.base}.twld`))) notes.push(' It was a modded world: the modded parts stay in its .twld, which a vanilla server ignores.')
     return { success: true, worldFile: file, message: `"${h.name}" (${sizeOf(h.width)}, ${copied} file${copied === 1 ? '' : 's'}) is now this server's world.${notes.join('')}` }
   })
+}
+
+/** A new world for the server's next start (it makes it with these settings). */
+export function planNewWorld(ctx: CoreContext, s: StoredServer, w: NewWorldOptions): StoredServer {
+  const plan = planAutocreate(w)
+  const l = layoutOf(platformOf(ctx), s)
+  // a world file name that isn't taken in this server's folder
+  let file = worldFileName(w.name)
+  for (let n = 2; existsSync(join(l.worldsDir, file)) && n < 100; n++) file = worldFileName(`${w.name} ${n}`)
+  const next = patchServer(ctx, s.id, { worldFile: file, newWorld: { ...w, seedCode: plan.seed } })
+  // the difficulty a word seed can't carry goes into the config file
+  prepare(ctx, next)
+  let text = ''
+  try { text = readFileSync(l.configFile, 'utf-8') } catch { /* made by prepare */ }
+  const line = `difficulty=${plan.configDifficulty}`
+  writeFileSync(l.configFile, /^difficulty=.*$/m.test(text) ? text.replace(/^difficulty=.*$/m, line) : `${text.replace(/\n?$/, '\n')}${line}\n`)
+  return next
 }
 
 /** Load another world that's already in the server's folder. */
