@@ -82,7 +82,7 @@ function Center({ onClose }: { onClose: () => void }) {
           </ul>
           <div className="flex items-center justify-between px-4 h-11 border-t border-hub-border flex-shrink-0">
             <span className="text-xs text-hub-muted">{items.length === 1 ? '1 alert' : `${items.length} alerts`}</span>
-            <Button variant="link" size="sm" icon={<CheckCheck size={14} />} onClick={() => void markAllRead()}>Mark all as read</Button>
+            <Button variant="link" size="sm" act={false} icon={<CheckCheck size={14} />} onClick={() => void markAllRead()}>Mark all as read</Button>
           </div>
         </>
       )}

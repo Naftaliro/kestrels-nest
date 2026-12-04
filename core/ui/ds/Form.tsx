@@ -3,6 +3,7 @@
 // never uppercase-tracked; problems are in danger colour and announced.
 
 import { useId, type ReactNode } from 'react'
+import { useViewOnly, VIEW_ONLY_TIP } from '../remote/viewOnly'
 
 // the one look for text inputs, selects and textareas (same as the global `.input` class)
 export const INPUT = 'w-full h-10 px-3 rounded-lg bg-hub-mantle border border-hub-border text-sm text-hub-text placeholder:text-hub-muted '
@@ -47,12 +48,16 @@ export interface SwitchProps {
   description?: ReactNode
   disabled?: boolean
   className?: string
+  // only changes something in this window (a filter): stays usable on a view-only device.
+  // Unset: it's a setting, greyed out there
+  local?: boolean
 }
 
 // An on/off setting: the whole row is the control (role="switch"), so it's one big target
-export function Switch({ checked, onChange, label, description, disabled, className = '' }: SwitchProps) {
+export function Switch({ checked, onChange, label, description, disabled, className = '', local }: SwitchProps) {
+  const viewOnly = useViewOnly() && !local
   return (
-    <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}
+    <button type="button" role="switch" aria-checked={checked} disabled={disabled || viewOnly} onClick={() => onChange(!checked)} title={viewOnly ? VIEW_ONLY_TIP : undefined}
       className={`w-full min-h-[40px] flex items-center gap-3 text-left rounded-lg disabled:opacity-50 disabled:cursor-not-allowed ${className}`}>
       <span aria-hidden className={`relative w-10 h-6 rounded-full flex-shrink-0 transition-colors ${checked ? 'bg-hub-accent' : 'bg-hub-border'}`}>
         <span className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${checked ? 'translate-x-4 bg-hub-crust' : 'bg-hub-text'}`} />

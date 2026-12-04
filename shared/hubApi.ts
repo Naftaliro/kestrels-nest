@@ -20,10 +20,12 @@ export interface HubIpcRenderer {
   removeAllListeners(channel: string): unknown
 }
 
-// a browser on a headless Kestrel's Nest: which device this is, and the host it talks to
+// a browser on a headless Kestrel's Nest: which device this is, the host it talks to, and
+// what it may do there (view: only look, core/ui/remote/viewOnly.ts)
 export interface RemoteInfo {
   device: string
   host: string
+  role: 'full' | 'view'
 }
 
 export function makeHub(ipcRenderer: HubIpcRenderer, os: HostOS, remote: RemoteInfo | null = null) {

@@ -9,6 +9,7 @@ import { useShell } from '../store'
 import { gameUi } from '../../../games/ui'
 import { gameById } from '../../../games/index'
 import { toastTone } from './notifyLogic'
+import { isViewOnly } from '../remote/viewOnly'
 
 export interface AlertItem {
   id: number
@@ -55,12 +56,13 @@ export const useNotify = create<NotifyState>((set, get) => ({
   loadView: async () => { get().setView(await window.hub.notify.get() as NotifyView) },
   setView: (view) => set({ view, unread: view.unread }),
   setCenterOpen: (centerOpen) => set({ centerOpen }),
+  // a view-only browser can't mark the host's alerts as read: it only clears its own count
   markAllRead: async () => {
-    const r = await window.hub.notify.markRead() as { unread: number }
+    const r = isViewOnly() ? { unread: 0 } : await window.hub.notify.markRead() as { unread: number }
     set(s => ({ unread: r.unread, items: s.items.map(i => ({ ...i, read: true })) }))
   },
   markSeen: async () => {
-    const r = await window.hub.notify.markRead() as { unread: number }
+    const r = isViewOnly() ? { unread: 0 } : await window.hub.notify.markRead() as { unread: number }
     set({ unread: r.unread })
   },
   clear: async () => {
