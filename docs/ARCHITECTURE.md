@@ -125,7 +125,9 @@ under Proton); the app never edits Steam's files, so the Play tab shows the laun
   nobody can answer the quit question then, it does what its default does without asking
   (`stopOnSignals` in quitGuard.ts, `signalStop` in quitPlan.ts): the window goes, every
   supervised server saves and stops its own way (80 s at most; Project Zomboid's, which the
-  quit question doesn't cover either, is left alone as before), the app quits; only then does
+  quit question doesn't cover either, is left alone as before), the app quits (it first turns
+  on `--disable-gpu-process-crash-limit`: systemd signals Chromium's helpers too, and without
+  that Chromium quit 10 ms in, unable to restart its GPU process; HEADLESS.md has the details); only then does
   systemd get to the server scopes, by then empty. The quit question itself is unchanged (Stop /
   Keep running / Cancel); servers kept running live on in their own scopes (before, in a KDE
   app service, they were killed with it when the app quit) and the next start adopts them as
