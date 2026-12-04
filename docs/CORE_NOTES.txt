@@ -179,3 +179,10 @@ Knox Launcher import (branch `knox-import`, 2026-12-03)
   Screenshots: C:\GHTest\knox-import\shots. No game or server started.
 Not tested here: a real Knox install (none on this PC), Linux paths on a real Linux box (tested
 with Linux-style env on fake trees), the locked-config banner with a really running server.
+Terraria (branch `terraria`, 2026-12-03)
+- Core: supervisor writes stdin lines as UTF-16LE + CRLF when LaunchSpec.stdinEncoding is
+  'utf16le' (stdinBytes in core/main/process/supervisor.ts); supervisedController.command types
+  a line into a running server. Both tested.
+- Firewall: core rules are UDP-only (winScripts firewallScript); Terraria needs TCP 7777, so it
+  has no firewallEntries. Adding a protocol to firewall entries would be a core change.
+- Smoke + real test: see docs/TERRARIA.md section 5; screenshots in C:\GHTest	erraria\shots.

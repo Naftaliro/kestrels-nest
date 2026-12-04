@@ -450,3 +450,16 @@ Also on this branch:
   `{ kind: 'many', quickMiss: true }` ("try Thorough"), never a wrong single culprit.
 - `problemsTone(levels)` (ds): "Before you start" cards are danger with an error, warn with
   warnings only (Palworld ServerTab, PZ OverviewPanel).
+
+## Terraria: two kinds of server, console-driven (branch `terraria`)
+- `games/terraria`: shared (pure: seed-code world plans, world/.tmod headers, the console line
+  parser, command lines, release feeds, serverconfig form, mod lists, share codes, a zip reader),
+  main (install from terraria.org / GitHub + .NET, the SupervisedServer, saves, mods, configs,
+  share, IPC), ui (Server, Mods, Configs, Saves, Play, Overview). Research: docs/TERRARIA.md.
+- Not the SteamCMD server template: neither server installs anonymously through SteamCMD (the
+  vanilla tool needs a login; tModLoader's app installs nothing). Release feeds with checksums
+  instead (sha256 from GitHub, sha512 from Microsoft for the .NET runtime).
+- Core change (additive): `LaunchSpec.stdinEncoding` ('utf8' default, 'utf16le' for tModLoader,
+  whose console reads UTF-16 on Windows) and `ServerController.command(profileId, line)` for a
+  game's own console actions (say, kick, ban, save). Servers that are only controlled through
+  stdin are never `detachable`.
