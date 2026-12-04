@@ -21,7 +21,7 @@ import { defaultInstallDir, serversDir, serversInstallRoot, logFileOf } from './
 import { palworldServer, liveInfo, launchFor, installedAt, checksFor, apiFor } from './server'
 import { palworldSaves, setServerHooks, snapshotList, takeSnapshot, restore, removeSnapshot, activeWorld, worldsOf, NOTHING_YET } from './saves'
 import { palworldConfigs } from './configs'
-import { ensureSettings, platformOf, readSettingsValues } from './settingsFile'
+import { ensureSettings, platformOf, readSettingsValues, adminPasswordLocked, repairAdminPassword } from './settingsFile'
 import { tailLog } from './log'
 import { modState, setModEnabled, setAllMods, workshopItems, addWorkshopItem, removeServerMod } from './mods'
 import { listCoopWorlds, planImport, runImport } from './coop'
@@ -100,6 +100,9 @@ function serverView(ctx: CoreContext, id: string) {
     hasJoinPassword: !!values.ServerPassword,
     keepGameBackups: values.bIsUseBackupSaveData === undefined ? true : /^true$/i.test(values.bIsUseBackupSaveData),
     settingsExist: Object.keys(values).length > 0,
+    // the stored admin password can't be unlocked right now (a locked keyring): never replaced
+    // by itself, the Server tab offers the fix
+    adminPasswordLocked: adminPasswordLocked(ctx, id),
   }
 }
 
@@ -164,6 +167,11 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     // the server's own folder (program and worlds) only when asked, and only our default one
     if (alsoFiles === true && s.installDir === defaultInstallDir(ctx(), s.id)) rmSync(s.installDir, { recursive: true, force: true })
     return {}
+  }))
+  ipc.handle('servers:fixAdminPassword', wrap(async (id: unknown) => {
+    const s = getServer(ctx(), id)
+    const r = repairAdminPassword(ctx(), s, isRunning(s.id))
+    return { ...r, server: serverView(ctx(), s.id) }
   }))
   ipc.handle('servers:install', wrap(async (id: unknown, validate: unknown) => installServer(ctx(), getServer(ctx(), id), typeof validate === 'boolean' ? validate : undefined)))
   ipc.handle('servers:start', wrap(async (id: unknown) => controller().start(String(id))))

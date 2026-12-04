@@ -19,7 +19,7 @@ import { PALWORLD_SERVER_TEMPLATE } from '../shared/serverTemplate'
 import { checkServerInstall } from '../../../shared/steam/serverTemplate'
 import { getServer, listServers, saveServer } from './store'
 import { logFileOf } from './paths'
-import { ensureSettings, adminPasswordOf, platformOf } from './settingsFile'
+import { ensureSettings, apiPasswordOf, platformOf } from './settingsFile'
 import { activeWorld, takeSnapshot } from './saves'
 import { realProbe } from './fsProbe'
 import { logLine, startLog, flushLog } from './log'
@@ -57,7 +57,7 @@ export function toProfile(s: StoredServer): PalworldProfile {
 }
 
 export function apiFor(ctx: CoreContext, s: StoredServer, timeoutMs = 5000): PalworldApi {
-  return createPalworldApi({ port: s.restPort, adminPassword: adminPasswordOf(ctx, s.id), fetch: fetchImpl as never, timeoutMs })
+  return createPalworldApi({ port: s.restPort, adminPassword: apiPasswordOf(ctx, s), fetch: fetchImpl as never, timeoutMs })
 }
 
 export function liveInfo(id: string): LiveInfo | null {

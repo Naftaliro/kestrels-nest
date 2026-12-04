@@ -41,6 +41,8 @@ export interface ServerView {
   hasJoinPassword: boolean
   keepGameBackups: boolean
   settingsExist: boolean
+  // the stored admin password can't be unlocked right now (locked keyring, another PC)
+  adminPasswordLocked?: boolean
 }
 
 export interface PreStartProblem {
