@@ -82,7 +82,7 @@ describe('Valheim servers', () => {
 
   it('says why a Linux crossplay server gets no join code (libparty.so without libpulse)', () => {
     const events = eventsOf('s-events2', 'DllNotFoundException: libParty.so assembly:<unknown assembly> type:<unknown type> member:(null)')
-    expect(events).toEqual([{ kind: 'problem', message: expect.stringMatching(/libpulse0/) }])
+    expect(events).toEqual([{ kind: 'problem', message: expect.stringMatching(/libpulse0 libpulse-mainloop-glib0/) }])
   })
 
   it('snapshots while people play (not when nobody is on) and when the server stops', async () => {

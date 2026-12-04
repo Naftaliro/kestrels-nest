@@ -16,8 +16,9 @@ import { takeSnapshot } from './saves'
 
 // Linux: crossplay's library (valheim_server_Data/Plugins/libparty.so) needs the PulseAudio
 // client library, which a server or minimal desktop often lacks; the server then runs Steam-only
-// and never gets a join code (seen on Ubuntu 26.04 without libpulse0)
-export const CROSSPLAY_LIBS_MISSING = "Crossplay couldn't start, so this server won't get a join code: this computer is missing the sound library Valheim's crossplay needs (libpulse). Install it (Ubuntu/Debian: sudo apt install libpulse0, Fedora: sudo dnf install pulseaudio-libs, Arch: sudo pacman -S libpulse) and restart the server, or turn crossplay off so friends join by address."
+// and never gets a join code (seen on Ubuntu 26.04: libpulse0 alone isn't enough, it also needs
+// libpulse-mainloop-glib.so.0, a separate package on Debian/Ubuntu and Fedora; join code came with both)
+export const CROSSPLAY_LIBS_MISSING = "Crossplay couldn't start, so this server won't get a join code: this computer is missing the sound libraries Valheim's crossplay needs (libpulse). Install them (Ubuntu/Debian: sudo apt install libpulse0 libpulse-mainloop-glib0, Fedora: sudo dnf install pulseaudio-libs pulseaudio-libs-glib2, Arch: sudo pacman -S libpulse) and restart the server, or turn crossplay off so friends join by address."
 
 export interface ValheimServerProfile extends ServerProfileBase {
   world: string
