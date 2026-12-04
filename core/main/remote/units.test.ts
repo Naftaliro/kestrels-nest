@@ -249,3 +249,12 @@ describe('command line', () => {
     expect(needsHeadlessRelaunch(['e'], 'linux')).toBe(false)
   })
 })
+
+describe('stop signals', () => {
+  it('quits at once only on a second Ctrl+C, not on a repeated SIGTERM', async () => {
+    const { secondSignal } = await import('./options')
+    expect(secondSignal('SIGINT')).toBe('force')
+    expect(secondSignal('SIGTERM')).toBe('ignore')
+    expect(secondSignal('SIGHUP')).toBe('ignore')
+  })
+})

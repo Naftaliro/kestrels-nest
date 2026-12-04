@@ -96,3 +96,12 @@ export const USAGE = `Kestrel's Nest without a window: game servers keep running
   kestrels-nest --revoke <id|name|all>  remove a device (its browser stops working right away)
 
 Never forward this port to the internet. From outside your home, use a VPN (Tailscale, WireGuard).`
+
+// A signal while already stopping. Only a second Ctrl+C (a person at the terminal) quits at
+// once. A repeated SIGTERM is no hurry: systemd sends one to the service and, when the user
+// manager itself goes down (shutdown, logout without linger), one more for the scope Chromium
+// puts the app in, a millisecond later. Quitting on that would skip saving the worlds; systemd
+// still kills after TimeoutStopSec if the stop really hangs
+export function secondSignal(sig: string): 'force' | 'ignore' {
+  return sig === 'SIGINT' ? 'force' : 'ignore'
+}

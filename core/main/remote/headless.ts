@@ -14,7 +14,7 @@ import { insideRoots, isInside, localPath } from '../security/allowedPaths'
 import { loadOrMakeCert } from './cert'
 import { formatCode, DeviceStore } from './devices'
 import { allowedHosts } from './httpGuard'
-import { needsHeadlessRelaunch, parseHeadless, USAGE, type HeadlessOptions } from './options'
+import { needsHeadlessRelaunch, parseHeadless, secondSignal, USAGE, type HeadlessOptions } from './options'
 import { RemoteServer } from './server'
 import { remoteDecision, ruleFor, type GuardContext } from './channels'
 import { dispatcher, setRemoteSink, tapIpc, tappedChannels, type IpcMainLike } from './bridge'
@@ -205,7 +205,11 @@ export interface Stoppable { profileId: string; detachable: boolean; supervisor:
 export function handleStopSignals(o: HeadlessOptions, running: () => Stoppable[], quit: () => void = () => app.quit()): void {
   let stopping = false
   const stop = async (sig: string) => {
-    if (stopping) { headlessLog(`${sig} again: quitting now`); app.exit(1); return }
+    if (stopping) {
+      if (secondSignal(sig) === 'force') { headlessLog(`${sig} again: quitting now`); app.exit(1) }
+      else headlessLog(`${sig} again: still stopping the servers (Ctrl+C twice quits at once)`)
+      return
+    }
     stopping = true
     headlessLog(`${sig}: stopping`)
     await stopHeadlessServer()
