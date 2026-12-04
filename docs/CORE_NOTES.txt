@@ -115,7 +115,8 @@ Not done / for later:
 - Valheim not moved onto SteamServerTemplate (its main/index.ts is shared with profiles).
 - The core ConfigEditor doesn't render ConfigDocument.lockedReason itself (polish branch);
   saving is refused by the core anyway, and Palworld's tab shows a banner.
-- UPnP: only checks; when it maps ports it must use portsToOpen.
+- UPnP: checks, plus openTcpPort/closeTcpPort for WorldBox co-op (opt-in, leased, removed on
+  stop); game server ports that get mapped later must use portsToOpen.
 - Notify webhook links could move to CoreContext.secrets (one place: notify/store.ts SecretBox).
 
 Mod profiles, update warnings, find the broken mod (branch `profiles`, roadmap #3 #4 #5)
@@ -217,3 +218,11 @@ Don't Starve Together (branch `dst`, 2026-12-04)
 - The server's own Workshop download failed on this PC without a token; the game downloads mods
   with SteamCMD (core workshopItemArgs) instead. See docs/DST.md section 6.
 - Real test and screenshots: docs/DST.md section 10; screenshots in C:\KNTest\dst\shots.
+
+WorldBox co-op (branch `worldbox-coop`, 2026-12-04)
+- Core (additive): ShareProvider.importLabel + importBundle(...).title, hub:share:preview
+  returns `action`, JoinFlow uses both; upnp.ts openTcpPort/closeTcpPort/isRouterUrl (router
+  URLs must be private, answers capped, SOAP values escaped); ShareDialog exports CopyRow (with
+  masked/onReveal) and LinkRows. New channels game:worldbox:coop:* classified in channels.ts.
+- Everything else in games/worldbox/{shared,main,ui}/coop. Design and the listener's security
+  review: docs/WORLDBOX.md "Co-op".

@@ -28,7 +28,7 @@ core/main/              Electron main, shared by every game
   steam/                SteamCMD (install/update/Workshop, one at a time), detection from descriptors,
                         Linux/Flatpak/Snap roots, libraries, Proton prefixes, library art
   process/              process supervisor + supervised controller, busy jobs, log tailing
-  net/                  playit.gg, UPnP check, firewall runner (rule per game), Discord webhooks
+  net/                  playit.gg, UPnP check and opt-in TCP port mapping, firewall runner (rule per game), Discord webhooks
   updater/              self-update (off while BRAND.releases is null)
   platform/             Windows/Linux differences (from Knox linux-support)
   security/             allowed paths, https-only, Workshop session lock-down
@@ -134,7 +134,9 @@ under Proton); the app never edits Steam's files, so the Play tab shows the laun
   (PZ's profile `iniSettings`).
 - `SaveProvider`: `list`, `snapshots`, `snapshot`, `restore` (always makes an undo snapshot
   first), optional `import`, and `requiresStopped` per operation.
-- `ShareProvider`: `exportBundle`, `previewImport`, `importBundle`.
+- `ShareProvider`: `exportBundle`, `previewImport`, `importBundle`, optional `importLabel` (the
+  Join dialog's button text for a code that isn't a setup to add, e.g. a WorldBox co-op invite;
+  `importBundle` may return a `title` for the toast).
 - `PlayerListsProvider`: admin/ban/allow lists with an id format hint.
 - `launch()`: a `ClientLaunch` (`via: 'steam' | 'exe'`, url/exe/args, `launchOptionsRequired`
   for the one-time manual Steam launch option some Linux setups need, warnings).
@@ -302,6 +304,9 @@ Generic pieces made for Palworld, usable by any SteamCMD game.
   `withoutLocalOnly`; the per-game firewall runner (`core/main/net/gameFirewall.ts`) drops any
   local-only port from descriptor and profile ports before making rules (and logs it), so an
   admin API port (Palworld REST 8212) is never opened. UPnP helpers must use `portsToOpen`.
+  `openTcpPort` / `closeTcpPort` (`core/main/net/upnp.ts`) map one TCP port on the router with a
+  lease, only when the person asks (WorldBox co-op); the router's URLs must be on a private
+  network (`isRouterUrl`), answers are capped at 512 KB.
 - **PlayerInfo.info**: optional extra columns (level, ping).
 
 ## Mod profiles, update warnings, find the broken mod (branch `profiles`, roadmap #3 #4 #5)

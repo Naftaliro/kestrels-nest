@@ -3,7 +3,7 @@
 // dialog's job; this one links there.
 
 import { useEffect, useState } from 'react'
-import { Copy, Check, Share2, Plus, Link2 } from 'lucide-react'
+import { Copy, Check, Share2, Plus, Link2, Eye, EyeOff } from 'lucide-react'
 import type { GameDescriptor } from '../../../shared/games/types'
 import { joinLink, webJoinLink } from '../../../shared/links'
 import { useShell } from '../store'
@@ -25,25 +25,32 @@ export default function ShareDialog({ game, onClose, onCreateServer }: { game: G
 }
 
 // The links under a code: the website's link first when there is one (Discord and other chats
-// make https links clickable, not <protocol>:// ones), then the link that opens the app directly
-function LinkRows({ code }: { code: string }) {
+// make https links clickable, not <protocol>:// ones), then the link that opens the app directly.
+// Exported for games that make codes of their own (WorldBox co-op invites); `masked` hides
+// them on screen (the copy buttons still work), for a code that lets people in
+export function LinkRows({ code, masked = false }: { code: string; masked?: boolean }) {
   const web = webJoinLink(code)
   return web
     ? <>
-        <CopyRow label="Or a link for Discord and chats" value={web} />
-        <CopyRow label="Or a link that opens the app" value={joinLink(code)} />
+        <CopyRow label="Or a link for Discord and chats" value={web} masked={masked} />
+        <CopyRow label="Or a link that opens the app" value={joinLink(code)} masked={masked} />
       </>
-    : <CopyRow label="Or a link to click" value={joinLink(code)} />
+    : <CopyRow label="Or a link to click" value={joinLink(code)} masked={masked} />
 }
 
-function CopyRow({ label, value, mono = true }: { label: string; value: string; mono?: boolean }) {
+export function CopyRow({ label, value, mono = true, masked = false, onReveal }: { label: string; value: string; mono?: boolean; masked?: boolean; onReveal?: (shown: boolean) => void }) {
   const [copied, setCopied] = useState(false)
   return (
     <div className="space-y-1.5">
       <p className="text-sm font-medium text-hub-text">{label}</p>
       <div className="flex gap-2">
-        <input readOnly value={value} aria-label={label} onFocus={e => e.currentTarget.select()}
+        <input readOnly value={masked ? '•'.repeat(Math.min(40, value.length)) : value} aria-label={label} onFocus={e => { if (!masked) e.currentTarget.select() }}
           className={`input h-10 flex-1 min-w-0 select-text ${mono ? 'font-mono text-xs' : ''}`} />
+        {onReveal && (
+          <Button icon={masked ? <Eye size={16} /> : <EyeOff size={16} />} onClick={() => onReveal(masked)} aria-label={masked ? 'Show it' : 'Hide it'}>
+            {masked ? 'Show' : 'Hide'}
+          </Button>
+        )}
         <Button icon={copied ? <Check size={16} /> : <Copy size={16} />}
           onClick={async () => { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 2000) }}>
           {copied ? 'Copied' : 'Copy'}

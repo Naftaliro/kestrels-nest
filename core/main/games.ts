@@ -288,8 +288,9 @@ export function setupGames() {
     }
     if (!main?.share) throw new Error(`${game.name} can't use share codes yet.`)
     const lines = main.share.previewImport ? await main.share.previewImport(bundle, contextFor(main.id)) : describeBundle(bundle, game.name)
+    const action = main.share.importLabel?.(bundle)
     // every mod and setting, item by item, for the confirm step (not just counts)
-    return { gameId: game.id, gameName: game.name, lines, preview: sharePreview(bundle) }
+    return { gameId: game.id, gameName: game.name, lines, preview: sharePreview(bundle), ...(action ? { action } : {}) }
   }))
   ipcMain.handle('hub:share:import', async (_e, code: unknown) => {
     try {
