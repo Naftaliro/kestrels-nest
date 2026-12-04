@@ -1,0 +1,316 @@
+First real Linux test (branch `linux`, 2026-12-03/04)
+====================================================
+
+Until now every Linux path was tested on fake directory trees on Windows. This is the first run on
+a real Linux kernel and file system.
+
+Machine: WSL2 on Windows 11, distro Ubuntu 26.04.1 LTS, kernel 6.18 (microsoft-standard-WSL2), WSLg
+(DISPLAY=:0, WAYLAND_DISPLAY=wayland-0, X11 through XWayland; no desktop environment, no keyring
+daemon, no notification daemon, no StatusNotifier tray host). ext4 home folder (the repo was cloned
+into ~/gamehub, not /mnt/c). Node 22.23.5 from the official linux-x64 tarball (SHASUMS256 checked)
+under ~/.local; Electron 44.12.0, electron-builder 26.18.1, Vite 8.4.1, vitest 5.
+Throwaway HOME for every app run: ~/gh-test/home (fake Steam trees, the app's data). Servers under
+~/gh-test/servers, localhost only (Valheim 2456-2457 and 2496-2498/udp with -public 0, Palworld
+18211/udp and 18212/tcp REST on 127.0.0.1, never 27015). Screenshots: ~/gh-test/shots, copied to
+C:\GHTest\linux\shots.
+
+System packages: the shared apt run installed libnss3, libgtk-3-0t64, libasound2t64, libgbm1,
+libxss1, libnotify4, xdg-utils, libatk-bridge2.0-0t64, libxkbcommon0, libdrm2, libxcomposite1,
+libxdamage1, libxrandr2, libcups2t64, libfuse2t64, fuse3, lib32gcc-s1, lib32stdc++6, xvfb, xauth,
+desktop-file-utils, build-essential (and x11-apps, imagemagick). Added by this test:
+libarchive-tools (bsdtar: electron-builder's pacman target needs it on the build machine), and
+`apt install ./gamehub_0.1.0_amd64.deb` pulled libsecret-1-0, libsecret-common and (Recommends)
+libappindicator3-1, libdbusmenu-glib4, libdbusmenu-gtk3-4.
+
+
+1. npm ci, tsc, vitest
+----------------------
+- npm ci: fine (403 packages, 0 vulnerabilities). The repo's .npmrc has ignore-scripts=true, so
+  Electron's binary isn't downloaded by npm ci; Electron 44 fetches it on first use
+  (node_modules/electron/index.js), which worked. Not a problem, just how it is.
+- npx tsc --noEmit: clean.
+- npx vitest run, first time on Linux: 13 failures in 3 files, plus 1 flaky. All fixed:
+  * games/pz/main/knoxImport.test.ts (10): the tests seeded a *Windows* Knox install
+    (%APPDATA%, C:\-style joins) on the real disk, which only works on a Windows disk. The three
+    that are about Windows paths now run on Windows only (winOnly); the other seven use the host's
+    own layout (HOST), so they run on both. The Linux-path tests already there pass unchanged.
+  * core/main/mods/thunderstore/clientGame.test.ts (2, the Proton branch, never run before): the
+    fixture wrote user.reg to `mkdirSync(prefix, {recursive}) ?? prefix`, but mkdirSync returns
+    the FIRST folder it created, so user.reg landed in the wrong folder. Test bug; the app's Proton
+    fix code was right and now passes on Linux (writes "winhttp"="native,builtin" into the prefix,
+    undo takes it out).
+  * games/valheim/main/__tests__/server.test.ts (1): a win32 ctx on a Linux temp dir; the
+    expected doorstop path was built with the host's join (/) while the code correctly uses \.
+  * flaky: games/palworld/main/__tests__/main.test.ts "makes servers ... A, B": two servers made
+    in the same millisecond tie on createdAt and come back in readdir order, which on ext4 is hash
+    order. Real bug (the server list could swap order), in Palworld's and Valheim's stores. Fixed:
+    a new server's createdAt is at least 1 ms after the newest (createdAfter). New test makes six
+    servers in a row and checks the order (fails on Linux without the fix, every time).
+- After the fixes: 132 files passed, 5 skipped; 1165 tests passed, 36 skipped. tsc clean.
+- New Linux-only test core/main/steam/linuxTrees.test.ts (real symlinks, see 4).
+- New opt-in real tests (skipped unless their env var is set, like the Windows ones):
+  games/valheim/main/__tests__/real.linux.test.ts (GH_REAL_VALHEIM=<folder>) and
+  games/palworld/main/__tests__/real.linux.test.ts (GH_REAL_PALWORLD=<folder>), see 5.
+- Windows-only logic touched: none in app code paths that only Windows runs. Cross-platform code
+  touched: games/palworld/main/store.ts and games/valheim/main/store.ts (createdAfter),
+  games/valheim/shared/logParser.ts + games/valheim/main/server.ts (crossplay line), package.json
+  (Linux packaging only). Tests touched that also run on Windows: knoxImport.test.ts,
+  clientGame.test.ts, server.test.ts, logParser.test.ts. The main session should re-run
+  `npx vitest run` on Windows.
+
+
+2. npm run dev under WSLg
+-------------------------
+- `npm run dev` (vite + vite-plugin-electron, which starts Electron with --no-sandbox): the window
+  opens on WSLg and renders the setup guide, Mocha theme, custom title bar. With
+  ELECTRON_ENABLE_LOGGING=1 the renderer logged only Vite's connect lines and React's DevTools
+  hint: no errors, no exceptions, no CSP violations. A second dev window driven over CDP
+  (own --user-data-dir) for screenshots: "renderer problems: none".
+- Main-process noise that is WSL's GPU, not the app: "TU: error ... /dev/dri/renderD128
+  (VK_ERROR_INCOMPATIBLE_DRIVER)", "dri3 extension not supported", "WebGL1 blocklisted",
+  "StackChildLayerRelativeTo called with unmanaged layer(s)". Rendering falls back fine.
+- Screenshots: shots/dev/dev-01-start.png, dev-02-after-detect.png.
+
+
+3. Packages (electron-builder --linux)
+--------------------------------------
+First build failed twice; both fixed in package.json:
+  * deb: "Please specify project homepage" (FpmTarget refuses a .deb without one). Added
+    "homepage": "https://github.com/OWNER/gamehub" (same placeholder as BRAND.projectUrl; it ends up
+    as the .deb's Homepage and pacman's url, so it must follow the rename).
+  * pacman: needs bsdtar on the BUILD machine (Ubuntu: libarchive-tools). Not an app change; CI on
+    Linux needs it too.
+  * pacman dependencies: electron-builder's defaults are c-ares ffmpeg gtk3 http-parser libevent
+    libvpx libxslt libxss minizip nss re2 snappy libnotify libappindicator-gtk3. Checked against
+    the Arch package API on 2026-12-04: http-parser and libappindicator-gtk3 are NOT in the Arch
+    repos any more, so `pacman -U` on Arch/CachyOS would refuse the package ("could not satisfy
+    dependencies"). Set pacman.depends to what the app needs and Arch has (all checked):
+    gtk3 nss alsa-lib libnotify libxss libxtst xdg-utils at-spi2-core util-linux-libs libsecret.
+    Not installable here (Ubuntu), so the package itself was only inspected (.PKGINFO, .INSTALL,
+    file list): /opt/<productName>/, /usr/bin/gamehub link made in post_install, .desktop + icon.
+Result: GameHub-0.1.0-x86_64.AppImage (124 MB), gamehub_0.1.0_amd64.deb (99 MB),
+gamehub-0.1.0-x86_64.pacman (91 MB).
+
+AppImage
+- Runs directly (FUSE: /dev/fuse is there in WSL2, libfuse2t64 installed): mounts under
+  /tmp/.mount_*, loads file:///tmp/.mount_.../resources/app.asar/dist/index.html, renders, no
+  renderer errors. No --no-sandbox needed here: electron-builder's AppRun adds --no-sandbox by
+  itself only when `unshare -Ur true` fails (Ubuntu 24.04+ with AppArmor's userns restriction,
+  some hardened kernels). So the app doesn't need to handle it.
+- Without FUSE: see "Pending after the quiet period" below.
+- Join links: an AppImage has no installed .desktop file, so the join-link protocol is NOT
+  registered for it (setAsDefaultProtocolClient can only point xdg at gamehub.desktop, which only
+  the deb/pacman install). Same as most AppImages; AppImageLauncher or a desktop-integration step
+  would be needed. Suggestion (not done): when process.env.APPIMAGE is set, offer to write
+  ~/.local/share/applications/gamehub.desktop with Exec="$APPIMAGE" %U.
+
+.deb
+- `apt install ./gamehub_0.1.0_amd64.deb`: installs to /opt/GameHub (working name)/,
+  /usr/bin/gamehub via update-alternatives, chrome-sandbox set 0755 (user namespaces work, so no
+  SUID), no AppArmor profile copied (AppArmor isn't enabled in this WSL kernel), desktop database
+  and mime database updated. Depends: libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6,
+  xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0 (resolved on 26.04 through the t64 Provides).
+- Runs from /usr/bin/gamehub, renders, no renderer errors (shots/deb, deb-link).
+- .desktop: `desktop-file-validate` clean; MimeType=x-scheme-handler/gamehub;
+  `xdg-mime query default x-scheme-handler/gamehub` = gamehub.desktop right after install
+  (mimeinfo.cache), and the app's own setAsDefaultProtocolClient writes it to
+  ~/.config/mimeapps.list too.
+- Join link to the running app: starting `/usr/bin/gamehub 'gamehub://join/<code>'` while the app
+  runs (what a desktop does with Exec=... %U) reaches the open window (second-instance): the
+  "Join a friend" dialog opens with the code filled in ("You opened a join link...").
+  shots/deb-link/01-join-link-from-second-launch.png (a made-up code, so "That code didn't work").
+- FOUND, NOT FIXED (needs the product-name decision): the install folder comes from productName,
+  "GameHub (working name)", so the desktop file's Exec is quoted:
+  Exec="/opt/GameHub (working name)/gamehub" %U. That's valid per the spec (and GNOME/KDE parse
+  it), but xdg-open's generic mode (desktops it doesn't know: Hyprland, sway, i3, most tiling WMs,
+  i.e. common on CachyOS/Arch) reads the first word without handling quotes, gets
+  `"/opt/GameHub`, and falls back to looking for a browser: the link doesn't open the app.
+  Shown here with xdg-open's generic path (WSL detection taken out): fails with the package's
+  desktop file, works with the same file and Exec=/usr/bin/gamehub %U. electron-builder refuses
+  an Exec override ("Please specify executable name as linux.executableName instead of
+  linux.desktop.Exec") and has no option for the /opt folder name, so the fix is a productName
+  without spaces or brackets when the app is renamed (then the path isn't quoted).
+- In WSL itself xdg-open hands URLs to Windows (DE=wsl), so it can't open app links here at all.
+
+pacman: built, contents and dependencies checked (above); can't be installed on Ubuntu.
+
+Tray and notifications (WSLg)
+- In-app alerts work (bell count, toast "Example: A friend joined", shots/deb/03-example-alert).
+- Desktop notification: libnotify is loaded and tries; WSLg has no notification daemon
+  (org.freedesktop.Notifications not on the session bus), so Electron logs
+  "libnotify-WARNING: Failed to connect to proxy" / "ServiceUnknown" and nothing shows. The app
+  doesn't crash or complain. Not testable here.
+- Tray: turned on (alerts settings tray: true). No StatusNotifierWatcher on the bus and no XEmbed
+  tray, so there is nowhere for it to show. Not testable here. (The Alerts page already says GNOME
+  without the AppIndicator extension doesn't show tray icons.)
+
+
+4. Steam detection (fake trees, real file system)
+-------------------------------------------------
+No Steam client installed (by rule). Two checks:
+- core/main/steam/linuxTrees.test.ts (runs on Linux only, in the normal test run): a throwaway
+  HOME with native Steam in ~/.local/share/Steam, ~/.steam/steam and ~/.steam/root as real
+  symlinks to it, a second library on another "disk" listed in libraryfolders.vdf (plus one that
+  doesn't exist), the Flatpak's Steam under ~/.var/app/com.valvesoftware.Steam. Steam roots come
+  out as [native, flatpak] (the two links are de-duplicated by realpath), libraries as
+  [native, disk2, flatpak]; every game's descriptor detection and every game's own detect() find
+  Valheim (native build, no Proton), the Valheim server on disk2, Project Zomboid, Palworld
+  (Proton prefix on disk2) + its server, Lethal Company (Flatpak, Proton prefix), R.E.P.O.
+  not installed.
+- The packaged apps (AppImage and .deb) with HOME=~/gh-test/home and the same kind of tree:
+  library shows PZ, Valheim, Palworld, Lethal Company installed, R.E.P.O. not;
+  window.hub.library.detect() returns the right folders, libraries and Proton prefixes
+  (compatdata/1623730/pfx on the second disk, compatdata/1966720/pfx in the Flatpak). Palworld and
+  Lethal Company show "Through Proton", the "On Linux" card shows the per-OS support table.
+  shots/appimage/01..07.
+- Snap path: not built (same code path as the others, unit-tested on fake trees).
+
+
+5. Real dedicated servers (SteamCMD, localhost)
+-----------------------------------------------
+Valheim (real.linux.test.ts, through the app's own modules, 2026-12-04, about 3 minutes):
+- SteamCMD: the app's ensureSteamCmd downloaded steamcmd_linux.tar.gz, unpacked it and
+  bootstrapped steamcmd.sh in 30 s (32-bit libraries were already installed by the shared apt
+  run). installApp(896660) through steamcmd.sh: "Success! App '896660' fully installed" in 38 s.
+  valheim_server.x86_64 is executable after SteamCMD.
+- Start: the supervisor started valheim_server.x86_64 directly (no script) DETACHED: its own
+  session (sid = its pid), output in run/<id>.out.log, run record written. Env from buildLaunch
+  (LD_LIBRARY_PATH=./linux64:..., SteamAppId=892970). "Game server connected" after 28 s,
+  joinable after 43 s.
+- Adoption: a second supervisor (a fresh app run) found the run record, checked
+  readlink /proc/<pid>/exe = the server binary, and took it over: state "running" ("It was still
+  running from before."), log re-read.
+- Stop: SIGINT from the adopted supervisor -> "World save (5/5) done. Total time [44ms]" ->
+  process gone after 3 s, {success: true, killed: false}, stop snapshot taken, restore of a
+  broken world db gives the same bytes back.
+- Modded: Thunderstore index (15,180 packages, 4 s), BepInExPack_Valheim 5.4.2360 + Jotunn
+  2.30.3 into the server's own mod set; server folder got doorstop_libs/libdoorstop_x64.so and the
+  .sh files with mode 755 (docker_start_server.sh, start_server.sh, start_server_bepinex.sh,
+  start_server_xterm.sh: the plan executor's chmod works on real Linux); no winhttp.dll. Started
+  with DOORSTOP_ENABLED=1, DOORSTOP_TARGET_ASSEMBLY=<data>/servers/<id>/mods/BepInEx/core/
+  BepInEx.Preloader.dll (absolute, outside the server folder), LD_PRELOAD=libdoorstop_x64.so,
+  LD_LIBRARY_PATH=./doorstop_libs:./linux64 (no script): BepInEx loaded (LogOutput.log in the mod
+  set, Jotunn loaded), joinable after 31 s, SIGINT stop with a save in 3 s.
+- Client profile: start_game_bepinex.sh copied into the (fake) game folder with mode 755.
+- FOUND AND FIXED: crossplay (the default for new servers) on Linux needs libpulse: the log shows
+  "DllNotFoundException: libParty.so" (valheim_server_Data/Plugins/libparty.so links
+  libpulse.so.0, libpulse-simple.so.0, libpulse-mainloop-glib.so.0, all "not found" here) and the
+  server never gets a join code although it says "Opened PlayFab server". The app waited for a
+  code silently. Now the log line becomes a server problem that says what to install per distro,
+  or to turn crossplay off (commit 77849db). VALHEIM.md section 2.1 already lists Iron Gate's
+  packages (libatomic1 libpulse-dev libpulse0); the app had them in LINUX_SERVER_PACKAGES but
+  never used them.
+- Through the installed .deb app (UI + IPC, throwaway HOME, server files hard-linked into the
+  default install folder): created a server (crossplay off), Server tab, Start: "Ready to join",
+  Started / World loaded / Friends can join, the Linux firewall card lists 2456/udp and 2457/udp
+  with ufw/firewall-cmd commands under "Commands" (shots/valheim-app/01, 02). The run record was
+  written with the detached server's pid.
+
+Palworld (real.linux.test.ts, 2026-12-04, about 3 minutes):
+- installSteamServer (core template) through steamcmd.sh, Linux depot: 4.6 GB in 100 s,
+  build 25247047. Launch: Pal/Binaries/Linux/PalServer-Linux-Shipping started directly with
+  "Pal -port=18211 -players=8 -stdout -FullStdOutLogOutput" (not PalServer.sh, which doesn't exec).
+- steamclient.so: the app's prepare step copied linux64/steamclient.so next to the binary (same
+  bytes) and the binary is 755; the server logs "[S_API] SteamAPI_Init(): Loaded local
+  'steamclient.so' OK." No ~/.steam/sdk64/steamclient.so was needed (there is no ~/.steam at all).
+- Ready line on stdout after 5.1 s (detached: stdout goes to the run file, unbuffered with the two
+  flags). REST on 127.0.0.1:18212 with the app's admin password: info, players [], metrics
+  (maxplayernum 8), announce.
+- Settings save refused while running; stop through REST: {saved: true, killed: false} in 11.7 s;
+  saved while stopped; WorldOption.sav found, start refused, fixed, undone (same bytes), fixed
+  again; restart shows the new name and ExpRate 2.5; snapshot, broken Level.sav, restore (same
+  hash), the world loads again and stops with a save.
+- Signals (PALWORLD.md section 11): SIGTERM -> "Exiting abnormally (error code: 143)" after
+  1.3 s, Level.sav NOT rewritten; SIGINT -> exit 130 after 1.3 s, Level.sav NOT rewritten. So
+  neither signal saves: stopping through the REST API (save, then shutdown) is required, as the
+  app does. The supervisor records these as "crashed" (the app never sends them itself).
+
+Side effects outside ~/gh-test that SteamCMD and the servers make on their own (worth knowing for
+the app, not caused by the app's code): SteamCMD on Linux keeps its data and logs in ~/Steam
+(config, logs, appcache, ~4 MB) whatever folder steamcmd.sh is in; Valheim's server creates
+~/.config/unity3d/IronGate/Valheim; Palworld creates ~/.config/Epic. SteamCMD's console_log.txt
+is not written on Linux at all (PZ's install progress follows <steamcmd>/logs/console_log.txt,
+which never appears; stdout carries the progress lines on Linux, so it still works).
+
+
+6. Secrets without a keyring
+----------------------------
+- WSL has no Secret Service (no gnome-keyring, no kwallet). A bare Electron probe with the same
+  Electron 44: safeStorage.isEncryptionAvailable() = false, getSelectedStorageBackend() =
+  "basic_text" (and false with --password-store=gnome-libsecret too); encryptString throws.
+- The app: hub.secrets.status('palworld') -> {protectedByOs: false}; alerts view encrypted: false.
+  So secrets.json is written as plain values with mode 0600 (the fallback), and the windows say so
+  (Palworld's Admin password card, the Alerts page once a link exists).
+- Checked whether the alert links' store (notify/state.ts, which uses isEncryptionAvailable() alone
+  and not the basic_text rule in secrets.ts electronCipher) could claim "encrypted" with
+  basic_text: not with Electron 44, which reports basic_text as unavailable. No change made.
+
+
+7. The "needs a real Linux check" lists
+---------------------------------------
+docs/CORE_NOTES.txt ("Still needs a real Linux machine"):
+- Steam detection, native/Flatpak/Snap, symlinked ~/.steam/steam de-duplication, libraryfolders on
+  other disks: VERIFIED on real symlinks/ext4 with fake Steam trees (4). Snap not built. A real
+  CachyOS/Arch install: NOT TESTABLE here (Ubuntu, no Steam client by rule).
+- Proton prefix detection and windowsUserPath into it: VERIFIED (4; clientGame test's save folder
+  inside the prefix, Proton fix in user.reg).
+- steamcmd.sh bootstrap: VERIFIED (30 s). 32-bit library check: the libraries were installed
+  before the run, so only the "present" branch ran for real; the Arch packages (lib32-glibc,
+  lib32-gcc-libs): NOT TESTABLE (Ubuntu).
+- AppImage, .deb, pacman: install, desktop entry, autostart, window frame: AppImage VERIFIED,
+  .deb VERIFIED (desktop entry valid, join link via second launch works; generic xdg-open
+  FAILS because of the quoted path, see 3), pacman BUILT and inspected, dependencies FIXED
+  (commit 3d84e7a), not installable here. Window frame: the app's own frameless title bar renders
+  under WSLg (screenshots); a real desktop's window manager: NOT TESTABLE. Autostart: see pending.
+- PZ's Linux server path (start-server.sh, named pipe): NOT TESTED (PZ belongs to the other
+  session; ports 16261-16262 reserved for it).
+- Supervisor stop by SIGINT with a real server: VERIFIED (Valheim, 3 s, saved; also after adoption).
+- (Lethal Company / R.E.P.O.) the prefix override loading BepInEx, Flatpak profile folders, game
+  process names under Proton: NOT TESTABLE (no Steam client, no game).
+- (Alerts) Linux libnotify and tray on a real desktop: NOT TESTABLE in WSLg (no notification
+  daemon, no tray host); the app degrades quietly (3).
+- (Knox import) Linux paths on a real box: the Linux-layout tests now run on a real Linux file
+  system and pass (1); a real Knox install: not here.
+
+docs/VALHEIM.md section 11:
+1. valheim_server.x86_64 with buildLaunch env, ready/joinable lines, -logFile, -savedir:
+   VERIFIED (5).
+2. SIGINT -> save + clean exit: VERIFIED, 3 s, "World save (5/5) done" 44 ms.
+3. BepInEx via env vars only: VERIFIED (LD_PRELOAD with LD_LIBRARY_PATH=./doorstop_libs, cwd =
+   server folder).
+4. Packages / glibc: on Ubuntu 26.04 the server runs; crossplay needs libpulse0 (FAILED, the app
+   now says so: commit 77849db). steamclient.so to ~/.steam/sdk64 not needed (SteamCMD in its
+   own folder). Debian/Fedora/Arch/SteamOS: NOT TESTABLE here.
+5. Client save folders under Flatpak/Snap: NOT TESTABLE (no client).
+6. Client launch (native script, Flatpak, Proton): NOT TESTABLE (no Steam client, no game).
+7. ~/.steam/steam symlink handling with real realpath: VERIFIED (4).
+8. chmod of .sh files after extraction: VERIFIED (server and client .sh files 755).
+9. Detached server, output file, SIGINT stop, kill after 90 s: VERIFIED except the 90 s kill
+   (never needed: it always stopped in 3 s). Nothing left running.
+10. Keep running + reopen -> adopted via readlink /proc/<pid>/exe: VERIFIED through the app's
+    modules (5); through the installed app: see pending.
+11. Modded server from its own mod set: VERIFIED (absolute DOORSTOP_TARGET_ASSEMBLY outside the
+    server folder, BepInEx log in the mod set folder).
+12. Client profiles via steam -applaunch: NOT TESTABLE (no Steam client).
+13. Firewall card on Linux (crossplay off): VERIFIED wording/ports in the installed app; a real
+    desktop with/without ufw: NOT TESTABLE (no firewall in WSL).
+14. Thunderstore index worker under AppImage/.deb: see pending.
+
+docs/PALWORLD.md section 11 and "Linux, still to check":
+- SIGINT/SIGTERM: VERIFIED, neither saves (exit 130/143 in 1.3 s, Level.sav untouched); REST stop
+  is the right way (and it is what the app does).
+- Own steamclient.so copy enough, ~/.steam/sdk64 not needed: VERIFIED.
+- stdout buffering with -stdout -FullStdOutLogOutput: VERIFIED unbuffered (ready line 5 s after
+  start, into the detached run file).
+- Proton client save path, UE4SS under Proton: NOT TESTABLE (no client).
+- safeStorage with no keyring: VERIFIED fallback (6). With a keyring: NOT TESTABLE (none in WSL).
+- steamclient.so copy before start: VERIFIED.
+- Mods tab on Linux shows the "not on your OS" screen (mods 'planned'): the Overview's On Linux
+  card shows Mods "Planned" (shots/appimage/05-palworld.png).
+
+docs/UX_NOTES.txt (Linux .desktop MimeType): VERIFIED in the .deb (3); see the quoted-Exec issue.
+
+
+Pending after the quiet period
+------------------------------
+(filled in below once run)

@@ -654,6 +654,9 @@ firewall rule is offered with one admin prompt. The rest below is kept for the r
 
 ## 11. Linux: what still needs a real Linux machine
 
+Checked on real Linux (Ubuntu 26.04, WSL2) on branch `linux`: see docs/LINUX_TEST.txt, sections 5 and 7
+(1-3, 7-11 verified; crossplay needs libpulse0, which the app now reports).
+
 All Linux logic is implemented and unit-tested with fake directory trees. The server file
 layout and scripts were checked against the real Linux depot. Still unverified on real Linux:
 

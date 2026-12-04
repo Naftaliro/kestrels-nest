@@ -516,6 +516,9 @@ with Node built-ins.
 
 ## 11. Unverified on Linux (needs a real Linux box)
 
+Checked on real Linux (Ubuntu 26.04, WSL2) on branch `linux`: see docs/LINUX_TEST.txt, sections 5-7
+(SIGINT/SIGTERM don't save, the steamclient.so copy is enough, stdout is unbuffered).
+
 - SIGINT/SIGTERM behaviour of `PalServer-Linux-Shipping` (we stop via REST anyway; does SIGTERM save?).
 - Whether our own steamclient.so copy is enough, or `~/.steam/sdk64/steamclient.so` is needed.
 - Buffering of stdout with the two flags on Linux (expected the same).

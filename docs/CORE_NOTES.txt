@@ -54,6 +54,7 @@ Core agent progress log (branch `core`)
   C:\GHTest\core\shots; stopped by PID tree only.
 
 Still needs a real Linux machine (none available here, everything above is tested on fake trees):
+(First real Linux run, Ubuntu 26.04 in WSL2: each item below is marked in docs/LINUX_TEST.txt, section 7.)
 - Steam detection on a real CachyOS/Arch install: native, Flatpak and Snap roots, symlinked
   ~/.steam/steam de-duplication, libraryfolders on other disks (/run/media/...).
 - Proton prefix detection for a Windows game, and windowsUserPath into it.
