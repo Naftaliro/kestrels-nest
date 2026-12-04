@@ -1,0 +1,256 @@
+2026-12-04T09:04:48 0.000 INF Version: V 3.4.0 (b10) Compatibility Version: V 3.4.0, Build: WindowsPlayer 64 Bit
+2026-12-04T09:04:48 0.001 INF System information:
+2026-12-04T09:04:48 0.001 INF    OS: Windows 11  (10.0.26300) 64bit
+2026-12-04T09:04:48 0.001 INF    CPU: Intel(R) Core(TM) Ultra 7 265K (cores: 20)
+2026-12-04T09:04:48 0.002 INF    RAM: 64900 MB
+2026-12-04T09:04:48 0.002 INF    GPU: Null Device (128 MB)
+2026-12-04T09:04:48 0.005 INF    Graphics API: NULL 1.0 [1.0] (shader level 3.0)
+2026-12-04T09:04:48 0.006 INF Local UTC offset: -6 hours
+2026-12-04T09:04:48 0.026 INF Command line arguments: C:\KNTest\7dtd\server\7DaysToDieServer.exe -logfile C:\KNTest\7dtd\explore\log.txt -quit -batchmode -nographics -configfile=C:\KNTest\7dtd\explore\serverconfig.xml -dedicated
+2026-12-04T09:04:48 0.028 INF Parsing server configfile: C:\KNTest\7dtd\explore\serverconfig.xml
+2026-12-04T09:04:48 0.047 INF Parsing server configfile successfully completed
+2026-12-04T09:04:48 0.048 INF Overriding default user data path to C:\KNTest\7dtd\explore\data
+2026-12-04T09:04:48 0.053 INF [Platform] Init
+2026-12-04T09:04:49 0.095 INF [Platform] Using native platform: Steam
+2026-12-04T09:04:49 0.096 INF [Platform] Using cross platform: EOS
+2026-12-04T09:04:49 0.096 INF [Platform] Using server platform: Steam
+2026-12-04T09:04:49 0.096 INF [Platform] Using server platform: XBL
+2026-12-04T09:04:49 0.096 INF [Platform] Using server platform: PSN
+2026-12-04T09:04:49 0.096 INF [Platform] Using server platform: LAN
+2026-12-04T09:04:49 0.099 INF Starting PlayerInputManager...
+2026-12-04T09:04:49 0.100 INF InControl (version 1.8.9 build 9376, native module = False, XInput = False)
+2026-12-04T09:04:49 0.102 INF InControl (version 1.8.9 build 9376)
+2026-12-04T09:04:49 0.177 INF UnityInputDeviceManager enabled.
+2026-12-04T09:04:49 0.191 INF [Platform] Initializing Steam
+2026-12-04T09:04:49 0.197 INF [Platform] Initializing EOS
+2026-12-04T09:04:49 0.213 INF [EOS] Initialize: Success
+2026-12-04T09:04:49 0.229 INF [Platform] Initializing XBL
+2026-12-04T09:04:49 0.229 INF [Platform] Initializing PSN
+2026-12-04T09:04:49 0.229 INF [Platform] Initializing LAN
+2026-12-04T09:04:49 0.265 INF [SaveDataUtils] InitStatic Begin
+2026-12-04T09:04:49 0.266 INF [SaveDataUtils] UserGameDataDir: C:\KNTest\7dtd\explore\data
+2026-12-04T09:04:49 0.267 INF [SaveDataUtils] SdPlayerPrefs -> Unity
+2026-12-04T09:04:49 0.267 INF [SaveDataUtils] InitStatic Complete
+2026-12-04T09:04:49 0.291 INF Last played version: V 3.4.0
+2026-12-04T09:04:49 0.291 INF Starting dedicated server level=Navezgane game name=Explore
+2026-12-04T09:04:49 0.292 INF Maximum allowed players: 8
+2026-12-04T09:04:49 0.292 INF Game mode: GameModeSurvival
+2026-12-04T09:04:49 0.292 INF Crossplay: False
+2026-12-04T09:04:49 0.292 INF Localization language from prefs: English
+2026-12-04T09:04:49 0.487 INF Awake IsFocused: True
+2026-12-04T09:04:49 0.487 INF Awake
+2026-12-04T09:04:49 0.701 INF Dedicated server only build
+2026-12-04T09:04:49 0.710 INF Occlusion: Awake
+2026-12-04T09:04:49 0.713 INF Texture quality is set to 3
+2026-12-04T09:04:49 0.783 INF [MODS] Start loading from: 'C:\KNTest\7dtd\explore\data/Mods'
+2026-12-04T09:04:49 0.791 INF [MODS]     Loaded Mod: KNTestModlet (1.0.0)
+2026-12-04T09:04:49 0.791 INF [MODS] Start loading from: 'C:/KNTest/7dtd/server/7DaysToDieServer_Data/../Mods'
+2026-12-04T09:04:49 0.809 INF [MODS]     Loaded Mod: TFP_Harmony (1.1.0.4)
+2026-12-04T09:04:49 0.810 INF [MODS]     Loaded Mod: TFP_CommandExtensions (3.3.0.0)
+2026-12-04T09:04:49 0.811 INF [MODS]     Loaded Mod: TFP_MarkersExample (3.3.0.0)
+2026-12-04T09:04:49 0.811 INF [MODS] Initializing mod code
+2026-12-04T09:04:49 0.811 INF [MODS]   Initializing mod TFP_Harmony
+2026-12-04T09:04:49 0.823 INF [MODS]     Found ModAPI in assembly TfpHarmony, creating instance
+2026-12-04T09:04:49 0.824 INF [MODS]       [Harmony] Init done
+2026-12-04T09:04:49 1.026 INF [MODS]     Initialized code in mod 'TFP_Harmony' in assembly TfpHarmony
+2026-12-04T09:04:49 1.026 INF [MODS]   Initializing mod TFP_CommandExtensions
+2026-12-04T09:04:49 1.026 INF [MODS]     Found ModAPI in assembly CommandExtensions, creating instance
+2026-12-04T09:04:49 1.026 INF [MODS]     Initialized code in mod 'TFP_CommandExtensions' in assembly CommandExtensions
+2026-12-04T09:04:49 1.026 INF [MODS]   Initializing mod TFP_MarkersExample
+2026-12-04T09:04:49 1.026 INF [MODS]     Found ModAPI in assembly MarkersMod, creating instance
+2026-12-04T09:04:49 1.026 INF [MODS]     Initialized code in mod 'TFP_MarkersExample' in assembly MarkersMod
+2026-12-04T09:04:49 1.026 INF [MODS] Loading done
+2026-12-04T09:04:49 1.039 INF Loading permissions file at 'C:\KNTest\7dtd\explore\data\Saves/serveradmin.xml'
+2026-12-04T09:04:49 1.051 INF Loading permissions file done.
+2026-12-04T09:04:49 1.067 INF Creating TransformDebug GameObject
+2026-12-04T09:04:50 1.794 INF Reloading serveradmin.xml
+2026-12-04T09:04:50 1.794 INF Loading permissions file at 'C:\KNTest\7dtd\explore\data\Saves/serveradmin.xml'
+2026-12-04T09:04:50 1.795 INF Permissions file unchanged, skipping reloading
+2026-12-04T09:04:50 1.905 INF Loaded (local): events in 0.01
+2026-12-04T09:04:50 1.915 INF Loaded (local): rwgmixer in 0.01
+2026-12-04T09:04:50 1.918 INF Loaded (local): archetypes in 0.00
+2026-12-04T09:04:50 1.920 INF Loaded (local): loadingscreen in 0.00
+2026-12-04T09:04:50 1.927 INF Added 1336 subtitle data entries and 3 speaker colors
+2026-12-04T09:04:50 1.927 INF Loaded (local): subtitles in 0.00
+2026-12-04T09:04:50 1.928 INF Loaded (local): videos in 0.00
+2026-12-04T09:04:50 1.929 INF Loaded (local): sandbox_overrides in 0.00
+2026-12-04T09:04:50 1.929 INF WorldStaticData.Init() needed 0.844 s
+2026-12-04T09:04:50 1.931 INF Started Telnet on 8081
+2026-12-04T09:04:50 1.942 INF [PartyQuests] Initialized
+2026-12-04T09:04:50 1.942 INF Awake done in 1454 ms
+2026-12-04T09:04:50 1.968 INF [EOS] Login
+2026-12-04T09:04:51 2.208 INF [EOS] Fetching DeviceId from native platform, with delegate=True, refreshing=False
+2026-12-04T09:04:51 2.213 ERR [EOS] [LogEOSConnect - Error] DeviceId access credentials already exist for the current user profile on the local device.
+2026-12-04T09:04:51 2.543 INF [EOS] Login succeeded, PUID: 000248dcb4994177b7184484479720d2
+2026-12-04T09:04:53 5.043 INF [PermissionsManager] ResolvePermissions(_perms: [All], _canPrompt: False)
+2026-12-04T09:04:53 5.043 INF [PermissionsManager] ResolvePermissions(_perms: [All], _canPrompt: False) Fetching Title Storage Overrides...
+2026-12-04T09:04:53 5.044 INF [EOS] Created RFS Request: PlatformOverrides
+2026-12-04T09:04:54 5.176 WRN [EOS] [LogEOSTitleStorage - Warning] Deleting local invalid cache file. CacheFilename=[C:/KNTest/7dtd/explore/data/titlestorage/8a44365d5ccb43328b4df2f8ca199e43/__cache_registry_lock]
+2026-12-04T09:04:54 5.180 INF [EOS] Read (PlatformOverrides) completed: Success, received 532 bytes
+2026-12-04T09:04:54 5.181 INF [TitleStorageOverridesManager] Successfully retrieved overrides.
+2026-12-04T09:04:54 5.182 INF [PermissionsManager] ResolvePermissions(_perms: [All], _canPrompt: False) Fetched Title Storage Overrides!
+2026-12-04T09:04:54 5.184 INF NET: Starting server protocols
+2026-12-04T09:04:54 5.185 INF [NET] Disabling protocol: SteamNetworking
+2026-12-04T09:04:54 5.209 INF NET: LiteNetLib server started
+2026-12-04T09:04:54 5.211 INF StartGame
+2026-12-04T09:04:54 5.212 INF NetPackageManager Init
+2026-12-04T09:04:54 5.238 INF Persistent GamePrefs saved
+2026-12-04T09:04:54 5.253 INF [PlatformApplication] restart required = False
+2026-12-04T09:04:54 5.256 INF StartAsServer
+2026-12-04T09:04:54 5.330 WRN save folder does not exist
+2026-12-04T09:04:54 5.351 INF Loaded (local): events in 0.00
+2026-12-04T09:04:54 5.369 INF Loaded (local): materials in 0.01
+2026-12-04T09:04:54 5.382 INF Loaded (local): physicsbodies in 0.01
+2026-12-04T09:04:54 5.387 INF Loaded (local): painting in 0.00
+2026-12-04T09:04:54 5.459 INF Loaded (local): shapes in 0.01
+2026-12-04T09:05:05 16.835 INF Block IDs with mapping
+2026-12-04T09:05:05 16.845 INF Block IDs total 24810, terr 30, last 25031
+2026-12-04T09:05:05 16.859 INF Loaded (local): blocks in 11.14
+2026-12-04T09:05:06 17.125 INF Loaded (local): progression in 0.07
+2026-12-04T09:05:06 17.261 INF Loaded (local): buffs in 0.09
+2026-12-04T09:05:06 17.267 INF Loaded (local): misc in 0.00
+2026-12-04T09:05:06 17.270 INF Loaded (local): toolbelt in 0.00
+2026-12-04T09:05:06 17.625 WRN Type:ItemClassWildChicken, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null is missing the UnityEngine.Scripting.Preserve attribute, this will fail on consoles
+2026-12-04T09:05:06 17.679 INF Loaded (local): items in 0.32
+2026-12-04T09:05:06 17.714 INF Item IDs with mapping
+2026-12-04T09:05:06 17.715 INF ItemIDs from Mapping
+2026-12-04T09:05:06 17.718 INF ItemClass assignLeftOverItems 67077 of 81920
+2026-12-04T09:05:06 17.787 INF Loaded (local): item_modifiers in 0.10
+2026-12-04T09:05:06 17.924 INF Loaded (local): entityclasses in 0.06
+2026-12-04T09:05:06 17.927 INF Loaded (local): qualityinfo in 0.00
+2026-12-04T09:05:06 18.022 INF Loaded (local): sounds in 0.03
+2026-12-04T09:05:06 18.067 INF Loaded (local): recipes in 0.03
+2026-12-04T09:05:06 18.087 INF Loaded (local): blockplaceholders in 0.01
+2026-12-04T09:05:07 18.160 INF Loaded (local): loot in 0.05
+2026-12-04T09:05:07 18.232 INF Loaded (local): entitygroups in 0.02
+2026-12-04T09:05:07 18.236 INF Loaded (local): utilityai in 0.00
+2026-12-04T09:05:07 18.240 INF Loaded (local): vehicles in 0.00
+2026-12-04T09:05:07 18.244 INF Loaded (local): rwgmixer in 0.00
+2026-12-04T09:05:07 18.246 INF Loaded (local): weathersurvival in 0.00
+2026-12-04T09:05:07 18.249 INF Loaded (local): archetypes in 0.00
+2026-12-04T09:05:07 18.267 INF Loaded (local): challenges in 0.01
+2026-12-04T09:05:07 18.316 INF Loaded (local): quests in 0.04
+2026-12-04T09:05:07 18.327 INF Loaded (local): traders in 0.01
+2026-12-04T09:05:07 18.340 INF Loaded (local): npc in 0.01
+2026-12-04T09:05:07 18.351 INF Loaded (local): dialogs in 0.01
+2026-12-04T09:05:07 18.369 INF Loaded (local): ui_display in 0.01
+2026-12-04T09:05:07 18.383 INF Loaded (local): nav_objects in 0.01
+2026-12-04T09:05:07 18.406 INF Loaded (local): gamestages in 0.01
+2026-12-04T09:05:07 18.602 INF Loaded (local): gameevents in 0.17
+2026-12-04T09:05:07 18.648 INF Loaded (local): twitch in 0.03
+2026-12-04T09:05:07 18.653 INF Loaded (local): twitch_events in 0.00
+2026-12-04T09:05:07 18.672 INF Loaded (local): dmscontent in 0.02
+2026-12-04T09:05:07 18.677 INF Loaded (local): XUi_Common/styles in 0.00
+2026-12-04T09:05:07 18.685 INF Loaded (local): XUi_Common/templates in 0.00
+2026-12-04T09:05:07 18.686 INF Loaded (local): XUi_InGame/styles in 0.00
+2026-12-04T09:05:07 18.694 INF Loaded (local): XUi_InGame/templates in 0.00
+2026-12-04T09:05:07 18.846 INF Loaded (local): XUi_InGame/windows in 0.01
+2026-12-04T09:05:07 18.872 INF Loaded (local): XUi_InGame/xui in 0.01
+2026-12-04T09:05:07 18.904 INF Loaded (local): biomes in 0.01
+2026-12-04T09:05:07 18.906 INF Loaded (local): worldglobal in 0.00
+2026-12-04T09:05:07 18.919 INF Loaded (local): spawning in 0.01
+2026-12-04T09:05:07 18.921 INF Loaded (local): loadingscreen in 0.00
+2026-12-04T09:05:07 18.929 INF Added 1336 subtitle data entries and 3 speaker colors
+2026-12-04T09:05:07 18.930 INF Loaded (local): subtitles in 0.00
+2026-12-04T09:05:07 18.931 INF Loaded (local): videos in 0.00
+2026-12-04T09:05:07 18.947 INF Loaded (local): signs in 0.01
+2026-12-04T09:05:07 18.949 INF Loaded (local): sandbox_overrides in 0.00
+2026-12-04T09:05:07 18.953 INF Loading players.xml
+2026-12-04T09:05:07 18.962 INF createWorld: Navezgane, Navezgane (src: GameData, DeviceLocal), Explore, GameModeSurvival
+2026-12-04T09:05:07 18.963 INF Occlusion: Disabled
+2026-12-04T09:05:07 18.969 INF Started thread ChunkRegeneration
+2026-12-04T09:05:07 18.969 INF Started thread ChunkCalc
+2026-12-04T09:05:07 18.969 INF Started thread ChunkMeshBake
+2026-12-04T09:05:07 18.977 INF World.Load: Navezgane Navezgane (src: GameData, DeviceLocal)
+2026-12-04T09:05:07 18.987 WRN Next Airdrop: 4 12:00
+2026-12-04T09:05:07 18.987 INF BloodMoon SetDay: day 7, last day 0, freq 7, range 0
+2026-12-04T09:05:07 18.993 INF Started thread WaterSimulationApplyChanges
+2026-12-04T09:05:11 22.467 INF Started thread GenerateChunks
+2026-12-04T09:05:11 22.617 INF Calculating world hashes took 148 ms (world size 193 MiB)
+2026-12-04T09:05:11 22.619 INF Initial ENABLE_FILE_BACKED_ARRAYS == False
+2026-12-04T09:05:11 22.675 INF GenWorldFromRaw load dtm took 206ms
+2026-12-04T09:05:11 22.726 INF Biomes image size w= 3072, h = 3072
+2026-12-04T09:05:12 23.124 INF GenWorldFromRaw biomes took 448ms
+2026-12-04T09:05:12 24.069 INF GenWorldFromRaw shader control textures took 466ms
+2026-12-04T09:05:13 24.258 INF Computed 506 chunk groups containing a total of 9722 chunks. Largest group contains 435 chunks.
+2026-12-04T09:05:13 24.261 INF Started thread SaveChunks C:\KNTest\7dtd\explore\data\Saves\Navezgane\Explore\Region
+2026-12-04T09:05:13 24.262 INF GenWorldFromRaw misc took 192ms
+2026-12-04T09:05:13 24.674 INF GenWorldFromRaw splats took 412ms
+2026-12-04T09:05:14 25.492 INF [DECO] read 75667
+2026-12-04T09:05:14 25.521 INF Dynamic Music Initialized on Server
+2026-12-04T09:05:14 25.521 INF Dynamic Music Initialized on Dedi
+2026-12-04T09:05:14 25.523 INF AstarManager Init
+2026-12-04T09:05:14 25.639 INF createWorld() done
+2026-12-04T09:05:14 25.641 INF Loaded player
+2026-12-04T09:05:14 25.642 INF VehicleManager C:\KNTest\7dtd\explore\data\Saves/Navezgane/Explore/vehicles.dat, loaded 0
+2026-12-04T09:05:14 25.643 INF DroneManager C:\KNTest\7dtd\explore\data\Saves/Navezgane/Explore/drones.dat, loaded 0
+2026-12-04T09:05:14 25.643 INF TurretTracker C:\KNTest\7dtd\explore\data\Saves/Navezgane/Explore/turrets.dat, loaded 0
+2026-12-04T09:05:14 25.651 INF [EOS] Registering server
+2026-12-04T09:05:14 25.663 INF [LANMasterServerAnnouncer] listening on 11000 and multicast group 239.192.0.1
+2026-12-04T09:05:14 25.664 INF [PlayerInteractions] JoinedMultplayerServer
+2026-12-04T09:05:14 25.668 INF [EAC] Starting EAC server
+2026-12-04T09:05:15 26.230 INF [Steamworks.NET] Registering auth callbacks
+2026-12-04T09:05:15 26.232 INF [Steamworks.NET] GameServer.Init successful
+2026-12-04T09:05:15 26.255 WRN [Web] WebDashboardUrl not set. Recommended to set it to the public URL pointing to your dashboard / reverse proxy
+2026-12-04T09:05:15 26.257 INF [Web] Serving basic webserver files from C:/KNTest/7dtd/server/7DaysToDieServer_Data/../Data/Web/webroot
+2026-12-04T09:05:15 26.272 INF Started thread SSE-Processing_/sse/
+2026-12-04T09:05:15 26.337 INF [Web] OpenAPI preparation done
+2026-12-04T09:05:15 26.345 INF [Web] Started Webserver on port 8080
+2026-12-04T09:05:15 26.359 INF StartGame done
+2026-12-04T09:05:15 26.365 INF [EOS] Server registered, session: 00000000000000000000000000000000, 56 attributes
+2026-12-04T09:05:15 26.367 INF [EOS] Session address: 7*.*.24*.22*
+2026-12-04T09:05:16 27.134 INF [Steamworks.NET] GameServer.LogOn successful, SteamID=90000000000000001, public IP=20*.*.11*.7
+2026-12-04T09:05:16 27.141 INF [Discord] Global lobby: 203.0.113.7_00000000000000000000000000000000
+2026-12-04T09:05:17 28.216 INF Telnet connection from: 127.0.0.1:61885
+2026-12-04T09:05:17 28.217 INF Started thread TelnetClient_127.0.0.1:61885
+2026-12-04T09:05:18 29.735 INF Executing command 'gso' by Telnet from 127.0.0.1:61885
+2026-12-04T09:05:22 33.807 INF Telnet connection from: 127.0.0.1:58846
+2026-12-04T09:05:22 33.807 INF Started thread TelnetClient_127.0.0.1:58846
+2026-12-04T09:05:22 33.809 WRN Connection closed by host in TelnetClient_127.0.0.1:61885
+2026-12-04T09:05:22 33.810 INF Telnet connection closed: 127.0.0.1:61885
+2026-12-04T09:05:22 33.810 INF Exited thread TelnetClient_127.0.0.1:61885
+2026-12-04T09:05:24 35.334 INF Executing command 'shutdown' by Telnet from 127.0.0.1:58846
+2026-12-04T09:05:24 35.385 INF Preparing quit
+2026-12-04T09:05:24 35.386 INF Disconnect
+2026-12-04T09:05:24 35.386 INF [NET] ServerShutdown
+2026-12-04T09:05:24 35.386 INF NET: Stopping server protocols
+2026-12-04T09:05:24 35.388 INF NET: LiteNetLib server stopped
+2026-12-04T09:05:24 35.390 INF SaveAndCleanupWorld
+2026-12-04T09:05:24 35.391 INF Exited thread SSE-Processing_/sse/
+2026-12-04T09:05:24 35.416 INF Saving 0 of chunks took 20ms
+2026-12-04T09:05:24 35.435 INF [DECO] written 75667, in 11ms
+2026-12-04T09:05:24 35.438 INF [DECO] write thread 2ms
+2026-12-04T09:05:24 35.439 INF [Steamworks.NET] Exiting Lobby
+2026-12-04T09:05:24 35.440 INF [EOS] Unregistering server
+2026-12-04T09:05:24 35.441 INF [Steamworks.NET] Stopping server
+2026-12-04T09:05:24 35.536 INF [PlayerInteractions] Shutdown, record disconnect for all currently connected players
+2026-12-04T09:05:24 35.694 INF AstarManager Cleanup
+2026-12-04T09:05:24 35.701 INF World.Unload
+2026-12-04T09:05:24 35.717 INF Exited thread GenerateChunks
+2026-12-04T09:05:24 35.722 INF Exited thread SaveChunks C:\KNTest\7dtd\explore\data\Saves\Navezgane\Explore\Region
+2026-12-04T09:05:24 35.789 INF World.Cleanup
+2026-12-04T09:05:24 35.808 INF Exited thread ChunkRegeneration
+2026-12-04T09:05:24 35.813 INF Exited thread ChunkCalc
+2026-12-04T09:05:24 35.814 INF Exited thread ChunkMeshBake
+2026-12-04T09:05:24 35.825 INF Exited thread WaterSimulationApplyChanges
+2026-12-04T09:05:24 35.828 INF VehicleManager saving 0 (0 + 0)
+2026-12-04T09:05:24 35.829 INF VehicleManager saved 9 bytes
+2026-12-04T09:05:24 35.830 INF DroneManager saving 0 (0 + 0)
+2026-12-04T09:05:24 35.832 INF DroneManager saved 9 bytes
+2026-12-04T09:05:24 35.832 INF TurretTracker saving 0 (0 + 0)
+2026-12-04T09:05:24 35.835 INF TurretTracker saved 9 bytes
+2026-12-04T09:05:24 35.844 INF Persistent GamePrefs saved
+2026-12-04T09:05:24 35.866 INF Persistent GamePrefs saved
+2026-12-04T09:05:24 35.866 INF Cleanup
+2026-12-04T09:05:24 35.867 INF [Discord] Saving settings with DiscordDisabled=False
+2026-12-04T09:05:24 35.867 INF Persistent GamePrefs saved
+2026-12-04T09:05:24 35.869 INF Telnet connection closed: 127.0.0.1:58846
+2026-12-04T09:05:24 35.878 ERR [HResult] FAILED (0x89235208 = E_XBL_NOT_INITIALIZED) Uninitialize Xbox Live.
+2026-12-04T09:05:24 35.878 INF [HResult] SUCCEEDED (0x00000000 = S_OK) Uninitialize Gaming Runtime.
+2026-12-04T09:05:24 35.878 INF [XBL] API Destroyed.
+2026-12-04T09:05:24 35.882 INF Exited thread TelnetClient_127.0.0.1:58846
+2026-12-04T09:05:24 35.942 INF [EOS] Server unregistered
+2026-12-04T09:05:25 36.746 INF Terminating threads
+2026-12-04T09:05:25 36.746 INF OnApplicationQuit
+2026-12-04T09:05:25 36.747 INF Terminating threads
+2026-12-04T09:05:25 36.747 INF OnApplicationQuit
