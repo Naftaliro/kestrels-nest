@@ -37,7 +37,8 @@ function suiteVersionIn(dir: string): string | null {
 export function studioPackDirs(paths: WbPaths): string[] {
   const out: string[] = []
   for (const d of paths.studioProgramDirs) {
-    for (const c of [path.join(d, 'resources', 'mod-packs'), path.join(d, 'Resources', 'mod-packs')]) if (existsSync(path.join(c, 'mods'))) out.push(c)
+    // macOS bundles say Resources; on a case-blind drive both names are the same folder
+    for (const c of [path.join(d, 'resources', 'mod-packs'), path.join(d, 'Resources', 'mod-packs')]) if (existsSync(path.join(c, 'mods')) && !out.some(o => o.toLowerCase() === c.toLowerCase())) out.push(c)
   }
   return out
 }

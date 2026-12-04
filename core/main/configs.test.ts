@@ -132,3 +132,18 @@ describe("config files the game rewrites while its server runs (writeWhen: 'stop
     expect((await writeConfigValues(d, 'server-ini', 'p1', { PVP: false })).success).toBe(true)
   })
 })
+
+describe("the game's own lock (ConfigProvider.locked)", () => {
+  it('refuses saves with the game\'s reason, and lets them through once it says so', async () => {
+    const { deps, ini } = setup(INI)
+    let reason: string | null = 'WorldBox is running.'
+    const d = { ...deps, provider: { ...deps.provider, locked: async () => reason } }
+    expect((await readConfig(d, 'server-ini', 'p1')).lockedReason).toBe('WorldBox is running.')
+    const before = readFileSync(ini, 'utf-8')
+    expect(await writeConfigValues(d, 'server-ini', 'p1', { PVP: false })).toMatchObject({ success: false, message: 'WorldBox is running.' })
+    expect((await writeConfigRaw(d, 'server-ini', 'p1', 'x=1')).success).toBe(false)
+    expect(readFileSync(ini, 'utf-8')).toBe(before)
+    reason = null
+    expect((await writeConfigValues(d, 'server-ini', 'p1', { PVP: false })).success).toBe(true)
+  })
+})
