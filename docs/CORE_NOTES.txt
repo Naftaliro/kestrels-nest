@@ -195,3 +195,11 @@ Review fixes (branch `fixes`, 2026-12-03)
   Terraria); a window-bundle import test.
 - Open, needs a decision: the release signer for this product and signed SHA256SUMS before
   releases are turned on (L12).
+
+7 Days to Die (branch `7dtd`, 2026-12-04)
+- Core (additive, tested): ConfigFileDescriptor.gameCodec + formEditable() for formats the core
+  has no codec for; installSteamServer branchArgs for Steam beta branches.
+- The adminApi contract fits a telnet console as well as HTTP: gracefulStop = say, wait,
+  saveworld (saved only on "World saved"), shutdown; players() = `lp`.
+- Real test: games/sevendays/main/__tests__/real.windows.test.ts (KN_REAL_7DTD), results in
+  docs/SEVENDAYS.md section 14.

@@ -41,3 +41,13 @@ A Knox Launcher install on the same PC is offered once ("We found Knox Launcher.
 servers, backups and settings over?"). Servers keep their worlds and backups where Knox had them
 (nothing is copied), Knox keeps working, and it can be undone. Client mod profiles
 (mod-profiles.json) are the app's own; Knox had none, so nothing comes over for them.
+
+## 7 Days to Die (branch `7dtd`)
+Ready: dedicated server (SteamCMD 294420, one install per Steam branch shared by the servers on
+it, each server with its own data folder), stop through the admin console with a confirmed
+`saveworld`, the six V3 difficulties plus pasted game-rules codes, serverconfig.xml in plain
+words, world snapshots, XML/DLL modlets from a zip or folder with "Server only / Everyone needs
+it" and the anti-cheat said plainly, share codes listing the mods friends need. Real Windows test
+passed (docs/SEVENDAYS.md section 14). Linux server/client paths still to check on a real box.
+The table row above still says "candidate": update it when merging (left alone here to avoid a
+conflict with the Satisfactory row next to it).

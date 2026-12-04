@@ -253,4 +253,24 @@ asked to `saveworld` first. Restore needs the server stopped and keeps an undo s
 - Nexus Mods public API documentation (personal API key; premium-only direct links), https://7daystodiemods.com (no API)
 
 ## 14. Real-server check (Windows, 2026-12-04)
-See the end of this file (filled in after the run).
+`games/sevendays/main/__tests__/real.windows.test.ts` with `KN_REAL_7DTD=C:\KNTest\7dtd` (fresh SteamCMD and
+server under that folder only; ports 26900-26903 and 127.0.0.1:8081; not listed; web dashboard off).
+Passed in 67 s:
+
+1. Update check through the core template: `{"success":true,"buildId":"26310339"}` in 2.5 s.
+2. Server made like the window does (own data folder, Warrior code, ServerVisibility 0, join
+   password); config shows the managed values (telnet password empty, dashboard off,
+   UserDataFolder = data folder). An XML modlet installed from a folder: "server only".
+3. Core supervisor start: `StartGame done` after 28 s (ready); version `V 3.4.0 (b10)`; the
+   modlet loaded from the data folder's Mods (first); joinable (`LogOn successful`) 0.5 s later.
+4. netstat: 8081 only on `127.0.0.1:8081` (the server's PID), nothing of it on 8080. `lp` = no
+   players. `getsandboxoptions` = `AAAGABGACGADGARJ`, recognized as Warrior (85% / 150%).
+   `version` lists the modlet.
+5. Graceful stop: `{"success":true,"killed":false,"saved":true}` in 1.5 s (nobody online, so no
+   warning wait); save at `Saves/Navezgane/KNReal`.
+6. Snapshots: "stop" and "manual", 64 files, 18.1 MB each. Broke main.ttw and deleted players.xml,
+   restored: both back, undo snapshot kept.
+7. The restored world started again (26 s) and stopped with `saved:true, killed:false`.
+
+Only the test's own server process was started and stopped (the core's supervisor, by its PID).
+The game also opens UDP 11000 for its LAN announcer by itself.

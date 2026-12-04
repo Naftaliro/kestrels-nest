@@ -488,3 +488,13 @@ What changed in the core contract and behaviour (details per finding: docs/REVIE
   (`core/main/security/debugSwitches.ts`); unpackaged runs keep them.
 - **Window bundle**: `core/ui/windowBundle.test.ts` fails if anything reachable from
   `core/ui/main.tsx` imports Node or Electron main modules.
+
+## 7 Days to Die (branch `7dtd`)
+- **`ConfigFileDescriptor.gameCodec`**: the file's reader/writer comes from the game's main side
+  (`ConfigProvider.codec`), so the form editor opens it even when the core has no codec for its
+  format (7 Days to Die's serverconfig.xml). `formEditable(file)` in `shared/config/formats` decides
+  form vs. raw; `ConfigsPanel` uses it.
+- **`installSteamServer(..., { branchArgs })`**: a Steam beta branch (`['-beta', 'v2.6']`) passed
+  through to `app_update` (the core's `installAppWith` already took it).
+- `games/sevendays`: a `SupervisedServer` with an `adminApi` over the game's telnet console (no
+  HTTP), log file followed with `logFiles`, a data folder per server outside the program install.
