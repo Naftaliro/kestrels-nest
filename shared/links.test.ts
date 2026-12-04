@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { parseJoinLink, findJoinLink, joinLink, codeFromPaste, JOIN_LINK_MAX } from './links'
+import { parseJoinLink, findJoinLink, joinLink, webJoinLink, codeFromPaste, JOIN_LINK_MAX } from './links'
 import { BRAND } from './brand'
 import { encodeShareCode, decodeShareCode } from './share/shareCode'
 
@@ -61,6 +61,20 @@ describe('join links', () => {
 `)).toBe(CODE)
     expect(codeFromPaste(`${P}://join/${CODE}`)).toBe(CODE)
     expect(codeFromPaste(`${P}://join/broken`)).toBe(`${P}://join/broken`)
+  })
+
+  it('takes the website join link, and only our own page', () => {
+    const PAGE = 'https://3hz.dev/kestrels-nest/join/'
+    expect(webJoinLink(CODE, PAGE)).toBe(`${PAGE}#${CODE}`)
+    expect(webJoinLink(CODE, null)).toBeNull()
+    expect(codeFromPaste(` ${PAGE}#${CODE} `, PAGE)).toBe(CODE)
+    expect(codeFromPaste(`HTTPS://3HZ.DEV/kestrels-nest/join/#${CODE}`, PAGE)).toBe(CODE)
+    // another site, a missing fragment, a broken code, extra text: passed on as typed
+    for (const bad of [`https://evil.example/kestrels-nest/join/#${CODE}`, `${PAGE}${CODE}`, `${PAGE}#broken`, `${PAGE}#${CODE}&x=1`, `${PAGE}?x=1#${CODE}`]) {
+      expect(codeFromPaste(bad, PAGE)).toBe(bad)
+    }
+    // no site configured: the web link is just text
+    expect(codeFromPaste(`${PAGE}#${CODE}`, null)).toBe(`${PAGE}#${CODE}`)
   })
 
   it('the installers register the same scheme the app checks for', () => {
