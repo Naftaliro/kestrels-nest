@@ -300,10 +300,27 @@ function PlayersCard({ s, running }: { s: ServerView; running: boolean }) {
 
 function AccessCard({ s }: { s: ServerView }) {
   const { os } = useTerraria()
+  const [fw, setFw] = useState<{ supported: boolean; upToDate: boolean } | null>(null)
+  const [fwBusy, setFwBusy] = useState(false)
+  useEffect(() => { if (os === 'win32') hub().firewall.status('terraria').then((r: any) => r?.success && setFw(r)).catch(() => undefined) }, [os, s.port, s.installDir, s.installed])
+  const allow = async () => {
+    setFwBusy(true)
+    const r = await hub().firewall.allow('terraria')
+    setFwBusy(false)
+    if (r.success) { setFw(r); toast({ tone: 'success', title: 'Windows Firewall lets the server through' }) } else toast({ tone: 'danger', title: "The firewall wasn't changed", body: r.message })
+  }
   return (
     <Card>
       <CardHeader icon={<Shield size={18} />} title="Getting through" subtitle={`Friends outside your home need TCP ${s.port} forwarded on your router to this PC.`} />
-      {os === 'win32' && <p className="text-sm text-hub-subtext">The first time the server starts, Windows may ask whether to let it through the firewall: allow it on private networks (and public ones if you play away from home).</p>}
+      {os === 'win32' && s.installed && fw?.supported && (
+        fw.upToDate
+          ? <p className="text-sm text-hub-success flex items-center gap-2 mb-2"><CheckCircle2 size={16} aria-hidden />Windows Firewall lets the server through.</p>
+          : <div className="space-y-2 mb-2">
+              <p className="text-sm text-hub-subtext">Windows Firewall may block the server. One admin prompt fixes it for all your Terraria servers.</p>
+              <Button icon={<Shield size={16} />} loading={fwBusy} onClick={allow}>Allow through the firewall</Button>
+            </div>
+      )}
+      {os === 'win32' && !(s.installed && fw?.supported) && <p className="text-sm text-hub-subtext">The first time the server starts, Windows may ask whether to let it through the firewall: allow it on private networks (and public ones if you play away from home).</p>}
       {os === 'linux' && (
         <div className="text-sm text-hub-subtext space-y-1">
           <p>If your computer has a firewall on (ufw, firewalld), open {s.port}/tcp.</p>

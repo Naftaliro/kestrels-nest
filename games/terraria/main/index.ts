@@ -23,6 +23,7 @@ import { terrariaServer, liveInfo, launchFor, checksFor, trackerOf, waitForSave,
 import { terrariaSaves, setServerHooks, planNewWorld, snapshotList, takeSnapshot, restore, removeSnapshot, serverWorlds, worldSources, worldsIn, importWorld, useWorld, NOTHING_YET } from './saves'
 import { terrariaConfigs } from './configs'
 import { tailLog } from './log'
+import { terrariaFirewallEntries } from './firewall'
 import { cleanLeftovers, freeBytes, installState, installTml, installVanilla, realInstallDeps } from './install'
 import { addWorkshopMods, clientModState, listClientBackups, removeMod, restoreClientEnabled, serverModState, setClientEnabled, setModEnabled, updateWorkshopMods, workshopIdsFrom } from './mods'
 import { exportBundle, importBundle, preview, friendPasswordKey } from './share'
@@ -374,8 +375,8 @@ export const terrariaMain: GameMain = {
     const installs = [...new Set(listServers(ctx).map(s => s.installDir).filter(Boolean))]
     return { config: installs, open: [serversDir(ctx), ...installs, join(ctx.dataDir, 'snapshots')] }
   },
-  // no firewallEntries: Terraria uses TCP and the core's firewall rules are UDP-only for now
-  // (docs/TERRARIA.md); the Server tab shows the port to open
+  // each installed server's program with its TCP port (the core's rule opens TCP too now)
+  firewallEntries: (ctx) => terrariaFirewallEntries(ctx, listServers(ctx), s => launchFor(ctx, s).exe, s => installState(ctx.os as 'win32' | 'linux', s).installed),
   diagnostics: async (ctx) => {
     const servers = listServers(ctx)
     const lines = [`Servers: ${servers.length}`]

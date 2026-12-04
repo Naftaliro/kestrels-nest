@@ -145,16 +145,17 @@ them.
   - Vanilla or modded and the versions.
   - The exact mod list (Workshop ids, versions and internal names).
   - Using a code adds the server to the Play tab and, for a modded server, turns on the same list in the player's tModLoader (backed up first).
-- **Firewall.** The core's firewall rules are UDP-only for now and Terraria uses TCP 7777, so
-  Terraria has no firewall entries yet. Windows asks on the first start, and the Server tab says
-  what to forward. TCP support is being added to the core on another branch. Once it lands,
-  Terraria should list each server's program with TCP 7777 (its port) in `firewallEntries`.
+- **Firewall.** The core's per-game rule opens TCP as well as UDP (`firewallEntries` with
+  `tcpPorts`, branch `fixes`). Terraria lists each installed server's program with its TCP port
+  (7777 by default; servers sharing a program share one entry, `games/terraria/main/firewall.ts`),
+  and the Server tab offers "Allow through the firewall" (one admin prompt) on Windows.
 
 ## 5. Real-test evidence (Windows 11, 2026-12-03)
 
 `set GH_REAL_TERRARIA=C:\GHTest\terraria && npx vitest run games/terraria/main/__tests__/real.windows.test.ts`
 
-The test passes in about 50 s. It uses the app's own code throughout. The servers listen on 127.0.0.1 only (`-ip`), on ports 17777 and 17778. The log is at C:\GHTest\terrariaeal-test.log.
+The test passes in about 50 s. It uses the app's own code throughout. The servers listen on 127.0.0.1 only (`-ip`), on ports 17777 and 17778. The log is at C:\GHTest\terraria
+eal-test.log.
 
 - **Vanilla install.** 1.4.6.2 from terraria.org, including the portable build, in 1.1 s.
 - **XNA check.** XNA isn't on this PC, so the start was refused. The one-click fix switched to the portable build.
