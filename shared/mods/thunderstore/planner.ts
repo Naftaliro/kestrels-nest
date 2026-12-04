@@ -8,7 +8,7 @@
 // `platform` is the platform the GAME runs as, not the PC: a Windows game played through
 // Proton on Linux needs the Windows starter files (winhttp.dll).
 
-import { safeRelativePath } from './zip';
+import { safeRelativePath } from './safePath';
 import type { InstallRoute, PlanPlatform, ThunderstoreCommunity } from './community';
 
 export type { PlanPlatform } from './community';

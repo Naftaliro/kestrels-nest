@@ -3,6 +3,9 @@
 // profile exports. No zip64, no encryption, no multi-disk.
 
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
+import { safeRelativePath } from './safePath';
+
+export { safeRelativePath };
 
 export interface ZipEntry {
   /** Forward-slash path as stored (backslashes normalized). Directories end with "/". */
@@ -108,13 +111,6 @@ export function readZip(zip: Uint8Array, limits?: ZipLimits): Map<string, Uint8A
  * Returns a safe relative path ("a/b.txt") or null if the entry would escape
  * the target folder (absolute, drive letter, "..", empty segments, NUL).
  */
-export function safeRelativePath(name: string): string | null {
-  const n = name.replace(/\\/g, '/');
-  if (!n || n.includes('\u0000') || n.startsWith('/') || /^[A-Za-z]:/.test(n)) return null;
-  const parts = n.split('/').filter((s) => s !== '' && s !== '.');
-  if (!parts.length || parts.some((s) => s === '..')) return null;
-  return parts.join('/');
-}
 
 export interface ZipWriteEntry {
   name: string;

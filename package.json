@@ -56,8 +56,7 @@
       "enableNodeCliInspectArguments": false,
       "enableEmbeddedAsarIntegrityValidation": true,
       "onlyLoadAppFromAsar": true,
-      "loadBrowserProcessSpecificV8Snapshot": false,
-      "grantFileProtocolExtraPrivileges": false
+      "loadBrowserProcessSpecificV8Snapshot": false
     },
     "directories": {
       "output": "release",
