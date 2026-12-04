@@ -35,7 +35,7 @@ export function tellViewOnly(): void {
 }
 
 // labels of buttons that change something on the host
-const DOING = /^(start|stop|restart|save|install|reinstall|update|delete|remove|uninstall|create|add|restore|snapshot|back ?up|import|apply|turn (on|off)|enable|disable|kick|ban|unban|send|say|announce|rename|duplicate|fix|undo|roll ?back|wipe|reset|replace|clear|test|trust|set|change|use|switch|play with|download|upload|copy it to|make|new|keep|mark|repair|accept|kill|force|run without|unpair|forget)\b/i
+const DOING = /^(start|stop|restart|save|install|reinstall|update|delete|remove|uninstall|create|add|restore|snapshot|back ?up|import|apply|turn (on|off)|enable|disable|kick|ban|unban|send|say|announce|rename|duplicate|fix|undo|roll ?back|wipe|reset|replace|clear|test|trust|set|change|use|switch|play with|download|upload|copy it to|make|new|keep|mark|repair|accept|kill|force|run without|unpair|forget|allow)\b/i
 
 export function looksLikeAction(label: string): boolean {
   return DOING.test(label.trim())

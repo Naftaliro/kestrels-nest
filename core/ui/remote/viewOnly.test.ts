@@ -6,7 +6,7 @@ import { blockedForViewer, looksLikeAction, textOf } from './viewOnly'
 
 describe('view-only buttons', () => {
   it('knows the buttons that change something by their words', () => {
-    for (const l of ['Start server', 'Save and stop', 'Restart', 'Install the server', 'Create server', 'Snapshot now', 'Delete profile', 'Add it', 'Restore my mods',
+    for (const l of ['Start server', 'Allow through the firewall', 'Save and stop', 'Restart', 'Install the server', 'Create server', 'Snapshot now', 'Delete profile', 'Add it', 'Restore my mods',
       'Play with this profile', 'Update mods', 'Import', 'Turn off', 'Make the code', 'Copy it to the server', 'Back up now', 'Roll back', 'Kick', 'Use this world', 'Test']) {
       expect(looksLikeAction(l), l).toBe(true)
     }
