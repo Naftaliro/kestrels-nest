@@ -24,6 +24,7 @@ import { GAMES } from '../../games/index'
 import { modRecoveryDone, modWorkRunning, modWorkIdle } from './mods/modWork'
 import { debugSwitchesIn } from './security/debugSwitches'
 import { earlyHeadless, runHeadlessCli, startHeadless, handleStopSignals } from './remote/headless'
+import { setupRemoteClient, closeRemoteWindows } from './remote/clientElectron'
 
 // vite-plugin-electron passes the dev server address when running `npm run dev`
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
@@ -125,6 +126,8 @@ function createWindow() {
 
   mainWindow.on('closed', () => {
     mainWindow = null
+    // the windows of remote hosts (docs/HEADLESS.md section 6) go with the app's window
+    closeRemoteWindows()
   })
 }
 
@@ -199,6 +202,8 @@ app.whenReady().then(() => {
   setupGames()
   setupModHub()
   setupGameFirewallHandlers()
+  // headless hosts this app is paired with, each in a pinned window of its own (desktop only)
+  if (!headless) setupRemoteClient({ appWindow: () => mainWindow, icon: join(__dirname, '../build/icon.png') })
   gamesReady()
   // the update watcher reads the mod sets: only once half-done changes are put back
   void modRecoveryDone().then(() => startModWatch())

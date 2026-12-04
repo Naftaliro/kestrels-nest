@@ -17,6 +17,7 @@ import { useShell } from './store'
 import { useGamepad } from './gamepad'
 import { shouldOpenGuide } from './wizard/wizardLogic'
 import { startNotifyBridge } from './notify/notifyStore'
+import { startRemoteHostsBridge } from './remote/remoteHostsStore'
 import { GAMES, gameById } from '../../games/index'
 import type { GameSummary } from '../../shared/games/types'
 
@@ -32,6 +33,8 @@ export default function Shell() {
 
   // server alerts: the bell's list, pop-ups, and "open this server" from a notification or the tray
   useEffect(() => startNotifyBridge(), [])
+  // paired headless hosts and their state, for the sidebar (nothing until one is added)
+  useEffect(() => startRemoteHostsBridge(), [])
 
   useEffect(() => {
     void detect()

@@ -9,6 +9,7 @@
 import type { HostOS } from './platform'
 import { gameChannel } from './games/ipc'
 import type { GameIpcRenderer } from './games/types'
+import type { InspectResult, OpenResult, PairInput, PairResult, RemoteHostView, RemoteStatus } from './remote/client'
 import { GAME_PRELOADS } from '../games/preload'
 
 // the part of Electron's ipcRenderer the API uses (the shim implements the same)
@@ -258,6 +259,30 @@ export function makeHub(ipcRenderer: HubIpcRenderer, os: HostOS, remote: RemoteI
       back: (gameId: string) => ipcRenderer.invoke('hub:diagnose:back', gameId),
       launch: (gameId: string) => ipcRenderer.invoke('hub:diagnose:launch', gameId),
       restore: (gameId: string, disableCulprit?: boolean) => ipcRenderer.invoke('hub:diagnose:restore', gameId, disableCulprit),
+    },
+
+    // headless hosts this desktop app is paired with (docs/HEADLESS.md section 6). Keys stay in
+    // the main process; each host opens in a pinned window of its own. Desktop only: a browser
+    // on a headless host is refused all of these
+    remoteHosts: {
+      list: (): Promise<RemoteHostView[]> => ipcRenderer.invoke('remote:hosts:list'),
+      check: (): Promise<RemoteHostView[]> => ipcRenderer.invoke('remote:hosts:check'),
+      inspect: (address: string): Promise<(InspectResult & { deviceName: string }) | { ok: false; error: string }> => ipcRenderer.invoke('remote:hosts:inspect', address),
+      pair: (input: PairInput): Promise<PairResult> => ipcRenderer.invoke('remote:hosts:pair', input),
+      rename: (id: string, name: string): Promise<RemoteHostView[]> => ipcRenderer.invoke('remote:hosts:rename', id, name),
+      remove: (id: string): Promise<{ ok: true; toldHost: boolean }> => ipcRenderer.invoke('remote:hosts:remove', id),
+      open: (id: string): Promise<OpenResult> => ipcRenderer.invoke('remote:hosts:open', id),
+      onChanged: (callback: (hosts: RemoteHostView[]) => void) => {
+        const handler = (_e: unknown, hosts: RemoteHostView[]) => callback(hosts)
+        ipcRenderer.on('remote:hosts:changed', handler)
+        return () => { ipcRenderer.removeListener('remote:hosts:changed', handler) }
+      },
+      // a host's window had to close (removed on the host, certificate changed, gone)
+      onProblem: (callback: (p: { id: string; name: string; status: RemoteStatus; message: string }) => void) => {
+        const handler = (_e: unknown, p: { id: string; name: string; status: RemoteStatus; message: string }) => callback(p)
+        ipcRenderer.on('remote:hosts:problem', handler)
+        return () => { ipcRenderer.removeListener('remote:hosts:problem', handler) }
+      },
     },
 
     games,

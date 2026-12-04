@@ -646,6 +646,13 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `playit:setup` | deny | opens playit's interactive setup console on the host's screen |
 | `playit:start` | allow | starts the playit agent the host already has (found by the app, not named by the browser) |
 | `playit:state` | allow | reads app or game state, no side effects outside the app |
+| `remote:hosts:check` | deny | the desktop app's own list of remote hosts it is paired with: desktop only, and a browser never reaches another host through this one |
+| `remote:hosts:inspect` | deny | the desktop app's own list of remote hosts it is paired with: desktop only, and a browser never reaches another host through this one |
+| `remote:hosts:list` | deny | the desktop app's own list of remote hosts it is paired with: desktop only, and a browser never reaches another host through this one |
+| `remote:hosts:open` | deny | opens a paired host in a window on this PC's screen: desktop only |
+| `remote:hosts:pair` | deny | pairs this PC with another host and keeps that host's key here: desktop only |
+| `remote:hosts:remove` | deny | the desktop app's own list of remote hosts it is paired with: desktop only, and a browser never reaches another host through this one |
+| `remote:hosts:rename` | deny | the desktop app's own list of remote hosts it is paired with: desktop only, and a browser never reaches another host through this one |
 | `shell:openAppData` | deny | opens a folder in the host's file manager: desktop only |
 | `shell:openExternal` | deny | opens a program or web page on the host's screen: desktop only |
 | `shell:openPath` | deny | opens a folder in the host's file manager: desktop only |
