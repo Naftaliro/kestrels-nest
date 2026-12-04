@@ -41,3 +41,10 @@ A Knox Launcher install on the same PC is offered once ("We found Knox Launcher.
 servers, backups and settings over?"). Servers keep their worlds and backups where Knox had them
 (nothing is copied), Knox keeps working, and it can be undone. Client mod profiles
 (mod-profiles.json) are the app's own; Knox had none, so nothing comes over for them.
+
+## Don't Starve Together: two-world servers (branch `dst`)
+- Ready: dedicated server (SteamCMD 343050, one install for all clusters), surface + caves run
+  as one server (core process groups), cluster/world settings in plain words, Workshop mods
+  (downloaded by the app with SteamCMD, options from modinfo.lua read without running Lua),
+  snapshots, share codes listing the mods friends must get. Research and real test: docs/DST.md.
+- Linux needs a real run (docs/DST.md section 11).

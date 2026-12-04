@@ -488,3 +488,13 @@ What changed in the core contract and behaviour (details per finding: docs/REVIE
   (`core/main/security/debugSwitches.ts`); unpackaged runs keep them.
 - **Window bundle**: `core/ui/windowBundle.test.ts` fails if anything reachable from
   `core/ui/main.tsx` imports Node or Electron main modules.
+
+## Servers made of several programs (branch `dst`)
+- **Process groups**: `SupervisedServer.processes(profile, ctx)` returns `ServerProcessSpec[]`
+  (`id` [a-z0-9-], `label`, `launch`, `readyPattern`, `logFiles`). The supervisor's
+  `startGroup` starts the parts in order under one profile id: lines are prefixed `[label]`,
+  the server is running when every part is ready, `stop` stops all parts in parallel (each with
+  its own stop method), and when a part stops by itself the others are saved and stopped and
+  the server is crashed with that part's reason. Parts are never detached or adopted.
+- `parseLine(line, profile, part)`, `ServerController.command(profileId, line, part)` and
+  `ServerHandle.part` name the part. Used by Don't Starve Together (surface + caves).
