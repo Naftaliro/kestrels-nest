@@ -111,17 +111,19 @@ export function stopOnSignals(running: () => RunningServer[], log: (line: string
   const onSignal = signalStop({
     running,
     log,
-    // the windows go for good: nothing is left that needs the GPU process (below)
-    hide: () => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.destroy() },
+    hide: () => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.hide() },
     quit: () => { decidedBySignal = true; app.quit() },
   })
-  // with the windows gone, "all windows closed" asks to quit: not before the servers are stopped
+  // nothing else quits the app before the servers are stopped (the window's renderer may be
+  // gone, see below)
   app.on('before-quit', e => { if (stoppingBySignal && !decidedBySignal) e.preventDefault() })
   for (const sig of ['SIGTERM', 'SIGHUP'] as const) process.on(sig, () => {
     // systemd signals every process in the app's scope at once, Chromium's helpers too. With
     // its zygote gone the GPU process can't be started again, and after three failed tries
     // Chromium quits on the spot ("GPU process isn't usable. Goodbye.", seen in WSL), 10 ms
-    // into the servers' stop. From now on it doesn't give up; the app is closing anyway
+    // into the servers' stop. From now on it doesn't give up; the app is closing anyway. (It
+    // keeps one core busy trying until the app quits; closing the windows doesn't stop that,
+    // tested in WSL)
     app.commandLine.appendSwitch('disable-gpu-process-crash-limit')
     stoppingBySignal = true
     void onSignal(sig)
