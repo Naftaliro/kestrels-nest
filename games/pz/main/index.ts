@@ -26,7 +26,7 @@ import { setupWorkshopHandlers } from './workshop'
 import { setupWorldHandlers } from './worldManager'
 import { resolveDataPath } from './dataFolder'
 import { configFolders, appFolders } from './appFolders'
-import { pzDiagnostics } from './diagnostics'
+import { pzDiagnostics, pzSecrets } from './diagnostics'
 import { moveDiscordToAlerts } from './discordAlerts'
 import { scanKnox, importKnox, undoKnoxImport, dismissKnoxOffer } from './knoxImport'
 import { facts, IS_WINDOWS, HOST_OS } from '../../../core/main/platform/index'
@@ -261,6 +261,7 @@ export const pzMain: GameMain = {
     .map(p => ({ program: javaPath(p.serverInstallPath), ports: [p.port, p.udpPort || p.port + 1] })),
 
   diagnostics: async () => pzDiagnostics(),
+  secretValues: () => pzSecrets(),
 
   // Get the slow answers the pre-start check needs (is the server out of date: SteamCMD, a few
   // seconds; the firewall rules: PowerShell, about one) while the host looks around, so

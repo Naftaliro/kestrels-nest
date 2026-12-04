@@ -7,6 +7,9 @@
 //     stored, with the device's name, when it paired, when and from where it was last seen
 //   - a device can be revoked (here, the CLI, or the Devices page); one unused for 90 days
 //     stops working by itself
+//   - a device has a role: full (everything a person at the app can do) or view (only looks;
+//     channels.ts says which channels only look). The code says which one the device gets;
+//     devices paired before roles existed have none in the file and are full
 // The running server and the CLI (--pair, --list-devices, --revoke, a separate process) share
 // the file: every change is read-modify-write under a lock file, so a revoke is never undone
 // by a last-seen update. No Electron in here.
@@ -14,6 +17,7 @@
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'crypto'
+import type { DeviceRole } from './channels'
 
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const CODE_TTL_MS = 10 * 60_000
@@ -29,12 +33,18 @@ export interface Device {
   createdAt: number
   lastSeenAt: number
   lastIp?: string
+  // missing: full (devices paired before roles existed)
+  role?: DeviceRole
 }
 
-interface PendingCode { codeHash: string; expiresAt: number; failures: number }
+interface PendingCode { codeHash: string; expiresAt: number; failures: number; role?: DeviceRole }
 interface DeviceFile { v: 1; devices: Device[]; pairing: PendingCode | null }
 
-export type PublicDevice = Omit<Device, 'tokenHash'>
+export type PublicDevice = Omit<Device, 'tokenHash' | 'role'> & { role: DeviceRole }
+
+// anything but 'view' is full: a file without roles keeps working as before
+export const roleOf = (v: unknown): DeviceRole => (v === 'view' ? 'view' : 'full')
+export const roleLabel = (r: DeviceRole) => (r === 'view' ? 'view only' : 'full access')
 
 const sha256 = (s: string) => createHash('sha256').update(s, 'utf8').digest('hex')
 
@@ -120,14 +130,21 @@ export class DeviceStore {
 
   // A new pairing code (any earlier one stops working). Also written to pairing-code.txt,
   // readable only by the user, for when the terminal isn't at hand (a systemd service)
-  newPairingCode(ttlMs = CODE_TTL_MS): { code: string; expiresAt: number } {
+  // role: what the device that uses it may do
+  newPairingCode(ttlMs = CODE_TTL_MS, role: DeviceRole = 'full'): { code: string; expiresAt: number; role: DeviceRole } {
     let code = ''
     for (let i = 0; i < 8; i++) code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]
     const expiresAt = this.now() + ttlMs
-    this.change(f => { f.pairing = { codeHash: sha256(code), expiresAt, failures: 0 } })
+    this.change(f => { f.pairing = { codeHash: sha256(code), expiresAt, failures: 0, ...(role === 'view' ? { role } : {}) } })
     mkdirSync(this.dir, { recursive: true, mode: 0o700 })
-    writeFileSync(this.codeFile, `${formatCode(code)}\nvalid until ${new Date(expiresAt).toISOString()}, for one device\n`, { encoding: 'utf-8', mode: 0o600 })
-    return { code, expiresAt }
+    writeFileSync(this.codeFile, `${formatCode(code)}\nvalid until ${new Date(expiresAt).toISOString()}, for one device (${roleLabel(role)})\n`, { encoding: 'utf-8', mode: 0o600 })
+    return { code, expiresAt, role }
+  }
+
+  // the role the pending code gives, null when there's none (or it expired)
+  pendingCodeRole(): DeviceRole | null {
+    const p = this.read().pairing
+    return p && p.expiresAt > this.now() ? roleOf(p.role) : null
   }
 
   hasPendingCode(): boolean {
@@ -153,7 +170,7 @@ export class DeviceStore {
       this.dropCodeFile()
       const token = randomBytes(32).toString('base64url')
       const t = this.now()
-      const device: Device = { id: `d_${randomBytes(6).toString('hex')}`, name: cleanDeviceName(nameInput), tokenHash: sha256(token), createdAt: t, lastSeenAt: t, ...(ip ? { lastIp: ip } : {}) }
+      const device: Device = { id: `d_${randomBytes(6).toString('hex')}`, name: cleanDeviceName(nameInput), tokenHash: sha256(token), createdAt: t, lastSeenAt: t, ...(ip ? { lastIp: ip } : {}), role: roleOf(p.role) }
       f.devices.push(device)
       return { ok: true as const, device: publicOf(device), token }
     })
@@ -192,6 +209,17 @@ export class DeviceStore {
     })
   }
 
+  // by id, or by name when exactly one device has it. The device as it is now, or null
+  setRole(idOrName: string, role: DeviceRole): PublicDevice | null {
+    return this.change(f => {
+      const byId = f.devices.filter(d => d.id === idOrName)
+      const hit = byId.length ? byId : f.devices.filter(d => d.name.toLowerCase() === idOrName.trim().toLowerCase())
+      if (hit.length !== 1) return null
+      hit[0].role = role
+      return publicOf(hit[0])
+    })
+  }
+
   revokeAll(): number {
     return this.change(f => { const n = f.devices.length; f.devices = []; return n })
   }
@@ -207,6 +235,6 @@ export class DeviceStore {
 }
 
 function publicOf(d: Device): PublicDevice {
-  const { tokenHash: _t, ...rest } = d
-  return rest
+  const { tokenHash: _t, role, ...rest } = d
+  return { ...rest, role: roleOf(role) }
 }

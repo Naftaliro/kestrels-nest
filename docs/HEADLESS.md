@@ -169,494 +169,494 @@ When a browser is refused, it gets the same kind of error the app would show ("T
 in the app on the host (...)"), and the server log says who asked for what.
 
 <!-- channel-table:begin -->
-| Channel | Remote | Why |
-|---|---|---|
-| `app:startupProblem` | allow | reads app or game state, no side effects outside the app |
-| `app:startWithWindows` | deny | changes how the host's desktop starts the app; headless runs from systemd (docs/HEADLESS.md) |
-| `diagnostics:copy` | allow | the scrubbed diagnostics report comes back as text (a copy also lands on the host's clipboard) |
-| `diagnostics:reportError` | allow | the window's own errors, for the diagnostics report (length-limited) |
-| `dialog:openFile` | deny | file picker on the host's screen: desktop only, and a browser must never name its own paths |
-| `dialog:openFolder` | deny | file picker on the host's screen: desktop only, and a browser must never name its own paths |
-| `dialog:saveFile` | deny | file picker on the host's screen: desktop only, and a browser must never name its own paths |
-| `discord:test` | allow | posts a test message to a Discord webhook link (strict Discord URL parser) |
-| `fs:readFile` | allow | only config files inside the games' config folders (allowedFile); files picked in a dialog never exist remotely |
-| `fs:writeFile` | allow | only config files inside the games' config folders (allowedFile); files picked in a dialog never exist remotely |
-| `game:dst:mods:add` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:dst:mods:download` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:dst:mods:options` | allow | a mod's options, checked against the choices its modinfo.lua offers |
-| `game:dst:mods:remove` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:dst:mods:state` | allow | reads app or game state, no side effects outside the app |
-| `game:dst:mods:toggle` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:dst:play:copyFriendPassword` | allow | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
-| `game:dst:play:info` | allow | reads app or game state, no side effects outside the app |
-| `game:dst:play:openWorkshop` | deny | opens a program or web page on the host's screen: desktop only |
-| `game:dst:saves:delete` | allow | snapshots inside the app's own folders, named by id |
-| `game:dst:saves:list` | allow | reads app or game state, no side effects outside the app |
-| `game:dst:saves:restore` | allow | snapshots inside the app's own folders, named by id |
-| `game:dst:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
-| `game:dst:saves:snapshotSettings` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:dst:servers:checks` | allow | reads app or game state, no side effects outside the app |
-| `game:dst:servers:commandLine` | allow | the start command (the token is never on it) |
-| `game:dst:servers:console` | allow | save, an announcement or a rollback (1-10 saves) typed into a running server's console; no free-form commands |
-| `game:dst:servers:create` | allow | name, who can join, caves, world style and players only; every folder comes from the app |
-| `game:dst:servers:delete` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:dst:servers:install` | allow | SteamCMD into the app's one DST server folder next to SteamCMD |
-| `game:dst:servers:list` | allow | reads app or game state, no side effects outside the app |
-| `game:dst:servers:live` | allow | reads app or game state, no side effects outside the app |
-| `game:dst:servers:log` | allow | reads app or game state, no side effects outside the app |
-| `game:dst:servers:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:dst:servers:openTokenPage` | deny | opens a program or web page on the host's screen: desktop only |
-| `game:dst:servers:restart` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:dst:servers:start` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:dst:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:dst:servers:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:dst:token:remove` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:dst:token:set` | allow | stores a server's Klei token in the host's secrets (never sent back) |
-| `game:dst:world:new` | allow | a new world for a stopped server named by id, after a snapshot of the old one |
-| `game:lethalcompany:mods:createProfile` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:lethalcompany:mods:deleteProfile` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:lethalcompany:mods:indexStatus` | allow | reads app or game state, no side effects outside the app |
-| `game:lethalcompany:mods:install` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:lethalcompany:mods:loader` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:lethalcompany:mods:loadIndex` | allow | downloads the Thunderstore package list |
-| `game:lethalcompany:mods:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:lethalcompany:mods:package` | allow | reads app or game state, no side effects outside the app |
-| `game:lethalcompany:mods:r2Export` | allow | uploads the profile's mod list to Thunderstore, only with confirmUpload |
-| `game:lethalcompany:mods:r2Import` | allow | downloads an r2modman profile code's mods from Thunderstore |
-| `game:lethalcompany:mods:remove` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:lethalcompany:mods:search` | allow | reads app or game state, no side effects outside the app |
-| `game:lethalcompany:mods:set` | allow | reads app or game state, no side effects outside the app |
-| `game:lethalcompany:mods:setActive` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:lethalcompany:mods:sets` | allow | reads app or game state, no side effects outside the app |
-| `game:lethalcompany:mods:toggle` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:lethalcompany:mods:undo` | allow | undoes the newest mod change only, under the mod lock |
-| `game:lethalcompany:mods:undoList` | allow | reads app or game state, no side effects outside the app |
-| `game:lethalcompany:mods:update` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:lethalcompany:mods:updates` | allow | reads app or game state, no side effects outside the app |
-| `game:lethalcompany:play:info` | allow | reads app or game state, no side effects outside the app |
-| `game:lethalcompany:play:launch` | deny | starts the game client on the host: desktop only |
-| `game:lethalcompany:play:setClientDir` | deny | sets a game client folder from a path the browser typed |
-| `game:lethalcompany:saves:delete` | allow | snapshots inside the app's own folders, named by id |
-| `game:lethalcompany:saves:list` | allow | reads app or game state, no side effects outside the app |
-| `game:lethalcompany:saves:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:lethalcompany:saves:restore` | allow | snapshots inside the app's own folders, named by id |
-| `game:lethalcompany:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
-| `game:palworld:admin:announce` | allow | a message to the players through the server's admin API |
-| `game:palworld:admin:ban` | allow | bans a player through the server's admin API |
-| `game:palworld:admin:bans` | allow | reads app or game state, no side effects outside the app |
-| `game:palworld:admin:kick` | allow | kicks a player through the server's admin API |
-| `game:palworld:admin:unban` | allow | unbans a player |
-| `game:palworld:coop:import` | deny | takes a co-op world folder from the browser; bring co-op worlds over in the app on the host |
-| `game:palworld:coop:list` | allow | reads app or game state, no side effects outside the app |
-| `game:palworld:coop:plan` | deny | takes a co-op world folder from the browser; bring co-op worlds over in the app on the host |
-| `game:palworld:mods:add` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:palworld:mods:all` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:palworld:mods:remove` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:palworld:mods:startWithout` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:palworld:mods:state` | allow | reads app or game state, no side effects outside the app |
-| `game:palworld:mods:toggle` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:palworld:mods:workshop` | allow | reads app or game state, no side effects outside the app |
-| `game:palworld:play:copyFriendPassword` | allow | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
-| `game:palworld:play:info` | allow | reads app or game state, no side effects outside the app |
-| `game:palworld:saves:delete` | allow | snapshots inside the app's own folders, named by id |
-| `game:palworld:saves:list` | allow | reads app or game state, no side effects outside the app |
-| `game:palworld:saves:restore` | allow | snapshots inside the app's own folders, named by id |
-| `game:palworld:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
-| `game:palworld:servers:checks` | allow | reads app or game state, no side effects outside the app |
-| `game:palworld:servers:commandLine` | allow | the start command with passwords redacted |
-| `game:palworld:servers:create` | allow | installDir is only the default, an existing server's, inside the servers folder or a picked folder (checkedInstallDir) |
-| `game:palworld:servers:delete` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:palworld:servers:fixAdminPassword` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:palworld:servers:install` | allow | SteamCMD into the server's own folder |
-| `game:palworld:servers:list` | allow | reads app or game state, no side effects outside the app |
-| `game:palworld:servers:live` | allow | reads app or game state, no side effects outside the app |
-| `game:palworld:servers:log` | allow | reads app or game state, no side effects outside the app |
-| `game:palworld:servers:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:palworld:servers:restart` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:palworld:servers:start` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:palworld:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:palworld:servers:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:backups:check` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:backups:delete` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:backups:rollback` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:backups:summary` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:backups:undoRollback` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:backups:updateGame` | guard | updates a server install the app knows (SteamCMD, with backups first) |
-| `game:pz:busy:dismiss` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:busy:list` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:client:exportPack` | allow | makes a server pack code from a server profile (no secrets unless asked) |
-| `game:pz:client:installFixes` | deny | writes into the game client on the host: desktop only |
-| `game:pz:client:installPackFixes` | deny | takes a file path from the browser |
-| `game:pz:client:launch` | deny | starts the game client on the host: desktop only |
-| `game:pz:client:listServers` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:client:openPack` | deny | file picker on the host's screen: desktop only, and a browser must never name its own paths |
-| `game:pz:client:openPackForHost` | deny | file picker on the host's screen: desktop only, and a browser must never name its own paths |
-| `game:pz:client:removeServer` | deny | the game client's server list on the host: desktop only |
-| `game:pz:client:searchDrives` | deny | searches the host's drives for the game client: desktop only |
-| `game:pz:client:setAccount` | deny | the game client's saved account on the host: desktop only |
-| `game:pz:client:state` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:client:useGameDir` | deny | sets a game client folder from a path the browser typed |
-| `game:pz:clientMods:installed` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:clientMods:profile` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:clientMods:setList` | deny | changes the game client's mod list on the host: desktop only |
-| `game:pz:config:presets` | guard | reads the game's presets from a server install the app knows |
-| `game:pz:config:sources` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:config:writeIni` | guard | writes the server's .ini into one of its known data folders |
-| `game:pz:config:writeSandbox` | guard | writes the server's sandbox settings into one of its known data folders |
-| `game:pz:fs:findServerBat` | deny | probes a folder the browser typed |
-| `game:pz:knox:dismiss` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:knox:import` | allow | imports the host's own Knox Launcher setup (no paths from the browser) |
-| `game:pz:knox:scan` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:knox:undo` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:localMods:install` | guard | copies the app's bundled mods into a known data folder |
-| `game:pz:modBackups:backupNow` | guard | backs up Workshop mods from known server installs |
-| `game:pz:modBackups:configure` | guard | turns mod backups on or off, but not where they go |
-| `game:pz:modBackups:status` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:modBackups:use` | guard | puts a backed-up mod into a known data folder |
-| `game:pz:mods:getCollection` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:mods:getDetails` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:mods:resolvePack` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:mods:scanInstalled` | guard | reads which mods a known server install has |
-| `game:pz:network:addFirewallRule` | deny | needs an admin prompt (UAC) on the host's screen |
-| `game:pz:network:checkUpnp` | allow | asks the host's router about one port number |
-| `game:pz:network:firewallStatus` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:network:removeFirewallRule` | deny | needs an admin prompt (UAC) on the host's screen |
-| `game:pz:presets:serverBuild` | guard | reads which build a known server install is |
-| `game:pz:profiles:delete` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:profiles:duplicate` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:profiles:get` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:profiles:list` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:profiles:save` | guard | a server profile, but its install and data folders must be ones the app knows (or empty: the defaults) |
-| `game:pz:server:backupNow` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:server:dataFolder` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:server:getAllStatuses` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:server:getPlayers` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:server:getStatus` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:server:knownPlayers` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:server:listBackups` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:server:networkInfo` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:server:openBackups` | deny | opens a folder in the host's file manager: desktop only |
-| `game:pz:server:playerAction` | allow | kick/ban/etc. of a player through the server console |
-| `game:pz:server:preflight` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:server:restart` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:pz:server:restartWithWarning` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:pz:server:restoreBackup` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:server:sendCommand` | allow | a line for the PZ server's own admin console (RCON-style), not a shell |
-| `game:pz:server:start` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:pz:server:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:pz:server:useOwnDataFolder` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:settings:get` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:settings:set` | guard | PZ app settings, but not its folders |
-| `game:pz:steamcmd:branches` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:steamcmd:checkInstalled` | guard | checks a known server install |
-| `game:pz:steamcmd:checkUpdate` | guard | checks a known server install for updates |
-| `game:pz:steamcmd:chooseBranch` | allow | picks a Steam branch for a known install (knownInstall) |
-| `game:pz:steamcmd:download` | deny | downloads SteamCMD into a folder the browser names |
-| `game:pz:steamcmd:downloadMods` | allow | Workshop ids (digits only) into a known install (knownInstall) |
-| `game:pz:steamcmd:findSteamInstall` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:steamcmd:installServer` | guard | SteamCMD from the app's own folder into a known server install |
-| `game:pz:steamcmd:updateServer` | guard | SteamCMD from the app's own folder into a known server install |
-| `game:pz:workshop:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:pz:workshop:prepare` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:workshop:status` | allow | reads app or game state, no side effects outside the app |
-| `game:pz:workshop:useWorkshopCopy` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:pz:world:getSize` | guard | size of a known data folder's world |
-| `game:pz:world:wipe` | guard | wipes a world in one of the servers' known data folders |
-| `game:repo:mods:createProfile` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:repo:mods:deleteProfile` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:repo:mods:indexStatus` | allow | reads app or game state, no side effects outside the app |
-| `game:repo:mods:install` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:repo:mods:loader` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:repo:mods:loadIndex` | allow | downloads the Thunderstore package list |
-| `game:repo:mods:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:repo:mods:package` | allow | reads app or game state, no side effects outside the app |
-| `game:repo:mods:r2Export` | allow | uploads the profile's mod list to Thunderstore, only with confirmUpload |
-| `game:repo:mods:r2Import` | allow | downloads an r2modman profile code's mods from Thunderstore |
-| `game:repo:mods:remove` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:repo:mods:search` | allow | reads app or game state, no side effects outside the app |
-| `game:repo:mods:set` | allow | reads app or game state, no side effects outside the app |
-| `game:repo:mods:setActive` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:repo:mods:sets` | allow | reads app or game state, no side effects outside the app |
-| `game:repo:mods:toggle` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:repo:mods:undo` | allow | undoes the newest mod change only, under the mod lock |
-| `game:repo:mods:undoList` | allow | reads app or game state, no side effects outside the app |
-| `game:repo:mods:update` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:repo:mods:updates` | allow | reads app or game state, no side effects outside the app |
-| `game:repo:play:info` | allow | reads app or game state, no side effects outside the app |
-| `game:repo:play:launch` | deny | starts the game client on the host: desktop only |
-| `game:repo:play:setClientDir` | deny | sets a game client folder from a path the browser typed |
-| `game:repo:saves:delete` | allow | snapshots inside the app's own folders, named by id |
-| `game:repo:saves:list` | allow | reads app or game state, no side effects outside the app |
-| `game:repo:saves:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:repo:saves:restore` | allow | snapshots inside the app's own folders, named by id |
-| `game:repo:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
-| `game:satisfactory:mods:add` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:satisfactory:mods:info` | allow | reads app or game state, no side effects outside the app |
-| `game:satisfactory:mods:remove` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:satisfactory:mods:search` | allow | reads app or game state, no side effects outside the app |
-| `game:satisfactory:mods:state` | allow | reads app or game state, no side effects outside the app |
-| `game:satisfactory:mods:undo` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:satisfactory:mods:update` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:satisfactory:play:copyFriendPassword` | allow | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
-| `game:satisfactory:play:info` | allow | reads app or game state, no side effects outside the app |
-| `game:satisfactory:saves:delete` | allow | snapshots inside the app's own folders, named by id |
-| `game:satisfactory:saves:download` | deny | asks where to save the file with the host's file picker: desktop only |
-| `game:satisfactory:saves:list` | allow | reads app or game state, no side effects outside the app |
-| `game:satisfactory:saves:restore` | allow | snapshots inside the app's own folders, named by id |
-| `game:satisfactory:saves:saveNow` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:satisfactory:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
-| `game:satisfactory:saves:upload` | deny | takes a save file from the host's file picker: desktop only |
-| `game:satisfactory:servers:checks` | allow | reads app or game state, no side effects outside the app |
-| `game:satisfactory:servers:commandLine` | allow | the start command with passwords redacted |
-| `game:satisfactory:servers:create` | allow | installDir is only the default, an existing server's, inside the servers folder or a picked folder (checkedInstallDir); a browser can't pick |
-| `game:satisfactory:servers:delete` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:satisfactory:servers:install` | allow | SteamCMD into the server's own folder |
-| `game:satisfactory:servers:list` | allow | reads app or game state, no side effects outside the app |
-| `game:satisfactory:servers:live` | allow | reads app or game state, no side effects outside the app |
-| `game:satisfactory:servers:log` | allow | reads app or game state, no side effects outside the app |
-| `game:satisfactory:servers:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:satisfactory:servers:restart` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:satisfactory:servers:retrySignIn` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:satisfactory:servers:setAdminPassword` | allow | sets a server's admin password (kept in the host's secrets, never sent back) |
-| `game:satisfactory:servers:setJoinPassword` | allow | sets a server's join password (kept in the host's secrets, never sent back) |
-| `game:satisfactory:servers:start` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:satisfactory:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:satisfactory:servers:trustCertificate` | allow | trusts the new certificate of a running server the app set up, named by id |
-| `game:satisfactory:servers:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:satisfactory:settings:apply` | allow | config files the game declares, named by id; secrets stay masked |
-| `game:satisfactory:settings:get` | allow | reads app or game state, no side effects outside the app |
-| `game:sevendays:admin:ban` | allow | bans a player through the server's admin console |
-| `game:sevendays:admin:kick` | allow | kicks a player through the server's admin console |
-| `game:sevendays:admin:save` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:sevendays:admin:say` | allow | a message to the players through the server's admin console |
-| `game:sevendays:mods:install` | deny | installs a mod picked with the host's file picker (mods:pick, desktop only) |
-| `game:sevendays:mods:list` | allow | reads app or game state, no side effects outside the app |
-| `game:sevendays:mods:openClientFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:sevendays:mods:pick` | deny | file picker on the host's screen: desktop only, and a browser must never name its own paths |
-| `game:sevendays:mods:remove` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:sevendays:mods:setEac` | allow | turns the server's anti-cheat setting on or off, named by id |
-| `game:sevendays:mods:toggle` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:sevendays:mods:undo` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:sevendays:play:copyFriendPassword` | allow | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
-| `game:sevendays:play:info` | allow | reads app or game state, no side effects outside the app |
-| `game:sevendays:sandbox:read` | allow | reads app or game state, no side effects outside the app |
-| `game:sevendays:saves:delete` | allow | snapshots inside the app's own folders, named by id |
-| `game:sevendays:saves:list` | allow | reads app or game state, no side effects outside the app |
-| `game:sevendays:saves:restore` | allow | snapshots inside the app's own folders, named by id |
-| `game:sevendays:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
-| `game:sevendays:servers:checks` | allow | reads app or game state, no side effects outside the app |
-| `game:sevendays:servers:commandLine` | allow | the start command with passwords redacted |
-| `game:sevendays:servers:create` | allow | installDir and dataDir are only the defaults, an existing server's, inside the servers folder or a picked folder (checkedDir); a browser can't pick |
-| `game:sevendays:servers:delete` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:sevendays:servers:install` | allow | SteamCMD into the server's own folder |
-| `game:sevendays:servers:list` | allow | reads app or game state, no side effects outside the app |
-| `game:sevendays:servers:live` | allow | reads app or game state, no side effects outside the app |
-| `game:sevendays:servers:log` | allow | reads app or game state, no side effects outside the app |
-| `game:sevendays:servers:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:sevendays:servers:restart` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:sevendays:servers:setGame` | allow | game settings (world, difficulty, name) for a server named by id, checked like the form |
-| `game:sevendays:servers:start` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:sevendays:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:sevendays:servers:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:terraria:mods:add` | allow | Workshop ids (digits only) downloaded with SteamCMD |
-| `game:terraria:mods:client` | allow | reads app or game state, no side effects outside the app |
-| `game:terraria:mods:clientRestore` | allow | puts the host's tModLoader client mods back from the app's backup |
-| `game:terraria:mods:matchClient` | allow | matches the host's own tModLoader client to a server, with a backup |
-| `game:terraria:mods:remove` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:terraria:mods:state` | allow | reads app or game state, no side effects outside the app |
-| `game:terraria:mods:toggle` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:terraria:mods:update` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:terraria:play:copyFriendPassword` | allow | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
-| `game:terraria:play:info` | allow | reads app or game state, no side effects outside the app |
-| `game:terraria:play:launch` | deny | starts the game client on the host: desktop only |
-| `game:terraria:saves:delete` | allow | snapshots inside the app's own folders, named by id |
-| `game:terraria:saves:list` | allow | reads app or game state, no side effects outside the app |
-| `game:terraria:saves:restore` | allow | snapshots inside the app's own folders, named by id |
-| `game:terraria:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
-| `game:terraria:servers:checks` | allow | reads app or game state, no side effects outside the app |
-| `game:terraria:servers:command` | allow | one of the console commands the app knows (SAFE_COMMANDS), never a raw line |
-| `game:terraria:servers:commandLine` | allow | the start command with passwords redacted |
-| `game:terraria:servers:create` | allow | installDir is only the default, an existing server's, inside the servers folder or a picked folder (checkedInstallDir) |
-| `game:terraria:servers:delete` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:terraria:servers:install` | allow | downloads the official server into the server's own folder |
-| `game:terraria:servers:list` | allow | reads app or game state, no side effects outside the app |
-| `game:terraria:servers:live` | allow | reads app or game state, no side effects outside the app |
-| `game:terraria:servers:log` | allow | reads app or game state, no side effects outside the app |
-| `game:terraria:servers:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:terraria:servers:restart` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:terraria:servers:start` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:terraria:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:terraria:servers:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:terraria:worlds:import` | allow | a world from one of the folders the app finds itself, by index |
-| `game:terraria:worlds:new` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:terraria:worlds:sources` | allow | reads app or game state, no side effects outside the app |
-| `game:terraria:worlds:use` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:valheim:lists:get` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:lists:set` | allow | admin/ban/allow lists of a server (id lists, checked) |
-| `game:valheim:mods:compare` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:mods:createProfile` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:valheim:mods:deleteProfile` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:valheim:mods:indexStatus` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:mods:install` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:valheim:mods:loader` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:valheim:mods:loadIndex` | allow | downloads the Thunderstore package list |
-| `game:valheim:mods:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:valheim:mods:package` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:mods:r2Export` | allow | uploads the set's mod list to Thunderstore, only with confirmUpload |
-| `game:valheim:mods:r2Import` | allow | downloads an r2modman profile code's mods from Thunderstore |
-| `game:valheim:mods:remove` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:valheim:mods:renameProfile` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:valheim:mods:search` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:mods:serverModded` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:valheim:mods:set` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:mods:setActive` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:valheim:mods:sets` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:mods:toggle` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:valheim:mods:undo` | allow | undoes the newest mod change only, under the mod lock |
-| `game:valheim:mods:undoList` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:mods:update` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:valheim:mods:updates` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:play:info` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:play:launch` | deny | starts the game client on the host: desktop only |
-| `game:valheim:play:setClientDir` | deny | sets a game client folder from a path the browser typed |
-| `game:valheim:saves:clientWorlds` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:saves:delete` | allow | snapshots inside the app's own folders, named by id |
-| `game:valheim:saves:list` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:saves:restore` | allow | snapshots inside the app's own folders, named by id |
-| `game:valheim:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
-| `game:valheim:saves:upload` | allow | copies a world from one of the folders the app finds itself (the source must be on its list) |
-| `game:valheim:servers:commandLine` | allow | the start command with passwords redacted |
-| `game:valheim:servers:create` | allow | installDir is only the default, an existing server's or a picked folder (checkedInstallDir); a browser can't pick |
-| `game:valheim:servers:delete` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:valheim:servers:get` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:servers:install` | allow | SteamCMD into the default or an existing server folder (checkedInstallDir) |
-| `game:valheim:servers:list` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:servers:log` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:servers:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:valheim:servers:restart` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:valheim:servers:start` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:valheim:servers:state` | allow | reads app or game state, no side effects outside the app |
-| `game:valheim:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `game:valheim:servers:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:worldbox:manager:set` | allow | picks who updates the suite mods: one of two fixed values |
-| `game:worldbox:manager:view` | allow | reads app or game state, no side effects outside the app |
-| `game:worldbox:mods:autoUpdate` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:worldbox:mods:getSuite` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:worldbox:mods:install` | allow | installs suite mods by folder name (checked against a strict pattern) from the suite pack |
-| `game:worldbox:mods:nmlInstall` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:worldbox:mods:nmlUndo` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:worldbox:mods:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:worldbox:mods:setEnabled` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:worldbox:mods:uninstall` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:worldbox:mods:update` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `game:worldbox:mods:view` | allow | reads app or game state, no side effects outside the app |
-| `game:worldbox:overview` | allow | reads app or game state, no side effects outside the app |
-| `game:worldbox:perf:get` | allow | reads app or game state, no side effects outside the app |
-| `game:worldbox:play:launch` | deny | starts the game client on the host: desktop only |
-| `game:worldbox:presets:apply` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:worldbox:presets:list` | allow | reads app or game state, no side effects outside the app |
-| `game:worldbox:presets:preview` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:worldbox:presets:undo` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:worldbox:saves:check` | allow | snapshots inside the app's own folders, named by id |
-| `game:worldbox:saves:deleteSnapshot` | allow | snapshots inside the app's own folders, named by id |
-| `game:worldbox:saves:openFolder` | deny | opens a folder in the host's file manager: desktop only |
-| `game:worldbox:saves:preview` | allow | reads app or game state, no side effects outside the app |
-| `game:worldbox:saves:repair` | allow | snapshots inside the app's own folders, named by id |
-| `game:worldbox:saves:restore` | allow | snapshots inside the app's own folders, named by id |
-| `game:worldbox:saves:restoreAutosave` | allow | snapshots inside the app's own folders, named by id |
-| `game:worldbox:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
-| `game:worldbox:saves:verify` | allow | snapshots inside the app's own folders, named by id |
-| `game:worldbox:saves:view` | allow | reads app or game state, no side effects outside the app |
-| `game:worldbox:settings:get` | allow | reads app or game state, no side effects outside the app |
-| `game:worldbox:settings:set` | allow | keeps snapshots to keep; paths can only be reset to the detected ones (null), never set |
-| `game:worldbox:studio:dismiss` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `game:worldbox:studio:import` | allow | imports WorldBox Studio data from its own known folders on the host |
-| `game:worldbox:studio:scan` | allow | reads app or game state, no side effects outside the app |
-| `game:worldbox:studio:undo` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:configs:files` | allow | config files the game declares, named by id; secrets stay masked |
-| `hub:configs:history` | allow | config files the game declares, named by id; secrets stay masked |
-| `hub:configs:read` | allow | config files the game declares, named by id; secrets stay masked |
-| `hub:configs:scopes` | allow | config files the game declares, named by id; secrets stay masked |
-| `hub:configs:undo` | allow | config files the game declares, named by id; secrets stay masked |
-| `hub:configs:writeRaw` | allow | config files the game declares, named by id; secrets stay masked |
-| `hub:configs:writeValues` | allow | config files the game declares, named by id; secrets stay masked |
-| `hub:diagnose:answer` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:diagnose:back` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:diagnose:launch` | deny | starts the game client on the host: desktop only |
-| `hub:diagnose:restore` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:diagnose:start` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:diagnose:suspects` | allow | reads app or game state, no side effects outside the app |
-| `hub:diagnose:view` | allow | reads app or game state, no side effects outside the app |
-| `hub:firewall:allow` | deny | needs an admin prompt (UAC) on the host's screen |
-| `hub:firewall:remove` | deny | needs an admin prompt (UAC) on the host's screen |
-| `hub:firewall:status` | allow | reads app or game state, no side effects outside the app |
-| `hub:fixes:set` | allow | turns one of our registry fixes on or off, by id |
-| `hub:fixes:state` | allow | reads app or game state, no side effects outside the app |
-| `hub:games:art` | allow | Steam's pictures of a registry game, as data: URLs |
-| `hub:games:cached` | allow | reads app or game state, no side effects outside the app |
-| `hub:games:detect` | allow | reads app or game state, no side effects outside the app |
-| `hub:link:take` | allow | a join link that reached the host (none in headless mode) |
-| `hub:notify:clear` | allow | clears the bell's history |
-| `hub:notify:example` | allow | shows an example alert |
-| `hub:notify:get` | allow | reads app or game state, no side effects outside the app |
-| `hub:notify:history` | allow | reads app or game state, no side effects outside the app |
-| `hub:notify:read` | allow | reads app or game state, no side effects outside the app |
-| `hub:notify:set` | allow | alert settings (checked patch) |
-| `hub:notify:webhook:add` | allow | stores a Discord webhook (strict parser, encrypted at rest, only masked links come back) |
-| `hub:notify:webhook:remove` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:notify:webhook:replace` | allow | replaces a stored Discord webhook link (strict parser) |
-| `hub:notify:webhook:test` | allow | posts a test message to a stored or given Discord webhook (strict parser) |
-| `hub:notify:webhook:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:profiles:create` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:profiles:delete` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:profiles:duplicate` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:profiles:export` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:profiles:games` | allow | reads app or game state, no side effects outside the app |
-| `hub:profiles:import` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
-| `hub:profiles:list` | allow | reads app or game state, no side effects outside the app |
-| `hub:profiles:preview` | allow | decodes a profile code and lists every mod in it |
-| `hub:profiles:rename` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:profiles:switch` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:profiles:turnOff` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:profiles:turnOn` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:saves:list` | allow | reads app or game state, no side effects outside the app |
-| `hub:saves:snapshots` | allow | reads app or game state, no side effects outside the app |
-| `hub:secrets:copy` | deny | puts a password on the host's clipboard; the window never gets a secret |
-| `hub:secrets:status` | allow | reads app or game state, no side effects outside the app |
-| `hub:servers:checks` | allow | reads app or game state, no side effects outside the app |
-| `hub:servers:fix` | allow | a pre-start check's own one-click fix, by id, with an undo point |
-| `hub:servers:list` | allow | reads app or game state, no side effects outside the app |
-| `hub:servers:start` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `hub:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
-| `hub:servers:undoFix` | allow | puts a pre-start fix back, by id |
-| `hub:settings:get` | allow | reads app or game state, no side effects outside the app |
-| `hub:settings:set` | guard | app settings, but not the SteamCMD folder (a folder on the host the app runs a program from) |
-| `hub:share:export` | allow | makes a share code; secrets the app keeps are refused in it |
-| `hub:share:import` | allow | same import as the desktop app: official mod sources only, after the preview |
-| `hub:share:preview` | allow | decodes a share code and lists every mod and setting it would change |
-| `hub:steam:open` | deny | opens a program or web page on the host's screen: desktop only |
-| `hub:updates:ack` | guard | "play anyway" is fine; "and launch the game" would start the client on the host |
-| `hub:updates:check` | allow | reads app or game state, no side effects outside the app |
-| `hub:updates:rollback` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `hub:updates:status` | allow | reads app or game state, no side effects outside the app |
-| `hub:updates:undoRollback` | allow | acts on things the app already has, named by id; the handler checks every argument |
-| `network:checkUpnp` | allow | asks the host's router about one port number (checked) |
-| `playit:install` | deny | runs an installer (winget) on the host with its own prompt |
-| `playit:openDashboard` | deny | opens a program or web page on the host's screen: desktop only |
-| `playit:setup` | deny | opens playit's interactive setup console on the host's screen |
-| `playit:start` | allow | starts the playit agent the host already has (found by the app, not named by the browser) |
-| `playit:state` | allow | reads app or game state, no side effects outside the app |
-| `shell:openAppData` | deny | opens a folder in the host's file manager: desktop only |
-| `shell:openExternal` | deny | opens a program or web page on the host's screen: desktop only |
-| `shell:openPath` | deny | opens a folder in the host's file manager: desktop only |
-| `system:info` | allow | reads app or game state, no side effects outside the app |
-| `updater:check` | allow | reads app or game state, no side effects outside the app |
-| `updater:getVersion` | allow | reads app or game state, no side effects outside the app |
-| `updater:install` | deny | downloads and runs an installer from a URL the window sends |
-| `updater:openReleasePage` | deny | opens a program or web page on the host's screen: desktop only |
-| `window:close` | deny | controls the desktop window, which a headless host doesn't have |
-| `window:maximize` | deny | controls the desktop window, which a headless host doesn't have |
-| `window:minimize` | deny | controls the desktop window, which a headless host doesn't have |
+| Channel | Remote | View-only | Why |
+|---|---|---|---|
+| `app:startupProblem` | allow | yes | reads app or game state, no side effects outside the app |
+| `app:startWithWindows` | deny | no | changes how the host's desktop starts the app; headless runs from systemd (docs/HEADLESS.md) |
+| `diagnostics:copy` | allow | no | the scrubbed diagnostics report comes back as text (a copy also lands on the host's clipboard) |
+| `diagnostics:reportError` | allow | no | the window's own errors, for the diagnostics report (length-limited) |
+| `dialog:openFile` | deny | no | file picker on the host's screen: desktop only, and a browser must never name its own paths |
+| `dialog:openFolder` | deny | no | file picker on the host's screen: desktop only, and a browser must never name its own paths |
+| `dialog:saveFile` | deny | no | file picker on the host's screen: desktop only, and a browser must never name its own paths |
+| `discord:test` | allow | no | posts a test message to a Discord webhook link (strict Discord URL parser) |
+| `fs:readFile` | allow | no | only config files inside the games' config folders (allowedFile); files picked in a dialog never exist remotely. The raw file can hold passwords: not for view-only devices |
+| `fs:writeFile` | allow | no | only config files inside the games' config folders (allowedFile); files picked in a dialog never exist remotely |
+| `game:dst:mods:add` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:dst:mods:download` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:dst:mods:options` | allow | no | a mod's options, checked against the choices its modinfo.lua offers |
+| `game:dst:mods:remove` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:dst:mods:state` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:dst:mods:toggle` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:dst:play:copyFriendPassword` | allow | yes | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
+| `game:dst:play:info` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:dst:play:openWorkshop` | deny | no | opens a program or web page on the host's screen: desktop only |
+| `game:dst:saves:delete` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:dst:saves:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:dst:saves:restore` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:dst:saves:snapshot` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:dst:saves:snapshotSettings` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:dst:servers:checks` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:dst:servers:commandLine` | allow | yes | the start command (the token is never on it) |
+| `game:dst:servers:console` | allow | no | save, an announcement or a rollback (1-10 saves) typed into a running server's console; no free-form commands |
+| `game:dst:servers:create` | allow | no | name, who can join, caves, world style and players only; every folder comes from the app |
+| `game:dst:servers:delete` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:dst:servers:install` | allow | no | SteamCMD into the app's one DST server folder next to SteamCMD |
+| `game:dst:servers:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:dst:servers:live` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:dst:servers:log` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:dst:servers:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:dst:servers:openTokenPage` | deny | no | opens a program or web page on the host's screen: desktop only |
+| `game:dst:servers:restart` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:dst:servers:start` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:dst:servers:stop` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:dst:servers:update` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:dst:token:remove` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:dst:token:set` | allow | no | stores a server's Klei token in the host's secrets (never sent back) |
+| `game:dst:world:new` | allow | no | a new world for a stopped server named by id, after a snapshot of the old one |
+| `game:lethalcompany:mods:createProfile` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:lethalcompany:mods:deleteProfile` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:lethalcompany:mods:indexStatus` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:lethalcompany:mods:install` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:lethalcompany:mods:loader` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:lethalcompany:mods:loadIndex` | allow | yes | downloads the Thunderstore package list (a cache refresh, nothing else changes) |
+| `game:lethalcompany:mods:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:lethalcompany:mods:package` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:lethalcompany:mods:r2Export` | allow | no | uploads the profile's mod list to Thunderstore, only with confirmUpload |
+| `game:lethalcompany:mods:r2Import` | allow | no | downloads an r2modman profile code's mods from Thunderstore |
+| `game:lethalcompany:mods:remove` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:lethalcompany:mods:search` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:lethalcompany:mods:set` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:lethalcompany:mods:setActive` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:lethalcompany:mods:sets` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:lethalcompany:mods:toggle` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:lethalcompany:mods:undo` | allow | no | undoes the newest mod change only, under the mod lock |
+| `game:lethalcompany:mods:undoList` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:lethalcompany:mods:update` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:lethalcompany:mods:updates` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:lethalcompany:play:info` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:lethalcompany:play:launch` | deny | no | starts the game client on the host: desktop only |
+| `game:lethalcompany:play:setClientDir` | deny | no | sets a game client folder from a path the browser typed |
+| `game:lethalcompany:saves:delete` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:lethalcompany:saves:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:lethalcompany:saves:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:lethalcompany:saves:restore` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:lethalcompany:saves:snapshot` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:palworld:admin:announce` | allow | no | a message to the players through the server's admin API |
+| `game:palworld:admin:ban` | allow | no | bans a player through the server's admin API |
+| `game:palworld:admin:bans` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:palworld:admin:kick` | allow | no | kicks a player through the server's admin API |
+| `game:palworld:admin:unban` | allow | no | unbans a player |
+| `game:palworld:coop:import` | deny | no | takes a co-op world folder from the browser; bring co-op worlds over in the app on the host |
+| `game:palworld:coop:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:palworld:coop:plan` | deny | no | takes a co-op world folder from the browser; bring co-op worlds over in the app on the host |
+| `game:palworld:mods:add` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:palworld:mods:all` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:palworld:mods:remove` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:palworld:mods:startWithout` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:palworld:mods:state` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:palworld:mods:toggle` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:palworld:mods:workshop` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:palworld:play:copyFriendPassword` | allow | yes | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
+| `game:palworld:play:info` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:palworld:saves:delete` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:palworld:saves:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:palworld:saves:restore` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:palworld:saves:snapshot` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:palworld:servers:checks` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:palworld:servers:commandLine` | allow | yes | the start command with passwords redacted |
+| `game:palworld:servers:create` | allow | no | installDir is only the default, an existing server's, inside the servers folder or a picked folder (checkedInstallDir) |
+| `game:palworld:servers:delete` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:palworld:servers:fixAdminPassword` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:palworld:servers:install` | allow | no | SteamCMD into the server's own folder |
+| `game:palworld:servers:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:palworld:servers:live` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:palworld:servers:log` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:palworld:servers:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:palworld:servers:restart` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:palworld:servers:start` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:palworld:servers:stop` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:palworld:servers:update` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:backups:check` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:backups:delete` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:backups:rollback` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:backups:summary` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:backups:undoRollback` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:backups:updateGame` | guard | no | updates a server install the app knows (SteamCMD, with backups first) |
+| `game:pz:busy:dismiss` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:busy:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:client:exportPack` | allow | no | makes a server pack code from a server profile (no secrets unless asked) |
+| `game:pz:client:installFixes` | deny | no | writes into the game client on the host: desktop only |
+| `game:pz:client:installPackFixes` | deny | no | takes a file path from the browser |
+| `game:pz:client:launch` | deny | no | starts the game client on the host: desktop only |
+| `game:pz:client:listServers` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:client:openPack` | deny | no | file picker on the host's screen: desktop only, and a browser must never name its own paths |
+| `game:pz:client:openPackForHost` | deny | no | file picker on the host's screen: desktop only, and a browser must never name its own paths |
+| `game:pz:client:removeServer` | deny | no | the game client's server list on the host: desktop only |
+| `game:pz:client:searchDrives` | deny | no | searches the host's drives for the game client: desktop only |
+| `game:pz:client:setAccount` | deny | no | the game client's saved account on the host: desktop only |
+| `game:pz:client:state` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:client:useGameDir` | deny | no | sets a game client folder from a path the browser typed |
+| `game:pz:clientMods:installed` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:clientMods:profile` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:clientMods:setList` | deny | no | changes the game client's mod list on the host: desktop only |
+| `game:pz:config:presets` | guard | yes | reads the game's presets from a server install the app knows |
+| `game:pz:config:sources` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:config:writeIni` | guard | no | writes the server's .ini into one of its known data folders |
+| `game:pz:config:writeSandbox` | guard | no | writes the server's sandbox settings into one of its known data folders |
+| `game:pz:fs:findServerBat` | deny | no | probes a folder the browser typed |
+| `game:pz:knox:dismiss` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:knox:import` | allow | no | imports the host's own Knox Launcher setup (no paths from the browser) |
+| `game:pz:knox:scan` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:knox:undo` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:localMods:install` | guard | no | copies the app's bundled mods into a known data folder |
+| `game:pz:modBackups:backupNow` | guard | no | backs up Workshop mods from known server installs |
+| `game:pz:modBackups:configure` | guard | no | turns mod backups on or off, but not where they go |
+| `game:pz:modBackups:status` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:modBackups:use` | guard | no | puts a backed-up mod into a known data folder |
+| `game:pz:mods:getCollection` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:mods:getDetails` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:mods:resolvePack` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:mods:scanInstalled` | guard | yes | reads which mods a known server install has |
+| `game:pz:network:addFirewallRule` | deny | no | needs an admin prompt (UAC) on the host's screen |
+| `game:pz:network:checkUpnp` | allow | yes | asks the host's router about one port number |
+| `game:pz:network:firewallStatus` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:network:removeFirewallRule` | deny | no | needs an admin prompt (UAC) on the host's screen |
+| `game:pz:presets:serverBuild` | guard | yes | reads which build a known server install is |
+| `game:pz:profiles:delete` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:profiles:duplicate` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:profiles:get` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:profiles:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:profiles:save` | guard | no | a server profile, but its install and data folders must be ones the app knows (or empty: the defaults) |
+| `game:pz:server:backupNow` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:server:dataFolder` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:server:getAllStatuses` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:server:getPlayers` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:server:getStatus` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:server:knownPlayers` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:server:listBackups` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:server:networkInfo` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:server:openBackups` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:pz:server:playerAction` | allow | no | kick/ban/etc. of a player through the server console |
+| `game:pz:server:preflight` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:server:restart` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:pz:server:restartWithWarning` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:pz:server:restoreBackup` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:server:sendCommand` | allow | no | a line for the PZ server's own admin console (RCON-style), not a shell |
+| `game:pz:server:start` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:pz:server:stop` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:pz:server:useOwnDataFolder` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:settings:get` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:settings:set` | guard | no | PZ app settings, but not its folders |
+| `game:pz:steamcmd:branches` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:steamcmd:checkInstalled` | guard | yes | checks a known server install |
+| `game:pz:steamcmd:checkUpdate` | guard | yes | checks a known server install for updates |
+| `game:pz:steamcmd:chooseBranch` | allow | no | picks a Steam branch for a known install (knownInstall) |
+| `game:pz:steamcmd:download` | deny | no | downloads SteamCMD into a folder the browser names |
+| `game:pz:steamcmd:downloadMods` | allow | no | Workshop ids (digits only) into a known install (knownInstall) |
+| `game:pz:steamcmd:findSteamInstall` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:steamcmd:installServer` | guard | no | SteamCMD from the app's own folder into a known server install |
+| `game:pz:steamcmd:updateServer` | guard | no | SteamCMD from the app's own folder into a known server install |
+| `game:pz:workshop:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:pz:workshop:prepare` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:workshop:status` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:pz:workshop:useWorkshopCopy` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:pz:world:getSize` | guard | yes | size of a known data folder's world |
+| `game:pz:world:wipe` | guard | no | wipes a world in one of the servers' known data folders |
+| `game:repo:mods:createProfile` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:repo:mods:deleteProfile` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:repo:mods:indexStatus` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:repo:mods:install` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:repo:mods:loader` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:repo:mods:loadIndex` | allow | yes | downloads the Thunderstore package list (a cache refresh, nothing else changes) |
+| `game:repo:mods:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:repo:mods:package` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:repo:mods:r2Export` | allow | no | uploads the profile's mod list to Thunderstore, only with confirmUpload |
+| `game:repo:mods:r2Import` | allow | no | downloads an r2modman profile code's mods from Thunderstore |
+| `game:repo:mods:remove` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:repo:mods:search` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:repo:mods:set` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:repo:mods:setActive` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:repo:mods:sets` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:repo:mods:toggle` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:repo:mods:undo` | allow | no | undoes the newest mod change only, under the mod lock |
+| `game:repo:mods:undoList` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:repo:mods:update` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:repo:mods:updates` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:repo:play:info` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:repo:play:launch` | deny | no | starts the game client on the host: desktop only |
+| `game:repo:play:setClientDir` | deny | no | sets a game client folder from a path the browser typed |
+| `game:repo:saves:delete` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:repo:saves:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:repo:saves:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:repo:saves:restore` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:repo:saves:snapshot` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:satisfactory:mods:add` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:satisfactory:mods:info` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:satisfactory:mods:remove` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:satisfactory:mods:search` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:satisfactory:mods:state` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:satisfactory:mods:undo` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:satisfactory:mods:update` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:satisfactory:play:copyFriendPassword` | allow | yes | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
+| `game:satisfactory:play:info` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:satisfactory:saves:delete` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:satisfactory:saves:download` | deny | no | asks where to save the file with the host's file picker: desktop only |
+| `game:satisfactory:saves:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:satisfactory:saves:restore` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:satisfactory:saves:saveNow` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:satisfactory:saves:snapshot` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:satisfactory:saves:upload` | deny | no | takes a save file from the host's file picker: desktop only |
+| `game:satisfactory:servers:checks` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:satisfactory:servers:commandLine` | allow | yes | the start command with passwords redacted |
+| `game:satisfactory:servers:create` | allow | no | installDir is only the default, an existing server's, inside the servers folder or a picked folder (checkedInstallDir); a browser can't pick |
+| `game:satisfactory:servers:delete` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:satisfactory:servers:install` | allow | no | SteamCMD into the server's own folder |
+| `game:satisfactory:servers:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:satisfactory:servers:live` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:satisfactory:servers:log` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:satisfactory:servers:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:satisfactory:servers:restart` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:satisfactory:servers:retrySignIn` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:satisfactory:servers:setAdminPassword` | allow | no | sets a server's admin password (kept in the host's secrets, never sent back) |
+| `game:satisfactory:servers:setJoinPassword` | allow | no | sets a server's join password (kept in the host's secrets, never sent back) |
+| `game:satisfactory:servers:start` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:satisfactory:servers:stop` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:satisfactory:servers:trustCertificate` | allow | no | trusts the new certificate of a running server the app set up, named by id |
+| `game:satisfactory:servers:update` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:satisfactory:settings:apply` | allow | no | config files the game declares, named by id; secrets stay masked |
+| `game:satisfactory:settings:get` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:sevendays:admin:ban` | allow | no | bans a player through the server's admin console |
+| `game:sevendays:admin:kick` | allow | no | kicks a player through the server's admin console |
+| `game:sevendays:admin:save` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:sevendays:admin:say` | allow | no | a message to the players through the server's admin console |
+| `game:sevendays:mods:install` | deny | no | installs a mod picked with the host's file picker (mods:pick, desktop only) |
+| `game:sevendays:mods:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:sevendays:mods:openClientFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:sevendays:mods:pick` | deny | no | file picker on the host's screen: desktop only, and a browser must never name its own paths |
+| `game:sevendays:mods:remove` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:sevendays:mods:setEac` | allow | no | turns the server's anti-cheat setting on or off, named by id |
+| `game:sevendays:mods:toggle` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:sevendays:mods:undo` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:sevendays:play:copyFriendPassword` | allow | yes | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
+| `game:sevendays:play:info` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:sevendays:sandbox:read` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:sevendays:saves:delete` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:sevendays:saves:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:sevendays:saves:restore` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:sevendays:saves:snapshot` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:sevendays:servers:checks` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:sevendays:servers:commandLine` | allow | yes | the start command with passwords redacted |
+| `game:sevendays:servers:create` | allow | no | installDir and dataDir are only the defaults, an existing server's, inside the servers folder or a picked folder (checkedDir); a browser can't pick |
+| `game:sevendays:servers:delete` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:sevendays:servers:install` | allow | no | SteamCMD into the server's own folder |
+| `game:sevendays:servers:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:sevendays:servers:live` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:sevendays:servers:log` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:sevendays:servers:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:sevendays:servers:restart` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:sevendays:servers:setGame` | allow | no | game settings (world, difficulty, name) for a server named by id, checked like the form |
+| `game:sevendays:servers:start` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:sevendays:servers:stop` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:sevendays:servers:update` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:terraria:mods:add` | allow | no | Workshop ids (digits only) downloaded with SteamCMD |
+| `game:terraria:mods:client` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:terraria:mods:clientRestore` | allow | no | puts the host's tModLoader client mods back from the app's backup |
+| `game:terraria:mods:matchClient` | allow | no | matches the host's own tModLoader client to a server, with a backup |
+| `game:terraria:mods:remove` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:terraria:mods:state` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:terraria:mods:toggle` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:terraria:mods:update` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:terraria:play:copyFriendPassword` | allow | yes | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
+| `game:terraria:play:info` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:terraria:play:launch` | deny | no | starts the game client on the host: desktop only |
+| `game:terraria:saves:delete` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:terraria:saves:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:terraria:saves:restore` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:terraria:saves:snapshot` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:terraria:servers:checks` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:terraria:servers:command` | allow | no | one of the console commands the app knows (SAFE_COMMANDS), never a raw line |
+| `game:terraria:servers:commandLine` | allow | yes | the start command with passwords redacted |
+| `game:terraria:servers:create` | allow | no | installDir is only the default, an existing server's, inside the servers folder or a picked folder (checkedInstallDir) |
+| `game:terraria:servers:delete` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:terraria:servers:install` | allow | no | downloads the official server into the server's own folder |
+| `game:terraria:servers:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:terraria:servers:live` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:terraria:servers:log` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:terraria:servers:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:terraria:servers:restart` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:terraria:servers:start` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:terraria:servers:stop` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:terraria:servers:update` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:terraria:worlds:import` | allow | no | a world from one of the folders the app finds itself, by index |
+| `game:terraria:worlds:new` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:terraria:worlds:sources` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:terraria:worlds:use` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:valheim:lists:get` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:lists:set` | allow | no | admin/ban/allow lists of a server (id lists, checked) |
+| `game:valheim:mods:compare` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:mods:createProfile` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:valheim:mods:deleteProfile` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:valheim:mods:indexStatus` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:mods:install` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:valheim:mods:loader` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:valheim:mods:loadIndex` | allow | yes | downloads the Thunderstore package list (a cache refresh, nothing else changes) |
+| `game:valheim:mods:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:valheim:mods:package` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:mods:r2Export` | allow | no | uploads the set's mod list to Thunderstore, only with confirmUpload |
+| `game:valheim:mods:r2Import` | allow | no | downloads an r2modman profile code's mods from Thunderstore |
+| `game:valheim:mods:remove` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:valheim:mods:renameProfile` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:valheim:mods:search` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:mods:serverModded` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:valheim:mods:set` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:mods:setActive` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:valheim:mods:sets` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:mods:toggle` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:valheim:mods:undo` | allow | no | undoes the newest mod change only, under the mod lock |
+| `game:valheim:mods:undoList` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:mods:update` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:valheim:mods:updates` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:play:info` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:play:launch` | deny | no | starts the game client on the host: desktop only |
+| `game:valheim:play:setClientDir` | deny | no | sets a game client folder from a path the browser typed |
+| `game:valheim:saves:clientWorlds` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:saves:delete` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:valheim:saves:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:saves:restore` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:valheim:saves:snapshot` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:valheim:saves:upload` | allow | no | copies a world from one of the folders the app finds itself (the source must be on its list) |
+| `game:valheim:servers:commandLine` | allow | yes | the start command with passwords redacted |
+| `game:valheim:servers:create` | allow | no | installDir is only the default, an existing server's or a picked folder (checkedInstallDir); a browser can't pick |
+| `game:valheim:servers:delete` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:valheim:servers:get` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:servers:install` | allow | no | SteamCMD into the default or an existing server folder (checkedInstallDir) |
+| `game:valheim:servers:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:servers:log` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:servers:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:valheim:servers:restart` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:valheim:servers:start` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:valheim:servers:state` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:valheim:servers:stop` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:valheim:servers:update` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:manager:set` | allow | no | picks who updates the suite mods: one of two fixed values |
+| `game:worldbox:manager:view` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:worldbox:mods:autoUpdate` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:worldbox:mods:getSuite` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:worldbox:mods:install` | allow | no | installs suite mods by folder name (checked against a strict pattern) from the suite pack |
+| `game:worldbox:mods:nmlInstall` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:worldbox:mods:nmlUndo` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:mods:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:worldbox:mods:setEnabled` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:mods:uninstall` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:mods:update` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:worldbox:mods:view` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:worldbox:overview` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:worldbox:perf:get` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:worldbox:play:launch` | deny | no | starts the game client on the host: desktop only |
+| `game:worldbox:presets:apply` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:presets:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:worldbox:presets:preview` | allow | yes | what a preset would change, without changing it |
+| `game:worldbox:presets:undo` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:saves:check` | allow | yes | checks the save slots, changes nothing |
+| `game:worldbox:saves:deleteSnapshot` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:openFolder` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:worldbox:saves:preview` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:worldbox:saves:repair` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:restore` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:restoreAutosave` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:snapshot` | allow | no | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:verify` | allow | yes | checks a snapshot's files, changes nothing |
+| `game:worldbox:saves:view` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:worldbox:settings:get` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:worldbox:settings:set` | allow | no | keeps snapshots to keep; paths can only be reset to the detected ones (null), never set |
+| `game:worldbox:studio:dismiss` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:studio:import` | allow | no | imports WorldBox Studio data from its own known folders on the host |
+| `game:worldbox:studio:scan` | allow | yes | reads app or game state, no side effects outside the app |
+| `game:worldbox:studio:undo` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:configs:files` | allow | yes | config files the game declares, named by id; secrets stay masked |
+| `hub:configs:history` | allow | yes | config files the game declares, named by id; secrets stay masked |
+| `hub:configs:read` | allow | yes | config files the game declares, named by id; secrets stay masked |
+| `hub:configs:scopes` | allow | yes | config files the game declares, named by id; secrets stay masked |
+| `hub:configs:undo` | allow | no | config files the game declares, named by id; secrets stay masked |
+| `hub:configs:writeRaw` | allow | no | config files the game declares, named by id; secrets stay masked |
+| `hub:configs:writeValues` | allow | no | config files the game declares, named by id; secrets stay masked |
+| `hub:diagnose:answer` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:diagnose:back` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:diagnose:launch` | deny | no | starts the game client on the host: desktop only |
+| `hub:diagnose:restore` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:diagnose:start` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:diagnose:suspects` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:diagnose:view` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:firewall:allow` | deny | no | needs an admin prompt (UAC) on the host's screen |
+| `hub:firewall:remove` | deny | no | needs an admin prompt (UAC) on the host's screen |
+| `hub:firewall:status` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:fixes:set` | allow | no | turns one of our registry fixes on or off, by id |
+| `hub:fixes:state` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:games:art` | allow | yes | Steam's pictures of a registry game, as data: URLs |
+| `hub:games:cached` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:games:detect` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:link:take` | allow | yes | a join link that reached the host (none in headless mode, so always nothing) |
+| `hub:notify:clear` | allow | no | clears the bell's history |
+| `hub:notify:example` | allow | no | shows an example alert |
+| `hub:notify:get` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:notify:history` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:notify:read` | allow | no | marks the bell's alerts as seen, for every device |
+| `hub:notify:set` | allow | no | alert settings (checked patch) |
+| `hub:notify:webhook:add` | allow | no | stores a Discord webhook (strict parser, encrypted at rest, only masked links come back) |
+| `hub:notify:webhook:remove` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:notify:webhook:replace` | allow | no | replaces a stored Discord webhook link (strict parser) |
+| `hub:notify:webhook:test` | allow | no | posts a test message to a stored or given Discord webhook (strict parser) |
+| `hub:notify:webhook:update` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:profiles:create` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:profiles:delete` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:profiles:duplicate` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:profiles:export` | allow | yes | a mod profile as a code: mod names and versions, nothing secret |
+| `hub:profiles:games` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:profiles:import` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `hub:profiles:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:profiles:preview` | allow | yes | decodes a profile code and lists every mod in it |
+| `hub:profiles:rename` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:profiles:switch` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:profiles:turnOff` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:profiles:turnOn` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:saves:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:saves:snapshots` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:secrets:copy` | deny | no | puts a password on the host's clipboard; the window never gets a secret |
+| `hub:secrets:status` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:servers:checks` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:servers:fix` | allow | no | a pre-start check's own one-click fix, by id, with an undo point |
+| `hub:servers:list` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:servers:start` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `hub:servers:stop` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `hub:servers:undoFix` | allow | no | puts a pre-start fix back, by id |
+| `hub:settings:get` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:settings:set` | guard | no | app settings, but not the SteamCMD folder (a folder on the host the app runs a program from) |
+| `hub:share:export` | allow | no | makes a share code; secrets the app keeps are refused in it, but it can carry the join password when asked |
+| `hub:share:import` | allow | no | same import as the desktop app: official mod sources only, after the preview |
+| `hub:share:preview` | allow | yes | decodes a share code and lists every mod and setting it would change |
+| `hub:steam:open` | deny | no | opens a program or web page on the host's screen: desktop only |
+| `hub:updates:ack` | guard | no | "play anyway" is fine; "and launch the game" would start the client on the host |
+| `hub:updates:check` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:updates:rollback` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:updates:status` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:updates:undoRollback` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `network:checkUpnp` | allow | yes | asks the host's router about one port number (checked) |
+| `playit:install` | deny | no | runs an installer (winget) on the host with its own prompt |
+| `playit:openDashboard` | deny | no | opens a program or web page on the host's screen: desktop only |
+| `playit:setup` | deny | no | opens playit's interactive setup console on the host's screen |
+| `playit:start` | allow | no | starts the playit agent the host already has (found by the app, not named by the browser) |
+| `playit:state` | allow | yes | reads app or game state, no side effects outside the app |
+| `shell:openAppData` | deny | no | opens a folder in the host's file manager: desktop only |
+| `shell:openExternal` | deny | no | opens a program or web page on the host's screen: desktop only |
+| `shell:openPath` | deny | no | opens a folder in the host's file manager: desktop only |
+| `system:info` | allow | yes | reads app or game state, no side effects outside the app |
+| `updater:check` | allow | yes | reads app or game state, no side effects outside the app |
+| `updater:getVersion` | allow | yes | reads app or game state, no side effects outside the app |
+| `updater:install` | deny | no | downloads and runs an installer from a URL the window sends |
+| `updater:openReleasePage` | deny | no | opens a program or web page on the host's screen: desktop only |
+| `window:close` | deny | no | controls the desktop window, which a headless host doesn't have |
+| `window:maximize` | deny | no | controls the desktop window, which a headless host doesn't have |
+| `window:minimize` | deny | no | controls the desktop window, which a headless host doesn't have |
 <!-- channel-table:end -->
 
 ## 5. Running it

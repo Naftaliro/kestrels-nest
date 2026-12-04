@@ -11,6 +11,7 @@ import { DeviceStore } from './devices'
 import { RemoteServer, type CallContext } from './server'
 import { allowedHosts } from './httpGuard'
 import { remoteDecision, type GuardContext } from './channels'
+import { redactForRemote, HIDDEN } from './redact'
 import { makeSelfSigned } from './cert'
 import { fromWire, toWire } from '../../../shared/remote/wire'
 
@@ -59,12 +60,14 @@ describe('headless web server', () => {
     server = new RemoteServer({
       store, staticDir: web, os: 'linux', bind: '127.0.0.1', port: 0, allowedHosts: hosts,
       ...(cert ? { tls: cert } : {}),
-      decide: (c, a) => remoteDecision(c, a, g),
+      decide: (c, a, role) => remoteDecision(c, a, g, role),
+      redact: (v, viewOnly) => redactForRemote(v, ['hunter22pw'], viewOnly),
       dispatch: {
         invoke: async (channel, args, c) => {
           calls.push({ channel, args }); lastCtx = c
           if (channel === 'hub:games:cached') return [{ id: 'valheim', when: new Date('2026-01-01T00:00:00Z'), gone: undefined }]
           if (channel === 'hub:servers:start') throw new Error('boom')
+          if (channel === 'hub:servers:list') return { servers: [{ id: 'a', name: 'Friday', adminPassword: 'other-pass', hasPassword: true, note: 'pw is hunter22pw' }] }
           return null
         },
         send: (channel, args) => { calls.push({ channel, args }) },
@@ -81,8 +84,8 @@ describe('headless web server', () => {
     method: 'POST', body: JSON.stringify(body), https: tls,
     headers: { 'Content-Type': 'application/json', 'X-KN': '1', Origin: origin(tls), 'Sec-Fetch-Site': 'same-origin', ...extra },
   })
-  async function pairDevice(name = 'Test'): Promise<string> {
-    const { code } = store.newPairingCode()
+  async function pairDevice(name = 'Test', role: 'full' | 'view' = 'full'): Promise<string> {
+    const { code } = store.newPairingCode(undefined, role)
     const r = await call(port, '/api/pair', json({ code, name }))
     expect(r.status).toBe(200)
     const cookie = String((r.headers['set-cookie'] as string[])[0])
@@ -250,6 +253,81 @@ describe('headless web server', () => {
       expect(JSON.parse((await call(port, '/api/devices/revoke', json({ id: b.id }, { Cookie: a }))).body).removed).toBe(1)
       expect((await call(port, '/api/logout', json({}, { Cookie: a }))).status).toBe(200)
       expect((await call(port, '/api/session', { headers: { Cookie: a } })).status).toBe(401)
+    })
+
+    it('lets a view-only device look, and nothing else', async () => {
+      const full = await pairDevice('Desk')
+      const view = await pairDevice('Wall tablet', 'view')
+      // the page and the session say so
+      const page = await call(port, '/', { headers: { Cookie: view } })
+      expect(page.body).toContain('&quot;role&quot;:&quot;view&quot;')
+      expect(JSON.parse((await call(port, '/api/session', { headers: { Cookie: view } })).body).device.role).toBe('view')
+      // reads work, without secrets: known ones cut everywhere, password fields emptied
+      const r = JSON.parse((await call(port, '/api/invoke', json({ channel: 'hub:servers:list', args: ['valheim'] }, { Cookie: view }))).body)
+      expect(r.ok).toBe(true)
+      expect(r.result.servers[0]).toEqual({ id: 'a', name: 'Friday', adminPassword: HIDDEN, hasPassword: true, note: `pw is ${HIDDEN}` })
+      // a full device gets the fields (as the app's window does), never a known secret
+      const f = JSON.parse((await call(port, '/api/invoke', json({ channel: 'hub:servers:list', args: ['valheim'] }, { Cookie: full }))).body)
+      expect(f.result.servers[0]).toMatchObject({ adminPassword: 'other-pass', note: `pw is ${HIDDEN}` })
+      // anything that acts is refused before it reaches the app, kindly
+      calls = []
+      for (const channel of ['hub:servers:start', 'hub:servers:stop', 'game:valheim:mods:install', 'hub:settings:set']) {
+        const x = await call(port, '/api/invoke', json({ channel, args: ['valheim', 'a'] }, { Cookie: view }))
+        expect(x.status, channel).toBe(403)
+        expect(JSON.parse(x.body), channel).toMatchObject({ ok: false, code: 'view-only', error: expect.stringMatching(/can only look/) })
+      }
+      expect((await call(port, '/api/send', json({ channel: 'diagnostics:reportError', args: ['x', 'y'] }, { Cookie: view }))).status).toBe(403)
+      expect(calls).toEqual([])
+      expect(logs.some(l => /denied hub:servers:start for "Wall tablet" \(d_[0-9a-f]+\) \(view only\)/.test(l))).toBe(true)
+      // no codes, no removing others, no roles
+      expect((await call(port, '/api/devices/code', json({ role: 'view' }, { Cookie: view }))).status).toBe(403)
+      const ids = Object.fromEntries(store.list().map(d => [d.name, d.id]))
+      expect((await call(port, '/api/devices/revoke', json({ id: ids.Desk }, { Cookie: view }))).status).toBe(403)
+      expect((await call(port, '/api/devices/role', json({ id: ids['Wall tablet'], role: 'full' }, { Cookie: view }))).status).toBe(403)
+      expect(store.list().map(d => d.role)).toEqual(['full', 'view'])
+      // a full device can do all three
+      const code = JSON.parse((await call(port, '/api/devices/code', json({ role: 'view' }, { Cookie: full }))).body)
+      expect(code.role).toBe('view')
+      expect(store.pendingCodeRole()).toBe('view')
+      expect((await call(port, '/api/devices/code', json({ role: 'admin' }, { Cookie: full }))).status).toBe(400)
+      const set = await call(port, '/api/devices/role', json({ id: ids['Wall tablet'], role: 'full' }, { Cookie: full }))
+      expect(JSON.parse(set.body).device.role).toBe('full')
+      expect((await call(port, '/api/invoke', json({ channel: 'hub:servers:stop', args: ['valheim', 'a'] }, { Cookie: view }))).status).toBe(200)
+      // and a view-only device may still unpair itself
+      store.setRole('Wall tablet', 'view')
+      expect(JSON.parse((await call(port, '/api/devices/revoke', json({ id: ids['Wall tablet'] }, { Cookie: view }))).body).removed).toBe(1)
+    })
+
+    it('keeps secrets out of every event, and password fields out of a viewer\'s', async () => {
+      const full = await pairDevice('Desk')
+      const view = await pairDevice('Wall tablet', 'view')
+      const open = async (cookie: string) => {
+        const got: string[] = []
+        const s = await new Promise<import('http').IncomingMessage>((resolve, reject) => {
+          const req = httpRequest({ host: '127.0.0.1', port, path: '/api/events', headers: { Cookie: cookie } }, resolve)
+          req.on('error', reject)
+          req.end()
+        })
+        s.setEncoding('utf8')
+        s.on('data', c => got.push(c))
+        return { s, text: () => got.join('') }
+      }
+      const a = await open(full)
+      const b = await open(view)
+      await new Promise(r => setTimeout(r, 50))
+      expect(b.text()).toContain('"role":"view"')
+      server.broadcast('game:valheim:server:line', ['a', 'Server password hunter22pw, hook https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz0123'])
+      server.broadcast('hub:notify:settings', [{ webhooks: [{ id: 'wh_1', masked: 'discord.com/…' }], token: 'tok-12345' }])
+      await new Promise(r => setTimeout(r, 50))
+      for (const t of [a.text(), b.text()]) {
+        expect(t).not.toContain('hunter22pw')
+        expect(t).not.toContain('abcdefghijklmnopqrstuvwxyz0123')
+        expect(t).toContain('Server password')
+      }
+      expect(a.text()).toContain('tok-12345')
+      expect(b.text()).not.toContain('tok-12345')
+      a.s.destroy()
+      b.s.destroy()
     })
 
     it('serves only the window\'s own files', async () => {

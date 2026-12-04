@@ -618,6 +618,10 @@ export interface GameMain {
   // a section for the diagnostics report, and the values to scrub out of the whole report
   // (passwords, webhook links) before it's copied
   diagnostics?(ctx: CoreContext): Promise<{ lines: string[]; secrets: string[] }>
+  // secret values the game keeps outside its secret store (passwords in its own server
+  // profiles): browsers on a headless host never get them (core/main/remote/redact.ts).
+  // Cheap: called every few seconds while browsers are connected
+  secretValues?(ctx: CoreContext): string[]
   // after the window is up (background checks)
   onReady?(ctx: CoreContext): void
   // mod profiles (Vanilla + named sets, switch, share codes), update warnings with the last

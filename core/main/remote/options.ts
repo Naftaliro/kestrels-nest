@@ -2,15 +2,16 @@
 //
 //   kestrels-nest --headless [--port 7979] [--lan | --bind <address>] [--allow-host <name>]...
 //                            [--keep-servers-on-exit]
-//   kestrels-nest --pair            a pairing code for one more device (also while it runs)
+//   kestrels-nest --pair [--view-only]   a pairing code for one more device (also while it runs)
 //   kestrels-nest --list-devices
 //   kestrels-nest --revoke <device id | name | all>
+//   kestrels-nest --set-role <device id | name> --view-only | --full
 
 import { isIP } from 'net'
 
 export const DEFAULT_PORT = 7979
 
-export type HeadlessCommand = 'serve' | 'pair' | 'list' | 'revoke'
+export type HeadlessCommand = 'serve' | 'pair' | 'list' | 'revoke' | 'set-role'
 
 export interface HeadlessOptions {
   command: HeadlessCommand
@@ -21,11 +22,15 @@ export interface HeadlessOptions {
   allowHosts: string[]
   keepServersOnExit: boolean
   revoke?: string
+  // --pair: what the device that uses the code may do; --set-role: the new role
+  role?: 'full' | 'view'
+  // --set-role: which device
+  target?: string
 }
 
 export type ParseResult = { ok: true; options: HeadlessOptions } | { ok: false; error: string } | null
 
-const FLAGS = ['--headless', '--pair', '--list-devices', '--revoke']
+const FLAGS = ['--headless', '--pair', '--list-devices', '--revoke', '--set-role']
 
 // What the command line asks for, null when it's the normal desktop app
 export function parseHeadless(argv: readonly string[]): ParseResult {
@@ -43,7 +48,7 @@ export function parseHeadless(argv: readonly string[]): ParseResult {
   const has = (name: string) => args.includes(name) || args.some(a => a.startsWith(`${name}=`))
   if (!FLAGS.some(has)) return null
 
-  const command: HeadlessCommand = has('--pair') ? 'pair' : has('--list-devices') ? 'list' : has('--revoke') ? 'revoke' : 'serve'
+  const command: HeadlessCommand = has('--pair') ? 'pair' : has('--list-devices') ? 'list' : has('--revoke') ? 'revoke' : has('--set-role') ? 'set-role' : 'serve'
   const portArg = value('--port')
   const port = portArg.found ? Number(portArg.values[0]) : DEFAULT_PORT
   if (!Number.isInteger(port) || port < 1024 || port > 65535) return { ok: false, error: '--port needs a number from 1024 to 65535.' }
@@ -67,9 +72,19 @@ export function parseHeadless(argv: readonly string[]): ParseResult {
   const revoke = revokeArg.values[0]?.trim()
   if (command === 'revoke' && !revoke) return { ok: false, error: '--revoke needs a device id or name (see --list-devices), or "all".' }
 
+  const viewOnly = has('--view-only')
+  const full = has('--full')
+  if (viewOnly && full) return { ok: false, error: 'A device is either --view-only or --full, not both.' }
+  if ((viewOnly || full) && command !== 'pair' && command !== 'set-role') return { ok: false, error: '--view-only and --full go with --pair or --set-role.' }
+  if (full && command === 'pair') return { ok: false, error: 'Codes give full access unless you add --view-only; leave --full out.' }
+  const target = value('--set-role').values[0]?.trim()
+  if (command === 'set-role' && !target) return { ok: false, error: '--set-role needs a device id or name (see --list-devices).' }
+  if (command === 'set-role' && !viewOnly && !full) return { ok: false, error: '--set-role needs --view-only or --full.' }
+  const roleOpts = command === 'pair' ? { role: viewOnly ? 'view' as const : 'full' as const } : command === 'set-role' ? { role: viewOnly ? 'view' as const : 'full' as const, target } : {}
+
   return {
     ok: true,
-    options: { command, port, bind, lan, allowHosts, keepServersOnExit: has('--keep-servers-on-exit'), ...(command === 'revoke' ? { revoke } : {}) },
+    options: { command, port, bind, lan, allowHosts, keepServersOnExit: has('--keep-servers-on-exit'), ...(command === 'revoke' ? { revoke } : {}), ...roleOpts },
   }
 }
 
@@ -92,8 +107,11 @@ export const USAGE = `Kestrel's Nest without a window: game servers keep running
       --allow-host <name>               another name the host is reached by (a VPN name), repeatable
       --keep-servers-on-exit            when stopped, leave servers that can run on their own going
   kestrels-nest --pair                  a pairing code for one more device (works while it runs)
-  kestrels-nest --list-devices          the paired devices
+      --view-only                       that device can look but not change anything
+  kestrels-nest --list-devices          the paired devices and what each may do
   kestrels-nest --revoke <id|name|all>  remove a device (its browser stops working right away)
+  kestrels-nest --set-role <id|name> --view-only | --full
+                                        change what a paired device may do
 
 Never forward this port to the internet. From outside your home, use a VPN (Tailscale, WireGuard).`
 

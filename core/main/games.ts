@@ -151,6 +151,17 @@ export function allOpenFolders(): string[] {
   return GAME_MAINS.flatMap(g => { try { return g.allowedFolders?.(contextFor(g.id)).open || [] } catch { return [] } })
 }
 
+// every secret value the app keeps for any game (its secret stores, and what a game keeps in
+// its own profiles): what the headless server never lets out to a browser
+export function knownSecretValues(): string[] {
+  return GAME_MAINS.flatMap(g => {
+    let kept: string[] = []
+    try { kept = allSecretValues(secretsOf(g.id)) } catch { /* no store */ }
+    try { kept = kept.concat(g.secretValues?.(contextFor(g.id)) || []) } catch { /* the game couldn't say */ }
+    return kept
+  })
+}
+
 export function diagnosticSections(): GameSection[] {
   return GAME_MAINS.filter(g => g.diagnostics).map(g => ({
     title: gameById(g.id)?.name || g.id,
