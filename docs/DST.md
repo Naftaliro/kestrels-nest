@@ -208,7 +208,31 @@ From `scripts/map/levels/forest.lua`, `caves.lua` and `map/customize.lua` **[sou
 
 ## 10. Real test results (Windows 11, 2026-12-04)
 
-See section 10 at the end of this file (filled in from `C:\KNTest\dst\real-test.log`).
+`GH_REAL_DST=C:\KNTest\dst npx vitest run games/dst/main/__tests__/real.windows.test.ts`
+(fresh SteamCMD, test data only under `C:\KNTest\dst`, "this PC only" so everything binds to
+127.0.0.1). Passed twice in a row; the second run's log (`C:\KNTest\dst\real-test.log`):
+
+| Step | Result |
+|---|---|
+| 1. Install/update through `SteamServerTemplate` | build 27075230, up to date in 2.7 s (first install about 4.4 GB) |
+| 2. New server, caves, Relaxed, home network | ports 10999/11000, shard 10888, Steam 27018/27019 |
+| 3. Add a mod by Workshop link (356930882) | title and side from the keyless Web API: "Infinite Tent Uses", server only |
+| 4. Start | SteamCMD downloaded the mod (3 s); both worlds made and linked, running after 39 s (62 s the first time); "Loading mod: workshop-356930882" in both shard logs; "LanOnly: true" |
+| 5. Ports in use (netstat for the two PIDs) | 10888, 10999, 11000, 27018, 27019 plus ephemeral ones only; nothing on 8768/8769 |
+| 6. `c_save()` typed into the surface | a new "saved" event |
+| 7. Save and stop | `c_shutdown(true)` on both, both serialized, exit 0 in 1.9 s, nothing killed |
+| 8. Snapshots | one at the stop and a manual one (35 files each, no `cluster_token.txt`); surface `save/` deleted, restore put it back |
+| 9. Start again | the same world (`Loading world: session/<same id>/`), running in 22 s; stopped cleanly |
+| 10. Internet without a token | refused before the start, with Klei's steps |
+| 11. Internet with a wrong token | "Klei didn't accept the server token", crashed in 6.9 s, token file gone, no process left |
+
+Window checks (`npm run dev` with `ELECTRON_ENABLE_LOGGING=1`, throwaway profile under
+`C:\KNTest\dst\ui-run`): the setup guide to DST, the create dialog, every tab before, during and
+after a start from the window (with the mod), a snapshot while running, the share dialog, the
+internet choice with its token card. No renderer errors or warnings, no errors in the logs.
+Screenshots: `C:\KNTest\dst\shots\dev` (25). Packaged app (`release\win-unpacked`, own profile
+under `C:\KNTest\dst\pkg-run`) opens on the DST page with the server listed:
+`C:\KNTest\dst\shots\packaged\01-dst-packaged.png`.
 
 ## 11. Linux checks still needed
 
