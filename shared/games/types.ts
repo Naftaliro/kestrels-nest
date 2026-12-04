@@ -261,6 +261,10 @@ export interface LaunchSpec {
   // file it sends stdout to), and picks it up again on the next start. A server that needs
   // its own console on Windows is always started this way there
   detachable?: boolean
+  // how its console reads what's typed (stdin commands): most servers read plain UTF-8 lines;
+  // some .NET servers set their console to UTF-16 (tModLoader on Windows), and then only
+  // UTF-16 lines with CRLF reach them. Default 'utf8'
+  stdinEncoding?: 'utf8' | 'utf16le'
 }
 
 // What one log line meant, from the game's parseLine. 'ready' = loaded; 'joinable' = players
@@ -389,6 +393,9 @@ export interface ServerController {
   fixPreStart?(profileId: string, problemId: string): Promise<{ success: boolean; message?: string; undo?: PreStartUndo }>
   undoPreStartFix?(profileId: string, undoId: string): Promise<{ success: boolean; message?: string }>
   preStartUndos?(profileId: string): Promise<PreStartUndo[]>
+  // type a line into a running server's console (servers started with a stdin pipe); false
+  // when it isn't running or has no console the app can type into
+  command?(profileId: string, line: string): Promise<boolean>
 }
 
 // Where mods go. Mods are per server profile on the server side (PZ keeps a list per server)

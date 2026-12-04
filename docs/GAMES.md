@@ -13,7 +13,7 @@ Goal: support every game we reasonably can. A full researched catalog lives in `
 | 6 | **R.E.P.O.** | no (hosted in the game) | Thunderstore / BepInEx | mod .cfg | save copies | ready (branch thunderstore-games) |
 | | 7 Days to Die | yes | | | | candidate |
 | | Satisfactory | yes | | | | candidate |
-| | Terraria (tModLoader) | yes | | | | candidate |
+| 7 | **Terraria** (vanilla + tModLoader) | yes (terraria.org zip / tModLoader GitHub release) | Steam Workshop (tModLoader) | serverconfig.txt | worlds (.wld + .twld) | ready (branch terraria) |
 | | Assetto Corsa | yes | | | | candidate |
 | | CS2 (community server only) | yes | | | | candidate |
 

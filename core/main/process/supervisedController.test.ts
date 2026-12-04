@@ -15,7 +15,7 @@ describe('a supervised game server, end to end', () => {
       setTimeout(() => console.log('Player Sam joined'), 100)
       setTimeout(() => console.log('Player Kim joined'), 150)
       setTimeout(() => console.log('Player Sam left'), 200)
-      process.stdin.on('data', d => { if (String(d).includes('quit')) process.exit(0) })
+      process.stdin.on('data', d => { if (String(d).includes('say')) console.log('Said ' + String(d).trim()); if (String(d).includes('quit')) process.exit(0) })
       setInterval(() => {}, 1000)
     `)
     const profile: ServerProfileBase = { id: 'p1', name: 'Test', installDir: dir }
@@ -38,7 +38,11 @@ describe('a supervised game server, end to end', () => {
     await until(async () => (await c.players!('p1')).map(p => p.name).join() === 'Kim' && (await c.state('p1')) === 'running')
     expect(await c.players!('p1')).toEqual([{ name: 'Kim' }])
     expect(await c.start('nope')).toMatchObject({ success: false })
+    // typing into its console
+    expect(await c.command!('p1', 'say hi')).toBe(true)
+    expect(await c.command!('nope', 'say hi')).toBe(false)
     await c.stop('p1')
+    expect(await c.command!('p1', 'say hi')).toBe(false)
     expect(await c.state('p1')).toBe('stopped')
     expect(await c.players!('p1')).toEqual([])
   })
