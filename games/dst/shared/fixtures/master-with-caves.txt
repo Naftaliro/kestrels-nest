@@ -1,0 +1,299 @@
+[00:00:00]: PersistRootStorage is now C:/KNTest/dst/data//DoNotStarveTogether/Exp1/Master/ 
+[00:00:00]: Starting Up
+[00:00:00]: Version: 765779
+[00:00:00]: Current time: Fri Dec 04 09:06:49 2026
+[00:00:00]: Don't Starve Together: 765779 WIN32
+[00:00:00]: Build Date: 692
+[00:00:00]: Mode: 64-bit
+[00:00:00]: Parsing command line
+[00:00:00]: Command Line Arguments: -persistent_storage_root C:/KNTest/dst/data -conf_dir DoNotStarveTogether -cluster Exp1 -shard Master -monitor_parent_process 5444 
+[00:00:00]: Initializing distribution platform
+[00:00:00]: Initializing Minidump handler
+[00:00:00]: ....Done
+[00:00:00]: ....Done
+[00:00:00]: Fixing DPI
+[00:00:00]: ...Done
+[00:00:00]: THREAD - started 'GAClient' (13564)
+[00:00:00]: CurlRequestManager::ClientThread::Main()
+[00:00:00]: ProfileIndex:0.42
+[00:00:00]: Mounting file system databundles/klump.zip successful.
+[00:00:00]: Mounting file system databundles/shaders.zip successful.
+[00:00:00]: Mounting file system databundles/fonts.zip successful.
+[00:00:00]: Mounting file system databundles/anim_dynamic.zip successful.
+[00:00:00]: Mounting file system databundles/bigportraits.zip successful.
+[00:00:00]: Mounting file system databundles/images.zip successful.
+[00:00:00]: Mounting file system databundles/scripts.zip successful.
+[00:00:00]: Crash reports: DISABLED
+[00:00:00]: [Steam] SteamGameServer_Init(10999, 27018)
+[00:00:00]: [Steam] SteamGameServer_Init success
+[00:00:00]: [Connect] PendingConnection::Reset(true)
+[00:00:00]: Platform: 1
+[00:00:00]: Network tick rate: U=15(2), D=0
+[00:00:00]: Network tick rate: U=15(2), D=0
+[00:00:00]: Authorized application C:\KNTest\dst\server\bin64\dontstarve_dedicated_server_nullrenderer_x64.exe is enabled in the firewall.
+[00:00:00]: WindowsFirewall - Application already authorized
+[00:00:00]: OnLoadPermissionList: C:/KNTest/dst/data//DoNotStarveTogether/Exp1/blocklist.txt (Failure)
+[00:00:00]: THREAD - started 'StreamInput' (8484)
+[00:00:00]: OnLoadPermissionList: C:/KNTest/dst/data//DoNotStarveTogether/Exp1/adminlist.txt (Failure)
+[00:00:00]: OnLoadUserIdList: C:/KNTest/dst/data//DoNotStarveTogether/Exp1/whitelist.txt (Failure)
+[00:00:00]: Token file not found: C:/KNTest/dst/data//DoNotStarveTogether/Exp1/cluster_token.txt, success: F, len: 0
+[00:00:00]: Token file not found: C:/KNTest/dst/data//DoNotStarveTogether/Exp1/cluster_token.txt, success: F, len: 0
+[00:00:00]: cGame::InitializeOnMainThread
+[00:00:00]: Renderer initialize: Okay
+[00:00:00]: AnimManager initialize: Okay
+[00:00:00]: Buffers initialize: Okay
+[00:00:00]: cDontStarveGame::DoGameSpecificInitialize()
+[00:00:00]: GameSpecific initialize: Okay
+[00:00:00]: cGame::StartPlaying
+[00:00:00]: AppVersion::GetArchitecture() x64
+[00:00:00]: LOADING LUA
+[00:00:00]: DoLuaFile scripts/main.lua
+[00:00:00]: DoLuaFile loading buffer scripts/main.lua
+[00:00:00]:   taskgrouplist:	default	Together	
+[00:00:00]:   taskgrouplist:	classic	Classic	
+[00:00:00]:   taskgrouplist:	cave_default	Underground	
+[00:00:00]:   taskgrouplist:	lavaarena_taskset	The Forge	
+[00:00:00]:   taskgrouplist:	quagmire_taskset	The Gorge	
+[00:00:00]: Running main.lua
+[00:00:00]: loaded modindex	
+[00:00:00]: ModIndex: Beginning normal load sequence for dedicated server.
+[00:00:00]: Registering Mods:
+[00:00:00]: No mods registered
+[00:00:00]: Event data unavailable: lavaarena_event_server/lavaarena_achievement_quest_defs
+[00:00:01]: LOADING LUA SUCCESS
+[00:00:01]: PlayerDeaths could not load morgue	
+[00:00:01]: PlayerHistory could not load player_history	
+[00:00:01]: ServerPreferences could not load server_preferences	
+[00:00:01]: ConsoleScreenSettings could not load consolescreen	
+[00:00:01]: bloom_enabled	true	
+[00:00:01]: OnFilesLoaded()	
+[00:00:01]: OnUpdatePurchaseStateComplete	
+[00:00:01]: Klump load on boot started.	
+[00:00:01]: Klump files loaded: 	0	
+[00:00:01]: MarkAndSweepPrefabs: 0.000001
+[00:00:03]: 	Load FE	
+[00:00:04]: 	Load FE: done	
+[00:00:04]: THREAD - started 'FilesExistAsyncThread' (32060)
+[00:00:04]: FilesExistAsyncThread started (0 files)...
+[00:00:04]: ... FilesExistAsyncThread complete
+[00:00:04]: Starting Dedicated Server Game	
+[00:00:04]: Network tick rate: U=15(2), D=0
+[00:00:04]: About to start a server with the following settings:
+[00:00:04]:   Dedicated: true
+[00:00:04]:   Online: false
+[00:00:04]:   Passworded: false
+[00:00:04]:   ServerPort: 10999
+[00:00:04]:   SteamAuthPort: 27019
+[00:00:04]:   SteamMasterServerPort: 27018
+[00:00:04]:   ClanID: false
+[00:00:04]:   ClanOnly: false
+[00:00:04]:   ClanAdmin: false
+[00:00:04]:   LanOnly: true
+[00:00:04]:   FriendsOnly: false
+[00:00:04]:   EnableAutosaver: true
+[00:00:04]:   EncodeUserPath: true
+[00:00:04]:   PVP: false
+[00:00:04]:   MaxPlayers: 6
+[00:00:04]:   GameMode: survival
+[00:00:04]:   OverridenDNS: 
+[00:00:04]:   PauseWhenEmpty: true
+[00:00:04]:   IdleTimeout: 1800s
+[00:00:04]:   VoteEnabled: true
+[00:00:04]:   InternetBroadcasting: true
+[00:00:04]: [Warning] Could not confirm port 10999 is open in the firewall. 
+[00:00:04]: Lan Server Started on port: 10999
+[00:00:04]: [ClientObject] Added (pre-auth) on server: guid=4525664279719351354
+[00:00:04]: [ClientObject] Initialized (self/server object, locally trusted) on server: guid=4525664279719351354 userid= netid= admin=1
+[00:00:04]: Not applying level data overrides.	
+[00:00:04]: Not applying world gen overrides.	
+[00:00:04]: Check for write access: TRUE
+[00:00:04]: Check for read access: TRUE
+[00:00:04]: Available disk space for save files: 2314989 MB
+[00:00:04]: ModIndex: Load sequence finished successfully.	
+[00:00:04]: Reset() returning
+[00:00:04]: Collecting garbage...
+[00:00:04]: lua_gc took 0.11 seconds
+[00:00:04]: ~ShardLuaProxy()
+[00:00:04]: ~cEventLeaderboardProxy()
+[00:00:04]: ~ItemServerLuaProxy()
+[00:00:04]: ~InventoryLuaProxy()
+[00:00:04]: ~NetworkLuaProxy()
+[00:00:04]: ~SimLuaProxy()
+[00:00:04]: Cancelling LuaQueryCallback handle [1]
+[00:00:04]: lua_close took 0.09 seconds
+[00:00:04]: ReleaseAll
+[00:00:04]: ReleaseAll Finished
+[00:00:04]: cGame::StartPlaying
+[00:00:04]: AppVersion::GetArchitecture() x64
+[00:00:04]: LOADING LUA
+[00:00:04]: DoLuaFile scripts/main.lua
+[00:00:04]: DoLuaFile loading buffer scripts/main.lua
+[00:00:04]:   taskgrouplist:	default	Together	
+[00:00:04]:   taskgrouplist:	classic	Classic	
+[00:00:04]:   taskgrouplist:	cave_default	Underground	
+[00:00:04]:   taskgrouplist:	lavaarena_taskset	The Forge	
+[00:00:04]:   taskgrouplist:	quagmire_taskset	The Gorge	
+[00:00:04]: Running main.lua
+[00:00:04]: loaded modindex	
+[00:00:04]: ModIndex: Beginning normal load sequence for dedicated server.
+[00:00:04]: Registering Mods:
+[00:00:04]: No mods registered
+[00:00:05]: Event data unavailable: lavaarena_event_server/lavaarena_achievement_quest_defs
+[00:00:05]: LOADING LUA SUCCESS
+[00:00:05]: PlayerDeaths could not load morgue	
+[00:00:05]: PlayerHistory could not load player_history	
+[00:00:05]: ServerPreferences could not load server_preferences	
+[00:00:05]: ConsoleScreenSettings could not load consolescreen	
+[00:00:05]: bloom_enabled	true	
+[00:00:05]: OnFilesLoaded()	
+[00:00:05]: OnUpdatePurchaseStateComplete	
+[00:00:05]: Loading world: session/36DE00963F9CDB97/0000000006	
+[00:00:05]: Save file is at version 5.27	
+[00:00:05]: Klump load on boot started.	
+[00:00:05]: Klump files loaded: 	0	
+[00:00:05]: 	Unload FE	
+[00:00:05]: MarkAndSweepPrefabs: 0.004432
+[00:00:05]: MarkAndSweepPrefabs: 0.000102
+[00:00:05]: MarkAndSweepPrefabs: 0.000017
+[00:00:05]: 	Unload FE done	
+[00:00:05]: MarkAndSweepPrefabs: 0.000028
+[00:00:06]: 	LOAD BE	
+[00:00:15]: 	LOAD BE: done	
+[00:00:15]: Begin Session: 36DE00963F9CDB97
+[00:00:15]: saving to server_temp/server_save	
+[00:00:15]: MiniMapComponent::AddAtlas( minimap/minimap_data1.xml )
+[00:00:15]: MiniMapComponent::AddAtlas( minimap/minimap_data2.xml )
+[00:00:15]: MiniMapComponent::AddAtlas( minimap/minimap_data3.xml )
+[00:00:15]: Loading 19 new character(s)	
+[00:00:16]: Total 19 character(s) loaded	
+[00:00:16]: Loading Nav Grid	
+[00:00:16]: World generated on build 765779 with save version: 5.27, using seed: 654673324	
+[00:00:16]: setting 	summerlength	15	
+[00:00:16]: setting 	cavemoonphase	new	
+[00:00:16]: setting 	iscavefullmoon	false	
+[00:00:16]: setting 	isnightmaredawn	false	
+[00:00:16]: setting 	elapseddaysinseason	0	
+[00:00:16]: setting 	isfullmoon	false	
+[00:00:16]: setting 	moisture	0.050000000745058	
+[00:00:16]: setting 	springlength	20	
+[00:00:16]: setting 	islunarhailing	false	
+[00:00:16]: setting 	isnightmarewild	false	
+[00:00:16]: setting 	nightmaretimeinphase	0	
+[00:00:16]: setting 	precipitationrate	0	
+[00:00:16]: setting 	israining	false	
+[00:00:16]: setting 	iswet	false	
+[00:00:16]: setting 	isnewmoon	false	
+[00:00:16]: setting 	iscavewaxingmoon	true	
+[00:00:16]: setting 	iswinter	false	
+[00:00:16]: setting 	isnightmarewarn	false	
+[00:00:16]: setting 	cavephase	day	
+[00:00:16]: setting 	temperature	30.050920455927	
+[00:00:16]: setting 	isacidraining	false	
+[00:00:16]: setting 	lunarhailrate	0	
+[00:00:16]: setting 	season	autumn	
+[00:00:16]: setting 	wetness	0	
+[00:00:16]: setting 	timeinphase	0.00083351135253906	
+[00:00:16]: setting 	iscaveday	true	
+[00:00:16]: setting 	moistureceil	560.78869628906	
+[00:00:16]: setting 	isday	true	
+[00:00:16]: setting 	winterlength	15	
+[00:00:16]: setting 	remainingdaysinseason	20	
+[00:00:16]: setting 	issnowcovered	false	
+[00:00:16]: setting 	isalterawake	false	
+[00:00:16]: setting 	isnightmarecalm	false	
+[00:00:16]: setting 	isnight	false	
+[00:00:16]: setting 	isdusk	false	
+[00:00:16]: setting 	isspring	false	
+[00:00:16]: setting 	isautumn	true	
+[00:00:16]: setting 	issnowing	false	
+[00:00:16]: setting 	lunarhaillevel	0	
+[00:00:16]: setting 	pop	8.9160143697485e-005	
+[00:00:16]: setting 	snowlevel	0	
+[00:00:16]: setting 	iswaxingmoon	true	
+[00:00:16]: setting 	autumnlength	20	
+[00:00:16]: setting 	phase	day	
+[00:00:16]: setting 	nightmaretime	0	
+[00:00:16]: setting 	iscavedusk	false	
+[00:00:16]: setting 	cycles	0	
+[00:00:16]: setting 	nightmarephase	none	
+[00:00:16]: setting 	seasonprogress	0.5	
+[00:00:16]: setting 	moonphase	new	
+[00:00:16]: setting 	iscavenight	false	
+[00:00:16]: setting 	iscavenewmoon	false	
+[00:00:16]: setting 	issummer	false	
+[00:00:16]: setting 	precipitation	none	
+[00:00:16]: setting 	time	0.00041675567626953	
+[00:00:19]: Reconstructing topology	
+[00:00:19]: 	...Sorting points	
+[00:00:19]: 	...Sorting edges	
+[00:00:19]: 	...Connecting nodes	
+[00:00:19]: 	...Validating connections	
+[00:00:19]: 	...Housekeeping	
+[00:00:19]: 	...Done!	
+[00:00:19]: 1 uploads added to server. From server_temp
+[00:00:19]: About to start a shard with these settings:
+[00:00:19]:   ShardName: Master
+[00:00:19]:   ShardID: 1
+[00:00:19]:   ShardRole: MASTER
+[00:00:19]:   MasterHost: (null)
+[00:00:19]:   MasterBind: 127.0.0.1
+[00:00:19]:   MasterPort: 10888
+[00:00:19]: [Shard] Starting master server
+[00:00:19]: [Warning] Could not confirm port 10888 is open in the firewall. 
+[00:00:19]: [Shard] Shard server started on port: 10888
+[00:00:19]: Telling Client our new session identifier: 36DE00963F9CDB97
+[00:00:19]: Check for write access: TRUE
+[00:00:19]: Check for read access: TRUE
+[00:00:19]: Available disk space for save files: 2314972 MB
+[00:00:19]: ModIndex: Load sequence finished successfully.	
+[00:00:19]: Reset() returning
+[00:00:20]: Validating portal[6] <-> 4173840375[6] (inactive)	
+[00:00:20]: Validating portal[5] <-> 4173840375[5] (inactive)	
+[00:00:20]: Validating portal[7] <-> 4173840375[7] (inactive)	
+[00:00:20]: Validating portal[9] <-> 4173840375[9] (inactive)	
+[00:00:20]: Validating portal[1] <-> 4173840375[1] (inactive)	
+[00:00:20]: Validating portal[3] <-> 4173840375[3] (inactive)	
+[00:00:20]: Validating portal[2] <-> 4173840375[2] (inactive)	
+[00:00:20]: Validating portal[4] <-> 4173840375[4] (inactive)	
+[00:00:20]: Validating portal[8] <-> 4173840375[8] (inactive)	
+[00:00:20]: Validating portal[10] <-> 4173840375[10] (inactive)	
+[00:00:20]: Validating portal[oceanwhirlbigportal] <-> 4173840375[oceanwhirlbigportal] (inactive)	
+[00:00:20]: Sim paused
+[00:00:20]: [Shard] Secondary shard Caves(4173840375) connected: [LAN] 127.0.0.1
+[00:00:20]: [Shard] Secondary Caves(4173840375) ready!
+[00:00:20]: World 4173840375(Caves) is now connected	
+[00:00:20]: Validating portal[6] <-> 4173840375[6] (disabled)	
+[00:00:20]: Validating portal[5] <-> 4173840375[5] (disabled)	
+[00:00:20]: Validating portal[7] <-> 4173840375[7] (disabled)	
+[00:00:20]: Validating portal[9] <-> 4173840375[9] (disabled)	
+[00:00:20]: Validating portal[1] <-> 4173840375[1] (disabled)	
+[00:00:20]: Validating portal[3] <-> 4173840375[3] (disabled)	
+[00:00:20]: Validating portal[2] <-> 4173840375[2] (disabled)	
+[00:00:20]: Validating portal[4] <-> 4173840375[4] (disabled)	
+[00:00:20]: Validating portal[8] <-> 4173840375[8] (disabled)	
+[00:00:20]: Validating portal[10] <-> 4173840375[10] (disabled)	
+[00:00:20]: Validating portal[oceanwhirlbigportal] <-> 4173840375[oceanwhirlbigportal] (active)	
+[00:00:26]: RemoteCommandInput: "c_shutdown(true)"
+[00:00:26]: c_shutdown	true	
+[00:00:26]: Available disk space for save files: 2314991 MB
+[00:00:26]: Serializing world: session/36DE00963F9CDB97/0000000007
+[00:00:26]: Available disk space for save files: 2314984 MB
+[00:00:27]: Serializing world: session/36DE00963F9CDB97/0000000008
+[00:00:27]: Truncating to snapshot #8...
+[00:00:27]:  - session/36DE00963F9CDB97/0000000002
+[00:00:27]:    1 file(s) removed
+[00:00:27]: [Shard] Stopping shard mode
+[00:00:27]: [Steam] SendUserDisconnect for ''
+[00:00:27]: Collecting garbage...
+[00:00:27]: lua_gc took 0.45 seconds
+[00:00:27]: ~ShardLuaProxy()
+[00:00:27]: ~cEventLeaderboardProxy()
+[00:00:27]: ~ItemServerLuaProxy()
+[00:00:27]: ~InventoryLuaProxy()
+[00:00:27]: ~NetworkLuaProxy()
+[00:00:27]: ~SimLuaProxy()
+[00:00:28]: lua_close took 0.39 seconds
+[00:00:28]: MarkAndSweepPrefabs: 0.101804
+[00:00:28]: CurlRequestManager::ClientThread::Main() complete
+[00:00:28]: HttpClient2 discarded 0 callbacks.
+[00:00:28]: Shutting down
