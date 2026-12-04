@@ -594,7 +594,9 @@ logged.
 - **User unit** (simplest): [`docs/headless/kestrels-nest-headless.service`](headless/kestrels-nest-headless.service).
   Needs `sudo loginctl enable-linger $USER`: without linger the user's systemd stops about 10
   seconds after the last login session ends and takes the service with it (seen in the WSL
-  test: the service stopped 10 s after the last shell closed).
+  test: the service stopped 10 s after the last shell closed; the servers were saved, but they
+  are stopped). Tested in WSL (systemd 257, user manager, no linger) with a test copy of this
+  unit: start, `systemctl --user stop` with Valheim running (world saved, 3 s), restart.
 - **System unit** with a dedicated user:
   [`docs/headless/kestrels-nest-headless-system.service`](headless/kestrels-nest-headless-system.service).
   Never as root.
@@ -669,7 +671,7 @@ compromised paired browser. Findings and what was done:
 | H1 | **Unclassified channels.** New channels from other branches would be callable from a browser if the default were allow. | high | Fixed by design: fail closed; the test fails on unclassified channels, so a merge that adds channels breaks the build until they are classified. |
 | H2 | **Body size before pairing.** `/api/pair` read up to the 8 MB API limit from anyone on the network. | medium | Fixed: 4 KB before pairing (test). |
 | H3 | **Pairing code in the journal.** Under systemd the banner printed the code into the journal, readable by members of `adm`/`systemd-journal` on many distributions; codes made from a browser were also logged. | medium | Fixed: printed only to a terminal; otherwise only the file's path. The log says a code was made, not the code. |
-| H4 | **A repeated SIGTERM skipped the world save.** When the user manager stops (shutdown, logout without linger), systemd signals the service and then Chromium's own scope; the second signal hit "quit now". | medium (data loss) | Fixed: only a second Ctrl+C forces; tested. |
+| H4 | **A repeated SIGTERM skipped the world save.** When the user manager stops (shutdown, logout without linger), systemd signals the service and then Chromium's own scope; the second signal, 1 ms later, hit "quit now". Found in WSL. | medium (data loss) | Fixed: only a second Ctrl+C forces (unit test). Re-run in WSL: the log shows `SIGTERM again: still stopping the servers` and Valheim's `World save (5/5) done`. |
 | H5 | **Paths from a browser.** PZ's settings/profile/SteamCMD channels take paths; a browser could point them anywhere (write configs into `~/.ssh`, run SteamCMD from a chosen folder). | high | Fixed: those are guards; paths must be inside folders the app already knows for that game; path-setting settings keys are refused; the SteamCMD folder is not settable from a browser at all. |
 | H6 | **Secrets.** Could a browser get a password? | info | The window never gets secrets in the app either (masked values, redacted command lines); the one channel that puts one on a clipboard is denied. `fs:readFile` is confined to config folders as in the app. |
 | H7 | **Device names in the page.** The name is user input and is injected into `index.html`. | low | HTML-attribute escaped; length- and character-limited at pairing. |
@@ -679,7 +681,7 @@ compromised paired browser. Findings and what was done:
 | H11 | **Slowloris / many streams.** | low | Header timeout 15 s, request timeout 60 s, at most 32 event streams. |
 | O1 | **Paired = trusted.** A paired browser can start/stop servers, install mods, edit configs and run console commands on game servers. There are no roles. | accepted | That is the feature. Pair only your own devices; revoke lost ones. Roles ("viewer") would be a follow-up. |
 | O2 | **Self-signed certificate.** The first visit shows a warning; a user who clicks through without comparing the fingerprint can be MITM'd on that first visit. | accepted | Printed fingerprint on every start and in `--pair`. Behind Tailscale, `--bind` to the Tailscale address (WireGuard already encrypts). |
-| O3 | **Chromium's systemd scope.** In a desktop-less user session Chromium may move itself into an `app-kestrels-nest-<pid>.scope`; when the user manager shuts down, that scope gets its own SIGTERM. | watch | H4 handles the app; game servers stay in the service's cgroup (checked) and are stopped by the app. |
+| O3 | **Chromium's systemd scope.** Under a systemd *user* manager Chromium sometimes moves itself into an `app-kestrels-nest-<pid>.scope` (2 of 4 starts in WSL); game servers started then are in that scope too. `systemctl --user stop/restart` is unaffected (only the app is signalled, servers saved: tested). But when the whole user manager goes down (shutdown, logout without linger), systemd also sends SIGTERM straight to everything in the scope, game servers included, next to the app's own graceful stop. Valheim still saved; a game whose server doesn't save on SIGTERM could lose the last minutes. | watch | Use linger (the docs say so) and stop the service before shutting the box down. A fix would start servers in a scope of their own (`systemd-run --user --scope`) or move the app back into the service's cgroup. The system unit has no user bus, so no scope. |
 | O4 | **Secrets without a keyring.** On a headless Linux box `safeStorage` has no keyring, so secrets are in a 0600 file. | accepted | The same fallback as the desktop app without a keyring; the box's disk encryption covers it. |
 
 ## 8. Tests and checks
