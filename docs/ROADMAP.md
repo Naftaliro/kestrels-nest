@@ -1,34 +1,110 @@
-# Roadmap (features approved by the user, 2026-12-03: all ten)
+# Roadmap
 
-| # | Feature | What it means | Status |
-|---|---------|---------------|--------|
-| 1 | Join links | `<scheme>://join/<code>` or pasted code: install the friend's mods + configs, launch, connect; always confirm first | in progress (ux agent) |
-| 2 | Setup wizard | detect games, ask "play with mods / host for friends / join a friend", land on the right tab | in progress (ux agent) |
-| 3 | Mod profiles | per game: Vanilla / Friends' server / Solo modded, one-click switch, "turn off all mods" | built on `profiles`: core service + switcher; Valheim (client profiles + server sets) and PZ (the game's own mod list) |
-| 4 | Find the broken mod | read crash logs for known culprits, then guided halving (disable half, relaunch) to find it in a few launches | built on `profiles`: Valheim (BepInEx log), PZ (console.txt) |
-| 5 | Game update warnings | detect game updates (Steam buildid), warn that mods may break, keep "last working setup" to roll back to | built on `profiles` (see ARCHITECTURE.md "Mod profiles") |
-| 6 | Server alerts | Discord webhook (+ in-app/tray): server up/down/crash, player joined/left, backup done, update available | built on `alerts` (bell, desktop, Discord, tray; see ARCHITECTURE.md "Server alerts") |
-| 7 | Steam Deck | controller navigation, 1280x800 layout, Game Mode friendly | 1280x800 in progress; controller nav later |
-| 8 | Headless server mode | run the server side on a Linux box without a screen; manage from a browser page or from the app on another PC | later (needs auth design) |
-| 9 | Compatibility pages | public pages per game: what works on Windows/Linux, which of our fixes exist | with the website before launch |
-| 10 | Performance presets | one-click tuned settings per game, measured KnoxBench-style | later, per game |
+Updated 2026-12-04. The first ten features (approved 2026-12-03) are at the bottom, with where
+each one ended up.
 
-Games: see GAMES.md and GAMES_CATALOG.md. After Valheim: Palworld (ready on branch `palworld-app`, with the generic SteamCMD server template, admin-API stops, pre-start fixes and app-managed secrets), then Terraria/tModLoader, Lethal Company + R.E.P.O., 7 Days to Die, Satisfactory, Don't Starve Together, Assetto Corsa, Enshrouded, CS2 community servers, Minecraft Java.
+## The end goal
 
-Also queued: import existing Knox Launcher installs (servers, backups, settings), port WorldBox Studio, rename before first release.
+One app for every game you play with friends: **host it, mod it, set it up, share it**, on
+Windows and Linux, without ever opening a config file. Its center is "join my exact setup": one
+code or link gives a friend the same mods, versions, settings and server address, for any game.
+Later, our own mods, made for playing together and installed through the app. No cheats, ever.
 
-Knox import: built on `knox-import` (offer in the setup guide and on PZ's Overview, servers and backups by reference, settings, Discord, undo; see ARCHITECTURE.md).
+## Where we are (v0.1.0, not released)
 
-## Terraria (branch `terraria`)
-Done: vanilla and modded (tModLoader) servers, new worlds without the game's menu, Workshop mods
-on the server, matching the player's tModLoader, world snapshots, share codes with the exact mod
-list. Next: the Linux checks in docs/TERRARIA.md section 6; TCP firewall rules in the core;
-tModLoader ModConfigs in the Configs tab (JSON, nested); a Journey/secret-seed preset picker.
+- **10 games:** Project Zomboid, Valheim, Palworld, Lethal Company, R.E.P.O., Terraria,
+  WorldBox, 7 Days to Die, Satisfactory, Don't Starve Together.
+- **Every game:** library and setup guide, mods from their official sources, configs as forms,
+  save snapshots, share codes and join links, mod profiles, "find the broken mod", game update
+  warnings, server alerts (bell, desktop, Discord), "Our fix" labels, per-OS support pages.
+- **Servers:** dedicated servers for 7 games, with "Who can find this server?" asked at creation,
+  backups, console/admin where the game has one, playit.gg and router help.
+- **Headless:** runs on a box with no screen and is managed from a browser or from the app on
+  another PC (pairing, pinned certificates, full or view-only devices, systemd units).
+- **WorldBox:** the Studio port (mods, NeoModLoader, profiles, saves with repair, configs),
+  co-op on Kestrel's Nest codes, old-updater removal. In-game checks 1-7 passed.
+- **Moving in:** Knox Launcher and WorldBox Studio imports.
+- **Website:** built (kestrel-site), not published on purpose.
 
-## Headless server mode (branch `headless`, roadmap #8)
+## Phase 1: first release
 
-Built: `kestrels-nest --headless` serves the app's own window to paired browsers (pairing code,
-per-device cookie, HTTPS on the LAN, a fail-closed IPC allowlist). Design, threat model, systemd
-units and the review: docs/HEADLESS.md. Not built yet: the desktop app as a client ("Remote" in
-the sidebar, plan in docs/HEADLESS.md section 6), roles (a "viewer" device), and a graceful stop
-for a windowless Windows host.
+What stands between today and a download button.
+
+1. **Public repo and identity:** repo name (`kestrels-nest`), `BRAND.projectUrl`, the
+   website's source link. The identity values in `shared/brand.ts` freeze at this release.
+2. **Signing and updates:** decide whose name signs the Windows builds (the updater still uses
+   Knox's settings), turn on the in-app updater for the new repo, release notes.
+3. **Linux checks** for WorldBox, 7 Days to Die, Satisfactory and Don't Starve Together.
+4. **WorldBox check 8** (Steam Cloud) and the co-op in-game checks 9-16.
+5. **"Report a problem":** one button that bundles the diagnostics, with secrets removed, for
+   a GitHub issue.
+6. **Website live:** set `releasesUrl`, publish, set `BRAND.joinPageUrl`, so chat apps get
+   clickable join links.
+7. **Cleanup** of test leftovers on the dev PC (firewall rules, test folders).
+
+## Phase 2: polish
+
+- **Steam Deck:** controller navigation and Game Mode (roadmap #7; the 1280x800 layout is done).
+- **Performance presets** per game, measured, not guessed (roadmap #10).
+- A **Devices** screen for headless hosts (roles today are command line only).
+- **Nexus Mods sign-in** (7 Days to Die, Palworld, Valheim's Nexus mods).
+- "Server installed" vs "Installed" badges; tModLoader mod configs in the Configs tab.
+- **Known limits** in each game's descriptor (Steam Deck notes, anti-cheat notes), shown in the
+  app and on the website from one source.
+- **WorldBox phase 2:** slot copy/move, world editor, chronicles, map editor.
+
+## Phase 3: more games
+
+From docs/GAMES_CATALOG.md, roughly by players times effort:
+**Minecraft Java** (largest audience; Modrinth/CurseForge, Fabric/NeoForge/Paper), **Enshrouded**,
+**Factorio**, **Core Keeper**, **V Rising**, **Abiotic Factor**, **Necesse**, **Vintage Story**,
+**Hytale**, **Assetto Corsa**, **PEAK**, **Risk of Rain 2**. Thunderstore games are cheapest
+(the Valheim/Lethal Company pieces are reused); Steam dedicated servers next (the SteamCMD
+template); games with their own launchers or anti-cheat last or never.
+
+## Phase 4: playing together, bigger
+
+Ideas that build on what exists, none started:
+- **Stay in sync:** when the host changes mods, friends who joined with a code get "Your
+  friend's setup changed: update?" (share codes become subscriptions, not snapshots).
+- **Friend groups:** a named group with its servers, setups and who's online in them.
+- **Wake on join:** a headless host starts the server when a friend clicks the join link, and
+  stops it when it's been empty for a while (saves power; pairs well with a home box).
+- **Discord bot:** `/status`, `/start`, `/backup` for a group's servers, on top of the alerts and
+  headless pieces, with view-only and full roles mapped to Discord roles.
+- **Scheduled jobs:** restarts, updates and backups on a timetable, with warnings in game chat
+  first.
+- **Off-site backups:** copy snapshots to a folder, a NAS, or cloud storage the user owns.
+- **Server templates:** "PvE weekend", "Hardcore", "Kids' world" presets per game, shareable
+  as codes.
+
+## Phase 5: our own mods
+
+- A small **companion mod** per game where the game allows it: shows the server's join code and
+  who's online in game, and accepts "Join my setup" links from the in-game browser or chat.
+- Project-specific mods: **Knox Folk** (PZ NPCs, being built in its own repo), the **WorldBox
+  Suite** mods (exist; installed and updated by the app), more where a group-play gap shows up.
+- Published only through each game's official channels (Workshop, Thunderstore), installed
+  through the app like any other mod.
+
+## Later, maybe
+
+- **Community game modules:** the game descriptor is plain data; a documented SDK would let
+  others add games, reviewed before inclusion.
+- Translations; accessibility pass (screen readers, keyboard-only).
+- macOS, if a game list worth it appears.
+
+## The first ten features (approved 2026-12-03)
+
+| # | Feature | Where it ended up |
+|---|---------|-------------------|
+| 1 | Join links | Done: codes and `kestrelsnest://join/` links; the website join page is ready for release |
+| 2 | Setup wizard | Done |
+| 3 | Mod profiles | Done (core switcher; per game) |
+| 4 | Find the broken mod | Done for Valheim and PZ; more games as their logs are understood |
+| 5 | Game update warnings | Done |
+| 6 | Server alerts | Done (bell, desktop, Discord, tray) |
+| 7 | Steam Deck | 1280x800 layout done; controller navigation in phase 2 |
+| 8 | Headless server mode | Done, plus the desktop client, view-only devices and systemd scopes |
+| 9 | Compatibility pages | Done on the website (not published yet) |
+| 10 | Performance presets | Phase 2 |
