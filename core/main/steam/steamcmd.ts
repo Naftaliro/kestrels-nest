@@ -8,9 +8,8 @@
 import { join, dirname } from 'path'
 import { existsSync, mkdirSync, readFileSync } from 'fs'
 import { spawn } from 'child_process'
-import https from 'https'
 import fs from 'fs'
-import { redirectTarget } from '../security/httpsOnly'
+import { httpRequest } from '../net/http'
 import { platform, paths, HOST_OS } from '../platform/index'
 import type { LibsAdvice } from '../../../shared/platform'
 import { libraryFolders } from './locations'
@@ -148,26 +147,27 @@ export async function runSteamCmd(exe: string, args: string[], onLine: (line: st
   })
 }
 
-export function downloadFile(url: string, dest: string, redirects = 0): Promise<void> {
-  return new Promise((resolve, reject) => {
-    https.get(url, (response) => {
-      if ((response.statusCode === 301 || response.statusCode === 302) && response.headers.location) {
-        response.resume()
-        // SteamCMD is a program the app runs, so https all the way
-        const next = redirectTarget(url, response.headers.location)
-        if (!next || redirects >= 10) { reject(new Error("Steam's download link went somewhere unexpected")); return }
-        downloadFile(next, dest, redirects + 1).then(resolve).catch(reject)
-        return
-      }
-      const file = fs.createWriteStream(dest)
-      response.pipe(file)
-      file.on('finish', () => file.close(() => resolve()))
-      file.on('error', reject)
-    }).on('error', (err) => {
-      try { fs.unlinkSync(dest) } catch { /* nothing to clean */ }
-      reject(err)
-    })
+// SteamCMD's own archive from Valve (a few MB): https only (redirects too), a 200 answer, a
+// size limit and time limits, so an error page is never saved as the archive and a stalled
+// connection doesn't hang the install forever
+export const STEAMCMD_DOWNLOAD = { maxBytes: 64 * 1024 * 1024, idleMs: 60_000, totalMs: 10 * 60_000 }
+
+export async function downloadFile(url: string, dest: string, request: typeof httpRequest = httpRequest, limits = STEAMCMD_DOWNLOAD): Promise<void> {
+  let timer: NodeJS.Timeout | undefined
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Steam's download server took too long. Check your internet connection and try again.")), limits.totalMs)
   })
+  let r: Awaited<ReturnType<typeof httpRequest>>
+  try {
+    r = await Promise.race([request(url, { maxBytes: limits.maxBytes, timeoutMs: limits.idleMs }), deadline])
+  } catch (e) {
+    throw new Error(`The download tool couldn't be downloaded: ${e instanceof Error ? e.message : String(e)}`)
+  } finally {
+    clearTimeout(timer)
+  }
+  if (r.status !== 200) throw new Error(`Steam's download server answered with an error (${r.status}). Try again in a few minutes.`)
+  if (!r.body.length) throw new Error("Steam's download server sent an empty file. Try again in a few minutes.")
+  fs.writeFileSync(dest, r.body)
 }
 
 // Installs or updates an app (a dedicated server) and says whether it worked. A run that
