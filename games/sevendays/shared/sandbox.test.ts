@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import { decodeSandboxCode, encodeSandboxCode, sandboxCodeProblem, presetForCode, parseSandboxOptions, describeOptions, DIFFICULTY_PRESETS, DEFAULT_SANDBOX_CODE } from './sandbox'
 
 describe('the V3 game rules code (SandboxCode)', () => {
@@ -48,5 +50,17 @@ describe('the V3 game rules code (SandboxCode)', () => {
     ])
     expect(parseSandboxOptions(['*** GROUP ***', 'Option FooBar: 1/On (default: 0/Off)']).options[0]).toMatchObject({ group: 'GROUP', name: 'FooBar' })
     expect(describeOptions(parseSandboxOptions(['Option FooBar: 1/On (default: 0/Off)']).options)).toEqual(['Foo Bar: On (normally Off)'])
+  })
+})
+
+describe('the real console answer', () => {
+  it('reads getsandboxoptions from the V3.4.0 server (banner and log lines mixed in)', () => {
+    const text = readFileSync(join(__dirname, 'fixtures', 'telnet-v3.4.0.txt'), 'utf-8')
+    const gso = text.split('# version')[0].split(/\r?\n/)
+    const r = parseSandboxOptions(gso)
+    expect(r.code).toBe('AAAGABGACGADGARJ')
+    expect(presetForCode(r.code!)?.id).toBe('warrior')
+    expect(r.options.map(o => `${o.name}=${o.label}`)).toEqual(['RangedDamage=85%', 'MeleeDamage=85%', 'BlockDamage=85%', 'TerrainDamage=85%', 'IncomingDamage=150%'])
+    expect(r.options[0].group).toBe('GENERAL')
   })
 })
