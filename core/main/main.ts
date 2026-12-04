@@ -10,7 +10,7 @@ import { allowedFile, allowedFolder, localPath, rememberPickedFolder, pickedKey 
 import { setUserDataFolder } from './paths'
 import { setupCoreSettingsHandlers } from './settings'
 import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised, holdsStoredSecret, gameKnownFolders, knownSecretValues } from './games'
-import { guardQuit } from './quitGuard'
+import { guardQuit, stopOnSignals } from './quitGuard'
 import { setupModHub, startModWatch } from './mods/hub'
 import { setupNotify, hideToTrayOnClose, notifyDiagnostics } from './notify/service'
 import { theStore as notifyStore } from './notify/state'
@@ -26,6 +26,7 @@ import { modRecoveryDone, modWorkRunning, modWorkIdle } from './mods/modWork'
 import { debugSwitchesIn } from './security/debugSwitches'
 import { earlyHeadless, runHeadlessCli, startHeadless, handleStopSignals } from './remote/headless'
 import { setupRemoteClient, closeRemoteWindows } from './remote/clientElectron'
+import { enableServerScopes } from './process/systemdScope'
 
 // vite-plugin-electron passes the dev server address when running `npm run dev`
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
@@ -59,6 +60,10 @@ if (headless && headless.command !== 'serve') runHeadlessCli(headless)
 const firstInstance = app.requestSingleInstanceLock()
 if (!firstInstance && headless) console.error(`${app.getName()} is already running on this computer (with a window or headless). Close that one first.`)
 if (!firstInstance) app.quit()
+// Linux under a systemd user manager: each game server in a systemd scope of its own, ordered
+// after the scope or service the desktop started the app in (process/systemdScope.ts). Now,
+// before Chromium may move the app into a scope of its own. Headless did this in earlyHeadless
+if (firstInstance && !headless) enableServerScopes(line => console.log(`[servers] ${line}`))
 app.on('second-instance', (_event, argv) => {
   // a join link clicked while the app is open: it comes to the front with the link
   if (joinLinkFromSecondLaunch(argv)) return
@@ -212,6 +217,9 @@ app.whenReady().then(() => {
   // (or, with the tray's "keep servers running when the window closes", hides to the tray)
   // (a mod change still being made asks too: closing half way leaves half a mod until the next start)
   if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: hideToTrayOnClose, busyWork: modWorkRunning, waitForWork: modWorkIdle })
+  // Linux: logout, shutdown or a plain kill (SIGTERM, SIGHUP) can't be asked, so the servers
+  // save and stop, then the app quits (headless has its own, below)
+  if (!headless) stopOnSignals(runningSupervised)
 
   ipcMain.handle('network:checkUpnp', async (_event, port: unknown, publicIp: unknown) => {
     const n = Number(port)

@@ -1,23 +1,30 @@
-// Game servers in a systemd scope of their own (Linux, headless mode: docs/HEADLESS.md, review O3).
+// Game servers in a systemd scope of their own (Linux, headless and desktop: docs/HEADLESS.md,
+// review O3; docs/ARCHITECTURE.md, desktop Linux).
 //
-// Under a systemd user manager Chromium sometimes moves the app into an
-// app-kestrels-nest-<pid>.scope. A server started after that is a child in the same scope, and
-// when the whole user manager goes down (shutdown, logout without linger) systemd sends SIGTERM
-// to everything in that scope, servers included, next to the app's own graceful stop. A game
-// that doesn't save on SIGTERM could lose its last minutes.
+// Under a systemd user manager the app often lives in a unit that isn't its own to manage:
+// Chromium sometimes moves it into an app-kestrels\x2dnest-<pid>.scope, and desktops start apps
+// in one too (GNOME: app-gnome-kestrels\x2dnest-<pid>.scope, KDE: app-kestrels\x2dnest@<id>.service).
+// A server started as a plain child is in the same unit, and when that unit is stopped (logout,
+// shutdown, the user manager going down) systemd sends SIGTERM to everything in it, servers
+// included, next to the app's own graceful stop. A game that doesn't save on SIGTERM could lose
+// its last minutes. (A KDE app service also kills what is left in it when the app quits, so a
+// server "kept running in the background" went with it.)
 //
 // So each server starts through `systemd-run --user --scope`: systemd-run makes a scope unit
 // (kestrels-nest-<game>-<server>-<time>.scope) for itself and then becomes the server (it execs
 // it: same PID, same pipes, same session), so the supervisor's PIDs, process groups, stop
 // methods and run records work as before. The scope is ordered Before= the app's own units
-// (the service, and the scope Chromium may have made): when the user manager goes down, systemd
-// stops the app first, the app saves and stops every server its own way, and only then the
-// server scopes, by which time they are empty. `systemctl --user stop` of the app alone never
-// touches the scopes (Before= is ordering only). With --keep-servers-on-exit the servers live on
-// in their own scopes, not in the app's.
+// (the headless service, the scope or service the desktop or Chromium put the app in): when
+// they're stopped together, systemd stops the app first, the app saves and stops every server
+// its own way, and only then the server scopes, by which time they are empty. It is also
+// ordered After= the user's D-Bus, which keeps the bus up until the app is done (Electron quits
+// on the spot when its bus goes away: review H12). Stopping the app alone never touches the
+// scopes (ordering only). Servers kept running (desktop "Keep running in background",
+// --keep-servers-on-exit) live on in their own scopes, not in the app's.
 //
 // When it can't be used (not Linux, no systemd-run, no user manager: a system unit, a distro
-// without systemd, a desktop without it), or the test start fails, the server starts as before.
+// without systemd; inside a Flatpak or Snap; Steam's Game Mode), or the test start fails, the
+// server starts as before, as a child of the app.
 
 import { execFile } from 'child_process'
 import { existsSync, readFileSync } from 'fs'
@@ -57,9 +64,22 @@ export function userManagerThere(env: NodeJS.ProcessEnv, exists: (p: string) => 
   return exists(`${rt}/systemd/private`) || exists(`${rt}/bus`)
 }
 
+// Where systemd-run is out of reach or the wrong tool, even when it's on disk: a reason to say,
+// or null. A Flatpak or Snap sandbox (its own view of the system, no say over the user's
+// units), and Steam's Game Mode (Steam Deck), where Steam looks after the app's processes
+export function scopeBlocked(env: NodeJS.ProcessEnv, exists: (p: string) => boolean): string | null {
+  if (env.FLATPAK_ID || exists('/.flatpak-info')) return 'inside a Flatpak'
+  if (env.SNAP && env.SNAP_NAME) return 'inside a Snap'
+  const desktop = `${env.XDG_CURRENT_DESKTOP || ''}:${env.XDG_SESSION_DESKTOP || ''}`
+  if (/gamescope/i.test(desktop) || env.GAMESCOPE_WAYLAND_DISPLAY || env.SteamGamepadUI === '1') return "in Steam's Game Mode"
+  return null
+}
+
 // The user-manager units a /proc/<pid>/cgroup puts the process in (the last service or scope
-// under user@<uid>.service). A session scope (session-3.scope) belongs to the system manager:
-// none
+// under user@<uid>.service): the headless service, the scope or service a desktop started the
+// app in, the scope Chromium moved it into. Their names keep systemd's escapes as they are
+// (app-gnome-kestrels\x2dnest-4242.scope). A session scope (session-3.scope) belongs to the
+// system manager: none
 export function unitsFromCgroup(text: string): string[] {
   const out: string[] = []
   for (const line of text.split('\n')) {
@@ -94,6 +114,9 @@ export function scopeCommand(o: { systemdRun: string; unit: string; description:
       // systemd-run reads the value with backslash escapes: Chromium's scope name has one
       // (app-kestrels\x2dnest-<pid>.scope), so it's doubled or the order points nowhere
       ...o.before.filter(u => UNIT.test(u)).map(u => `--property=Before=${u.replace(/\\/g, '\\\\')}`),
+      // stopped before the user's bus: with the Before= above, the bus waits for the app too
+      // (dbus-broker answers to dbus.service too; where there's no such unit it orders nothing)
+      '--property=After=dbus.socket', '--property=After=dbus.service',
       '--', o.launch.exe, ...o.launch.args,
     ],
   }
@@ -135,6 +158,8 @@ export function makeScopeLauncher(deps: ScopeDeps): ScopeLauncher & { rememberSt
     },
     async wrap(gameId, name, launch) {
       if (deps.platform !== 'linux' || deps.env.KN_NO_SERVER_SCOPE === '1') return null
+      const blocked = scopeBlocked(deps.env, deps.exists)
+      if (blocked) { say(`servers start as children of the app (${blocked})`); return null }
       const systemdRun = findSystemdRun(deps.env, deps.exists)
       if (!systemdRun || !userManagerThere(deps.env, deps.exists)) { say('servers start as children of the app (no systemd user manager here)'); return null }
       if (!(await usable(systemdRun))) { say('servers start as children of the app (systemd-run --user --scope did not work here)'); return null }
@@ -150,8 +175,9 @@ export function makeScopeLauncher(deps: ScopeDeps): ScopeLauncher & { rememberSt
 
 let launcher: (ScopeLauncher & { rememberStartUnits(): void }) | null = null
 
-// Headless mode on Linux turns it on, as early as it can (main.ts / earlyHeadless). The desktop
-// app is unchanged: its servers start as children, as before
+// Linux turns it on as early as it can, so the unit the app started in is known before
+// Chromium may move it: headless in earlyHeadless, the desktop app in main.ts. Elsewhere (and
+// before this) servers start as children, as before
 export function enableServerScopes(log?: (line: string) => void): void {
   if (process.platform !== 'linux' || launcher) return
   launcher = makeScopeLauncher({

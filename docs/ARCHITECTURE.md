@@ -114,6 +114,29 @@ under Proton); the app never edits Steam's files, so the Play tab shows the laun
 - Run records (`<game data>/run/<profile>.json`) let the next start of the app follow servers
   left running ("Keep running in background" in the quit question, `core/main/quitGuard.ts`):
   adopted when the PID is alive and runs the same program, log re-read from the start.
+- Desktop Linux, systemd scopes (branch `desktop-scopes`; HEADLESS.md review O3): under a
+  systemd user manager each server starts through `systemd-run --user --scope` (it execs the
+  server: same PID, pipes, run record, adoption), in `kestrels-nest-<game>-<server>-<time>.scope`,
+  ordered `Before=` the unit the app is in (read from `/proc/self/cgroup` at start and at each
+  server start: GNOME's `app-gnome-kestrels\x2dnest-<pid>.scope`, KDE's
+  `app-kestrels\x2dnest@<id>.service`, Chromium's `app-kestrels\x2dnest-<pid>.scope`; nothing
+  from a login session's `session-<n>.scope`) and `After=` the user's D-Bus. At logout or
+  shutdown systemd stops the app's unit first; the app gets SIGTERM (or SIGHUP), and since
+  nobody can answer the quit question then, it does what its default does without asking
+  (`stopOnSignals` in quitGuard.ts, `signalStop` in quitPlan.ts): the window goes, every
+  supervised server saves and stops its own way (80 s at most; Project Zomboid's, which the
+  quit question doesn't cover either, is left alone as before), the app quits (it first turns
+  on `--disable-gpu-process-crash-limit`: systemd signals Chromium's helpers too, and without
+  that Chromium quit 10 ms in, unable to restart its GPU process; HEADLESS.md has the details); only then does
+  systemd get to the server scopes, by then empty. The quit question itself is unchanged (Stop /
+  Keep running / Cancel); servers kept running live on in their own scopes (before, in a KDE
+  app service, they were killed with it when the app quit) and the next start adopts them as
+  before. Falls back to a plain child (as before) with no systemd-run, no user manager, inside a
+  Flatpak or Snap, in Steam's Game Mode, when a test start fails, or with `KN_NO_SERVER_SCOPE=1`;
+  the reason goes to stdout once (`[servers] ...`). Windows: unchanged. Limit: if the desktop
+  takes the display away before the app's unit is stopped, Electron quits at once (like the bus
+  in H12); the servers then keep running in their scopes until systemd stops them, or until the
+  next start adopts them.
 - `CustomServer`: the game drives its own lifecycle and hands over a `ServerController`
   (Project Zomboid: its console window survives the app closing on Windows, stopped over RCON).
 - The window uses `hub.servers.list/start/stop(gameId, profileId)` for both kinds.
@@ -519,7 +542,8 @@ Full design: docs/HEADLESS.md. What it adds to the core, all behind `--headless`
 - `SupervisorDeps.wrapLaunch` (`core/main/process/systemdScope.ts`): headless on Linux under a
   systemd user manager, each server starts through `systemd-run --user --scope` (it execs the
   server: same PID and pipes), so it is never in the scope Chromium may move the app into.
-  Off in the desktop app and wherever systemd-run can't be used.
+  The desktop app on Linux does the same (branch `desktop-scopes`, "Servers: two kinds" above).
+  Off wherever systemd-run can't be used.
 - **Rule for every branch: a new `ipcMain.handle/on` channel needs a line in
   `core/main/remote/channels.ts`** (allow, deny or guard, with the reason, and whether it only
   looks or acts: `look(...)` / `act(...)` / `guard('read' | 'act', ...)`).

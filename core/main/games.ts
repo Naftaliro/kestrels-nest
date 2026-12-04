@@ -89,7 +89,7 @@ export function controllerOf(main: GameMain): ServerController | null {
     const tap = serverAlertTap(main.id, e => { alerts.publish(e) }, id => c.labelOf(id))
     const c = supervisedController(main.server, () => contextFor(main.id), {
       killTree: pid => platform.killTree(pid),
-      // headless on Linux: each server in a systemd scope of its own (review O3)
+      // Linux under a systemd user manager: each server in a systemd scope of its own (review O3)
       wrapLaunch: (name, launch) => serverScopeLaunch(main.id, name, launch),
       onLine: (id, line) => ipc.send('server:line', id, line),
       onState: (id, state, detail) => {

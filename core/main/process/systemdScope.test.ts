@@ -4,15 +4,22 @@
 // systemd-run --scope it becomes the server in the same process (same PID, same pipes).
 
 import { describe, it, expect } from 'vitest'
-import { mkdtempSync, writeFileSync } from 'fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { findSystemdRun, makeScopeLauncher, scopeCommand, scopeUnitName, unitsFromCgroup, userManagerThere, type ScopeDeps } from './systemdScope'
-import { ProcessSupervisor } from './supervisor'
+import { findSystemdRun, makeScopeLauncher, scopeBlocked, scopeCommand, scopeUnitName, unitsFromCgroup, userManagerThere, type ScopeDeps } from './systemdScope'
+import { ProcessSupervisor, readRunRecords } from './supervisor'
 import type { ServerState } from '../../../shared/games/types'
 
 const CG_SERVICE = '0::/user.slice/user-1000.slice/user@1000.service/app.slice/kestrels-nest-headless.service\n'
 const CG_CHROMIUM = '0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-kestrels\\x2dnest-4242.scope\n'
+// the desktop app, started from the menu: GNOME puts it in a scope, KDE (Plasma 5.25+) in a
+// transient service, both with the desktop file's name escaped; from a terminal or an older
+// desktop it's in the login session (the system manager's)
+const CG_GNOME = '0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-gnome-kestrels\\x2dnest-1234.scope\n'
+const CG_KDE = '0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-kestrels\\x2dnest@0f3c9a7be4d24a51a2c3d4e5f6a7b8c9.service\n'
+const CG_KDE_PLAIN = '0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-kestrels-nest@0f3c9a7b-e4d2-4a51-a2c3-d4e5f6a7b8c9.service\n'
+const CG_SESSION = '0::/user.slice/user-1000.slice/session-2.scope\n'
 
 describe('systemd scope: the pieces', () => {
   it('finds systemd-run on PATH or where distributions put it', () => {
@@ -42,6 +49,31 @@ describe('systemd scope: the pieces', () => {
     expect(unitsFromCgroup('')).toEqual([])
   })
 
+  it('reads the desktop app\'s scope or service, escapes and all', () => {
+    expect(unitsFromCgroup(CG_GNOME)).toEqual(['app-gnome-kestrels\\x2dnest-1234.scope'])
+    expect(unitsFromCgroup(CG_KDE)).toEqual(['app-kestrels\\x2dnest@0f3c9a7be4d24a51a2c3d4e5f6a7b8c9.service'])
+    expect(unitsFromCgroup(CG_KDE_PLAIN)).toEqual(['app-kestrels-nest@0f3c9a7b-e4d2-4a51-a2c3-d4e5f6a7b8c9.service'])
+    expect(unitsFromCgroup(CG_SESSION)).toEqual([])
+    // cgroup v1 with v2 alongside (hybrid): the systemd line counts, the others are ignored
+    expect(unitsFromCgroup(`12:pids:/user.slice\n1:name=systemd:/user.slice/user-1000.slice/user@1000.service/app.slice/app-gnome-kestrels\\x2dnest-1234.scope\n0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-gnome-kestrels\\x2dnest-1234.scope\n`))
+      .toEqual(['app-gnome-kestrels\\x2dnest-1234.scope'])
+  })
+
+  it('knows where systemd-run is out of reach or the wrong tool', () => {
+    const none = () => false
+    expect(scopeBlocked({ XDG_CURRENT_DESKTOP: 'GNOME' }, none)).toBeNull()
+    expect(scopeBlocked({ XDG_CURRENT_DESKTOP: 'KDE', XDG_SESSION_DESKTOP: 'KDE' }, none)).toBeNull()
+    expect(scopeBlocked({}, p => p === '/.flatpak-info')).toMatch(/Flatpak/)
+    expect(scopeBlocked({ FLATPAK_ID: 'net.example.App' }, none)).toMatch(/Flatpak/)
+    expect(scopeBlocked({ SNAP: '/snap/kn/1', SNAP_NAME: 'kn' }, none)).toMatch(/Snap/)
+    // Steam Deck, Game Mode (gamescope session); its desktop mode is KDE and gets scopes
+    expect(scopeBlocked({ XDG_CURRENT_DESKTOP: 'gamescope' }, none)).toMatch(/Game Mode/)
+    expect(scopeBlocked({ GAMESCOPE_WAYLAND_DISPLAY: 'gamescope-0' }, none)).toMatch(/Game Mode/)
+    expect(scopeBlocked({ SteamGamepadUI: '1' }, none)).toMatch(/Game Mode/)
+    // an AppImage isn't a sandbox: systemd-run is the system's own
+    expect(scopeBlocked({ APPIMAGE: '/home/me/KN.AppImage', APPDIR: '/tmp/.mount_KN' }, none)).toBeNull()
+  })
+
   it('names each server\'s scope clearly', () => {
     expect(scopeUnitName('valheim', 'srv_Friday', 36 ** 3)).toBe('kestrels-nest-valheim-srv_Friday-1000.scope')
     expect(scopeUnitName('pz', 'My server!/..', 0)).toBe('kestrels-nest-pz-My-server-0.scope')
@@ -59,6 +91,8 @@ describe('systemd scope: the pieces', () => {
       '--user', '--scope', '--quiet', '--collect', '--unit=kestrels-nest-valheim-a-1.scope', "--description=Kestrel's Nest: valheim server a",
       // systemd-run reads the value with backslash escapes: the one in Chromium's scope name doubled
       '--property=Before=kestrels-nest-headless.service', '--property=Before=app-kestrels\\\\x2dnest-4242.scope',
+      // stopped before the user's bus, so the bus waits for the app too (review H12)
+      '--property=After=dbus.socket', '--property=After=dbus.service',
       '--', '/srv/valheim/valheim_server.x86_64', '-name', 'My "world"', '-password', 'p a$s', '--', '-x',
     ])
   })
@@ -126,6 +160,42 @@ describe('systemd scope: when it is used', () => {
     off.deps.env.KN_NO_SERVER_SCOPE = '1'
     expect(await makeScopeLauncher(off.deps).wrap('valheim', 'a', launch)).toBeNull()
     expect(off.runs).toEqual([])
+  })
+
+  it('the desktop app: ordered after the scope GNOME started it in, and the one Chromium moved it to', async () => {
+    const f = fakeDeps({ cgroup: CG_GNOME })
+    f.deps.env.XDG_CURRENT_DESKTOP = 'GNOME'
+    const l = makeScopeLauncher(f.deps)
+    l.rememberStartUnits()
+    f.setCgroup(CG_CHROMIUM)
+    const w = await l.wrap('valheim', 'friday', launch)
+    const before = w?.args.filter(a => a.startsWith('--property=Before='))
+    // the backslash doubled for systemd-run's own unescaping, or Before= names a unit that isn't there
+    expect(before).toEqual(['--property=Before=app-gnome-kestrels\\\\x2dnest-1234.scope', '--property=Before=app-kestrels\\\\x2dnest-4242.scope'])
+    expect(w?.args).toContain('--property=After=dbus.service')
+    expect(f.logs.join('\n')).toContain('stopped after app-gnome-kestrels\\x2dnest-1234.scope, app-kestrels\\x2dnest-4242.scope')
+  })
+
+  it('the desktop app: ordered after the service KDE started it in', async () => {
+    const f = fakeDeps({ cgroup: CG_KDE })
+    const l = makeScopeLauncher(f.deps)
+    l.rememberStartUnits()
+    const w = await l.wrap('valheim', 'friday', launch)
+    expect(w?.args.filter(a => a.startsWith('--property=Before='))).toEqual(['--property=Before=app-kestrels\\\\x2dnest@0f3c9a7be4d24a51a2c3d4e5f6a7b8c9.service'])
+  })
+
+  it('the desktop app: falls back in a Flatpak or Snap and in Steam\'s Game Mode, and says why once', async () => {
+    for (const env of [{ FLATPAK_ID: 'x.y.Z' }, { SNAP: '/snap/kn/1', SNAP_NAME: 'kn' }, { XDG_CURRENT_DESKTOP: 'gamescope' }]) {
+      const f = fakeDeps({ cgroup: CG_GNOME })
+      Object.assign(f.deps.env, env)
+      const l = makeScopeLauncher(f.deps)
+      expect(await l.wrap('valheim', 'a', launch)).toBeNull()
+      expect(await l.wrap('valheim', 'b', launch)).toBeNull()
+      // no test start: it isn't tried at all
+      expect(f.runs).toEqual([])
+      expect(f.logs).toHaveLength(1)
+      expect(f.logs[0]).toMatch(/children of the app \((inside a Flatpak|inside a Snap|in Steam's Game Mode)\)/)
+    }
   })
 
   it('still wraps when the app runs from a login session (no unit of its own to order against)', async () => {
@@ -202,6 +272,46 @@ describe('systemd scope: the supervisor through it', () => {
     expect(s.lines.join('\n')).toMatch(/scope kn-test-cluster-master\.scope/)
     await s.sup.stop('cluster')
     expect(s.states.at(-1)).toBe('stopped')
+  })
+
+  it('a server kept running in its own scope is found again on the next start (desktop "Keep running", --keep-servers-on-exit)', async () => {
+    const s = setup()
+    const runDir = join(s.dir, 'run')
+    const log = join(s.dir, 'server.log')
+    const detachable = join(s.dir, 'detached.js')
+    writeFileSync(detachable, `
+      const fs = require('fs')
+      fs.writeFileSync(${JSON.stringify(log)}, 'pid ' + process.pid + ' ready\\n')
+      process.on('SIGINT', () => { fs.appendFileSync(${JSON.stringify(log)}, 'World saved\\n'); setTimeout(() => process.exit(0), 50) })
+      setInterval(() => {}, 1000)
+    `)
+    const names: string[] = []
+    const make = () => new ProcessSupervisor({
+      os: 'linux', runDir, pollMs: 50,
+      killTree: async pid => { try { process.kill(pid) } catch { /* gone */ } },
+      // the PID is the server itself (systemd-run exec'd it), so its program is the server's
+      processPath: async () => NODE,
+      wrapLaunch: async (name, l) => { names.push(name); return { exe: NODE, args: [join(s.dir, 'fake-systemd-run.js'), `--unit=kn-test-${name}.scope`, '--', l.exe, ...l.args] } },
+    })
+    const first = make()
+    const h = await first.start('kept', { exe: NODE, args: [detachable], cwd: s.dir, detachable: true, stop: { method: 'sigint' } }, { readyPattern: /ready/, logFiles: [log], stopTimeoutMs: 5000 })
+    await until(() => first.state('kept') === 'running')
+    expect(names).toEqual(['kept'])
+    // the run record names the server's own program and PID, not systemd-run
+    const [rec] = readRunRecords(runDir)
+    expect(rec).toMatchObject({ profileId: 'kept', pid: h.pid, exe: NODE })
+    expect(readFileSync(log, 'utf-8')).toContain(`pid ${h.pid} ready`)
+    // the app quits with "Keep running": the server stays, the record too
+    first.release('kept')
+    expect(first.runningServers()).toEqual([])
+
+    const next = make()
+    expect(await next.adopt(rec, { readyPattern: /ready/ })).toBe(true)
+    expect(next.state('kept')).toBe('running')
+    // and the next quit with "Stop servers" (or a logout's signal) stops it its own way
+    await next.stop('kept')
+    expect(next.state('kept')).toBe('stopped')
+    expect(readRunRecords(runDir)).toEqual([])
   })
 
   it('starts it as before when the launcher says no', async () => {

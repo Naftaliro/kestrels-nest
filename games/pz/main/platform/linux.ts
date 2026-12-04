@@ -121,7 +121,7 @@ async function launchServer(o: ServerLaunch): Promise<void> {
     // no shell in between: every argument goes to start-server.sh as it is, spaces and all.
     // detached = its own session, so it keeps running when the app closes
     const launch = { exe: 'bash', args: [join(o.serverDir, 'start-server.sh'), '-servername', o.serverName, '-adminpassword', o.adminPassword, `-cachedir=${o.dataPath}`] }
-    // headless under a systemd user manager: in a scope of its own, not the app's (core review O3)
+    // under a systemd user manager: in a scope of its own, not the app's (core review O3)
     const run = (await serverScopeLaunch('pz', o.serverName, launch)) || launch
     const child = spawn(run.exe, run.args, {
       cwd: o.serverDir,

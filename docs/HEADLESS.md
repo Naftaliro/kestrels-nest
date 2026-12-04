@@ -779,14 +779,15 @@ within 120 s, then exits; with `--keep-servers-on-exit` it leaves them running i
 Both are ordered `After=dbus.socket dbus.service`: Electron quits on the spot when its message
 bus goes away, so on a shutdown or logout the app has to be stopped before the bus (review H12).
 
-**Each server in a scope of its own** (Linux, headless, under a systemd *user* manager; review
-O3). A game server starts through `systemd-run --user --scope --unit=kestrels-nest-<game>-<server>-<time>.scope
+**Each server in a scope of its own** (Linux, headless and the desktop app, under a systemd
+*user* manager; review O3). A game server starts through `systemd-run --user --scope --unit=kestrels-nest-<game>-<server>-<time>.scope
 --property=Before=<the app's units> -- <the server's own command line>`. systemd-run makes the
 scope and then *becomes* the server (exec: same PID, same pipes, same session), so stopping,
 console commands, killing the process tree, run records and adopting after a restart work as
 before. The scope is ordered `Before=` the app's service (from `KN_SYSTEMD_UNIT=%n` in the user
-unit, and the cgroup the app started in) and the `app-kestrels-nest-<pid>.scope` Chromium may
-move the app into. So:
+unit, and the cgroup the app started in) and the `app-kestrels\x2dnest-<pid>.scope` Chromium may
+move the app into, and `After=dbus.socket dbus.service`, so the user's bus also waits for the
+app (H12; the unit files have that line too). So:
 
 - `systemctl --user stop/restart kestrels-nest-headless`: only the app is signalled, as before;
   the scopes aren't touched (`Before=` only orders, it doesn't pull them along).
@@ -799,8 +800,38 @@ move the app into. So:
 When it can't be used the server starts as a child of the app, as before, and the log says why
 once: not Linux, no `systemd-run`, no user manager (the system unit, distributions without
 systemd, a desktop without it), or a test start (`systemd-run --user --scope -- true`) failed.
-`KN_NO_SERVER_SCOPE=1` turns it off. The desktop app doesn't use it (its servers start as
-before). Project Zomboid's own start (`start-server.sh`) goes the same way.
+`KN_NO_SERVER_SCOPE=1` turns it off. Project Zomboid's own start (`start-server.sh`) goes the
+same way.
+
+**The desktop app on Linux** uses the same code (branch `desktop-scopes`). Started from the
+menu, the app lives in a unit the desktop made: GNOME's `app-gnome-kestrels\x2dnest-<pid>.scope`,
+KDE's `app-kestrels\x2dnest@<id>.service` (and sometimes Chromium's own scope after that); from
+a terminal, a login session's `session-<n>.scope` (the system manager's: nothing to order
+against, the servers still get scopes of their own). The server scopes are ordered `Before=`
+those units (names read from `/proc/self/cgroup`, backslashes doubled for systemd-run). At
+logout or shutdown systemd stops the app's unit first and sends the app SIGTERM: nobody can
+answer the quit question then, so the desktop app does what its default button does, without
+asking: the window goes, every server saves and stops its own way (80 s at most), the app quits,
+and only then are the server scopes stopped, empty. SIGHUP the same. The quit question is as
+before (Stop servers / Keep running in background / Cancel); servers kept running stay in their
+own scopes (in KDE's app service they used to be killed when the app quit) and the next start
+adopts them. Also falls back inside a Flatpak or Snap and in Steam's Game Mode (Steam Deck), with
+the reason on stdout once (`[servers] ...`). Windows: unchanged.
+
+Stopping a scope signals *every* process in it, Chromium's helpers too (unlike the headless
+units' `KillMode=process`). With its zygote gone Chromium can't start a GPU process again, and
+after three failed tries it quit on the spot ("GPU process isn't usable. Goodbye."), 10 ms
+into the servers' stop (found in the WSL test below; Valheim still saved because the app's
+SIGINT had gone out first, but a game stopped by a console command or RCON would not have). So
+on SIGTERM/SIGHUP the desktop app first adds `--disable-gpu-process-crash-limit` to its own
+command line: Chromium then keeps retrying instead of giving up, which keeps one core busy
+until the app quits (closing the windows doesn't stop the retries: tried). A plain
+`kill <pid>` of the main process only touches the main process.
+
+Limits: a desktop that takes the display away before it stops the app's unit makes Electron
+quit at once (like H12's bus); the servers then keep running in their scopes and are adopted by
+the next start, or stopped by systemd when the user manager goes. Not tested on a real GNOME or
+KDE logout (WSLg has no desktop session).
 
 Stop behaviour: SIGTERM, SIGINT and SIGHUP start the stop. A second Ctrl+C quits at once; a
 repeated SIGTERM is ignored (systemd sends one more when the whole user manager goes down) so
@@ -1083,7 +1114,7 @@ compromised paired browser. Findings and what was done:
 | H12 | **The app quit when the user's D-Bus stopped.** When the user manager goes down (shutdown, logout without linger), systemd stopped the user's message bus (`dbus.service`) at the same moment as the app, and Electron quits on the spot when its bus goes away: in WSL the app was gone 13 ms after the bus, a few ms into its graceful stop, so the servers got systemd's SIGTERM instead of the app's stop (Valheim happened to save on it). It was there before roles and server scopes (the 09:37 run behind H4 shows it too); found while testing O3. | medium (data loss) | Fixed by ordering: both unit files have `After=dbus.socket dbus.service`, so systemd stops the app first and the bus only after it. Re-run in WSL (one `systemctl --user stop` of the service, Chromium's scope, `dbus.service` and the server's scope, the order a user-manager shutdown uses): the app stopped Valheim its own way (`World save (5/5) done`), the server's scope ended empty, then the service, then the bus. If the bus still goes away some other way (it crashes, or a unit file without that line), the app quits at once as before: the servers keep running in their own scopes and the service's restart adopts them, as after any crash (section 5, Servers across restarts). |
 | O1 | **Paired = trusted.** A paired browser can start/stop servers, install mods, edit configs and run console commands on game servers. | fixed (roles) | Devices are full access or view only (section 3, Roles). A view-only device can only call channels that look, enforced in the dispatcher; every rule says read or act and a test fails when one doesn't; secrets are cut out of events for everyone and out of answers for viewers. Full access is still "what a person at the app can do": pair only your own devices with it. |
 | O2 | **Self-signed certificate.** The first visit shows a warning; a user who clicks through without comparing the fingerprint can be MITM'd on that first visit. | accepted | Printed fingerprint on every start and in `--pair`. Behind Tailscale, `--bind` to the Tailscale address (WireGuard already encrypts). |
-| O3 | **Chromium's systemd scope.** Under a systemd *user* manager Chromium sometimes moves itself into an `app-kestrels-nest-<pid>.scope` (2 of 4 starts in WSL); game servers started then were in that scope too. `systemctl --user stop/restart` was unaffected (only the app is signalled, servers saved: tested). But when the whole user manager goes down (shutdown, logout without linger), systemd also sent SIGTERM straight to everything in the scope, game servers included, next to the app's own graceful stop. | fixed | Each server starts in a scope of its own through `systemd-run --user --scope`, ordered after the app's units (section 5, systemd), so the app's graceful stop comes first and nothing else signals the servers. Moving the app back into the service's cgroup was the other option: it races Chromium's own move and has to move every Chromium helper process, so it wasn't taken. Falls back to the old start where systemd-run or a user manager isn't there (the system unit has no user bus, so no Chromium scope either). Tested in WSL, section 8 (and H12, found on the way). |
+| O3 | **Chromium's systemd scope.** Under a systemd *user* manager Chromium sometimes moves itself into an `app-kestrels-nest-<pid>.scope` (2 of 4 starts in WSL); game servers started then were in that scope too. `systemctl --user stop/restart` was unaffected (only the app is signalled, servers saved: tested). But when the whole user manager goes down (shutdown, logout without linger), systemd also sent SIGTERM straight to everything in the scope, game servers included, next to the app's own graceful stop. | fixed | Each server starts in a scope of its own through `systemd-run --user --scope`, ordered after the app's units (section 5, systemd), so the app's graceful stop comes first and nothing else signals the servers. Moving the app back into the service's cgroup was the other option: it races Chromium's own move and has to move every Chromium helper process, so it wasn't taken. Falls back to the old start where systemd-run or a user manager isn't there (the system unit has no user bus, so no Chromium scope either). Tested in WSL, section 8 (and H12, found on the way). The desktop app on Linux does the same since branch `desktop-scopes` (section 5, systemd, "The desktop app on Linux"): its servers are ordered after the scope or service the desktop started it in (GNOME, KDE) and after D-Bus, a SIGTERM or SIGHUP stops its servers without the quit question, and it also falls back in a Flatpak, a Snap and Steam's Game Mode. |
 | O4 | **Secrets without a keyring.** On a headless Linux box `safeStorage` has no keyring, so secrets are in a 0600 file. | accepted | The same fallback as the desktop app without a keyring; the box's disk encryption covers it. |
 
 ## 8. Tests and checks
@@ -1124,6 +1155,40 @@ compromised paired browser. Findings and what was done:
   session ended) killed the app 30 ms into its stop (H12). Not tested: a real shutdown of the
   box, a distribution without systemd, the system unit (both fall back to the old start: unit
   tests), Project Zomboid (never started in tests).
+- Desktop server scopes, unit tests (branch `desktop-scopes`): the desktop app's unit from its
+  cgroup (GNOME `app-gnome-kestrels\x2dnest-1234.scope`, KDE `app-kestrels\x2dnest@<id>.service`
+  escaped and plain, a login session, cgroup v1+v2 hybrid), `Before=` with the backslash doubled
+  for both the desktop's and Chromium's scope, `After=` D-Bus, the Flatpak / Snap / Game Mode
+  fallbacks (no test start, said once), a detachable server through the stand-in systemd-run:
+  its run record names the server's own program and PID, "Keep running" leaves it, the next
+  supervisor adopts and stops it (`systemdScope.test.ts`); the signal stop: hides, stops every
+  server without asking, one server's error doesn't block the rest, a repeated signal is ignored,
+  quits once, gives up waiting after a while (`core/main/quitPlan.test.ts`).
+- Desktop server scopes in WSL (2026-12-04, Ubuntu, systemd 259, WSLg display, no linger, a WSL
+  session kept open). The desktop app (unpacked build of the branch, with its window) was started
+  inside `systemd-run --user --scope --unit=app-test-kestrels\x2dnest-<n>.scope`, standing in for
+  a desktop launcher; Valheim (port 2456, `-public 0`) started over CDP. (a) Valheim ran in
+  `kestrels-nest-valheim-s-<id>-<time>.scope`, the Electron main process its parent, its own
+  session; the scope had `Before="app-test-kestrels\\x2dnest-<n>.scope"` (and Chromium's
+  `app-kestrels\\x2dnest-<pid>.scope` too in the runs where Chromium moved the main process, 7
+  of 9 starts) and `After=dbus.socket dbus.service`. (b) One `systemctl --user stop` of the
+  app's scope(s) and the server's scope: in the first run Chromium died 10 ms in ("GPU process
+  isn't usable", see above); Valheim saved anyway thanks to the app's SIGINT, then got systemd's
+  SIGTERM 30 ms later. With the fix, three runs (one with `dbus.service` in the same
+  transaction): the app logged `SIGTERM: stopping 1 server(s)`, Valheim saved (`World save (5/5)
+  done`) and exited, its scope ended empty with no "Stopping" from systemd, the bus stopped only
+  after that, then the app's scope; nothing left over, about 3 s. (c) SIGKILL to everything in
+  the app's scopes (a crash): Valheim kept running in its own scope (before, in the app's scope,
+  it would have been killed with it). The next start (in a new scope) showed it `running` (adopted
+  from its run record); stopping it from the app saved the world, and in another run stopping
+  only the app's scope made the app stop the adopted server (`World save (5/5) done`) before it
+  quit. Not tested: the "Keep running in background" button itself (a native dialog; the unit
+  test covers release and adoption), a real GNOME/KDE logout or shutdown.
+- Found on the way, not changed here: a game server started by the app inherits some of
+  Chromium's open files (seen in WSL: the dev debug port's listening socket, a
+  `/dev/shm/.org.chromium.*` file), with or without scopes, because Electron's main process
+  leaves them open across exec. The packaged app has no debug port; the rest is harmless but
+  could be closed.
 - View-only role end to end (Windows, `npx electron . --headless` with a test data folder,
   headless Chrome over CDP, one full and one view-only browser, 22 checks): the badge, greyed-out
   buttons with the tip (and nothing greyed for the full browser), tabs still usable, a greyed
