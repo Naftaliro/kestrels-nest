@@ -292,3 +292,10 @@ Logs: C:\KNTest\satisfactory\real-test.log (earlier failing runs real-test-run1.
 the three issues fixed above: joinable, VerifyAuthenticationToken, Game.ini).
 `%LOCALAPPDATA%\FactoryGame` did not exist before this branch's first run; it held only the
 test's files afterwards (manifest-after-real-test.txt) and was deleted.
+
+App checks (same day, after merging main): `npm run dev` with ELECTRON_ENABLE_LOGGING and a
+throwaway HOME/APPDATA/LOCALAPPDATA seeded with the real test's server, plus an Electron with its
+own --user-data-dir on the same dev server walking every Satisfactory page: no renderer errors.
+Packaged app (`vite build` + `scripts/build.mjs --win --dir`) with a throwaway --user-data-dir
+opened on the Satisfactory overview; no error lines. No server was started by either.
+Screenshots: C:\KNTest\satisfactory\shots.
