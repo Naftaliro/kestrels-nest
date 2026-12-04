@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { parseLine, cleanLine, TerrariaLogTracker, READY_PATTERN, CRASH_PATTERNS, playingCount } from './logParser'
+import { parseLine, cleanLine, TerrariaLogTracker, READY_PATTERN, CRASH_PATTERNS, playingCount, keepProgressLine } from './logParser'
 
 const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', name), 'utf-8').split(/\r?\n/)
 
@@ -76,5 +76,15 @@ describe('players and problems (the game\'s own text)', () => {
     expect(playingCount('3 players connected.')).toBe(3)
     expect(playingCount('1 player connected.')).toBe(1)
     expect(parseLine('Generation of 4200x1200 Corruption world with seed 941248769 completed in 0m 10s 285ms')).toEqual([{ kind: 'world-generated', summary: '4200x1200 Corruption world with seed 941248769' }])
+  })
+})
+
+describe('world generation progress', () => {
+  it('keeps a line per step and per 10%, not per 0.1%', () => {
+    const last = {}
+    const lines = ['0.0% -  - 0.0%', ...Array.from({ length: 300 }, (_, i) => `${(i / 10).toFixed(1)}% - Generating world terrain - ${(i / 3).toFixed(1)}%`), '30.0% - Adding sand - 0.0%']
+    const kept = lines.filter(l => keepProgressLine(l, last))
+    expect(kept).toEqual(['0.0% -  - 0.0%', '0.0% - Generating world terrain - 0.0%', '10.0% - Generating world terrain - 33.3%', '20.0% - Generating world terrain - 66.7%', '30.0% - Adding sand - 0.0%'])
+    expect(keepProgressLine('Server started', last)).toBeNull()
   })
 })

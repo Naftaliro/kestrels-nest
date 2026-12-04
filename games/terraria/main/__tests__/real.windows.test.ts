@@ -169,7 +169,9 @@ describe.skipIf(!run)('Terraria on a real Windows machine', () => {
     expect(mh).toMatchObject({ name: 'GH Modded', version: 279, size: 'small' })
     expect(existsSync(ml.worldPath.replace(/\.wld$/, '.twld'))).toBe(true)
     const tlog = readFileSync(join(dataDir, 'servers', m.id, 'logs', 'server.log'), 'utf-8')
-    expect(tlog).toMatch(/AutoTrash/)
+    // stdout shows the display name, tModLoader's own log the internal one
+    expect(tlog).toMatch(/Adding Content: Auto Trash v0\.8\.1\.1/)
+    expect(tlog.split(/\r?\n/).filter(l => /Generating world terrain/.test(l)).length).toBeLessThan(20)
     await waitFor('tml stop snapshot', () => snapshotList(ctx, m.id).some(x => x.reason === 'stop'), 60_000)
     const ms = snapshotList(ctx, m.id).find(x => x.reason === 'stop')!
     expect(ms.files).toBeGreaterThanOrEqual(3)

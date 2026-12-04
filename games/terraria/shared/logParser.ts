@@ -132,3 +132,18 @@ export function playingCount(line: string): number | null {
   const m = s.match(/^(\d+) players connected\.$/)
   return m ? Number(m[1]) : null
 }
+
+/**
+ * World generation prints a line for every 0.1% ("12.3% - Generating world terrain - 45.6%"):
+ * thousands for one world. Keep a line only when the step changes or the total passes another
+ * 10%; null means it isn't a progress line at all.
+ */
+export function keepProgressLine(line: string, last: { stage?: string; tenth?: number }): boolean | null {
+  const m = cleanLine(line).match(/^(\d{1,3}(?:\.\d)?)% - (.*?) - \d{1,3}(?:\.\d)?%$/)
+  if (!m) return null
+  const tenth = Math.floor(Number(m[1]) / 10)
+  const keep = m[2] !== last.stage || tenth !== last.tenth
+  last.stage = m[2]
+  last.tenth = tenth
+  return keep
+}

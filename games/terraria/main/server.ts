@@ -9,7 +9,7 @@ import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, re
 import { join } from 'path'
 import type { CoreContext, LaunchSpec, PlayerInfo, PreStartProblem, ServerEvent, ServerProfileBase, ServerState, SupervisedServer } from '../../../shared/games/types'
 import { buildLaunch } from '../shared/launch'
-import { CRASH_PATTERNS, READY_PATTERN, TerrariaLogTracker } from '../shared/logParser'
+import { CRASH_PATTERNS, READY_PATTERN, TerrariaLogTracker, keepProgressLine } from '../shared/logParser'
 import { layoutOf, portClash, serverPorts, type StoredServer } from '../shared/storedServer'
 import { preStartProblems, PROBLEM } from '../shared/preStart'
 import { planAutocreate, SIZE_CODE } from '../shared/worldGen'
@@ -40,6 +40,7 @@ const trackers = new Map<string, TerrariaLogTracker>()
 const timers = new Map<string, ReturnType<typeof setInterval>>()
 const lastSnap = new Map<string, number>()
 const playedSince = new Map<string, boolean>()
+const progress = new Map<string, { stage?: string; tenth?: number }>()
 
 export function platformOf(ctx: CoreContext): ServerPlatform {
   if (ctx.os === 'darwin') throw new Error('Terraria servers run on Windows and Linux here.')
@@ -144,7 +145,12 @@ export function prepare(ctx: CoreContext, s: StoredServer) {
 export function eventsOf(id: string, line: string, logFile?: string): ServerEvent[] {
   let t = trackers.get(id)
   if (!t) { t = new TerrariaLogTracker(); trackers.set(id, t) }
-  if (logFile) logLine(logFile, line)
+  if (logFile) {
+    let p = progress.get(id)
+    if (!p) { p = {}; progress.set(id, p) }
+    // world generation's thousands of progress lines: one per step and per 10%
+    if (keepProgressLine(line, p) !== false) logLine(logFile, line)
+  }
   return t.feed(line)
 }
 

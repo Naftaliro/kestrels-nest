@@ -145,8 +145,10 @@ them.
   - Vanilla or modded and the versions.
   - The exact mod list (Workshop ids, versions and internal names).
   - Using a code adds the server to the Play tab and, for a modded server, turns on the same list in the player's tModLoader (backed up first).
-- **Firewall.** The core's firewall rules are UDP-only and Terraria uses TCP 7777, so the app
-  doesn't add a rule. Windows asks on the first start, and the Server tab says what to forward.
+- **Firewall.** The core's firewall rules are UDP-only for now and Terraria uses TCP 7777, so
+  Terraria has no firewall entries yet. Windows asks on the first start, and the Server tab says
+  what to forward. TCP support is being added to the core on another branch. Once it lands,
+  Terraria should list each server's program with TCP 7777 (its port) in `firewallEntries`.
 
 ## 5. Real-test evidence (Windows 11, 2026-12-03)
 
