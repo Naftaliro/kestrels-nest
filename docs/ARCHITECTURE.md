@@ -488,3 +488,14 @@ What changed in the core contract and behaviour (details per finding: docs/REVIE
   (`core/main/security/debugSwitches.ts`); unpackaged runs keep them.
 - **Window bundle**: `core/ui/windowBundle.test.ts` fails if anything reachable from
   `core/ui/main.tsx` imports Node or Electron main modules.
+
+## Satisfactory: a server run through its HTTPS API (branch `satisfactory`)
+
+- **Pinned HTTPS** (`core/main/net/pinnedHttps.ts`): `pinnedRequest(url, {method, headers, body,
+  timeoutMs, maxBytes, checkCert})` for game servers with a self-signed certificate. Local and LAN
+  addresses only; the TLS check is replaced by `checkCert(cert)`, called with the certificate's
+  sha256 fingerprints (DER, SPKI DER, SPKI PEM) **before** the request is written, so nothing
+  reaches a certificate the game didn't accept. Errors are `PinnedHttpsError` with a kind
+  (not-allowed, offline, timeout, certificate, too-big). Tested with a throwaway certificate.
+- The rest is in the game: the SupervisedServer's `adminApi` claims the server, makes or loads
+  the world after "running", and stops it with SaveGame + Shutdown. No other core change.

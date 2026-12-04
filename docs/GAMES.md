@@ -12,7 +12,7 @@ Goal: support every game we reasonably can. A full researched catalog lives in `
 | 5 | **Lethal Company** | no (hosted in the game) | Thunderstore / BepInEx | mod .cfg | save copies | ready (branch thunderstore-games) |
 | 6 | **R.E.P.O.** | no (hosted in the game) | Thunderstore / BepInEx | mod .cfg | save copies | ready (branch thunderstore-games) |
 | | 7 Days to Die | yes | | | | candidate |
-| | Satisfactory | yes | | | | candidate |
+| 8 | **Satisfactory** | yes (SteamCMD 1690800, claimed and run through its HTTPS API) | ficsit.app (server mods; players get the list in the share code) | API options + Engine.ini | per-world snapshots (shared saves folder) | ready (branch satisfactory) |
 | 7 | **Terraria** (vanilla + tModLoader) | yes (terraria.org zip / tModLoader GitHub release) | Steam Workshop (tModLoader) | serverconfig.txt | worlds (.wld + .twld) | ready (branch terraria) |
 | | Assetto Corsa | yes | | | | candidate |
 | | CS2 (community server only) | yes | | | | candidate |
@@ -41,3 +41,14 @@ A Knox Launcher install on the same PC is offered once ("We found Knox Launcher.
 servers, backups and settings over?"). Servers keep their worlds and backups where Knox had them
 (nothing is copied), Knox keeps working, and it can be undone. Client mod profiles
 (mod-profiles.json) are the app's own; Knox had none, so nothing comes over for them.
+
+## Satisfactory (branch `satisfactory`)
+- Dedicated server (SteamCMD 1690800, anonymous, Windows and Linux): created, claimed, given a
+  world and stopped (save, then shutdown) through the server's HTTPS API, with the certificate
+  pinned. Players from the API, options and advanced game settings through the API, the player
+  limit written before every start, a few Engine.ini lines in the config editor.
+- Saves: every server on a PC shares one saves folder, so snapshots and restore work per world
+  (session); upload and download through the API.
+- Mods: ficsit.app server mods with dependencies (SML included); the share code carries the list
+  and the Play tab shows each player what to get. Installing player mods from the app: planned.
+- Epic version out of scope. Details: docs/SATISFACTORY.md.
