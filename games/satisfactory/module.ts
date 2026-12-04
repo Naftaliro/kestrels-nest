@@ -1,0 +1,57 @@
+// Satisfactory: dedicated servers (install, set up and claimed by the app, started, stopped
+// by saving through the server's HTTPS API), the server's options and game settings, a few
+// ini settings, snapshots of the server's world, save upload and download, ficsit.app server
+// mods with their dependencies, and share codes that carry the mod list. Pure logic in
+// games/satisfactory/shared, the main side in games/satisfactory/main, the screens in
+// games/satisfactory/ui. Research: docs/SATISFACTORY.md.
+
+import type { GameDescriptor } from '../../shared/games/types'
+import { SATISFACTORY_CLIENT_APP_ID, SATISFACTORY_SERVER_APP_ID } from './shared/constants'
+import { SATISFACTORY_SERVER_TEMPLATE } from './shared/serverTemplate'
+import { ENGINE_INI_SCHEMA, GAME_INI_SCHEMA } from './shared/settings'
+
+const PLAYER_MODS_NOTE = 'Server mods are installed here from ficsit.app. Players need the same mods: the share code lists them and the Play tab shows what each player is missing. Installing them on players\' PCs from the app is planned; until then players use the Satisfactory Mod Manager.'
+
+export const satisfactoryGame: GameDescriptor = {
+  id: 'satisfactory',
+  name: 'Satisfactory',
+  status: 'ready',
+  art: { accent: 'yellow', initials: 'SF', tagline: 'Build factories on an alien planet, together.' },
+  steamAppId: SATISFACTORY_CLIENT_APP_ID,
+  serverSteamAppId: SATISFACTORY_SERVER_APP_ID,
+  serverAnonymous: true,
+  // the game is Windows-only (Linux: Proton; the Epic version isn't supported); the dedicated
+  // server has native Windows and Linux builds, and server mods (SML) run on both
+  platforms: {
+    win32: { client: 'native', server: 'native', mods: 'native', note: PLAYER_MODS_NOTE },
+    linux: { client: 'proton', server: 'native', mods: 'native', note: PLAYER_MODS_NOTE },
+  },
+  capabilities: ['launch', 'server', 'mods', 'configs', 'saves', 'share'],
+  detect: {
+    steamFolder: 'Satisfactory',
+    markers: { win32: ['FactoryGameSteam.exe', 'FactoryGame.exe'], linux: ['FactoryGameSteam.exe', 'FactoryGame.exe'] },
+    serverMarkers: { win32: ['FactoryServer.exe'], linux: ['FactoryServer.sh'] },
+  },
+  server: { defaultPorts: SATISFACTORY_SERVER_TEMPLATE.ports },
+  mods: { sources: ['custom'] },
+  configs: {
+    files: [
+      {
+        id: 'game', label: 'Players (Game.ini)', format: 'ini', scope: 'server', schema: GAME_INI_SCHEMA, writeWhen: 'stopped',
+        help: 'How many players fit. The server reads it when it starts and may write its ini files back when it stops, so change it while it\'s stopped.',
+      },
+      {
+        id: 'engine', label: 'Saves and network (Engine.ini)', format: 'ini', scope: 'server', schema: ENGINE_INI_SCHEMA, writeWhen: 'stopped',
+        help: 'How many autosaves are kept, and network timing. Change it while the server is stopped.',
+      },
+    ],
+  },
+  roadmap: {
+    launch: 'Start Satisfactory and join your friends in one click.',
+    server: 'Host your own factory for friends.',
+    mods: 'Server mods from ficsit.app, with everything they need.',
+    configs: 'The server\'s options and game settings in simple forms.',
+    saves: 'Snapshots of your factory you can go back to.',
+    share: 'One code with the address and the mod list for your friends.',
+  },
+}

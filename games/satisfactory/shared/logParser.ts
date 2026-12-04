@@ -5,7 +5,8 @@
 //
 //   LogServer: Display: Server API listening on 127.0.0.1:7777          the API is up (ready)
 //   LogServer: Warning: SHA256:hJ2CVWxk...=                             its certificate's fingerprint
-//   LogServer: Display: Server startup time elapsed and saving/level loading is done ...
+//   LogServer: Display: Server startup time elapsed and saving/level loading is done ...  (joinable once
+//                                                                       the real map is loading)
 //   LogServer: Display: Shutting down the server as per Remote Request from Admin at (127.0.0.1)
 //   LogNet: Join succeeded: <player>                                    (log file only; UE's own line)
 //
@@ -19,6 +20,8 @@ export const READY_PATTERN = /LogServer: Display: Server API listening on/
 const FINGERPRINT = /LogServer: Warning: SHA256:([A-Za-z0-9+/=]{40,64})\s*$/
 const LISTENING = /Server API listening on '?([0-9.:\[\]a-fA-F]+):(\d+)'?/
 const WORLD_LOADED = /saving\/level loading is done/
+// the real map (a server without a world yet sits on a small entry map, and says "loading is done" for that too)
+const WORLD_MAP = /\/Game\/FactoryGame\/Map\/GameLevel01\/Persistent_Level/
 const JOIN = /LogNet: Join succeeded: (.+?)\s*$/
 const REMOTE_SHUTDOWN = /Shutting down the server as per Remote Request/
 const PROBLEMS: Array<{ re: RegExp; message: string; fatal?: boolean }> = [
@@ -35,6 +38,7 @@ export function stripLogPrefix(line: string): string {
 export class SatisfactoryLogTracker {
   apiUp = false
   worldLoaded = false
+  inWorld = false
   fingerprint: string | null = null
   listening: { address: string; port: number } | null = null
   remoteShutdown = false
@@ -52,13 +56,14 @@ export class SatisfactoryLogTracker {
       if (m) this.listening = { address: m[1], port: Number(m[2]) }
       if (!this.apiUp) { this.apiUp = true; out.push({ kind: 'ready' }) }
     }
-    if (WORLD_LOADED.test(line) && !this.worldLoaded) { this.worldLoaded = true; out.push({ kind: 'joinable' }) }
+    if (WORLD_MAP.test(line)) this.inWorld = true
+    if (WORLD_LOADED.test(line) && this.inWorld && !this.worldLoaded) { this.worldLoaded = true; out.push({ kind: 'joinable' }) }
     if (REMOTE_SHUTDOWN.test(line)) this.remoteShutdown = true
     const j = line.match(JOIN)
     if (j) {
       const name = j[1].slice(0, 64)
-      this.players.push(name)
-      out.push({ kind: 'player-joined', name })
+      // the core's player poller reports joins (the API has the count): names only here
+      if (!this.players.includes(name)) this.players.push(name)
     }
     for (const p of PROBLEMS) {
       if (p.re.test(line) && !this.problems.includes(p.message)) {

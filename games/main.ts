@@ -8,5 +8,6 @@ import { palworldMain } from './palworld/main'
 import { lethalCompanyMain } from './lethalcompany/main'
 import { repoMain } from './repo/main'
 import { terrariaMain } from './terraria/main'
+import { satisfactoryMain } from './satisfactory/main'
 
-export const GAME_MAINS: readonly GameMain[] = [pzMain, valheimMain, palworldMain, lethalCompanyMain, repoMain, terrariaMain]
+export const GAME_MAINS: readonly GameMain[] = [pzMain, valheimMain, palworldMain, lethalCompanyMain, repoMain, terrariaMain, satisfactoryMain]

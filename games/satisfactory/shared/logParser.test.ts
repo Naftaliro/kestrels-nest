@@ -20,6 +20,13 @@ describe('the real stdout capture', () => {
     expect(t.problems).toEqual([])
   })
 
+  it('the entry map a new server sits on is not a world (joinable only after the real map)', () => {
+    const t = new SatisfactoryLogTracker()
+    const firstLoaded = CAPTURE.findIndex(l => /level loading is done/.test(l))
+    const before = CAPTURE.slice(0, firstLoaded + 1).flatMap(l => t.feed(l))
+    expect(before.some(e => e.kind === 'joinable')).toBe(false)
+  })
+
   it('ready comes from a line the capture really has', () => {
     expect(CAPTURE.some(l => READY_PATTERN.test(l))).toBe(true)
   })
@@ -32,7 +39,7 @@ describe('the log file (timestamped lines)', () => {
     t.feed('[2026.12.04-14.56.51:237][  0]LogServer: Display: Server API listening on 127.0.0.1:7777')
     // the same line from stdout too: still one ready
     expect(t.feed('LogServer: Display: Server API listening on 127.0.0.1:7777')).toEqual([])
-    expect(t.feed('[2026.12.04-15.00.00:000][ 99]LogNet: Join succeeded: Pioneer One')).toEqual([{ kind: 'player-joined', name: 'Pioneer One' }])
+    expect(t.feed('[2026.12.04-15.00.00:000][ 99]LogNet: Join succeeded: Pioneer One')).toEqual([])
     t.feed('LogNet: Join succeeded: Second')
     expect(t.trimPlayers(1)).toEqual(['Pioneer One'])
     expect(t.players).toEqual(['Second'])
