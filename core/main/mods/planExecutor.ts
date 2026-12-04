@@ -28,6 +28,9 @@ export interface ExecuteOptions {
   keepUndo?: number
   label?: string
   os?: HostOS
+  // files the plan doesn't change but that belong with it (a mod set's own list): copied into
+  // the undo folder first, put back by undoPlan
+  keep?: string[]
 }
 
 type JournalEntry =
@@ -53,6 +56,7 @@ export interface UndoInfo {
   label?: string
   target: string
   done: boolean
+  kept?: Array<{ path: string; saved: string }>
 }
 
 const hostOs = (): HostOS => (process.platform === 'win32' ? 'windows' : 'linux')
@@ -177,7 +181,14 @@ async function runPlan(plan: ModInstallPlan, o: ExecuteOptions): Promise<PlanRes
   const id = newId()
   const dir = join(o.undoDir, id)
   mkdirSync(join(dir, 'saved'), { recursive: true })
-  const info: UndoInfo = { id, createdAt: new Date().toISOString(), target: base, done: false, ...(o.label ? { label: o.label } : {}) }
+  const kept: Array<{ path: string; saved: string }> = []
+  for (const [i, p] of (o.keep || []).entries()) {
+    if (!existsSync(p) || !insideRoots(p, o.allowedRoots, o.os || hostOs())) continue
+    const saved = join(dir, `kept-${i}`)
+    await fsp.copyFile(p, saved)
+    kept.push({ path: p, saved })
+  }
+  const info: UndoInfo = { id, createdAt: new Date().toISOString(), target: base, done: false, ...(o.label ? { label: o.label } : {}), ...(kept.length ? { kept } : {}) }
   await fsp.writeFile(join(dir, 'info.json'), JSON.stringify(info, null, 2))
   const j = new Journal(dir)
   let n = 0
@@ -268,8 +279,21 @@ export async function undoPlan(undoDir: string, id: string): Promise<void> {
   if (!/^[A-Za-z0-9-]+$/.test(id)) throw new Error('Unknown change.')
   const dir = join(undoDir, id)
   if (!existsSync(join(dir, 'info.json'))) throw new Error('That change can no longer be undone.')
+  let info: UndoInfo | null = null
+  try { info = JSON.parse(readFileSync(join(dir, 'info.json'), 'utf-8')) as UndoInfo } catch { /* old or broken: files only */ }
   await rollback(readJournal(dir))
+  for (const k of info?.kept || []) {
+    if (k.saved.startsWith(dir) && existsSync(k.saved)) await fsp.copyFile(k.saved, k.path).catch(() => undefined)
+  }
   rmSync(dir, { recursive: true, force: true })
+}
+
+// "Undo last change" from the window: only the newest finished change in that undo folder
+// (undoing an older one would delete files a newer change wrote)
+export async function undoLatestPlan(undoDir: string, id: string): Promise<void> {
+  const newest = listUndo(undoDir)[0]
+  if (!newest || newest.id !== id) throw new Error('Only the most recent mod change can be undone.')
+  await undoPlan(undoDir, id)
 }
 
 // An interrupted plan (the app was closed half way) is put back the next time: the core calls
