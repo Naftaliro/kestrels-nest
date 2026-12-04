@@ -13,7 +13,7 @@ const ROOT = join(__dirname, '..')
 
 describe('game registry', () => {
   it('has Project Zomboid, Valheim, Palworld, Lethal Company, R.E.P.O. and Terraria ready', () => {
-    expect(GAMES.map(g => g.id)).toEqual(['pz', 'valheim', 'palworld', 'lethalcompany', 'repo', 'terraria'])
+    expect(GAMES.map(g => g.id)).toEqual(['pz', 'valheim', 'palworld', 'lethalcompany', 'repo', 'terraria', 'sevendays'])
     expect(gameById('palworld')?.status).toBe('ready')
     expect(gameById('pz')?.status).toBe('ready')
     expect(gameById('valheim')?.status).toBe('ready')
@@ -110,7 +110,8 @@ describe.each(GAMES.map(g => [g.id, g] as const))('the contract: %s', (_id, game
       if (file.schema) {
         expect(schemaProblems(file.schema), `${game.id}/${file.id}`).toEqual([])
         // a schema is only useful if the form can write the format back
-        expect(codecFor(file.format), `${game.id}/${file.id} has a schema but no codec for ${file.format}`).not.toBeNull()
+        // (or the game's main side brings its own: gameCodec)
+        if (!file.gameCodec) expect(codecFor(file.format), `${game.id}/${file.id} has a schema but no codec for ${file.format}`).not.toBeNull()
       }
     }
   })
