@@ -12,13 +12,14 @@ import type { GameDescriptor } from '../shared/games/types'
 const ROOT = join(__dirname, '..')
 
 describe('game registry', () => {
-  it('has Project Zomboid, Valheim, Palworld, Lethal Company and R.E.P.O. ready', () => {
-    expect(GAMES.map(g => g.id)).toEqual(['pz', 'valheim', 'palworld', 'lethalcompany', 'repo'])
+  it('has Project Zomboid, Valheim, Palworld, Lethal Company, R.E.P.O. and Terraria ready', () => {
+    expect(GAMES.map(g => g.id)).toEqual(['pz', 'valheim', 'palworld', 'lethalcompany', 'repo', 'terraria'])
     expect(gameById('palworld')?.status).toBe('ready')
     expect(gameById('pz')?.status).toBe('ready')
     expect(gameById('valheim')?.status).toBe('ready')
     expect(gameById('lethalcompany')?.status).toBe('ready')
     expect(gameById('repo')?.status).toBe('ready')
+    expect(gameById('terraria')?.status).toBe('ready')
     expect(gameById('nope')).toBeUndefined()
   })
 
