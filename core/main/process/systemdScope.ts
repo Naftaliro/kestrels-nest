@@ -91,7 +91,9 @@ export function scopeCommand(o: { systemdRun: string; unit: string; description:
       '--user', '--scope', '--quiet', '--collect',
       `--unit=${o.unit}`,
       `--description=${o.description}`,
-      ...o.before.filter(u => UNIT.test(u)).map(u => `--property=Before=${u}`),
+      // systemd-run reads the value with backslash escapes: Chromium's scope name has one
+      // (app-kestrels\x2dnest-<pid>.scope), so it's doubled or the order points nowhere
+      ...o.before.filter(u => UNIT.test(u)).map(u => `--property=Before=${u.replace(/\\/g, '\\\\')}`),
       '--', o.launch.exe, ...o.launch.args,
     ],
   }

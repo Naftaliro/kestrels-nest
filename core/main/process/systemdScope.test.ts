@@ -57,7 +57,8 @@ describe('systemd scope: the pieces', () => {
     expect(c.exe).toBe('/usr/bin/systemd-run')
     expect(c.args).toEqual([
       '--user', '--scope', '--quiet', '--collect', '--unit=kestrels-nest-valheim-a-1.scope', "--description=Kestrel's Nest: valheim server a",
-      '--property=Before=kestrels-nest-headless.service', '--property=Before=app-kestrels\\x2dnest-4242.scope',
+      // systemd-run reads the value with backslash escapes: the one in Chromium's scope name doubled
+      '--property=Before=kestrels-nest-headless.service', '--property=Before=app-kestrels\\\\x2dnest-4242.scope',
       '--', '/srv/valheim/valheim_server.x86_64', '-name', 'My "world"', '-password', 'p a$s', '--', '-x',
     ])
   })
@@ -92,7 +93,7 @@ describe('systemd scope: when it is used', () => {
     const w = await l.wrap('valheim', 'friday', launch)
     expect(w?.exe).toBe('/usr/bin/systemd-run')
     expect(w?.args).toContain('--property=Before=kestrels-nest-headless.service')
-    expect(w?.args).toContain('--property=Before=app-kestrels\\x2dnest-4242.scope')
+    expect(w?.args).toContain('--property=Before=app-kestrels\\\\x2dnest-4242.scope')
     expect(w?.args.slice(-3)).toEqual(['/srv/v/valheim_server.x86_64', '-name', 'x'])
     // one test start first, then it's remembered for a while
     expect(f.runs).toHaveLength(1)

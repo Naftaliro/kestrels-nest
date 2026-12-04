@@ -14,7 +14,9 @@
 [Unit]
 Description=Kestrel's Nest (headless)
 Wants=network-online.target
-After=network-online.target
+# After D-Bus: on shutdown systemd then stops the app before the message bus (Electron quits
+# on the spot when the bus goes away, before it could save the servers)
+After=network-online.target dbus.socket dbus.service
 
 [Service]
 Type=simple
