@@ -10,8 +10,10 @@ import { codeFromPaste as codeFromInput } from '../../../shared/links'
 import { GameIcon } from '../library/GameArt'
 import { useShell } from '../store'
 import { Button, ErrorPanel, toast } from '../ds'
+import { SharePreviewList } from '../share/SharePreviewList'
+import type { SharePreview } from '../../../shared/share/preview'
 
-interface Preview { gameId: string; gameName: string; lines: string[] }
+interface Preview { gameId: string; gameName: string; lines: string[]; items?: SharePreview }
 
 export function JoinFlow({ initialCode = '', onDone, onCancel, fromLink = false }: {
   initialCode?: string
@@ -39,7 +41,7 @@ export function JoinFlow({ initialCode = '', onDone, onCancel, fromLink = false 
       const r = await window.hub.share.preview(text).catch((e: unknown) => ({ success: false, message: String(e) }))
       if (mine !== seq.current) return
       setChecking(false)
-      if (r.success) setPreview({ gameId: r.gameId, gameName: r.gameName, lines: r.lines })
+      if (r.success) setPreview({ gameId: r.gameId, gameName: r.gameName, lines: r.lines, ...(r.preview ? { items: r.preview } : {}) })
       else setProblem(r.message || "That code didn't work.")
     }, code === initialCode ? 0 : 350)
     return () => clearTimeout(t)
@@ -92,6 +94,7 @@ export function JoinFlow({ initialCode = '', onDone, onCancel, fromLink = false 
             <p className="text-sm text-hub-subtext mb-1">This will:</p>
             <ul className="text-sm text-hub-text list-disc pl-5 space-y-0.5">{preview.lines.map(l => <li key={l}>{l}</li>)}</ul>
           </div>
+          {preview.items && (preview.items.mods.length > 0 || preview.items.configs.length > 0) && <SharePreviewList preview={preview.items} />}
           <p className="text-xs text-hub-muted flex items-start gap-1.5"><ShieldCheck size={14} className="flex-shrink-0 mt-px" aria-hidden /> Only use codes from people you know. Mods come from their official pages, never from the code itself.</p>
         </div>
       )}

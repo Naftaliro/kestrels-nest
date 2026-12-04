@@ -18,3 +18,9 @@ Games: see GAMES.md and GAMES_CATALOG.md. After Valheim: Palworld (ready on bran
 Also queued: import existing Knox Launcher installs (servers, backups, settings), port WorldBox Studio, rename before first release.
 
 Knox import: built on `knox-import` (offer in the setup guide and on PZ's Overview, servers and backups by reference, settings, Discord, undo; see ARCHITECTURE.md).
+
+## Terraria (branch `terraria`)
+Done: vanilla and modded (tModLoader) servers, new worlds without the game's menu, Workshop mods
+on the server, matching the player's tModLoader, world snapshots, share codes with the exact mod
+list. Next: the Linux checks in docs/TERRARIA.md section 6; TCP firewall rules in the core;
+tModLoader ModConfigs in the Configs tab (JSON, nested); a Journey/secret-seed preset picker.

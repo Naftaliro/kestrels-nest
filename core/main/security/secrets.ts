@@ -2,7 +2,9 @@
 // digits (no quotes or spaces, which game config files choke on), stored per game in
 // <game data>/secrets.json, encrypted with the OS's protection where there is one (Electron's
 // safeStorage: DPAPI on Windows, the keyring on Linux; Linux without a keyring falls back to
-// a plain file and says so). The window never gets a secret: "Copy" puts it on the clipboard
+// a plain file and says so). A stored value that can't be decrypted is never treated as
+// missing (SecretUnreadableError), and a file that can't be read is never overwritten. The
+// window never gets a secret: "Copy" puts it on the clipboard
 // from the main side (and clears it again after a while if it's still there). Diagnostics and
 // share codes are checked against every stored value.
 
@@ -36,9 +38,41 @@ export function secretsFile(dataDir: string): string {
   return join(dataDir, 'secrets.json')
 }
 
+// A stored secret that's there but can't be decrypted right now (Linux keyring still locked,
+// Windows password reset, a profile copied from another PC). Never the same as "missing":
+// nothing may make a new value in its place without the user asking
+export class SecretUnreadableError extends Error {
+  readonly code = 'SECRET_UNREADABLE'
+  constructor(readonly key: string) {
+    super("A saved password can't be unlocked right now. If you use Linux, unlock your keyring (log in to the desktop, or open your password manager) and try again. If this profile came from another PC, or your Windows password was reset, enter the password again.")
+  }
+}
+
+export function isSecretUnreadable(e: unknown): e is SecretUnreadableError {
+  return !!e && typeof e === 'object' && (e as { code?: unknown }).code === 'SECRET_UNREADABLE'
+}
+
+// The secrets file itself can't be read (locked by a backup tool or antivirus, or damaged)
+export class SecretStoreError extends Error {
+  readonly code = 'SECRET_STORE'
+}
+
 export function createSecretStore(file: string, cipher: SecretCipher | null): GameSecrets {
+  // Only a missing file is an empty store. Anything else refuses: a write after a failed read
+  // would lose every other secret in the file
   const read = (): SecretFile => {
-    try { const raw = JSON.parse(readFileSync(file, 'utf-8')); return raw && typeof raw === 'object' ? raw as SecretFile : {} } catch { return {} }
+    let text: string
+    try { text = readFileSync(file, 'utf-8') } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return {}
+      throw new SecretStoreError("The app's saved passwords can't be read right now (another program may be using the file). Try again in a moment.")
+    }
+    let raw: unknown
+    try { raw = JSON.parse(text) } catch { raw = undefined }
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw as SecretFile
+    // damaged: kept aside (never deleted) so nothing is lost, and this time refused
+    const aside = `${file}.damaged-${Date.now()}`
+    try { renameSync(file, aside) } catch { /* left where it is */ }
+    throw new SecretStoreError(`The app's saved passwords file was damaged. It was kept as ${aside}; the passwords in it have to be entered again.`)
   }
   const write = (all: SecretFile) => {
     mkdirSync(dirname(file), { recursive: true })
@@ -47,17 +81,28 @@ export function createSecretStore(file: string, cipher: SecretCipher | null): Ga
     renameSync(tmp, file)
   }
   const useOs = () => !!cipher && cipher.available()
-  const decode = (s: StoredSecret): string | undefined => {
-    if (s.enc === 'plain') return s.v
-    if (!cipher) return undefined
-    try { return cipher.decrypt(s.v) } catch { return undefined }
+  const decode = (key: string, s: StoredSecret): string => {
+    if (s.enc === 'plain' && typeof s.v === 'string') return s.v
+    if (!cipher || typeof s.v !== 'string') throw new SecretUnreadableError(key)
+    let plain: string
+    try { plain = cipher.decrypt(s.v) } catch { throw new SecretUnreadableError(key) }
+    if (typeof plain !== 'string' || !plain) throw new SecretUnreadableError(key)
+    return plain
   }
   const checkKey = (key: string) => { if (!KEY.test(key)) throw new Error(`"${key}" isn't a usable secret name.`) }
   const store: GameSecrets = {
+    // undefined: there's none. Throws SecretUnreadableError when there is one that can't be
+    // decrypted right now
     get(key) {
       checkKey(key)
       const s = read()[key]
-      return s ? decode(s) : undefined
+      return s ? decode(key, s) : undefined
+    },
+    status(key) {
+      checkKey(key)
+      const s = read()[key]
+      if (!s) return 'missing'
+      try { decode(key, s); return 'ok' } catch { return 'unreadable' }
     },
     set(key, value) {
       checkKey(key)
@@ -66,6 +111,8 @@ export function createSecretStore(file: string, cipher: SecretCipher | null): Ga
       all[key] = useOs() ? { v: cipher!.encrypt(value), enc: 'os' } : { v: value, enc: 'plain' }
       write(all)
     },
+    // a new value only when there's none at all: one that can't be decrypted throws instead
+    // of being replaced
     getOrCreate(key, length = 20) {
       const have = store.get(key)
       if (have) return have
@@ -92,7 +139,7 @@ export function createSecretStore(file: string, cipher: SecretCipher | null): Ga
 
 // Every value in a game's store, for scrubbing diagnostics and checking share codes
 export function allSecretValues(store: GameSecrets): string[] {
-  return store.keys().map(k => store.get(k)).filter((v): v is string => !!v && v.length >= 4)
+  return store.keys().map(k => { try { return store.get(k) } catch { return undefined } }).filter((v): v is string => !!v && v.length >= 4)
 }
 
 // A share bundle (or anything about to leave the PC) that holds one of these values

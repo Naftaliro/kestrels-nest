@@ -137,7 +137,8 @@ function toFileOps(ops: InstallOp[], base: string, zip: Uint8Array): ModFileOp[]
 }
 
 async function run(d: ModDeps, plan: ModInstallPlan, roots: string[], label: string): Promise<PlanResult> {
-  return executePlan(plan, { allowedRoots: roots, undoDir: d.undoDir, label, os: d.os === 'darwin' ? 'linux' : d.os === 'win32' ? 'windows' : 'linux' })
+  // the set's own list goes with the plan, so an undo puts it back too
+  return executePlan(plan, { allowedRoots: roots, undoDir: d.undoDir, label, os: d.os === 'darwin' ? 'linux' : d.os === 'win32' ? 'windows' : 'linux', keep: [join(plan.target.dir, SET_FILE)] })
 }
 
 // BepInExPack into the set (and its starter files into the game or server folder)

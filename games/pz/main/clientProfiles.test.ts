@@ -137,3 +137,49 @@ describe('Project Zomboid client mod profiles (Zomboid/mods/default.txt)', () =>
     expect(existsSync(defaultTxt())).toBe(false)
   })
 })
+
+// Review M5: renaming or editing the active profile must not drop mods the player turned on in
+// the game's own Mods screen
+describe('changes made in the game before an edit in the app', () => {
+  it('rename keeps mods turned on in the game, and the profile learns them', async () => {
+    writeGame(['tsarslib'])
+    const { s, a } = setup()
+    const mine = (await s.list()).profiles[1].id
+    // the player turns on two more in PZ's main menu
+    writeGame(['tsarslib', 'RV_Interior', 'BetterSortCC'])
+    await a.rename(mine, 'Renamed', ctx)
+    expect(gameList()).toEqual(['tsarslib', 'RV_Interior', 'BetterSortCC'])
+    expect((await a.mods(mine, ctx)).filter(m => m.enabled).map(m => m.id)).toEqual(['tsarslib', 'RV_Interior', 'BetterSortCC'])
+  })
+
+  it('turning one mod off in the app keeps the others the game turned on', async () => {
+    writeGame(['tsarslib', 'RV_Interior'])
+    const { s, a } = setup()
+    const mine = (await s.list()).profiles[1].id
+    writeGame(['tsarslib', 'RV_Interior', 'BetterSortCC'])
+    await a.setEnabled(mine, { RV_Interior: false }, ctx)
+    expect(gameList()).toEqual(['tsarslib', 'BetterSortCC'])
+  })
+
+  it('opening a profile on the PZ screens saves what the game changed', async () => {
+    writeGame(['tsarslib'])
+    const { s, a } = setup()
+    const mine = (await s.list()).profiles[1].id
+    writeGame(['tsarslib', 'MyFix'])
+    const pz = a as ReturnType<typeof pzClientProfiles>
+    expect((await pz.profile(mine, ctx)).mods.filter(m => m.enabled).map(m => m.id)).toEqual(['tsarslib', 'MyFix'])
+    const stored = JSON.parse(readFileSync(join(ctx.dataDir, 'mod-profiles.json'), 'utf-8'))
+    expect(JSON.stringify(stored)).toContain('MyFix')
+  })
+
+  it('restoring a snapshot keeps mods added since in the list, turned off', async () => {
+    writeGame(['tsarslib'])
+    const { s, a } = setup()
+    const mine = (await s.list()).profiles[1].id
+    const snap = await a.snapshot(mine, ctx)
+    writeGame(['tsarslib', 'BetterSortCC'])
+    await a.restoreSnapshot(mine, snap, ctx)
+    expect(gameList()).toEqual(['tsarslib'])
+    expect((await a.mods(mine, ctx)).map(m => [m.id, m.enabled])).toEqual([['tsarslib', true], ['BetterSortCC', false]])
+  })
+})

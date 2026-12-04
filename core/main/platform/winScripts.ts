@@ -136,10 +136,12 @@ export const FIREWALL_RULE = `${BRAND.shortName} - game servers`
 export const OLD_FIREWALL_RULE = `${BRAND.shortName} - all ports`
 
 export interface FirewallEntry {
-  // the server install's java.exe, the rule only covers that program
+  // the server's program (PZ: the install's java.exe), the rule only covers that program
   program: string
-  // DefaultPort and UDPPort of every server using this install
+  // the UDP ports players connect to (PZ: DefaultPort and UDPPort of every server on it)
   ports: number[]
+  // TCP ports players connect to (Terraria: 7777), when the game uses TCP
+  tcpPorts?: number[]
 }
 
 function portList(ports: number[]): string {
@@ -158,8 +160,8 @@ export function firewallScript(entries: FirewallEntry[], rule = FIREWALL_RULE): 
     '@echo off',
     UTF8,
     ...deleteOurRules(rule),
-    ...entries.filter(e => portList(e.ports)).map(e =>
-      `netsh advfirewall firewall add rule name="${rule}" dir=in action=allow program="${batText(e.program)}" protocol=UDP localport=${portList(e.ports)} enable=yes profile=any`),
+    ...entries.flatMap(e => ([['UDP', e.ports], ['TCP', e.tcpPorts || []]] as const).filter(([, ports]) => portList(ports)).map(([protocol, ports]) =>
+      `netsh advfirewall firewall add rule name="${rule}" dir=in action=allow program="${batText(e.program)}" protocol=${protocol} localport=${portList(ports)} enable=yes profile=any`)),
   ].join('\r\n')
 }
 
@@ -199,9 +201,10 @@ export function firewallState(needed: FirewallEntry[], rules: FirewallRuleInfo[]
   const ours = rules.filter(r => r.name === rule)
   const oldRule = rules.some(r => r.name === OLD_FIREWALL_RULE)
   const samePath = (a: string, b: string) => win32.normalize(a).toLowerCase() === win32.normalize(b).toLowerCase()
-  const covered = needed.length > 0 && needed.every(e => e.ports.every(port => ours.some(r =>
-    r.enabled === 'True' && r.direction === 'Inbound' && r.action === 'Allow' && r.protocol === 'UDP'
-    && samePath(r.program, e.program) && r.ports.includes(String(port)))))
+  const open = (e: FirewallEntry, protocol: 'UDP' | 'TCP', port: number) => ours.some(r =>
+    r.enabled === 'True' && r.direction === 'Inbound' && r.action === 'Allow' && r.protocol === protocol
+    && samePath(r.program, e.program) && r.ports.includes(String(port)))
+  const covered = needed.length > 0 && needed.every(e => e.ports.every(port => open(e, 'UDP', port)) && (e.tcpPorts || []).every(port => open(e, 'TCP', port)))
   return { upToDate: covered && !oldRule, oldRule, anyRule: ours.length > 0 || oldRule }
 }
 
@@ -242,7 +245,8 @@ export function isNsisInstaller(head: Uint8Array): boolean {
 // no thumbprint to pin. What stays the same, and what signedByUs checks: the name (CN and O),
 // that Microsoft's ID-verified code signing CA issued it, and the Artifact Signing marker in it.
 // Not the city and state, those change if the publisher moves
-export const RELEASE_SIGNER = 'Mitchell Berg'
+// It lives in shared/brand.ts (releaseSigner), with the rest of what a product rename changes
+export const RELEASE_SIGNER: string = BRAND.releaseSigner
 // "Microsoft ID Verified CS AOC CA 01", "... EOC CA 03" and so on. Microsoft adds new ones now
 // and then (03 and 04 in 2026), so only the start of the name
 export const RELEASE_ISSUER_PREFIX = 'Microsoft ID Verified CS '

@@ -1,0 +1,39 @@
+[17:19:16.489] [Main Thread/INFO] [tML]: Starting tModLoader server 1.4.4.9+2026.10.3.1|2026.10|stable|Stable|34c42cdbe34c8f7c4eff72d318710768acd31928|5251003134980323210 built 12/1/2026 2:47 AM
+[17:19:16.498] [Main Thread/INFO] [tML]: FrameworkDescription: .NET 8.0.0
+[17:19:16.498] [Main Thread/INFO] [tML]: Executable: C:\GHTest\terraria\tml\tModLoader.dll
+[17:19:16.498] [Main Thread/INFO] [tML]: Working Directory: C:\GHTest\terraria\tml
+[17:19:16.499] [Main Thread/INFO] [tML]: Launch Parameters: -server -tmlsavedirectory C:\GHTest\terraria\tsave\tModLoader -world C:\GHTest\terraria\tsave\tModLoader\Worlds\Mod_Test.wld -port 17778 -noupnp -nosteam
+[17:19:16.501] [Main Thread/INFO] [tML]: Parsed Launch Parameters: -server -tmlsavedirectory C:\GHTest\terraria\tsave\tModLoader -world C:\GHTest\terraria\tsave\tModLoader\Worlds\Mod_Test.wld -port 17778 -noupnp -nosteam
+[17:19:16.828] [Main Thread/INFO] [tML]: Saves Are Located At: C:\GHTest\terraria\tsave\tModLoader
+[17:19:17.229] [Main Thread/INFO] [tML]: Distribution Platform: Steam. Detection method: Terraria.exe or Terraria_v1.4.5.8.exe not found nearby
+[17:19:17.354] [Main Thread/INFO] [tML]: Current 1281930 Workshop Folder Directory: steamapps\workshop
+[17:19:18.398] [Main Thread/DEBUG] [tML]: Network compatibility version is 2026.10.3
+[17:19:19.190] [Main Thread/INFO] [tML]: Finding Mods...
+[17:19:19.199] [Main Thread/INFO] [tML]: Finding Mods...
+[17:19:19.208] [Main Thread/INFO] [tML]: Constructing Mods...
+[17:19:19.209] [Main Thread/INFO] [tML]: JITModsAsync completed in 0ms
+[17:19:19.211] [Main Thread/INFO] [tML]: Adding Content: ModLoader (tModLoader) v2026.10.3.1
+[17:19:19.246] [Main Thread/INFO] [tML]: Resizing...
+[17:19:19.297] [Main Thread/INFO] [tML]: Configuring Content: ModLoader (tModLoader) v2026.10.3.1
+[17:19:19.353] [Main Thread/INFO] [tML]: Finalizing Content: ModLoader (tModLoader) v2026.10.3.1
+[17:19:19.480] [Main Thread/INFO] [tML]: Adding Recipes...
+[17:19:19.602] [Main Thread/INFO] [tML]: Mod Load Completed in 408ms
+[17:19:19.611] [Main Thread/WARN] [tML]: Silently Caught Exception: 
+[17:19:19.612] [.NET TP Worker/INFO] [Terraria]: Loading World: Mod Test, IsCloud=False, Width: 4200, Height: 1200, Evil: 0, GameMode: 0
+[17:19:19.624] [.NET TP Worker/INFO] [StatusText]: Loading world data
+[17:19:19.838] [.NET TP Worker/INFO] [StatusText]: Settling liquids
+[17:19:20.259] [Main Thread/WARN] [tML]: Silently Caught Exception: 
+[17:19:20.260] [Main Thread/INFO] [Terraria]: Running engine preload...
+[17:19:20.260] [Main Thread/INFO] [Terraria]: Listening on port 17778
+[17:19:20.261] [Main Thread/INFO] [StatusText]: Starting server...
+[17:19:20.304] [Main Thread/INFO] [StatusText]: Server started
+[17:19:20.592] [9/DEBUG] [tML]: SSDP search line separator: CRLF
+[17:19:20.610] [9/DEBUG] [tML]: Hook System.Runtime.Loader.AssemblyLoadContext::ValidateAssemblyNameWithSimpleName(Assembly, string) added by tModLoader
+[17:19:29.563] [Server Input Thread/INFO] [StatusText]: Saving world data
+[17:19:29.622] [Server Input Thread/INFO] [StatusText]: Validating world save
+[17:19:29.647] [Server Input Thread/INFO] [StatusText]: Backing up world file
+[17:19:29.650] [Server Input Thread/INFO] [StatusText]: Saving modded world data
+[17:19:34.547] [Main Thread/INFO] [StatusText]: Saving world data
+[17:19:34.588] [Main Thread/INFO] [StatusText]: Validating world save
+[17:19:34.598] [Main Thread/INFO] [StatusText]: Backing up world file
+[17:19:34.602] [Main Thread/INFO] [StatusText]: Saving modded world data

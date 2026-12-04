@@ -185,7 +185,11 @@ export interface CoreContext {
 export interface GameSecrets {
   // the value, made (random, letters and digits) and stored the first time
   getOrCreate(key: string, length?: number): string
+  // undefined: there's none; throws when one is stored but can't be decrypted right now (a
+  // locked keyring): never make a new one in its place without the user asking
   get(key: string): string | undefined
+  // 'unreadable': stored, but it can't be decrypted right now
+  status?(key: string): 'missing' | 'ok' | 'unreadable'
   set(key: string, value: string): void
   remove(key: string): void
   // keys under a prefix ("server/s-123/")
@@ -257,6 +261,10 @@ export interface LaunchSpec {
   // file it sends stdout to), and picks it up again on the next start. A server that needs
   // its own console on Windows is always started this way there
   detachable?: boolean
+  // how its console reads what's typed (stdin commands): most servers read plain UTF-8 lines;
+  // some .NET servers set their console to UTF-16 (tModLoader on Windows), and then only
+  // UTF-16 lines with CRLF reach them. Default 'utf8'
+  stdinEncoding?: 'utf8' | 'utf16le'
 }
 
 // What one log line meant, from the game's parseLine. 'ready' = loaded; 'joinable' = players
@@ -385,6 +393,9 @@ export interface ServerController {
   fixPreStart?(profileId: string, problemId: string): Promise<{ success: boolean; message?: string; undo?: PreStartUndo }>
   undoPreStartFix?(profileId: string, undoId: string): Promise<{ success: boolean; message?: string }>
   preStartUndos?(profileId: string): Promise<PreStartUndo[]>
+  // type a line into a running server's console (servers started with a stdin pipe); false
+  // when it isn't running or has no console the app can type into
+  command?(profileId: string, line: string): Promise<boolean>
 }
 
 // Where mods go. Mods are per server profile on the server side (PZ keeps a list per server)
@@ -571,7 +582,8 @@ export interface GameMain {
   // "Open folder" buttons may open
   allowedFolders?(ctx: CoreContext): { config: string[]; open: string[] }
   // the firewall rules the game's servers need (program + UDP ports)
-  firewallEntries?(ctx: CoreContext): Array<{ program: string; ports: number[] }>
+  // ports: UDP; tcpPorts: TCP (shared/net/ports.ts entryFromPorts builds one from PortSpecs)
+  firewallEntries?(ctx: CoreContext): Array<{ program: string; ports: number[]; tcpPorts?: number[] }>
   // a section for the diagnostics report, and the values to scrub out of the whole report
   // (passwords, webhook links) before it's copied
   diagnostics?(ctx: CoreContext): Promise<{ lines: string[]; secrets: string[] }>

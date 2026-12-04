@@ -11,6 +11,7 @@ import type { CoreContext } from '../../../shared/games/types'
 import { PALWORLD_SETTINGS_CODEC, initialSettingsText } from '../shared/configSchema'
 import { serverPaths } from '../shared/paths'
 import { adminKeyOf, type StoredServer } from '../shared/storedServer'
+import { isSecretUnreadable } from '../../../core/main/security/secrets'
 
 export const platformOf = (ctx: CoreContext): 'win32' | 'linux' => (ctx.os === 'win32' ? 'win32' : 'linux')
 
@@ -18,9 +19,51 @@ export function settingsPathOf(ctx: CoreContext, s: Pick<StoredServer, 'installD
   return serverPaths(platformOf(ctx), s.installDir).settings
 }
 
+export const ADMIN_PASSWORD_LOCKED = 'The server\'s admin password is saved, but it can\'t be unlocked right now. If you use Linux, unlock your keyring (log in to the desktop, or open your password manager) and try again. Or press "Fix the admin password" on the Server tab.'
+
+// The app's admin password for the server: made the first time, never replaced when the
+// stored one can't be decrypted (that throws ADMIN_PASSWORD_LOCKED instead)
 export function adminPasswordOf(ctx: CoreContext, id: string): string {
   if (!ctx.secrets) throw new Error('The app can\'t keep passwords here.')
-  return ctx.secrets.getOrCreate(adminKeyOf(id), 20)
+  try {
+    return ctx.secrets.getOrCreate(adminKeyOf(id), 20)
+  } catch (e) {
+    if (isSecretUnreadable(e)) throw new Error(ADMIN_PASSWORD_LOCKED)
+    throw e
+  }
+}
+
+export function adminPasswordLocked(ctx: CoreContext, id: string): boolean {
+  try { return ctx.secrets?.status?.(adminKeyOf(id)) === 'unreadable' } catch { return false }
+}
+
+// The password to talk to a server with: the stored one, or, when that can't be unlocked, the
+// one in its settings file (what the running server was started with), so Stop can still
+// save and stop it
+export function apiPasswordOf(ctx: CoreContext, s: Pick<StoredServer, 'id' | 'installDir'>): string {
+  try {
+    return adminPasswordOf(ctx, s.id)
+  } catch (e) {
+    if (!adminPasswordLocked(ctx, s.id)) throw e
+    const fromFile = readSettingsValues(ctx, s).AdminPassword?.trim()
+    if (fromFile) return fromFile
+    throw e
+  }
+}
+
+// "Fix the admin password" (the stored one can't be unlocked), only when the user asks: keeps
+// the one in the server's settings file (the server keeps working as it is), or makes a new
+// one when the file has none (server stopped only: the file is rewritten)
+export function repairAdminPassword(ctx: CoreContext, s: StoredServer, running: boolean): { kept: boolean } {
+  if (!ctx.secrets) throw new Error('The app can\'t keep passwords here.')
+  const key = adminKeyOf(s.id)
+  const fromFile = readSettingsValues(ctx, s).AdminPassword?.trim()
+  if (fromFile) { ctx.secrets.set(key, fromFile); return { kept: true } }
+  if (running) throw new Error('Stop the server first: it needs a new admin password in its settings file.')
+  ctx.secrets.remove(key)
+  ctx.secrets.getOrCreate(key, 20)
+  ensureSettings(ctx, s)
+  return { kept: false }
 }
 
 function writeAtomic(path: string, text: string) {

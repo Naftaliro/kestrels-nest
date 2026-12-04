@@ -299,3 +299,103 @@ DONE WELL
 - Snapshot restore stages a full copy and swaps by rename with rollback; retention keeps manual
   snapshots and a bounded number of undo snapshots.
 - Updater is inert and fails closed while BRAND.releases is null.
+
+
+=====================================================================
+FIXES (branch "fixes", from main d806ed7, main a519f6b merged in)
+=====================================================================
+
+Every finding was re-located in the current code first (main had moved: Knox import, the core
+Thunderstore provider, Lethal Company / R.E.P.O., webhooks in the core secret store, Terraria).
+Each fix has a regression test that failed before the fix (checked by running the new test
+against the old file) unless noted. Commits are on branch "fixes".
+
+MEDIUM
+M1  fixed 9009b2e  A Start is refused while the same server's start is in flight: a pending set
+                   in the supervised controller (taken before the first await) and in the
+                   supervisor (start and adopt). core/main/process/startRace.test.ts
+M2  fixed 9009b2e  Start and state() wait for the adoption of servers left running; a server
+                   found still running counts as running, so it is never started twice.
+                   (No separate "checking" label: Start just waits, normally under 2 s.)
+M3  fixed 9804279  hub:share:preview and hub:profiles:preview return every mod (name, version,
+                   source, "Runs code", server-only, turned off) and every config value the
+                   code changes (shared/share/preview.ts); the Join dialog and "Use a profile
+                   code" list them with the "only from people you know" line. Not done: flags
+                   for packages with few downloads / not in the local index (needs the index
+                   service in the preview path).
+M4  fixed 3234679  Secret store: get() throws SecretUnreadableError for a stored value that
+          8776a36  can't be decrypted, status() says missing/ok/unreadable, getOrCreate never
+                   replaces it. Palworld: Start is refused with a plain fix (unlock the keyring,
+                   or "Fix the admin password" on the Server tab, which keeps the password the
+                   server's settings file has, or makes a new one only when the file has none
+                   and the server is stopped); the admin API falls back to the settings file's
+                   password, so Stop can still save and stop a running server.
+M5  fixed 5a80371  PZ client profiles: update() (rename, toggle, set list, restore) syncs
+                   default.txt into the active profile first; profile() saves the synced list;
+                   restoring the last working setup keeps mods added since, turned off.
+M6  fixed 431b465  The core runs recoverInterrupted for every game's <game data>/undo at startup;
+                   mod plans, server starts and the update watcher wait for it. Temp files are
+                   journaled (none left behind), unfinished undo folders are cleared. Mod jobs
+                   and plans are tracked (core/main/mods/modWork.ts) and the quit question asks
+                   "Finish first, then close / Close now / Cancel" while one runs.
+M7  fixed da0fc88  Schema fields marked secret + readOnly (Palworld AdminPassword, PZ
+                   RCONPassword) reach the window only as a mask, in values and raw text; a raw
+                   save puts the real value back; config history holds the mask (older copies
+                   are masked on the next save); undo puts the current value back. fs:readFile
+                   refuses a file holding a password from the app's secret store. Unchanged:
+                   Palworld's REST API still binds 0.0.0.0 (the game has no bind setting); the
+                   firewall never opens it and the Server tab says to keep it closed.
+
+LOW
+L1  fixed a09d497  Share codes refuse setting keys with control characters, '=', brackets, '#',
+                   ';' and values with line breaks; the BepInEx .cfg writer refuses such keys
+                   and sections too.
+L2  fixed a92121c  Undo only the newest finished plan (undoLatestPlan), under the mod-job lock,
+                   never while another mod change runs (Valheim: or a server runs); plans keep a
+                   copy of the set's gamehub-mods.json and undo puts it back.
+L3  fixed 97b1ea1  Palworld install folder: localPath() then containment (insideRoots), no
+                   string prefix.
+L4  fixed ea2e924  processPath reads PowerShell's answer as UTF-8 (reproduced with a Cyrillic /
+                   CJK folder).
+L5  skipped        Snapshot hard-link dedupe on coarse-mtime filesystems: needs a design
+                   choice (hash small files vs. mtime margin) and real exFAT/FAT testing.
+L6  fixed da0fc88  Undo of a config save keeps the text it replaces ("-before-undo" history
+                   entry), so an undo can be undone.
+L7  fixed 3234679  Only ENOENT is an empty secret store; a file that can't be read refuses
+                   writes; a damaged one is kept aside (never deleted).
+L8  fixed cf6701e  SteamCMD bootstrap through core/main/net/http.ts: status 200, non-empty,
+                   64 MB limit, idle and overall time limits.
+L9  skipped        httpRequest overall deadline / streaming large downloads: touches every mod
+                   download path; not small. (L8's download has its own overall limit.)
+L10 fixed 028f09e  Palworld: a non-number in a number field, an odd enum value or an unquoted
+                   value with commas/brackets is refused instead of written raw.
+L11 fixed 94b141a  No Knox strings, temp folders or user agent left in the updater.
+L12 partly 94b141a The signer name moved to BRAND.releaseSigner (one place). Still open, a user
+                   decision before releases are turned on: confirm the signer for this product
+                   and sign SHA256SUMS for AppImage updates (the updater stays inert while
+                   BRAND.releases is null).
+L13 skipped        Passwords on server command lines: how the games take them (documented).
+L14 partly 431b465 The quit guard now knows mod changes (M6). SteamCMD installs, snapshot
+                   restores and world uploads still don't ask; a general busy registry is a
+                   bigger change.
+L15 skipped        Palworld piped server dying with the app on Windows: by design (quit guard
+                   stops it properly); own-console mode is a feature change.
+L16 fixed 9f7730a  CHAT lines are never joins/leaves/bans; JOINED/LEFT need a platform user id
+                   (steam_..., xbox_...), a name that isn't "<x>" and nothing after the id.
+
+INFO: I1-I6 unchanged (observations).
+
+ALSO
+- ac60530  The packaged app refuses to start with --remote-debugging-port/-pipe/-address,
+           --remote-allow-origins, --inspect*, --debug*, --js-flags (every Windows spelling:
+           --, -, /, any case; core/main/security/debugSwitches.ts). Unpackaged runs
+           (npm run dev) keep them. There is no env/test escape: packaged checks screenshot the
+           window from outside (Windows PrintWindow) and read the page over CDP from the same
+           app.asar run by the dev Electron.
+- e5df512  Per-game firewall rules open TCP too: firewallEntries/FirewallEntry take tcpPorts
+           next to the UDP ports, one UDP and one TCP rule per program under the game's rule
+           name, local-only ports dropped from both; entryFromPorts builds an entry from
+           PortSpecs. 503238b: Terraria lists each installed server's program with its TCP
+           port and its Server tab offers "Allow through the firewall".
+- d1c52de  core/ui/windowBundle.test.ts: nothing reachable from core/ui/main.tsx imports Node
+           or Electron main modules.

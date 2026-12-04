@@ -34,3 +34,24 @@ export function quitQuestion(running: Array<{ gameName: string; label?: string; 
   }
 }
 
+
+// Closing while a mod change is still being made (a mod pack being installed): wait for it,
+// close anyway (the half-done change is put back on the next start), or cancel
+export const BUSY_BUTTONS = ['Finish first, then close', 'Close now', 'Cancel'] as const
+export type BusyChoice = 'wait' | 'close' | 'cancel'
+
+export function busyChoice(response: number): BusyChoice {
+  return response === 0 ? 'wait' : response === 1 ? 'close' : 'cancel'
+}
+
+export function busyQuestion(work: string[]): { message: string; detail: string } {
+  return {
+    message: work.length === 1 ? 'Mods are still being changed.' : `${work.length} mod changes are still being made.`,
+    detail: [
+      work.map(w => `• ${w}`).join('\n'),
+      '',
+      'Finish first, then close: the app closes by itself when it is done.',
+      `Close now: the unfinished change is put back the next time you open ${BRAND.shortName}.`,
+    ].join('\n'),
+  }
+}

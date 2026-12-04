@@ -11,7 +11,9 @@ export function processPath(pid: number, os: NodeJS.Platform = process.platform)
     try { return Promise.resolve(readlinkSync(`/proc/${pid}/exe`).replace(/ \(deleted\)$/, '')) } catch { return Promise.resolve(null) }
   }
   return new Promise((resolve) => {
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `(Get-Process -Id ${pid} -ErrorAction SilentlyContinue).Path`],
-      { windowsHide: true, timeout: 15_000 }, (err, stdout) => resolve(err ? null : String(stdout).trim() || null))
+    // PowerShell 5.1 writes redirected output in the OEM code page: a path with letters outside
+    // it (C:\Users\José\..., Cyrillic, CJK) would come back garbled and never match. UTF-8 out
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; (Get-Process -Id ${pid} -ErrorAction SilentlyContinue).Path`],
+      { windowsHide: true, timeout: 15_000, encoding: 'utf8' }, (err, stdout) => resolve(err ? null : String(stdout).replace(/^\uFEFF/, '').trim() || null))
   })
 }

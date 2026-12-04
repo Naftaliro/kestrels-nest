@@ -227,7 +227,16 @@ function JoinCard({ s }: { s: ServerView }) {
 }
 
 function AdminPasswordCard({ s }: { s: ServerView }) {
-  const { secretsProtected } = usePal()
+  const { secretsProtected, refresh } = usePal()
+  const [fixing, setFixing] = useState(false)
+  const fix = async () => {
+    setFixing(true)
+    const r = await call<{ kept: boolean }>('servers:fixAdminPassword', s.id)
+    setFixing(false)
+    if (r.success) toast({ tone: 'success', title: 'Admin password fixed', body: r.kept ? "The app saved the password the server already uses, so nothing changes for it." : 'The app made a new admin password for this server.' })
+    else toast({ tone: 'danger', title: "It wasn't fixed", body: r.message })
+    void refresh()
+  }
   const copy = async () => {
     const r = await hub().secrets.copy('palworld', `server/${s.id}/admin`)
     if (r?.success) toast({ tone: 'success', title: 'Admin password copied', body: 'It is cleared from the clipboard in 2 minutes.' })
@@ -236,7 +245,17 @@ function AdminPasswordCard({ s }: { s: ServerView }) {
   return (
     <Card>
       <CardHeader icon={<KeyRound size={18} />} title="Admin password" subtitle="The app made one for this server and keeps it. It needs it to save and stop the server safely." />
-      <Button icon={<Copy size={16} />} onClick={copy}>Copy admin password</Button>
+      {s.adminPasswordLocked && (
+        <div role="alert" className="mb-3 rounded-lg border border-hub-warn/40 bg-hub-warn/10 p-3 text-sm text-hub-text">
+          <p className="flex items-center gap-2 font-semibold"><AlertTriangle size={16} aria-hidden />The saved admin password can't be unlocked right now</p>
+          <p className="mt-1 text-hub-subtext">If you use Linux, unlock your keyring (log in to the desktop, or open your password manager), then come back to this tab. If this came from another PC, or your Windows password was reset, fix it here: the app keeps the password the server already uses. Stopping the server still works.</p>
+          <div className="mt-2 flex gap-2">
+            <Button icon={<RotateCw size={16} />} variant="ghost" onClick={() => void refresh()}>Check again</Button>
+            <Button icon={<Wrench size={16} />} disabled={fixing} onClick={fix}>Fix the admin password</Button>
+          </div>
+        </div>
+      )}
+      <Button icon={<Copy size={16} />} onClick={copy} disabled={s.adminPasswordLocked}>Copy admin password</Button>
       <p className={HELP}>Only for you: in game, open chat and type <span className="font-mono">/AdminPassword</span> followed by it to become admin. It is never put in share codes.{!secretsProtected ? ' This computer has no password keyring, so it is stored in a file only your user account can read.' : ''}</p>
     </Card>
   )

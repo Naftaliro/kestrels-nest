@@ -9,7 +9,7 @@ import { checkUpnp } from './net/upnp'
 import { allowedFile, allowedFolder, localPath, rememberPickedFolder, pickedKey } from './security/allowedPaths'
 import { setUserDataFolder } from './paths'
 import { setupCoreSettingsHandlers } from './settings'
-import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised } from './games'
+import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised, holdsStoredSecret } from './games'
 import { guardQuit } from './quitGuard'
 import { setupModHub, startModWatch } from './mods/hub'
 import { setupNotify, hideToTrayOnClose, notifyDiagnostics } from './notify/service'
@@ -21,11 +21,23 @@ import { IS_WINDOWS } from './platform/index'
 import { setupJoinLinks, joinLinkFromSecondLaunch, registerJoinProtocol } from './links'
 import { steamClientUrl, steamStoreWebUrl, validAppId, STEAM_ACTIONS, type SteamAction } from '../../shared/steam/steamUrl'
 import { GAMES } from '../../games/index'
+import { modRecoveryDone, modWorkRunning, modWorkIdle } from './mods/modWork'
+import { debugSwitchesIn } from './security/debugSwitches'
 
 // vite-plugin-electron passes the dev server address when running `npm run dev`
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
 
 let mainWindow: BrowserWindow | null = null
+
+// The packaged app never starts with a debugging switch: with --remote-debugging-port (or
+// -pipe) any program on the PC could drive the window and, through it, the app's IPC (copy
+// passwords, start servers, install mods). Unpackaged runs (npm run dev) keep them
+const blockedSwitches = app.isPackaged ? debugSwitchesIn(process.argv) : []
+if (blockedSwitches.length) {
+  for (const s of blockedSwitches) app.commandLine.removeSwitch(s)
+  console.error(`Refusing to start with ${blockedSwitches.map(s => `--${s}`).join(', ')}: debugging switches are turned off in the installed app.`)
+  app.exit(1)
+}
 
 // before anything reads a path: the data folder is the brand's (see paths.ts)
 setUserDataFolder()
@@ -180,10 +192,12 @@ app.whenReady().then(() => {
   setupModHub()
   setupGameFirewallHandlers()
   gamesReady()
-  startModWatch()
+  // the update watcher reads the mod sets: only once half-done changes are put back
+  void modRecoveryDone().then(() => startModWatch())
   // closing with game servers running asks first (stop them, keep them running, or cancel)
   // (or, with the tray's "keep servers running when the window closes", hides to the tray)
-  if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: hideToTrayOnClose })
+  // (a mod change still being made asks too: closing half way leaves half a mod until the next start)
+  if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: hideToTrayOnClose, busyWork: modWorkRunning, waitForWork: modWorkIdle })
 
   ipcMain.handle('network:checkUpnp', async (_event, port: unknown, publicIp: unknown) => {
     const n = Number(port)
@@ -271,6 +285,9 @@ app.whenReady().then(() => {
       const resolved = allowedFile(filePath, allConfigFolders(), pickedFiles)
       if (!resolved) return { success: false, message: "The app can't open that file." }
       const content = readFileSync(resolved, 'utf-8')
+      // a file with a password the app keeps (Palworld's settings) opens in the Configs tab,
+      // which masks it; never as raw text in the window
+      if (holdsStoredSecret(content)) return { success: false, message: 'That file holds a password the app keeps. Open it from the Configs tab.' }
       return { success: true, content }
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error)

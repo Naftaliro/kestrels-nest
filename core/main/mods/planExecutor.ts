@@ -15,6 +15,7 @@ import { randomBytes } from 'crypto'
 import type { ModFileOp, ModInstallPlan } from '../../../shared/games/types'
 import { insideRoots } from '../security/allowedPaths'
 import type { HostOS } from '../platform/index'
+import { modRecoveryDone, trackModWork } from './modWork'
 
 export interface ExecuteOptions {
   // every path the plan writes, renames, deletes or chmods must be inside one of these
@@ -27,10 +28,15 @@ export interface ExecuteOptions {
   keepUndo?: number
   label?: string
   os?: HostOS
+  // files the plan doesn't change but that belong with it (a mod set's own list): copied into
+  // the undo folder first, put back by undoPlan
+  keep?: string[]
 }
 
 type JournalEntry =
   | { kind: 'created-file'; path: string }
+  // a temp file about to be written next to its place: removed if the plan is put back
+  | { kind: 'temp-file'; path: string }
   | { kind: 'created-dir'; path: string }
   | { kind: 'moved-away'; path: string; saved: string }
   | { kind: 'renamed'; from: string; to: string }
@@ -50,6 +56,7 @@ export interface UndoInfo {
   label?: string
   target: string
   done: boolean
+  kept?: Array<{ path: string; saved: string }>
 }
 
 const hostOs = (): HostOS => (process.platform === 'win32' ? 'windows' : 'linux')
@@ -127,6 +134,8 @@ let counter = 0
 async function putFile(dest: string, data: Uint8Array | { copyFrom: string }, j: Journal, saved: string): Promise<void> {
   await mkdirs(dirname(dest), j)
   const tmp = `${dest}.gh-${process.pid}-${++counter}.tmp`
+  // journaled first, so an interrupted plan doesn't leave the temp file behind
+  j.add({ kind: 'temp-file', path: tmp })
   if ('copyFrom' in data) await fsp.copyFile(data.copyFrom, tmp)
   else await fsp.writeFile(tmp, data)
   try {
@@ -146,7 +155,7 @@ async function putFile(dest: string, data: Uint8Array | { copyFrom: string }, j:
 async function rollback(entries: JournalEntry[]) {
   for (const e of [...entries].reverse()) {
     try {
-      if (e.kind === 'created-file') await fsp.rm(e.path, { force: true })
+      if (e.kind === 'created-file' || e.kind === 'temp-file') await fsp.rm(e.path, { force: true })
       else if (e.kind === 'created-dir') { try { await fsp.rmdir(e.path) } catch { /* not empty: something else is in it now */ } }
       else if (e.kind === 'moved-away') { await fsp.rm(e.path, { recursive: true, force: true }); await move(e.saved, e.path) }
       else if (e.kind === 'renamed') await move(e.to, e.from)
@@ -162,11 +171,24 @@ function newId(): string {
 export async function executePlan(plan: ModInstallPlan, o: ExecuteOptions): Promise<PlanResult> {
   const problems = planProblems(plan, o)
   if (problems.length) throw new Error(problems[0])
+  // plans an earlier run left half done are put back first
+  await modRecoveryDone()
+  return trackModWork(o.label || 'A mod change', () => runPlan(plan, o))
+}
+
+async function runPlan(plan: ModInstallPlan, o: ExecuteOptions): Promise<PlanResult> {
   const base = plan.target.dir
   const id = newId()
   const dir = join(o.undoDir, id)
   mkdirSync(join(dir, 'saved'), { recursive: true })
-  const info: UndoInfo = { id, createdAt: new Date().toISOString(), target: base, done: false, ...(o.label ? { label: o.label } : {}) }
+  const kept: Array<{ path: string; saved: string }> = []
+  for (const [i, p] of (o.keep || []).entries()) {
+    if (!existsSync(p) || !insideRoots(p, o.allowedRoots, o.os || hostOs())) continue
+    const saved = join(dir, `kept-${i}`)
+    await fsp.copyFile(p, saved)
+    kept.push({ path: p, saved })
+  }
+  const info: UndoInfo = { id, createdAt: new Date().toISOString(), target: base, done: false, ...(o.label ? { label: o.label } : {}), ...(kept.length ? { kept } : {}) }
   await fsp.writeFile(join(dir, 'info.json'), JSON.stringify(info, null, 2))
   const j = new Journal(dir)
   let n = 0
@@ -257,17 +279,37 @@ export async function undoPlan(undoDir: string, id: string): Promise<void> {
   if (!/^[A-Za-z0-9-]+$/.test(id)) throw new Error('Unknown change.')
   const dir = join(undoDir, id)
   if (!existsSync(join(dir, 'info.json'))) throw new Error('That change can no longer be undone.')
+  let info: UndoInfo | null = null
+  try { info = JSON.parse(readFileSync(join(dir, 'info.json'), 'utf-8')) as UndoInfo } catch { /* old or broken: files only */ }
   await rollback(readJournal(dir))
+  for (const k of info?.kept || []) {
+    if (k.saved.startsWith(dir) && existsSync(k.saved)) await fsp.copyFile(k.saved, k.path).catch(() => undefined)
+  }
   rmSync(dir, { recursive: true, force: true })
 }
 
-// An interrupted plan (the app was closed half way) is put back the next time
+// "Undo last change" from the window: only the newest finished change in that undo folder
+// (undoing an older one would delete files a newer change wrote)
+export async function undoLatestPlan(undoDir: string, id: string): Promise<void> {
+  const newest = listUndo(undoDir)[0]
+  if (!newest || newest.id !== id) throw new Error('Only the most recent mod change can be undone.')
+  await undoPlan(undoDir, id)
+}
+
+// An interrupted plan (the app was closed half way) is put back the next time: the core calls
+// this for every game's <game data>/undo at startup (core/main/games.ts recoverModPlans)
 export async function recoverInterrupted(undoDir: string): Promise<number> {
   if (!existsSync(undoDir)) return 0
   let n = 0
   for (const name of readdirSync(undoDir)) {
+    if (!/^[A-Za-z0-9-]+$/.test(name)) continue
     const dir = join(undoDir, name)
     try {
+      if (!existsSync(join(dir, 'info.json'))) {
+        // closed before the plan wrote its info: only an empty start, nothing done yet
+        if (!readJournal(dir).length && isEmptyStart(dir)) rmSync(dir, { recursive: true, force: true })
+        continue
+      }
       const info = JSON.parse(readFileSync(join(dir, 'info.json'), 'utf-8')) as UndoInfo
       if (info.done) continue
       await rollback(readJournal(dir))
@@ -276,6 +318,13 @@ export async function recoverInterrupted(undoDir: string): Promise<number> {
     } catch { /* not ours */ }
   }
   return n
+}
+
+function isEmptyStart(dir: string): boolean {
+  try {
+    const names = readdirSync(dir)
+    return names.every(n => n === 'saved') && (!names.includes('saved') || !readdirSync(join(dir, 'saved')).length)
+  } catch { return false }
 }
 
 function pruneUndo(undoDir: string, keep: number) {

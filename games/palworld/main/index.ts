@@ -10,7 +10,7 @@ import type { CoreContext, GameCoreHooks, GameInstall, GameIpcMain, GameMain, Se
 import { palworldGame } from '../module'
 import { detectFromDescriptor } from '../../../core/main/steam/detect'
 import { installSteamServer, realSteamServerDeps, serverInstallState } from '../../../core/main/steam/steamServer'
-import { installDirProblem, insidePickedFolder } from '../../../core/main/security/allowedPaths'
+import { checkedInstallDir } from './installDir'
 import { PALWORLD_SERVER_TEMPLATE } from '../shared/serverTemplate'
 import { PALWORLD_CLIENT_APP_ID } from '../shared/constants'
 import { serverPaths } from '../shared/paths'
@@ -21,7 +21,7 @@ import { defaultInstallDir, serversDir, serversInstallRoot, logFileOf } from './
 import { palworldServer, liveInfo, launchFor, installedAt, checksFor, apiFor } from './server'
 import { palworldSaves, setServerHooks, snapshotList, takeSnapshot, restore, removeSnapshot, activeWorld, worldsOf, NOTHING_YET } from './saves'
 import { palworldConfigs } from './configs'
-import { ensureSettings, platformOf, readSettingsValues } from './settingsFile'
+import { ensureSettings, platformOf, readSettingsValues, adminPasswordLocked, repairAdminPassword } from './settingsFile'
 import { tailLog } from './log'
 import { modState, setModEnabled, setAllMods, workshopItems, addWorkshopItem, removeServerMod } from './mods'
 import { listCoopWorlds, planImport, runImport } from './coop'
@@ -48,16 +48,6 @@ setServerHooks(isRunning, async (id) => {
 })
 
 let ipcOut: GameIpcMain | null = null
-
-// where SteamCMD may put a server: its default folder, the folder it already has, or one the
-// user picked in a folder dialog; never a system folder
-function checkedInstallDir(ctx: CoreContext, dir: string, id?: string): string {
-  const known = [...(id ? [defaultInstallDir(ctx, id)] : []), ...listServers(ctx).map(s => s.installDir)]
-  if (!known.includes(dir) && !insidePickedFolder(dir) && !dir.startsWith(serversInstallRoot(ctx))) throw new Error('Pick the folder with "Choose another folder" first.')
-  const why = installDirProblem(dir)
-  if (why) throw new Error(why)
-  return dir
-}
 
 // ── server install (the core's SteamCMD template) ──
 
@@ -100,6 +90,9 @@ function serverView(ctx: CoreContext, id: string) {
     hasJoinPassword: !!values.ServerPassword,
     keepGameBackups: values.bIsUseBackupSaveData === undefined ? true : /^true$/i.test(values.bIsUseBackupSaveData),
     settingsExist: Object.keys(values).length > 0,
+    // the stored admin password can't be unlocked right now (a locked keyring): never replaced
+    // by itself, the Server tab offers the fix
+    adminPasswordLocked: adminPasswordLocked(ctx, id),
   }
 }
 
@@ -164,6 +157,11 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     // the server's own folder (program and worlds) only when asked, and only our default one
     if (alsoFiles === true && s.installDir === defaultInstallDir(ctx(), s.id)) rmSync(s.installDir, { recursive: true, force: true })
     return {}
+  }))
+  ipc.handle('servers:fixAdminPassword', wrap(async (id: unknown) => {
+    const s = getServer(ctx(), id)
+    const r = repairAdminPassword(ctx(), s, isRunning(s.id))
+    return { ...r, server: serverView(ctx(), s.id) }
   }))
   ipc.handle('servers:install', wrap(async (id: unknown, validate: unknown) => installServer(ctx(), getServer(ctx(), id), typeof validate === 'boolean' ? validate : undefined)))
   ipc.handle('servers:start', wrap(async (id: unknown) => controller().start(String(id))))

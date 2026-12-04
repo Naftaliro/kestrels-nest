@@ -13,7 +13,8 @@ import { detectFromDescriptor } from '../../../core/main/steam/detect'
 import { installSteamServer, realSteamServerDeps } from '../../../core/main/steam/steamServer'
 import { VALHEIM_SERVER_TEMPLATE } from '../shared/serverTemplate'
 import { httpRequest } from '../../../core/main/net/http'
-import { listUndo, undoPlan } from '../../../core/main/mods/planExecutor'
+import { listUndo, undoLatestPlan } from '../../../core/main/mods/planExecutor'
+import { trackModWork } from '../../../core/main/mods/modWork'
 import { BEPINEX_PACK_FULL_NAME, PERMISSION_LIST_FILES } from '../shared/constants'
 import { checkServerInstall, clientSaveDirCandidates } from '../shared/platform'
 import { serverPorts, redactArgs } from '../shared/serverArgs'
@@ -112,13 +113,25 @@ function setRef(v: unknown): SetRef {
 
 // one mod job at a time per set
 const modJobs = new Map<string, Promise<unknown>>()
+const UNDO_JOB = '*undo*'
 function modJob<T>(ref: SetRef, job: () => Promise<T>): Promise<T> {
   const key = `${ref.kind}:${ref.id}`
-  if (modJobs.has(key)) throw new Error('Mods are already being changed here; wait for that to finish.')
+  if (modJobs.has(key) || modJobs.has(UNDO_JOB)) throw new Error('Mods are already being changed here; wait for that to finish.')
   if (ref.kind === 'server' && isRunning(ref.id)) throw new Error('Stop the server first: its mods are in use.')
-  const p = job().finally(() => modJobs.delete(key))
+  const p = trackModWork('Valheim: mods', job).finally(() => modJobs.delete(key))
   modJobs.set(key, p)
   return p
+}
+
+// "Undo last change": only the newest one, never while another mod change runs or while a
+// server runs (one shared undo folder holds client and server changes)
+export async function undoValheimModChange(id: string, ctx: CoreContext): Promise<Record<string, never>> {
+  if (modJobs.size) throw new Error('Mods are being changed right now; wait for that to finish.')
+  if (running.size) throw new Error('Stop your Valheim servers first: their mods are in use.')
+  const p = trackModWork('Valheim: undo', () => undoLatestPlan(undoDir(ctx), id)).finally(() => modJobs.delete(UNDO_JOB))
+  modJobs.set(UNDO_JOB, p)
+  await p
+  return {}
 }
 
 // ── server install (SteamCMD) ──
@@ -364,7 +377,8 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     return { version: await modJob(ref, () => installLoader(modDeps(ctx()), ref, readSet(modDeps(ctx()).dirOf(ref)).loader)) }
   }))
   ipc.handle('mods:undoList', wrap(async () => ({ undo: listUndo(undoDir(ctx())).slice(0, 20) })))
-  ipc.handle('mods:undo', wrap(async (id: unknown) => { await undoPlan(undoDir(ctx()), String(id)); return {} }))
+  // only the newest change, never while another mod change runs or a server uses the mods
+  ipc.handle('mods:undo', wrap(async (id: unknown) => undoValheimModChange(String(id), ctx())))
   ipc.handle('mods:openFolder', wrap(async (r: unknown) => {
     const dir = modDeps(ctx()).dirOf(setRef(r))
     mkdirSync(dir, { recursive: true })

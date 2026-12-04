@@ -149,8 +149,10 @@ export function pzClientProfiles(d: PzClientDeps) {
     return p
   }
 
+  // Any change to a profile: what the player changed in the game's own Mods screen goes into
+  // the active profile first, so rewriting default.txt never drops it
   async function update(ctx: CoreContext, id: string, fn: (p: StoredProfile) => StoredProfile) {
-    const s = await load(ctx)
+    const s = await syncFromGame(ctx, await load(ctx))
     const p = fn(get(s, id))
     save(ctx, { ...s, profiles: s.profiles.map(x => (x.id === id ? p : x)) })
     if (s.active === id) await writeGame(enabledIdsOf(p))
@@ -232,10 +234,14 @@ export function pzClientProfiles(d: PzClientDeps) {
     restoreSnapshot: async (id, snap, ctx) => {
       await update(ctx, id, p => ({
         ...p,
-        mods: snap.mods.map(m => {
-          const cur = p.mods.find(x => x.id === m.id)
-          return { ...(cur || { id: m.id, name: m.name || m.id }), enabled: m.enabled, ...(m.workshopId ? { workshopId: m.workshopId } : {}) }
-        }),
+        mods: [
+          ...snap.mods.map(m => {
+            const cur = p.mods.find(x => x.id === m.id)
+            return { ...(cur || { id: m.id, name: m.name || m.id }), enabled: m.enabled, ...(m.workshopId ? { workshopId: m.workshopId } : {}) }
+          }),
+          // mods added since stay in the list, turned off
+          ...p.mods.filter(m => !snap.mods.some(x => x.id === m.id)).map(m => ({ ...m, enabled: false })),
+        ],
       }))
       return { notes: ['The mods that were on, and their order, are back. Workshop mods stay at their newest version: Steam has no older ones.'] }
     },
@@ -264,7 +270,11 @@ export function pzClientProfiles(d: PzClientDeps) {
       : ["For your servers, the Server tab's version card holds game updates until you say so, and can roll a server back."],
 
     // ── for the PZ screens ──
-    profile: async (id, ctx) => get(await syncFromGame(ctx, await load(ctx)), id),
+    profile: async (id, ctx) => {
+      const s = await syncFromGame(ctx, await load(ctx))
+      save(ctx, s)
+      return get(s, id)
+    },
     setList: async (id, mods, ctx) => update(ctx, id, p => ({ ...p, mods })),
   }
   return adapter

@@ -25,6 +25,10 @@ export const BRAND = {
   // where releases are published, for the updater. null = no releases yet: the updater
   // says there's nothing to check instead of asking GitHub
   releases: null as null | { owner: string; repo: string },
+  // the publisher name on the code-signing certificate Windows updates must carry (CN and O;
+  // core/main/platform/winScripts.ts signedByUs). Inherited from Knox Launcher: confirm it is
+  // the signer for this product before turning releases on
+  releaseSigner: 'Mitchell Berg',
   // sent as the User-Agent on the app's own https requests
   userAgent: 'gamehub-app',
   // the project's page, named in the User-Agent mod sites see (Thunderstore asks clients to

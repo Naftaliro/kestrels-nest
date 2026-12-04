@@ -15,6 +15,7 @@ import { loadCoreSettings } from './settings'
 import { detectFromDescriptor } from './steam/detect'
 import { readConfig, writeConfigValues, writeConfigRaw, undoLastConfigSave, configHistory, listConfigFiles, type ConfigDeps } from './configs'
 import { encodeShareCode, decodeShareCode, describeBundle } from '../../shared/share/shareCode'
+import { sharePreview } from '../../shared/share/preview'
 import { recordAppError, type GameSection } from './diagnostics'
 import { fixesOn, setFix } from './fixes'
 import { findLibraryArt, imageDataUrl } from './steam/art'
@@ -31,6 +32,8 @@ import { isProfileBundle } from '../../shared/mods/profiles'
 import { ProfileService } from './mods/profileService'
 import { alerts } from './notify/bus'
 import { serverAlertTap } from './notify/serverAlerts'
+import { recoverInterrupted } from './mods/planExecutor'
+import { modRecoveryDone, setModRecovery } from './mods/modWork'
 
 const log = (id: string) => ({
   info: (msg: string) => console.log(`[${id}] ${msg}`),
@@ -43,6 +46,11 @@ const secretStores = new Map<string, GameSecrets>()
 export function secretsOf(id: string): GameSecrets {
   if (!secretStores.has(id)) secretStores.set(id, createSecretStore(secretsFile(gameDataDir(id)), electronCipher(safeStorage)))
   return secretStores.get(id)!
+}
+
+// true when a text holds a secret the app keeps for any game (a file about to go to the window)
+export function holdsStoredSecret(text: string): boolean {
+  return GAME_MAINS.some(g => { try { return leaksSecret(text, allSecretValues(secretsOf(g.id))) } catch { return false } })
 }
 
 export function contextFor(id: string): CoreContext {
@@ -90,6 +98,8 @@ export function controllerOf(main: GameMain): ServerController | null {
       // undo points of pre-start fixes
       preStartDir: join(gameDataDir(main.id), 'prestart'),
       processPath: pid => processPath(pid),
+      // a mod change an earlier run left half done is put back before any server starts
+      waitBeforeStart: () => modRecoveryDone(),
     })
     controllers.set(main.id, c)
     supervisors.set(main.id, { sup: c.supervisor, labelOf: c.labelOf })
@@ -173,7 +183,25 @@ const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => asy
   }
 }
 
+// Mod changes an earlier run of the app left half done (closed or crashed mid-install) are
+// put back, for every game's <game data>/undo (where every game's plans keep their journal).
+// Mod changes and server starts wait for it
+export function recoverModPlans(dirs = GAME_MAINS.map(g => join(gameDataDir(g.id), 'undo')), recover = recoverInterrupted): Promise<number> {
+  const run = (async () => {
+    let n = 0
+    for (const dir of dirs) {
+      try { n += await recover(dir) } catch (e) { recordAppError('mod recovery', e) }
+    }
+    if (n) console.log(`[mods] put back ${n} unfinished mod change${n === 1 ? '' : 's'}`)
+    return n
+  })()
+  setModRecovery(run)
+  return run
+}
+
 export function setupGames() {
+  // first, before any game's IPC or server: unfinished mod changes are put back
+  void recoverModPlans()
   for (const g of GAME_MAINS) {
     try { g.registerIpc?.(scopedIpc(g.id), contextFor(g.id), { server: () => controllerOf(g) }) } catch (e) { recordAppError(`${g.id} setup`, e) }
     // supervised servers: make the controller now, so ones left running are found right away
@@ -241,11 +269,12 @@ export function setupGames() {
     // a mod profile's code (made from the profile switcher): it becomes a new profile
     if (isProfileBundle(bundle) && main?.profiles) {
       const p = await new ProfileService(main.id, main.profiles, contextFor(main.id)).previewCode(String(code ?? ''))
-      return { gameId: game.id, gameName: game.name, lines: [`Adds the mod profile "${p.name}" (${p.mods.length} mod${p.mods.length === 1 ? '' : 's'}). Your other profiles stay as they are.`] }
+      return { gameId: game.id, gameName: game.name, lines: [`Adds the mod profile "${p.name}" (${p.mods.length} mod${p.mods.length === 1 ? '' : 's'}). Your other profiles stay as they are.`], preview: p.preview }
     }
     if (!main?.share) throw new Error(`${game.name} can't use share codes yet.`)
     const lines = main.share.previewImport ? await main.share.previewImport(bundle, contextFor(main.id)) : describeBundle(bundle, game.name)
-    return { gameId: game.id, gameName: game.name, lines }
+    // every mod and setting, item by item, for the confirm step (not just counts)
+    return { gameId: game.id, gameName: game.name, lines, preview: sharePreview(bundle) }
   }))
   ipcMain.handle('hub:share:import', async (_e, code: unknown) => {
     try {

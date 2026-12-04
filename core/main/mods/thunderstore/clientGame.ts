@@ -38,7 +38,8 @@ import { insidePickedFolder } from '../../security/allowedPaths'
 import { runningProcessNames, anyRunning } from '../../updates/processes'
 import { createSnapshot, listSnapshots, restoreSnapshot, deleteSnapshot, pruneSnapshots, isSnapshotId } from '../../backups/snapshots'
 import { DEFAULT_RETENTION } from '../../backups/retention'
-import { listUndo, undoPlan } from '../planExecutor'
+import { listUndo, undoLatestPlan } from '../planExecutor'
+import { trackModWork } from '../modWork'
 import { ProfileService } from '../profileService'
 import { DiagnoseService } from '../diagnose'
 import { makeIndexService, type IndexService } from './indexService'
@@ -207,9 +208,10 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
     throw new Error('Pick a mod profile first.')
   }
   const modJobs = new Map<string, Promise<unknown>>()
+  const UNDO_JOB = '*undo*'
   const modJob = <T>(ref: SetRef, job: () => Promise<T>): Promise<T> => {
-    if (modJobs.has(ref.id)) throw new Error('Mods are already being changed here; wait for that to finish.')
-    const p = job().finally(() => modJobs.delete(ref.id))
+    if (modJobs.has(ref.id) || modJobs.has(UNDO_JOB)) throw new Error('Mods are already being changed here; wait for that to finish.')
+    const p = trackModWork(`${name}: mods`, job).finally(() => modJobs.delete(ref.id))
     modJobs.set(ref.id, p)
     return p
   }
@@ -385,7 +387,14 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
       return { version: await modJob(ref, () => installLoader(modDeps(ctx()), ref, readSet(modDeps(ctx()).dirOf(ref)).loader)) }
     }))
     ipc.handle('mods:undoList', wrap(async () => ({ undo: listUndo(undoDir(ctx())).slice(0, 20) })))
-    ipc.handle('mods:undo', wrap(async (id: unknown) => { await undoPlan(undoDir(ctx()), String(id)); return {} }))
+    // only the newest change, never while another mod change runs
+    ipc.handle('mods:undo', wrap(async (id: unknown) => {
+      if (modJobs.size) throw new Error('Mods are being changed right now; wait for that to finish.')
+      const p = trackModWork(`${name}: undo`, () => undoLatestPlan(undoDir(ctx()), String(id))).finally(() => modJobs.delete(UNDO_JOB))
+      modJobs.set(UNDO_JOB, p)
+      await p
+      return {}
+    }))
     ipc.handle('mods:openFolder', wrap(async (r: unknown) => {
       const dir = modDeps(ctx()).dirOf(refOf(r))
       mkdirSync(dir, { recursive: true })
