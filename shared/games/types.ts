@@ -185,7 +185,11 @@ export interface CoreContext {
 export interface GameSecrets {
   // the value, made (random, letters and digits) and stored the first time
   getOrCreate(key: string, length?: number): string
+  // undefined: there's none; throws when one is stored but can't be decrypted right now (a
+  // locked keyring): never make a new one in its place without the user asking
   get(key: string): string | undefined
+  // 'unreadable': stored, but it can't be decrypted right now
+  status?(key: string): 'missing' | 'ok' | 'unreadable'
   set(key: string, value: string): void
   remove(key: string): void
   // keys under a prefix ("server/s-123/")

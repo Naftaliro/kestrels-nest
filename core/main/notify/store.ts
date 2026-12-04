@@ -83,7 +83,8 @@ export class NotifyStore {
     const raw = readJson(legacy) as { encrypted?: boolean; items?: Record<string, unknown> } | undefined
     const vault = this.vault()
     for (const [id, v] of Object.entries(raw?.items || {})) {
-      if (typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || vault.get(WEBHOOK_KEY_PREFIX + id)) continue
+      // one already there (readable or not) is never replaced
+      if (typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || (vault.status?.(WEBHOOK_KEY_PREFIX + id) ?? 'missing') !== 'missing') continue
       let url = ''
       try { url = raw?.encrypted ? (this.box?.available() ? this.box.decrypt(v) : '') : v } catch { /* another machine's */ }
       if (url) vault.set(WEBHOOK_KEY_PREFIX + id, url)
@@ -97,8 +98,13 @@ export class NotifyStore {
     try { this.migrateLegacy() } catch { /* tried again next start */ }
     const vault = this.vault()
     const out: Record<string, string> = {}
-    for (const key of vault.keys(WEBHOOK_KEY_PREFIX)) {
-      const url = vault.get(key)
+    let keys: string[]
+    // the file can't be read right now: no links this time (not cached), and nothing written
+    try { keys = vault.keys(WEBHOOK_KEY_PREFIX) } catch { return {} }
+    for (const key of keys) {
+      // a link that can't be decrypted right now (locked keyring) is skipped, not dropped
+      let url: string | undefined
+      try { url = vault.get(key) } catch { url = undefined }
       if (url) out[key.slice(WEBHOOK_KEY_PREFIX.length)] = url
     }
     this.secretsCache = out
