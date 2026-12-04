@@ -20,6 +20,7 @@ import { remoteDecision, ruleFor, type GuardContext } from './channels'
 import { redactForRemote, secretList } from './redact'
 import { dispatcher, setRemoteSink, tapIpc, tappedChannels, type IpcMainLike } from './bridge'
 import { quitPlan } from '../quitPlan'
+import { enableServerScopes } from '../process/systemdScope'
 
 let headlessOn = false
 // true in a headless run (the tray, desktop notifications and the window stay off)
@@ -65,6 +66,9 @@ export function earlyHeadless(argv: readonly string[]): HeadlessOptions | null {
     // every handler the app registers from here on is reachable by the bridge (bridge.ts)
     tapIpc(ipcMain as unknown as IpcMainLike)
     app.disableHardwareAcceleration()
+    // Linux: game servers in systemd scopes of their own, not in the one Chromium may move the
+    // app into (review O3). Now, so the app's own unit is known before that move
+    enableServerScopes(headlessLog)
   }
   return parsed.options
 }

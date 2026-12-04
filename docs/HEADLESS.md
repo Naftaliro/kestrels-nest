@@ -8,7 +8,9 @@ computer with the same screens as the app.
 kestrels-nest --headless            # serve the app on http://127.0.0.1:7979 (this computer only)
 kestrels-nest --headless --lan      # https://<this box>:7979 for the local network
 kestrels-nest --pair                # a pairing code for one more browser
-kestrels-nest --list-devices        # who is paired, last seen when and from where
+kestrels-nest --pair --view-only    # ...for a browser that may only look
+kestrels-nest --list-devices        # who is paired, what each may do, last seen when and where
+kestrels-nest --set-role <id|name> --view-only | --full
 kestrels-nest --revoke <id|name|all>
 ```
 
@@ -105,7 +107,7 @@ which does nothing unless the headless server set a sink.
 | **Stolen token** | Tokens are 256-bit random, sent only as an `HttpOnly` cookie (`__Host-` prefixed and `Secure` over HTTPS) so page scripts and other sites can't read them. Only their SHA-256 is stored. Each device can be revoked (`--revoke`, or from another paired browser), which closes its open event stream at once; open streams re-check the token every 20 seconds. Devices idle for 90 days stop working. |
 | **Brute force** | The pairing code is 8 characters from a 31-letter alphabet (~2^39), valid 10 minutes, for one device, and burned after 5 wrong tries. Per address: 5 wrong codes per 15 minutes, then 15 minutes locked out; all addresses together: 20 per 15 minutes. Wrong device tokens: 20 per 5 minutes per address, then 10 minutes locked. All answers are 429 with `Retry-After`. |
 | **A malicious page in the user's own browser** | Same as CSRF plus: frames are refused (`X-Frame-Options: DENY`, `frame-ancestors 'none'`), `Cross-Origin-Opener-Policy`/`-Resource-Policy: same-origin`, `nosniff`, `no-referrer`. The window's own CSP (`script-src 'self'`, `connect-src 'self'`) applies to the served page too. |
-| **A paired browser is compromised** | It can do what a person at the app can do, *minus* the host-only actions in section 4: no file pickers, no opening folders or programs on the host, no secrets onto the host's clipboard, no installs/updates of the app, no firewall changes. Paths it sends are only accepted inside folders the app already knows. |
+| **A paired browser is compromised** | A full-access device can do what a person at the app can do, *minus* the host-only actions in section 4: no file pickers, no opening folders or programs on the host, no secrets onto the host's clipboard, no installs/updates of the app, no firewall changes. Paths it sends are only accepted inside folders the app already knows. A **view-only** device (Roles, below) can only call channels that look: it can't start, stop or change anything, make pairing codes, remove other devices or change roles, and secrets are cut out of everything it gets. |
 | **The internet** | Not a supported exposure. Bound to 127.0.0.1 by default; `--lan` prints a warning; the docs and the banner say to use a VPN (Tailscale, WireGuard) or an SSH tunnel instead of port forwarding. |
 
 ### Cookie or bearer token
@@ -135,6 +137,45 @@ HTTPS; `Max-Age` 400 days, the browser maximum). Reasons:
    `{id, name, tokenHash, pairedAt, lastSeen, lastIp}` and sets the cookie.
 
 `--list-devices` shows them; `--revoke <id|name|all>` removes them.
+
+### Roles
+
+Every device has a role: **full access** (everything a person at the app can do: the only
+kind before roles existed, and what devices paired then still are) or **view only** (it can
+look at every screen but change nothing; for a wall tablet, a friend who likes to watch the
+server, a phone you lend out).
+
+- **Choosing it.** The pairing code carries the role: `kestrels-nest --pair --view-only`, or
+  from a full-access browser `POST /api/devices/code {"role":"view"}`. Without it a code gives
+  full access. `--set-role <id|name> --view-only | --full` (or `POST /api/devices/role`)
+  changes a paired device; its open windows are disconnected and reload with the new role.
+  `--list-devices` shows each device's role.
+- **Enforced on the host.** Every channel rule in `core/main/remote/channels.ts` says whether
+  it only looks (`read`: no side effects at all and nothing secret in the answer) or acts
+  (`act`); the dispatcher refuses an `act` channel from a view-only device before any handler
+  runs (403, `code: "view-only"`, logged as `denied ... (view only)`). The channel table below
+  has a View-only column; `channels.test.ts` fails when a rule doesn't say, and when a channel
+  whose name says it changes something (start, stop, install, delete, write...) is marked read.
+  A view-only device also can't make pairing codes, remove other devices (only itself) or
+  change roles.
+- **Some reads that were "allow" are act for viewers** because the answer can hold a secret:
+  `fs:readFile` (a raw config file can hold passwords; the Configs tab masks them and stays
+  readable), `hub:share:export` (a share code can carry the join password), and
+  `hub:notify:read` (marking alerts read changes them for every device).
+- **Secrets.** Every event on the stream (server log lines, install progress, alerts), for
+  every device, has the secret values the app keeps cut out (game passwords in the secret
+  stores, PZ's profile passwords, Discord webhook links), and any webhook link masked. For a
+  view-only device the same goes for every answer, and password-like fields
+  (`adminPassword`, `RCONPassword`, `token`, `discordWebhook`...) are emptied as well
+  (`core/main/remote/redact.ts`). A full-access device gets answers as the app's window does.
+- **In the window.** A view-only browser shows a "View only" badge in the title bar. The shared
+  buttons and switches (core/ui/ds) grey out what acts, with the tip "This device can only
+  look"; a screen can mark a button with `act` itself, otherwise danger buttons and labels
+  that start with a doing word (Start, Save, Install, Delete...) count, and buttons that only
+  move around stay usable. Anything that still reaches the host (Project Zomboid's own buttons
+  aren't the shared ones) is refused there and shows one friendly toast, not an error. Writes
+  the window makes on its own (the last opened game, the bell's read marks, the setup guide)
+  are skipped.
 
 ### HTTPS
 
@@ -665,7 +706,8 @@ in the app on the host (...)"), and the server log says who asked for what.
 
 ```
 kestrels-nest --headless [--port 7979] [--lan | --bind <address>] [--allow-host <name>]... [--keep-servers-on-exit]
-kestrels-nest --pair | --list-devices | --revoke <id|name|all>
+kestrels-nest --pair [--view-only] | --list-devices | --revoke <id|name|all>
+kestrels-nest --set-role <id|name> --view-only | --full
 kestrels-nest --headless --help
 ```
 
@@ -705,6 +747,29 @@ logged.
 Both use `KillMode=process` and `TimeoutStopSec=150`: systemd signals only the app, which
 stops the game servers in their own graceful way (Valheim saves on SIGINT, PZ on `quit`, ...)
 within 120 s, then exits; with `--keep-servers-on-exit` it leaves them running instead.
+
+**Each server in a scope of its own** (Linux, headless, under a systemd *user* manager; review
+O3). A game server starts through `systemd-run --user --scope --unit=kestrels-nest-<game>-<server>-<time>.scope
+--property=Before=<the app's units> -- <the server's own command line>`. systemd-run makes the
+scope and then *becomes* the server (exec: same PID, same pipes, same session), so stopping,
+console commands, killing the process tree, run records and adopting after a restart work as
+before. The scope is ordered `Before=` the app's service (from `KN_SYSTEMD_UNIT=%n` in the user
+unit, and the cgroup the app started in) and the `app-kestrels-nest-<pid>.scope` Chromium may
+move the app into. So:
+
+- `systemctl --user stop/restart kestrels-nest-headless`: only the app is signalled, as before;
+  the scopes aren't touched (`Before=` only orders, it doesn't pull them along).
+- The whole user manager going down: systemd stops the app's units first (the app saves and
+  stops every server its own way), and the server scopes only after that, when they are empty.
+  Before, servers in Chromium's scope got SIGTERM at the same moment as the app.
+- `--keep-servers-on-exit`: the servers stay in their own scopes, not in the app's cgroup.
+- `systemctl --user list-units 'kestrels-nest-*'` shows which server runs where.
+
+When it can't be used the server starts as a child of the app, as before, and the log says why
+once: not Linux, no `systemd-run`, no user manager (the system unit, distributions without
+systemd, a desktop without it), or a test start (`systemd-run --user --scope -- true`) failed.
+`KN_NO_SERVER_SCOPE=1` turns it off. The desktop app doesn't use it (its servers start as
+before). Project Zomboid's own start (`start-server.sh`) goes the same way.
 
 Stop behaviour: SIGTERM, SIGINT and SIGHUP start the stop. A second Ctrl+C quits at once; a
 repeated SIGTERM is ignored (systemd sends one more when the whole user manager goes down) so
@@ -780,20 +845,35 @@ compromised paired browser. Findings and what was done:
 | H9 | **Event streams after revoke.** | low | Revoke closes that device's streams at once; others re-check every 20 s. |
 | H10 | **Timing on code compare / token lookup.** | low | Codes are compared with `timingSafeEqual`; tokens are looked up by hash. |
 | H11 | **Slowloris / many streams.** | low | Header timeout 15 s, request timeout 60 s, at most 32 event streams. |
-| O1 | **Paired = trusted.** A paired browser can start/stop servers, install mods, edit configs and run console commands on game servers. There are no roles. | accepted | That is the feature. Pair only your own devices; revoke lost ones. Roles ("viewer") would be a follow-up. |
+| O1 | **Paired = trusted.** A paired browser can start/stop servers, install mods, edit configs and run console commands on game servers. | fixed (roles) | Devices are full access or view only (section 3, Roles). A view-only device can only call channels that look, enforced in the dispatcher; every rule says read or act and a test fails when one doesn't; secrets are cut out of events for everyone and out of answers for viewers. Full access is still "what a person at the app can do": pair only your own devices with it. |
 | O2 | **Self-signed certificate.** The first visit shows a warning; a user who clicks through without comparing the fingerprint can be MITM'd on that first visit. | accepted | Printed fingerprint on every start and in `--pair`. Behind Tailscale, `--bind` to the Tailscale address (WireGuard already encrypts). |
-| O3 | **Chromium's systemd scope.** Under a systemd *user* manager Chromium sometimes moves itself into an `app-kestrels-nest-<pid>.scope` (2 of 4 starts in WSL); game servers started then are in that scope too. `systemctl --user stop/restart` is unaffected (only the app is signalled, servers saved: tested). But when the whole user manager goes down (shutdown, logout without linger), systemd also sends SIGTERM straight to everything in the scope, game servers included, next to the app's own graceful stop. Valheim still saved; a game whose server doesn't save on SIGTERM could lose the last minutes. | watch | Use linger (the docs say so) and stop the service before shutting the box down. A fix would start servers in a scope of their own (`systemd-run --user --scope`) or move the app back into the service's cgroup. The system unit has no user bus, so no scope. |
+| O3 | **Chromium's systemd scope.** Under a systemd *user* manager Chromium sometimes moves itself into an `app-kestrels-nest-<pid>.scope` (2 of 4 starts in WSL); game servers started then were in that scope too. `systemctl --user stop/restart` was unaffected (only the app is signalled, servers saved: tested). But when the whole user manager goes down (shutdown, logout without linger), systemd also sent SIGTERM straight to everything in the scope, game servers included, next to the app's own graceful stop. | fixed | Each server starts in a scope of its own through `systemd-run --user --scope`, ordered after the app's units (section 5, systemd), so the app's graceful stop comes first and nothing else signals the servers. Moving the app back into the service's cgroup was the other option: it races Chromium's own move and has to move every Chromium helper process, so it wasn't taken. Falls back to the old start where systemd-run or a user manager isn't there (the system unit has no user bus, so no Chromium scope either). WSL result: see section 8. |
 | O4 | **Secrets without a keyring.** On a headless Linux box `safeStorage` has no keyring, so secrets are in a 0600 file. | accepted | The same fallback as the desktop app without a keyring; the box's disk encryption covers it. |
 
 ## 8. Tests and checks
 
 - Unit: wire format, rate limiter, Host/Origin guards, device store (codes, burning, expiry,
-  hashing, revoke, idle expiry, file modes, lock), certificate (parses, SANs, fingerprint,
-  reuse and renewal), option parsing, stop signals (`units.test.ts`).
+  hashing, revoke, idle expiry, file modes, lock, roles: a code's role, devices from before
+  roles are full, set-role), certificate (parses, SANs, fingerprint, reuse and renewal),
+  option parsing (`--view-only`, `--set-role`), stop signals (`units.test.ts`); redaction
+  (`redact.test.ts`).
 - Server: pairing, cookie flags, 401/403/415/421/429 paths, traversal, revoke closing streams,
-  targeted replies, body limits (`server.test.ts`); the IPC tap and dispatcher
-  (`bridge.test.ts`); every channel classified (`channels.test.ts`); the browser transport and
-  hub shape (`core/ui/remote/install.test.ts`).
+  targeted replies, body limits; a view-only device reads (without secrets) and is refused
+  every act, code, revoke of others and role change; secrets cut from every event and password
+  fields from a viewer's (`server.test.ts`); the IPC tap and dispatcher (`bridge.test.ts`);
+  every channel classified, every rule says read or act, no changing channel counts as read,
+  view-only decisions (`channels.test.ts`); the browser transport, the view-only refusal as a
+  plain sentence and one toast, reload on a role change, hub shape
+  (`core/ui/remote/install.test.ts`); which buttons a viewer gets greyed out
+  (`core/ui/remote/viewOnly.test.ts`).
+- Server scopes (`core/main/process/systemdScope.test.ts`): finding systemd-run and the user
+  manager, the app's units from its cgroup (v1 and v2, service, Chromium's scope, a login
+  session), unit names, the command line (the server's arguments untouched after `--`), the
+  fallbacks (not Linux, no systemd-run, no user manager, a failed or timed-out test start,
+  turned off), and real child processes through a stand-in systemd-run that execs the server
+  like the real one: same PID, stdin stop, a server made of several processes (each part in
+  its own scope), and the plain start when the launcher says no. PZ's start through it
+  (`games/pz/main/platform/linux.test.ts`).
 - End to end (headless Chrome over CDP, from Windows): pairing page, pairing, the app renders
   with "Remote: ...", cookie flags, `document.cookie` empty, games listed, Valheim page and
   Server tab open, denied channels refused, unknown channel 403, foreign Origin 403, missing

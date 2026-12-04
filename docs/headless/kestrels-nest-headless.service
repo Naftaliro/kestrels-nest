@@ -26,6 +26,10 @@ ExecStart=/usr/bin/kestrels-nest --headless
 # to pick up again.
 KillMode=process
 TimeoutStopSec=150
+# Each game server runs in a systemd scope of its own (kestrels-nest-<game>-<server>-....scope),
+# stopped only after this service: when the whole user manager goes down, the app still saves
+# the servers first. This tells the app the service's name for that ordering.
+Environment=KN_SYSTEMD_UNIT=%n
 Restart=on-failure
 RestartSec=10
 

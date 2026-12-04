@@ -36,6 +36,7 @@ import { recoverInterrupted } from './mods/planExecutor'
 import { modRecoveryDone, setModRecovery } from './mods/modWork'
 import { forwardToRemote } from './remote/bridge'
 import { userDataDir } from './paths'
+import { serverScopeLaunch } from './process/systemdScope'
 
 const log = (id: string) => ({
   info: (msg: string) => console.log(`[${id}] ${msg}`),
@@ -88,6 +89,8 @@ export function controllerOf(main: GameMain): ServerController | null {
     const tap = serverAlertTap(main.id, e => { alerts.publish(e) }, id => c.labelOf(id))
     const c = supervisedController(main.server, () => contextFor(main.id), {
       killTree: pid => platform.killTree(pid),
+      // headless on Linux: each server in a systemd scope of its own (review O3)
+      wrapLaunch: (name, launch) => serverScopeLaunch(main.id, name, launch),
       onLine: (id, line) => ipc.send('server:line', id, line),
       onState: (id, state, detail) => {
         ipc.send('server:state', id, state, detail)
