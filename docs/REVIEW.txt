@@ -383,7 +383,7 @@ L15 skipped        Palworld piped server dying with the app on Windows: by desig
 L16 fixed 9f7730a  CHAT lines are never joins/leaves/bans; JOINED/LEFT need a platform user id
                    (steam_..., xbox_...), a name that isn't "<x>" and nothing after the id.
 
-INFO: I1-I6 unchanged (observations). I4 follow-up below.
+INFO: I1-I6 unchanged (observations).
 
 ALSO
 - ac60530  The packaged app refuses to start with --remote-debugging-port/-pipe/-address,
