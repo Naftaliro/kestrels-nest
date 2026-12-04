@@ -262,6 +262,8 @@ export function rawFromPlain(key: string, plain: string, previousRaw?: string): 
     const prev = previousRaw?.trim() ?? ''
     if (prev.startsWith('"')) return quote(plain)
     if (prev.startsWith('(')) return `(${splitList(plain).join(',')})`
+    // unquoted: anything that could end the entry or start another one is refused
+    if (/[,()"=\r\n]/.test(plain)) throw new Error(`${key} can't hold that value (commas, brackets, quotes or "=").`)
     return plain
   }
   switch (type) {
@@ -271,11 +273,14 @@ export function rawFromPlain(key: string, plain: string, previousRaw?: string): 
     }
     case 'float': {
       const n = Number(plain)
-      return Number.isFinite(n) && plain.trim() !== '' ? formatFloat(n) : plain
+      // a value that isn't a number is refused, never written as typed (review L10)
+      if (!Number.isFinite(n) || plain.trim() === '') throw new Error(`${def.label || key} needs a number.`)
+      return formatFloat(n)
     }
     case 'int': {
       const n = Number(plain)
-      return Number.isFinite(n) && plain.trim() !== '' ? String(Math.trunc(n)) : plain
+      if (!Number.isFinite(n) || plain.trim() === '') throw new Error(`${def.label || key} needs a whole number.`)
+      return String(Math.trunc(n))
     }
     case 'string':
     case 'password':
@@ -287,6 +292,7 @@ export function rawFromPlain(key: string, plain: string, previousRaw?: string): 
     }
     case 'enum':
     default:
+      if (!/^[A-Za-z0-9_.+-]*$/.test(plain.trim())) throw new Error(`${def.label || key} can't be "${plain.trim().slice(0, 40)}".`)
       return plain.trim()
   }
 }

@@ -114,7 +114,14 @@ describe('PALWORLD_SETTINGS_CODEC', () => {
 
   it('normalises numbers and booleans', () => {
     expect(rawFromPlain('ExpRate', '3')).toBe('3.000000')
-    expect(rawFromPlain('ExpRate', 'abc')).toBe('abc')
+    // review L10: a value that isn't a number is refused, never written as typed (it could add
+    // another OptionSettings entry)
+    expect(() => rawFromPlain('ExpRate', 'abc')).toThrow(/needs a number/)
+    expect(() => rawFromPlain('ExpRate', '1,RESTAPIEnabled=False')).toThrow(/needs a number/)
+    expect(() => rawFromPlain('ServerPlayerMaxNum', '8,AdminPassword=x')).toThrow(/whole number/)
+    expect(() => rawFromPlain('DeathPenalty', 'Item,RESTAPIEnabled=False')).toThrow()
+    expect(() => rawFromPlain('SomeNewKey', '1,bIsPvP=True', '1')).toThrow()
+    expect(rawFromPlain('SomeNewKey', '2', '1')).toBe('2')
     expect(rawFromPlain('ServerPlayerMaxNum', '8.7')).toBe('8')
     expect(rawFromPlain('bIsPvP', 'true')).toBe('True')
     expect(rawFromPlain('bIsPvP', 'off')).toBe('False')
