@@ -47,13 +47,21 @@ export function newServerId(): string {
 }
 
 // A new server: free ports picked (each server needs its own game and admin API port)
+// servers are listed oldest first; two made within the same millisecond (a fast disk) would
+// tie and come back in the folder's own order (by name on Windows, by hash on ext4), so each
+// new one is at least a millisecond after the newest
+function createdAfter(others: StoredServer[]): Date {
+  const newest = Math.max(0, ...others.map(o => Date.parse(o.createdAt) || 0))
+  return new Date(Math.max(Date.now(), newest + 1))
+}
+
 export function createServer(ctx: CoreContext, input: Partial<StoredServer> & { installDir?: string }, id = newServerId()): StoredServer {
   const others = listServers(ctx)
   let port = typeof input.port === 'number' ? input.port : DEFAULT_PORTS.game
   let rest = typeof input.restPort === 'number' ? input.restPort : DEFAULT_PORTS.rest
   if (input.port === undefined) while (others.some(o => o.port === port || o.restPort === port)) port += 10
   if (input.restPort === undefined) while (rest === port || others.some(o => o.restPort === rest || o.port === rest)) rest += 10
-  const s = newServer(id, input.installDir || defaultInstallDir(ctx, id), { ...input, port, restPort: rest })
+  const s = newServer(id, input.installDir || defaultInstallDir(ctx, id), { ...input, port, restPort: rest }, createdAfter(others))
   saveServer(ctx, s)
   return s
 }

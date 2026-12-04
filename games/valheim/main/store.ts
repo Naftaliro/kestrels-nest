@@ -41,13 +41,22 @@ export function saveServer(ctx: CoreContext, s: StoredServer) {
   writeJsonAtomic(serverFile(ctx, s.id), s)
 }
 
+// servers are listed oldest first; two made within the same millisecond (a fast disk) would
+// tie and come back in the folder's own order (by name on Windows, by hash on ext4), so each
+// new one is at least a millisecond after the newest
+function createdAfter(others: StoredServer[]): Date {
+  const newest = Math.max(0, ...others.map(o => Date.parse(o.createdAt) || 0))
+  return new Date(Math.max(Date.now(), newest + 1))
+}
+
 export function createServer(ctx: CoreContext, input: Partial<StoredServer> & { installDir?: string }): StoredServer {
   const id = `s-${randomBytes(5).toString('hex')}`
-  const taken = new Set(listServers(ctx).map(s => s.port))
+  const others = listServers(ctx)
+  const taken = new Set(others.map(s => s.port))
   let port = typeof input.port === 'number' ? input.port : 2456
   // two servers can't share ports (each uses port and port+1)
   if (input.port === undefined) while (taken.has(port) || taken.has(port - 1) || taken.has(port + 1)) port += 10
-  const s = newServer(id, input.installDir || defaultInstallDir(ctx), { ...input, port })
+  const s = newServer(id, input.installDir || defaultInstallDir(ctx), { ...input, port }, createdAfter(others))
   saveServer(ctx, s)
   return s
 }
