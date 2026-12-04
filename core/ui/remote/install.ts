@@ -9,8 +9,9 @@
 import { makeHub, type HubIpcRenderer } from '../../../shared/hubApi'
 import { fromWire, toWire } from '../../../shared/remote/wire'
 import type { HostOS } from '../../../shared/platform'
+import { tellViewOnly } from './viewOnly'
 
-export interface RemoteMeta { os: HostOS; device: string; host: string }
+export interface RemoteMeta { os: HostOS; device: string; host: string; role: 'full' | 'view' }
 
 export function readRemoteMeta(doc: Document): RemoteMeta | null {
   const el = doc.querySelector('meta[name="kn-remote"]')
@@ -18,7 +19,8 @@ export function readRemoteMeta(doc: Document): RemoteMeta | null {
   try {
     const v = JSON.parse(el.getAttribute('content') || '') as Partial<RemoteMeta>
     if (v.os !== 'windows' && v.os !== 'linux') return null
-    return { os: v.os, device: String(v.device || ''), host: String(v.host || '') }
+    // anything but "view" is full: the host decides anyway, this is only what the page shows
+    return { os: v.os, device: String(v.device || ''), host: String(v.host || ''), role: v.role === 'view' ? 'view' : 'full' }
   } catch { return null }
 }
 
@@ -29,6 +31,11 @@ export interface TransportDeps {
   EventSource: new (url: string) => EventSource
   // the page goes back to the pairing screen (the device was removed)
   repair: () => void
+  // the role this page was made for; when the host says another one, reload
+  role?: 'full' | 'view'
+  reload?: () => void
+  // the host refused something because this device can only look (the Shell shows a toast)
+  viewOnly?: () => void
   setTimeout: (fn: () => void, ms: number) => unknown
 }
 
@@ -56,7 +63,13 @@ export function remoteTransport(d: TransportDeps): HubIpcRenderer & { close(): v
   function connect() {
     if (closed) return
     es = new d.EventSource('/api/events')
-    es.addEventListener('hello', (e: MessageEvent) => { try { clientId = String(JSON.parse(e.data).clientId || '') } catch { /* keep the old one */ } })
+    es.addEventListener('hello', (e: MessageEvent) => {
+      let h: { clientId?: unknown; role?: unknown }
+      try { h = JSON.parse(e.data) } catch { return }
+      clientId = String(h.clientId || '')
+      // the device's role changed while this page was open (the host closed the stream for it)
+      if (d.role && (h.role === 'full' || h.role === 'view') && h.role !== d.role) d.reload?.()
+    })
     es.onmessage = (e: MessageEvent) => {
       let m: { channel?: unknown; args?: unknown }
       try { m = JSON.parse(e.data) } catch { return }
@@ -77,8 +90,13 @@ export function remoteTransport(d: TransportDeps): HubIpcRenderer & { close(): v
       body: JSON.stringify({ channel, args: toWire(args) }),
     })
     if (r.status === 401) { d.repair(); throw new Error('This browser was removed from the host. Pair it again.') }
-    let j: { ok?: boolean; result?: unknown; error?: string }
+    let j: { ok?: boolean; result?: unknown; error?: string; code?: string }
     try { j = await r.json() } catch { j = { ok: false, error: `The host answered ${r.status}.` } }
+    // only looking: a plain sentence the screens can show as it is, and a toast
+    if (j.code === 'view-only') {
+      if (path === '/api/invoke') d.viewOnly?.()
+      throw new Error(j.error || 'This device can only look.')
+    }
     // the same message shape as Electron's rejected invoke
     if (!r.ok || !j.ok) throw new Error(`Error invoking remote method '${channel}': Error: ${j.error || `the host answered ${r.status}`}`)
     return fromWire(j.result)
@@ -106,10 +124,13 @@ export function installRemoteHub(): boolean {
     fetch: window.fetch.bind(window),
     EventSource: window.EventSource,
     repair: () => window.location.replace('/pair'),
+    role: meta.role,
+    reload: () => window.location.reload(),
+    viewOnly: tellViewOnly,
     setTimeout: (fn, ms) => window.setTimeout(fn, ms),
   })
-  ;(window as { hub?: unknown }).hub = makeHub(transport, meta.os, { device: meta.device, host: meta.host })
-  document.documentElement.dataset.remote = 'true'
+  ;(window as { hub?: unknown }).hub = makeHub(transport, meta.os, { device: meta.device, host: meta.host, role: meta.role })
+  document.documentElement.dataset.remote = meta.role === 'view' ? 'view' : 'true'
   return true
 }
 

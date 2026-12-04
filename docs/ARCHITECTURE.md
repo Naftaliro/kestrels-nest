@@ -503,15 +503,26 @@ Full design: docs/HEADLESS.md. What it adds to the core, all behind `--headless`
 
 - `shared/hubApi.ts`: the preload's `window.hub` is built by `makeHub(ipcRenderer, os, remote)`,
   used by the preload and by the browser shim `core/ui/remote/install.ts`, so both hubs are the
-  same. `hub.platform.remote` is null in the app.
+  same. `hub.platform.remote` is null in the app; in a browser it is `{ device, host, role }`.
+- Roles: a paired device is `full` or `view` (only looks). The shared `Button`, `IconButton`
+  and `Switch` grey out what acts on a view-only browser (`core/ui/remote/viewOnly.ts`; a
+  button can say `act` / `act={false}` itself, otherwise danger buttons and labels that start
+  with a doing word count). The host refuses anyway; the refusal is one friendly toast.
+- `GameMain.secretValues?(ctx)`: secret values a game keeps outside its secret store (PZ's
+  profile passwords). The headless server cuts every known secret out of what it sends.
 - `core/main/remote/`: options, device store (pairing codes, hashed tokens), certificate,
   HTTP server with Host/Origin guards and rate limits, IPC tap + dispatcher (`bridge.ts`), the
   channel allowlist (`channels.ts`), and the startup/stop glue (`headless.ts`).
 - Main-process broadcasts call `forwardToRemote(channel, ...args)` next to
   `webContents.send` (core, games' scoped send, updater, notify, links). It is a no-op unless
   the headless server set a sink.
+- `SupervisorDeps.wrapLaunch` (`core/main/process/systemdScope.ts`): headless on Linux under a
+  systemd user manager, each server starts through `systemd-run --user --scope` (it execs the
+  server: same PID and pipes), so it is never in the scope Chromium may move the app into.
+  Off in the desktop app and wherever systemd-run can't be used.
 - **Rule for every branch: a new `ipcMain.handle/on` channel needs a line in
-  `core/main/remote/channels.ts`** (allow, deny or guard, with the reason).
+  `core/main/remote/channels.ts`** (allow, deny or guard, with the reason, and whether it only
+  looks or acts: `look(...)` / `act(...)` / `guard('read' | 'act', ...)`).
   `channels.test.ts` fails until it has one, and browsers can't call it until then.
 - **The desktop app as a client** (branch `remote-client`, HEADLESS.md section 6): Settings >
   Remote hosts and the sidebar's "Remote" list. `shared/remote/client.ts` (addresses, pinning

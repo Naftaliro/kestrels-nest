@@ -127,7 +127,8 @@ describe('device store', () => {
     if (process.platform !== 'win32') expect(statSync(store.file).mode & 0o077).toBe(0)
     expect(store.pair(code, 'again').ok).toBe(false)
     expect(store.authenticate(r.token)?.id).toBe(r.device.id)
-    expect(store.authenticate(`${r.token.slice(0, -1)}A`)).toBeNull()
+    // another last letter (the token may end in A already)
+    expect(store.authenticate(`${r.token.slice(0, -1)}${r.token.endsWith('A') ? 'E' : 'A'}`)).toBeNull()
     expect(store.authenticate('short')).toBeNull()
   })
 
@@ -217,6 +218,44 @@ describe('self-signed certificate', () => {
   })
 })
 
+describe('device roles', () => {
+  let dir: string
+  let store: DeviceStore
+  beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'kn-role-')); store = new DeviceStore(dir) })
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  it('gives a device the role its code was made with', () => {
+    const a = store.newPairingCode()
+    const ra = store.pair(a.code, 'Desk')
+    const b = store.newPairingCode(undefined, 'view')
+    expect(store.pendingCodeRole()).toBe('view')
+    expect(readFileSync(store.codeFile, 'utf-8')).toContain('view only')
+    const rb = store.pair(b.code, 'Wall')
+    expect(ra.ok && ra.device.role).toBe('full')
+    expect(rb.ok && rb.device.role).toBe('view')
+    expect(store.pendingCodeRole()).toBeNull()
+    expect(rb.ok && store.authenticate(rb.token)?.role).toBe('view')
+    expect(store.list().map(d => [d.name, d.role])).toEqual([['Desk', 'full'], ['Wall', 'view']])
+  })
+
+  it('keeps devices paired before roles existed as full access', () => {
+    writeFileSync(join(dir, 'devices.json'), JSON.stringify({ v: 1, pairing: null, devices: [{ id: 'd_0123456789ab', name: 'Old', tokenHash: 'ab'.repeat(32), createdAt: 1, lastSeenAt: Date.now() }] }))
+    expect(store.list()[0].role).toBe('full')
+    // an odd value in the file is not a role: full, as before
+    writeFileSync(join(dir, 'devices.json'), JSON.stringify({ v: 1, pairing: null, devices: [{ id: 'd_0123456789ab', name: 'Old', tokenHash: 'ab'.repeat(32), createdAt: 1, lastSeenAt: Date.now(), role: 'admin' }] }))
+    expect(store.list()[0].role).toBe('full')
+  })
+
+  it('changes a role by id or name', () => {
+    const c = store.newPairingCode()
+    const r = store.pair(c.code, 'Laptop')
+    expect(store.setRole('laptop', 'view')?.role).toBe('view')
+    expect(r.ok && store.authenticate(r.token)?.role).toBe('view')
+    expect(store.setRole(r.ok ? r.device.id : '', 'full')?.role).toBe('full')
+    expect(store.setRole('nobody', 'view')).toBeNull()
+  })
+})
+
 describe('command line', () => {
   const p = (...a: string[]) => parseHeadless(['kestrels-nest', ...a])
   it('is null for the desktop app', () => {
@@ -240,6 +279,17 @@ describe('command line', () => {
     expect(p('--headless', '--lan', '--allow-host', 'a b')).toMatchObject({ ok: false })
     expect(p('--headless', '--allow-host', 'box')).toMatchObject({ ok: false })
     expect(p('--revoke')).toMatchObject({ ok: false })
+    expect(p('--set-role', 'laptop')).toMatchObject({ ok: false })
+    expect(p('--set-role', '--view-only')).toMatchObject({ ok: false })
+    expect(p('--set-role', 'laptop', '--view-only', '--full')).toMatchObject({ ok: false })
+    expect(p('--headless', '--view-only')).toMatchObject({ ok: false })
+    expect(p('--pair', '--full')).toMatchObject({ ok: false })
+  })
+  it('reads roles: view-only codes and changing a device', () => {
+    expect(p('--pair')).toMatchObject({ ok: true, options: { command: 'pair', role: 'full' } })
+    expect(p('--pair', '--view-only')).toMatchObject({ ok: true, options: { command: 'pair', role: 'view' } })
+    expect(p('--set-role', 'Wall tablet', '--view-only')).toMatchObject({ ok: true, options: { command: 'set-role', target: 'Wall tablet', role: 'view' } })
+    expect(p('--set-role', 'd_0123456789ab', '--full')).toMatchObject({ ok: true, options: { command: 'set-role', target: 'd_0123456789ab', role: 'full' } })
   })
   it('restarts once on Linux with the headless display backend', () => {
     expect(needsHeadlessRelaunch(['e', '--headless'], 'linux')).toBe(true)

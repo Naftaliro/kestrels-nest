@@ -15,6 +15,13 @@ const fake = vi.hoisted(() => ({
   chmods: [] as Array<{ path: string; mode: number }>,
   // who owns the app's runtime folder
   dirUid: 1000,
+  // headless under a systemd user manager: servers start through systemd-run --scope
+  scope: false,
+}))
+
+vi.mock('../../../../core/main/process/systemdScope', () => ({
+  serverScopeLaunch: async (gameId: string, name: string, l: { exe: string; args: string[] }) =>
+    (fake.scope ? { exe: '/usr/bin/systemd-run', args: ['--user', '--scope', `--unit=kestrels-nest-${gameId}-${name}-1.scope`, '--', l.exe, ...l.args] } : null),
 }))
 
 const enoent = (p: string) => Object.assign(new Error(`ENOENT: ${p}`), { code: 'ENOENT' })
@@ -157,6 +164,17 @@ describe('starting it', () => {
     // a fresh output file, and a private named pipe for its console
     expect(fake.files.get(`${dir}/_pzm_output_Friday.txt`)).toBe('')
     expect(fake.execed).toContainEqual({ command: 'mkfifo', args: ['-m', '600', '/run/user/1000/kestrels-nest/Friday.console'] })
+  })
+
+  it('starts in a systemd scope of its own when headless asks for one, arguments untouched', async () => {
+    fake.scope = true
+    try {
+      await linux.launchServer({ serverName: 'Friday', serverDir: dir, dataPath: '/d', adminPassword: 'p a$s', log: () => undefined })
+    } finally { fake.scope = false }
+    const s = fake.spawned[0]
+    expect(s.command).toBe('/usr/bin/systemd-run')
+    expect(s.args).toEqual(['--user', '--scope', '--unit=kestrels-nest-pz-Friday-1.scope', '--', 'bash', `${dir}/start-server.sh`, '-servername', 'Friday', '-adminpassword', 'p a$s', '-cachedir=/d'])
+    expect(s.options).toMatchObject({ cwd: dir, detached: true })
   })
 
   it("leaves the memory alone when the server's own setting is used", async () => {

@@ -12,7 +12,8 @@ import GamePage from './game/GamePage'
 import SettingsPage from './settings/SettingsPage'
 import SetupWizard from './wizard/SetupWizard'
 import JoinDialog, { takeJoinLink } from './join/JoinDialog'
-import { Toaster } from './ds'
+import { Toaster, toast } from './ds'
+import { isViewOnly, VIEW_ONLY_EVENT, VIEW_ONLY_TEXT } from './remote/viewOnly'
 import { useShell } from './store'
 import { useGamepad } from './gamepad'
 import { shouldOpenGuide } from './wizard/wizardLogic'
@@ -36,6 +37,18 @@ export default function Shell() {
   // paired headless hosts and their state, for the sidebar (nothing until one is added)
   useEffect(() => startRemoteHostsBridge(), [])
 
+  // a view-only browser pressed something that changes things: one friendly note, not a pile
+  useEffect(() => {
+    let last = 0
+    const say = () => {
+      if (Date.now() - last < 4000) return
+      last = Date.now()
+      toast({ tone: 'info', title: 'View only', body: VIEW_ONLY_TEXT })
+    }
+    window.addEventListener(VIEW_ONLY_EVENT, say)
+    return () => window.removeEventListener(VIEW_ONLY_EVENT, say)
+  }, [])
+
   useEffect(() => {
     void detect()
     // where the last session was, and whether this is the first start
@@ -45,7 +58,8 @@ export default function Shell() {
       const s = await window.hub.appSettings.get().catch(() => null) as { lastGameId?: string; libraryInstalledOnly?: boolean; setupGuideDone?: boolean } | null
       if (s?.libraryInstalledOnly) useShell.setState({ installedOnly: true })
       if (s?.lastGameId && gameById(s.lastGameId)) useShell.setState({ view: 'game', gameId: s.lastGameId })
-      if (shouldOpenGuide(s, linkWaiting)) useShell.getState().openWizard()
+      // the setup guide changes things, which a view-only browser can't
+      if (shouldOpenGuide(s, linkWaiting) && !isViewOnly()) useShell.getState().openWizard()
     })()
   }, [])
 

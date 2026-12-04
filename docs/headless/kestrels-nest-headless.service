@@ -15,7 +15,9 @@
 [Unit]
 Description=Kestrel's Nest (headless)
 Wants=network-online.target
-After=network-online.target
+# After D-Bus: on shutdown or logout systemd then stops the app before the user's message bus.
+# Electron quits on the spot when the bus goes away, before it could save the servers.
+After=network-online.target dbus.socket dbus.service
 
 [Service]
 Type=simple
@@ -26,6 +28,10 @@ ExecStart=/usr/bin/kestrels-nest --headless
 # to pick up again.
 KillMode=process
 TimeoutStopSec=150
+# Each game server runs in a systemd scope of its own (kestrels-nest-<game>-<server>-....scope),
+# stopped only after this service: when the whole user manager goes down, the app still saves
+# the servers first. This tells the app the service's name for that ordering.
+Environment=KN_SYSTEMD_UNIT=%n
 Restart=on-failure
 RestartSec=10
 

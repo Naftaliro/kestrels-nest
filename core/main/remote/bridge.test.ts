@@ -13,7 +13,7 @@ class FakeIpc extends EventEmitter implements IpcMainLike {
 }
 
 const ctx = (replies: Array<[string, unknown[]]>): CallContext => ({
-  device: { id: 'd_000000000000', name: 'T', createdAt: 0, lastSeenAt: 0 },
+  device: { id: 'd_000000000000', name: 'T', createdAt: 0, lastSeenAt: 0, role: 'full' },
   reply: (c, a) => replies.push([c, a]),
   alive: () => true,
 })

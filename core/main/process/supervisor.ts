@@ -73,6 +73,9 @@ export interface SupervisorDeps {
   processPath?: (pid: number) => Promise<string | null>
   // how often a PID-followed server is checked (ms)
   pollMs?: number
+  // Linux, headless: the command line that starts a server in a systemd scope of its own
+  // (systemdScope.ts; it execs the server, so the PID and pipes are the server's). null: as it is
+  wrapLaunch?: (name: string, launch: { exe: string; args: string[] }) => Promise<{ exe: string; args: string[] } | null>
 }
 
 interface Running {
@@ -312,8 +315,10 @@ export class ProcessSupervisor {
       fd = openSync(outFile, 'w')
       logFiles.unshift(outFile)
     }
-    // no shell: every argument reaches the server as it is
-    const child = spawn(spec.exe, spec.args, {
+    // no shell: every argument reaches the server as it is (through systemd-run --scope, which
+    // becomes the server, when the app runs headless under a systemd user manager)
+    const wrapped = await this.deps.wrapLaunch?.(profileId, { exe: spec.exe, args: spec.args }).catch(() => null) ?? null
+    const child = spawn(wrapped?.exe ?? spec.exe, wrapped?.args ?? spec.args, {
       cwd: spec.cwd,
       env,
       stdio: fd !== null ? ['ignore', fd, fd] : ['pipe', 'pipe', 'pipe'],
@@ -485,6 +490,8 @@ export class ProcessSupervisor {
       ...(this.deps.ctrlC ? { ctrlC: this.deps.ctrlC } : {}),
       ...(this.deps.startOwnConsole ? { startOwnConsole: this.deps.startOwnConsole } : {}),
       ...(this.deps.pollMs !== undefined ? { pollMs: this.deps.pollMs } : {}),
+      // each part in a scope of its own too, named after the server and the part
+      ...(this.deps.wrapLaunch ? { wrapLaunch: (key: string, l: { exe: string; args: string[] }) => this.deps.wrapLaunch!(key.replace('~', '-'), l) } : {}),
       onLine: (key, line) => this.deps.onLine?.(profileId, `[${labelOf(key)}] ${line}`),
       onEvent: (_key, e) => this.deps.onEvent?.(profileId, e),
       onState: (key, s, detail) => { if (group) this.groupPartState(profileId, group, key, s, detail, resolveGone) },

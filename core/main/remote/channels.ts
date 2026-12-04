@@ -9,9 +9,20 @@
 // already know (installers from a URL, SteamCMD from a path, a folder typed in). Guarded: the
 // channel is fine, but some arguments aren't (a path that isn't one the app already knows).
 //
+// Every rule also says whether the channel only looks or acts (`access`): a view-only device
+// (devices.ts roles) may call only the ones that look, which means no side effects at all and
+// nothing secret in the answer. channels.test.ts fails on a rule that doesn't say.
+//
 // No Electron in here: the rules are plain data plus small pure checks.
 
 export type Verdict = 'allow' | 'deny' | 'guard'
+
+// read: no side effects and nothing secret in the answer (view-only devices may call it);
+// act: everything else
+export type Access = 'read' | 'act'
+
+// what a paired device may do: everything a person at the app can (full), or only look (view)
+export type DeviceRole = 'full' | 'view'
 
 export interface GuardContext {
   // folders the app already knows for a game (its servers' installs and data folders, the
@@ -24,23 +35,31 @@ export interface GuardContext {
 
 export interface ChannelRule {
   verdict: Verdict
+  // deny rules are 'act': nobody may call them anyway
+  access: Access
   why: string
   // guard: null when these arguments are fine, else the reason they're refused
   check?: (args: unknown[], g: GuardContext) => string | null
 }
 
-const allow = (why: string): ChannelRule => ({ verdict: 'allow', why })
-const deny = (why: string): ChannelRule => ({ verdict: 'deny', why })
-const guard = (why: string, check: NonNullable<ChannelRule['check']>): ChannelRule => ({ verdict: 'guard', why, check })
+// allowed, and only looks (view-only devices too)
+const look = (why: string): ChannelRule => ({ verdict: 'allow', access: 'read', why })
+// allowed, and changes something (full devices only)
+const act = (why: string): ChannelRule => ({ verdict: 'allow', access: 'act', why })
+const deny = (why: string): ChannelRule => ({ verdict: 'deny', access: 'act', why })
+const guard = (access: Access, why: string, check: NonNullable<ChannelRule['check']>): ChannelRule => ({ verdict: 'guard', access, why, check })
 
 // ── reasons used many times ─────────────────────────────────────────────────
 
-const READ = allow('reads app or game state, no side effects outside the app')
-const BY_ID = allow('acts on things the app already has, named by id; the handler checks every argument')
-const SERVERS = allow('runs/stops servers the app set up (programs and folders come from the app, not the browser)')
-const MODS = allow('mods from their official sources into the app\'s own mod sets (same checks as the desktop app)')
-const SAVES = allow('snapshots inside the app\'s own folders, named by id')
-const CONFIGS = allow('config files the game declares, named by id; secrets stay masked')
+const READ = look('reads app or game state, no side effects outside the app')
+const BY_ID = act('acts on things the app already has, named by id; the handler checks every argument')
+const SERVERS = act('runs/stops servers the app set up (programs and folders come from the app, not the browser)')
+const MODS = act('mods from their official sources into the app\'s own mod sets (same checks as the desktop app)')
+const SAVES = act('snapshots inside the app\'s own folders, named by id')
+const CONFIGS = act('config files the game declares, named by id; secrets stay masked')
+const CONFIGS_READ = look('config files the game declares, named by id; secrets stay masked')
+const COMMAND_LINE = look('the start command with passwords redacted')
+const FRIEND_PASSWORD = look('only says which stored key holds a friend\'s password (copying it is hub:secrets:copy, denied)')
 const OPEN_FOLDER = deny('opens a folder in the host\'s file manager: desktop only')
 const SHELL = deny('opens a program or web page on the host\'s screen: desktop only')
 const DIALOG = deny('file picker on the host\'s screen: desktop only, and a browser must never name its own paths')
@@ -76,42 +95,42 @@ const noKeys = (keys: string[], index = 0) => (args: unknown[]) => {
 // ── the core's channels (core/main/*.ts) ────────────────────────────────────
 
 export const CORE_RULES: Record<string, ChannelRule> = {
-  'diagnostics:reportError': allow('the window\'s own errors, for the diagnostics report (length-limited)'),
-  'diagnostics:copy': allow('the scrubbed diagnostics report comes back as text (a copy also lands on the host\'s clipboard)'),
+  'diagnostics:reportError': act('the window\'s own errors, for the diagnostics report (length-limited)'),
+  'diagnostics:copy': act('the scrubbed diagnostics report comes back as text (a copy also lands on the host\'s clipboard)'),
 
   'hub:games:detect': READ,
   'hub:games:cached': READ,
-  'hub:games:art': allow('Steam\'s pictures of a registry game, as data: URLs'),
+  'hub:games:art': look('Steam\'s pictures of a registry game, as data: URLs'),
 
-  'hub:configs:scopes': CONFIGS,
-  'hub:configs:read': CONFIGS,
+  'hub:configs:scopes': CONFIGS_READ,
+  'hub:configs:read': CONFIGS_READ,
   'hub:configs:writeValues': CONFIGS,
   'hub:configs:writeRaw': CONFIGS,
   'hub:configs:undo': CONFIGS,
-  'hub:configs:history': CONFIGS,
-  'hub:configs:files': CONFIGS,
+  'hub:configs:history': CONFIGS_READ,
+  'hub:configs:files': CONFIGS_READ,
 
-  'hub:share:export': allow('makes a share code; secrets the app keeps are refused in it'),
-  'hub:share:preview': allow('decodes a share code and lists every mod and setting it would change'),
-  'hub:share:import': allow('same import as the desktop app: official mod sources only, after the preview'),
+  'hub:share:export': act('makes a share code; secrets the app keeps are refused in it, but it can carry the join password when asked'),
+  'hub:share:preview': look('decodes a share code and lists every mod and setting it would change'),
+  'hub:share:import': act('same import as the desktop app: official mod sources only, after the preview'),
 
   'hub:fixes:state': READ,
-  'hub:fixes:set': allow('turns one of our registry fixes on or off, by id'),
+  'hub:fixes:set': act('turns one of our registry fixes on or off, by id'),
 
   'hub:servers:list': READ,
   'hub:servers:start': SERVERS,
   'hub:servers:stop': SERVERS,
   'hub:servers:checks': READ,
-  'hub:servers:fix': allow('a pre-start check\'s own one-click fix, by id, with an undo point'),
-  'hub:servers:undoFix': allow('puts a pre-start fix back, by id'),
+  'hub:servers:fix': act('a pre-start check\'s own one-click fix, by id, with an undo point'),
+  'hub:servers:undoFix': act('puts a pre-start fix back, by id'),
 
   'hub:secrets:copy': CLIPBOARD,
   'hub:secrets:status': READ,
   'hub:saves:list': READ,
   'hub:saves:snapshots': READ,
 
-  'hub:link:take': allow('a join link that reached the host (none in headless mode)'),
-  'network:checkUpnp': allow('asks the host\'s router about one port number (checked)'),
+  'hub:link:take': look('a join link that reached the host (none in headless mode, so always nothing)'),
+  'network:checkUpnp': look('asks the host\'s router about one port number (checked)'),
 
   'window:minimize': WINDOW,
   'window:maximize': WINDOW,
@@ -127,8 +146,8 @@ export const CORE_RULES: Record<string, ChannelRule> = {
   'dialog:openFolder': DIALOG,
   'dialog:openFile': DIALOG,
   'dialog:saveFile': DIALOG,
-  'fs:readFile': allow('only config files inside the games\' config folders (allowedFile); files picked in a dialog never exist remotely'),
-  'fs:writeFile': allow('only config files inside the games\' config folders (allowedFile); files picked in a dialog never exist remotely'),
+  'fs:readFile': act('only config files inside the games\' config folders (allowedFile); files picked in a dialog never exist remotely. The raw file can hold passwords: not for view-only devices'),
+  'fs:writeFile': act('only config files inside the games\' config folders (allowedFile); files picked in a dialog never exist remotely'),
 
   'hub:profiles:games': READ,
   'hub:profiles:list': READ,
@@ -139,13 +158,13 @@ export const CORE_RULES: Record<string, ChannelRule> = {
   'hub:profiles:switch': BY_ID,
   'hub:profiles:turnOff': BY_ID,
   'hub:profiles:turnOn': BY_ID,
-  'hub:profiles:export': BY_ID,
-  'hub:profiles:preview': allow('decodes a profile code and lists every mod in it'),
+  'hub:profiles:export': look('a mod profile as a code: mod names and versions, nothing secret'),
+  'hub:profiles:preview': look('decodes a profile code and lists every mod in it'),
   'hub:profiles:import': MODS,
 
   'hub:updates:status': READ,
   'hub:updates:check': READ,
-  'hub:updates:ack': guard('"play anyway" is fine; "and launch the game" would start the client on the host', args => (isObj(args[2]) && args[2].launch === true ? 'Launching the game only works in the app on the host.' : null)),
+  'hub:updates:ack': guard('act', '"play anyway" is fine; "and launch the game" would start the client on the host', args => (isObj(args[2]) && args[2].launch === true ? 'Launching the game only works in the app on the host.' : null)),
   'hub:updates:rollback': BY_ID,
   'hub:updates:undoRollback': BY_ID,
 
@@ -157,7 +176,7 @@ export const CORE_RULES: Record<string, ChannelRule> = {
   'hub:diagnose:launch': LAUNCH,
   'hub:diagnose:restore': BY_ID,
 
-  'discord:test': allow('posts a test message to a Discord webhook link (strict Discord URL parser)'),
+  'discord:test': act('posts a test message to a Discord webhook link (strict Discord URL parser)'),
   'hub:firewall:status': READ,
   'hub:firewall:allow': ADMIN_PROMPT,
   'hub:firewall:remove': ADMIN_PROMPT,
@@ -166,22 +185,22 @@ export const CORE_RULES: Record<string, ChannelRule> = {
   'playit:state': READ,
   'playit:install': deny('runs an installer (winget) on the host with its own prompt'),
   'playit:setup': deny('opens playit\'s interactive setup console on the host\'s screen'),
-  'playit:start': allow('starts the playit agent the host already has (found by the app, not named by the browser)'),
+  'playit:start': act('starts the playit agent the host already has (found by the app, not named by the browser)'),
 
   'hub:notify:get': READ,
-  'hub:notify:set': allow('alert settings (checked patch)'),
+  'hub:notify:set': act('alert settings (checked patch)'),
   'hub:notify:history': READ,
-  'hub:notify:read': READ,
-  'hub:notify:clear': allow('clears the bell\'s history'),
-  'hub:notify:example': allow('shows an example alert'),
-  'hub:notify:webhook:add': allow('stores a Discord webhook (strict parser, encrypted at rest, only masked links come back)'),
+  'hub:notify:read': act('marks the bell\'s alerts as seen, for every device'),
+  'hub:notify:clear': act('clears the bell\'s history'),
+  'hub:notify:example': act('shows an example alert'),
+  'hub:notify:webhook:add': act('stores a Discord webhook (strict parser, encrypted at rest, only masked links come back)'),
   'hub:notify:webhook:update': BY_ID,
-  'hub:notify:webhook:replace': allow('replaces a stored Discord webhook link (strict parser)'),
+  'hub:notify:webhook:replace': act('replaces a stored Discord webhook link (strict parser)'),
   'hub:notify:webhook:remove': BY_ID,
-  'hub:notify:webhook:test': allow('posts a test message to a stored or given Discord webhook (strict parser)'),
+  'hub:notify:webhook:test': act('posts a test message to a stored or given Discord webhook (strict parser)'),
 
   'hub:settings:get': READ,
-  'hub:settings:set': guard('app settings, but not the SteamCMD folder (a folder on the host the app runs a program from)', noKeys(['steamcmdDir'])),
+  'hub:settings:set': guard('act', 'app settings, but not the SteamCMD folder (a folder on the host the app runs a program from)', noKeys(['steamcmdDir'])),
 
   'updater:check': READ,
   'updater:install': deny('downloads and runs an installer from a URL the window sends'),
@@ -204,7 +223,7 @@ export const CORE_RULES: Record<string, ChannelRule> = {
 // Thunderstore client games (core/main/mods/thunderstore/clientGame.ts: Lethal Company, R.E.P.O.)
 const THUNDERSTORE_CLIENT: Record<string, ChannelRule> = {
   'mods:indexStatus': READ,
-  'mods:loadIndex': allow('downloads the Thunderstore package list'),
+  'mods:loadIndex': look('downloads the Thunderstore package list (a cache refresh, nothing else changes)'),
   'mods:search': READ,
   'mods:package': READ,
   'mods:sets': READ,
@@ -219,10 +238,10 @@ const THUNDERSTORE_CLIENT: Record<string, ChannelRule> = {
   'mods:update': MODS,
   'mods:loader': MODS,
   'mods:undoList': READ,
-  'mods:undo': allow('undoes the newest mod change only, under the mod lock'),
+  'mods:undo': act('undoes the newest mod change only, under the mod lock'),
   'mods:openFolder': OPEN_FOLDER,
-  'mods:r2Import': allow('downloads an r2modman profile code\'s mods from Thunderstore'),
-  'mods:r2Export': allow('uploads the profile\'s mod list to Thunderstore, only with confirmUpload'),
+  'mods:r2Import': act('downloads an r2modman profile code\'s mods from Thunderstore'),
+  'mods:r2Export': act('uploads the profile\'s mod list to Thunderstore, only with confirmUpload'),
   'play:info': READ,
   'play:setClientDir': CLIENT_DIR,
   'play:launch': LAUNCH,
@@ -236,21 +255,21 @@ const THUNDERSTORE_CLIENT: Record<string, ChannelRule> = {
 const VALHEIM: Record<string, ChannelRule> = {
   'servers:list': READ,
   'servers:get': READ,
-  'servers:create': allow('installDir is only the default, an existing server\'s or a picked folder (checkedInstallDir); a browser can\'t pick'),
+  'servers:create': act('installDir is only the default, an existing server\'s or a picked folder (checkedInstallDir); a browser can\'t pick'),
   'servers:update': BY_ID,
   'servers:delete': BY_ID,
-  'servers:install': allow('SteamCMD into the default or an existing server folder (checkedInstallDir)'),
+  'servers:install': act('SteamCMD into the default or an existing server folder (checkedInstallDir)'),
   'servers:start': SERVERS,
   'servers:stop': SERVERS,
   'servers:restart': SERVERS,
   'servers:state': READ,
   'servers:log': READ,
-  'servers:commandLine': allow('the start command with passwords redacted'),
+  'servers:commandLine': COMMAND_LINE,
   'servers:openFolder': OPEN_FOLDER,
   'lists:get': READ,
-  'lists:set': allow('admin/ban/allow lists of a server (id lists, checked)'),
+  'lists:set': act('admin/ban/allow lists of a server (id lists, checked)'),
   'mods:indexStatus': READ,
-  'mods:loadIndex': allow('downloads the Thunderstore package list'),
+  'mods:loadIndex': look('downloads the Thunderstore package list (a cache refresh, nothing else changes)'),
   'mods:search': READ,
   'mods:package': READ,
   'mods:sets': READ,
@@ -267,10 +286,10 @@ const VALHEIM: Record<string, ChannelRule> = {
   'mods:update': MODS,
   'mods:loader': MODS,
   'mods:undoList': READ,
-  'mods:undo': allow('undoes the newest mod change only, under the mod lock'),
+  'mods:undo': act('undoes the newest mod change only, under the mod lock'),
   'mods:openFolder': OPEN_FOLDER,
-  'mods:r2Import': allow('downloads an r2modman profile code\'s mods from Thunderstore'),
-  'mods:r2Export': allow('uploads the set\'s mod list to Thunderstore, only with confirmUpload'),
+  'mods:r2Import': act('downloads an r2modman profile code\'s mods from Thunderstore'),
+  'mods:r2Export': act('uploads the set\'s mod list to Thunderstore, only with confirmUpload'),
   'mods:compare': READ,
   'play:info': READ,
   'play:setClientDir': CLIENT_DIR,
@@ -280,28 +299,28 @@ const VALHEIM: Record<string, ChannelRule> = {
   'saves:restore': SAVES,
   'saves:delete': SAVES,
   'saves:clientWorlds': READ,
-  'saves:upload': allow('copies a world from one of the folders the app finds itself (the source must be on its list)'),
+  'saves:upload': act('copies a world from one of the folders the app finds itself (the source must be on its list)'),
 }
 
 const PALWORLD: Record<string, ChannelRule> = {
   'servers:list': READ,
-  'servers:create': allow('installDir is only the default, an existing server\'s, inside the servers folder or a picked folder (checkedInstallDir)'),
+  'servers:create': act('installDir is only the default, an existing server\'s, inside the servers folder or a picked folder (checkedInstallDir)'),
   'servers:update': BY_ID,
   'servers:delete': BY_ID,
   'servers:fixAdminPassword': BY_ID,
-  'servers:install': allow('SteamCMD into the server\'s own folder'),
+  'servers:install': act('SteamCMD into the server\'s own folder'),
   'servers:start': SERVERS,
   'servers:stop': SERVERS,
   'servers:restart': SERVERS,
   'servers:live': READ,
   'servers:checks': READ,
   'servers:log': READ,
-  'servers:commandLine': allow('the start command with passwords redacted'),
+  'servers:commandLine': COMMAND_LINE,
   'servers:openFolder': OPEN_FOLDER,
-  'admin:announce': allow('a message to the players through the server\'s admin API'),
-  'admin:kick': allow('kicks a player through the server\'s admin API'),
-  'admin:ban': allow('bans a player through the server\'s admin API'),
-  'admin:unban': allow('unbans a player'),
+  'admin:announce': act('a message to the players through the server\'s admin API'),
+  'admin:kick': act('kicks a player through the server\'s admin API'),
+  'admin:ban': act('bans a player through the server\'s admin API'),
+  'admin:unban': act('unbans a player'),
   'admin:bans': READ,
   'saves:list': READ,
   'saves:snapshot': SAVES,
@@ -318,26 +337,26 @@ const PALWORLD: Record<string, ChannelRule> = {
   'mods:remove': MODS,
   'mods:startWithout': SERVERS,
   'play:info': READ,
-  'play:copyFriendPassword': allow('only says which stored key holds a friend\'s password (copying it is hub:secrets:copy, denied)'),
+  'play:copyFriendPassword': FRIEND_PASSWORD,
 }
 
 const TERRARIA: Record<string, ChannelRule> = {
   'servers:list': READ,
-  'servers:create': allow('installDir is only the default, an existing server\'s, inside the servers folder or a picked folder (checkedInstallDir)'),
+  'servers:create': act('installDir is only the default, an existing server\'s, inside the servers folder or a picked folder (checkedInstallDir)'),
   'servers:update': BY_ID,
   'servers:delete': BY_ID,
-  'servers:install': allow('downloads the official server into the server\'s own folder'),
+  'servers:install': act('downloads the official server into the server\'s own folder'),
   'servers:start': SERVERS,
   'servers:stop': SERVERS,
   'servers:restart': SERVERS,
   'servers:live': READ,
   'servers:checks': READ,
   'servers:log': READ,
-  'servers:commandLine': allow('the start command with passwords redacted'),
-  'servers:command': allow('one of the console commands the app knows (SAFE_COMMANDS), never a raw line'),
+  'servers:commandLine': COMMAND_LINE,
+  'servers:command': act('one of the console commands the app knows (SAFE_COMMANDS), never a raw line'),
   'servers:openFolder': OPEN_FOLDER,
   'worlds:sources': READ,
-  'worlds:import': allow('a world from one of the folders the app finds itself, by index'),
+  'worlds:import': act('a world from one of the folders the app finds itself, by index'),
   'worlds:use': BY_ID,
   'worlds:new': BY_ID,
   'saves:list': READ,
@@ -345,16 +364,16 @@ const TERRARIA: Record<string, ChannelRule> = {
   'saves:restore': SAVES,
   'saves:delete': SAVES,
   'mods:state': READ,
-  'mods:add': allow('Workshop ids (digits only) downloaded with SteamCMD'),
+  'mods:add': act('Workshop ids (digits only) downloaded with SteamCMD'),
   'mods:update': MODS,
   'mods:toggle': MODS,
   'mods:remove': MODS,
   'mods:client': READ,
-  'mods:matchClient': allow('matches the host\'s own tModLoader client to a server, with a backup'),
-  'mods:clientRestore': allow('puts the host\'s tModLoader client mods back from the app\'s backup'),
+  'mods:matchClient': act('matches the host\'s own tModLoader client to a server, with a backup'),
+  'mods:clientRestore': act('puts the host\'s tModLoader client mods back from the app\'s backup'),
   'play:info': READ,
   'play:launch': LAUNCH,
-  'play:copyFriendPassword': allow('only says which stored key holds a friend\'s password (copying it is hub:secrets:copy, denied)'),
+  'play:copyFriendPassword': FRIEND_PASSWORD,
 }
 
 // Project Zomboid: Knox Launcher's code, which passes folders around more than the newer
@@ -363,7 +382,7 @@ const TERRARIA: Record<string, ChannelRule> = {
 const PZ_PATH_KEYS = ['steamcmdDir', 'serverInstallPath', 'gameDir', 'clientDataDir', 'modBackupDir']
 const PZ: Record<string, ChannelRule> = {
   'settings:get': READ,
-  'settings:set': guard('PZ app settings, but not its folders', noKeys(PZ_PATH_KEYS)),
+  'settings:set': guard('act', 'PZ app settings, but not its folders', noKeys(PZ_PATH_KEYS)),
   'busy:list': READ,
   'busy:dismiss': BY_ID,
   'server:listBackups': READ,
@@ -375,7 +394,7 @@ const PZ: Record<string, ChannelRule> = {
   'server:restoreBackup': BY_ID,
   'backups:delete': BY_ID,
   'server:openBackups': OPEN_FOLDER,
-  'backups:updateGame': guard('updates a server install the app knows (SteamCMD, with backups first)', knownArg('pz', 0, 'The server folder')),
+  'backups:updateGame': guard('act', 'updates a server install the app knows (SteamCMD, with backups first)', knownArg('pz', 0, 'The server folder')),
   'client:state': READ,
   'client:searchDrives': deny('searches the host\'s drives for the game client: desktop only'),
   'client:useGameDir': CLIENT_DIR,
@@ -387,42 +406,42 @@ const PZ: Record<string, ChannelRule> = {
   'client:launch': LAUNCH,
   'client:openPackForHost': DIALOG,
   'client:installPackFixes': deny('takes a file path from the browser'),
-  'client:exportPack': allow('makes a server pack code from a server profile (no secrets unless asked)'),
+  'client:exportPack': act('makes a server pack code from a server profile (no secrets unless asked)'),
   'server:dataFolder': READ,
   'server:useOwnDataFolder': BY_ID,
   'config:sources': READ,
-  'config:presets': guard('reads the game\'s presets from a server install the app knows', knownArg('pz', 0, 'The server folder')),
-  'config:writeIni': guard('writes the server\'s .ini into one of its known data folders', knownArg('pz', 1, 'The data folder')),
-  'config:writeSandbox': guard('writes the server\'s sandbox settings into one of its known data folders', knownArg('pz', 1, 'The data folder')),
+  'config:presets': guard('read', 'reads the game\'s presets from a server install the app knows', knownArg('pz', 0, 'The server folder')),
+  'config:writeIni': guard('act', 'writes the server\'s .ini into one of its known data folders', knownArg('pz', 1, 'The data folder')),
+  'config:writeSandbox': guard('act', 'writes the server\'s sandbox settings into one of its known data folders', knownArg('pz', 1, 'The data folder')),
   'clientMods:installed': READ,
   'clientMods:profile': READ,
   'clientMods:setList': deny('changes the game client\'s mod list on the host: desktop only'),
   'knox:scan': READ,
-  'knox:import': allow('imports the host\'s own Knox Launcher setup (no paths from the browser)'),
+  'knox:import': act('imports the host\'s own Knox Launcher setup (no paths from the browser)'),
   'knox:undo': BY_ID,
   'knox:dismiss': BY_ID,
   'fs:findServerBat': deny('probes a folder the browser typed'),
-  'presets:serverBuild': guard('reads which build a known server install is', knownArg('pz', 0, 'The server folder')),
-  'localMods:install': guard('copies the app\'s bundled mods into a known data folder', knownArg('pz', 1, 'The data folder')),
+  'presets:serverBuild': guard('read', 'reads which build a known server install is', knownArg('pz', 0, 'The server folder')),
+  'localMods:install': guard('act', 'copies the app\'s bundled mods into a known data folder', knownArg('pz', 1, 'The data folder')),
   'modBackups:status': READ,
-  'modBackups:configure': guard('turns mod backups on or off, but not where they go', noKeys(['dir'])),
-  'modBackups:backupNow': guard('backs up Workshop mods from known server installs', (args, g) => {
+  'modBackups:configure': guard('act', 'turns mod backups on or off, but not where they go', noKeys(['dir'])),
+  'modBackups:backupNow': guard('act', 'backs up Workshop mods from known server installs', (args, g) => {
     if (!Array.isArray(args[0])) return null
     for (const it of args[0]) { const why = isObj(it) ? knownOrEmpty('pz', it.installDir, g, 'The server folder') : null; if (why) return why }
     return null
   }),
-  'modBackups:use': guard('puts a backed-up mod into a known data folder', knownArg('pz', 1, 'The data folder')),
+  'modBackups:use': guard('act', 'puts a backed-up mod into a known data folder', knownArg('pz', 1, 'The data folder')),
   'mods:getDetails': READ,
   'mods:getCollection': READ,
   'mods:resolvePack': READ,
-  'mods:scanInstalled': guard('reads which mods a known server install has', knownArg('pz', 0, 'The server folder')),
-  'network:checkUpnp': allow('asks the host\'s router about one port number'),
+  'mods:scanInstalled': guard('read', 'reads which mods a known server install has', knownArg('pz', 0, 'The server folder')),
+  'network:checkUpnp': look('asks the host\'s router about one port number'),
   'network:firewallStatus': READ,
   'network:addFirewallRule': ADMIN_PROMPT,
   'network:removeFirewallRule': ADMIN_PROMPT,
   'profiles:list': READ,
   'profiles:get': READ,
-  'profiles:save': guard('a server profile, but its install and data folders must be ones the app knows (or empty: the defaults)', (args, g) => {
+  'profiles:save': guard('act', 'a server profile, but its install and data folders must be ones the app knows (or empty: the defaults)', (args, g) => {
     const p = args[0]
     if (!isObj(p)) return null
     return knownOrEmpty('pz', p.serverInstallPath, g, 'The server folder') || knownOrEmpty('pz', p.worldSavePath, g, 'The data folder')
@@ -435,27 +454,27 @@ const PZ: Record<string, ChannelRule> = {
   'server:getStatus': READ,
   'server:getAllStatuses': READ,
   'server:getPlayers': READ,
-  'server:sendCommand': allow('a line for the PZ server\'s own admin console (RCON-style), not a shell'),
+  'server:sendCommand': act('a line for the PZ server\'s own admin console (RCON-style), not a shell'),
   'server:preflight': READ,
   'server:knownPlayers': READ,
-  'server:playerAction': allow('kick/ban/etc. of a player through the server console'),
+  'server:playerAction': act('kick/ban/etc. of a player through the server console'),
   'server:restartWithWarning': SERVERS,
   'server:networkInfo': READ,
-  'steamcmd:checkInstalled': guard('checks a known server install', knownArg('pz', 0, 'The server folder')),
-  'steamcmd:checkUpdate': guard('checks a known server install for updates', knownArg('pz', 0, 'The server folder')),
+  'steamcmd:checkInstalled': guard('read', 'checks a known server install', knownArg('pz', 0, 'The server folder')),
+  'steamcmd:checkUpdate': guard('read', 'checks a known server install for updates', knownArg('pz', 0, 'The server folder')),
   'steamcmd:findSteamInstall': READ,
   'steamcmd:download': deny('downloads SteamCMD into a folder the browser names'),
-  'steamcmd:installServer': guard('SteamCMD from the app\'s own folder into a known server install', (args, g) => steamcmdArgs(args, g)),
-  'steamcmd:updateServer': guard('SteamCMD from the app\'s own folder into a known server install', (args, g) => steamcmdArgs(args, g)),
-  'steamcmd:chooseBranch': allow('picks a Steam branch for a known install (knownInstall)'),
+  'steamcmd:installServer': guard('act', 'SteamCMD from the app\'s own folder into a known server install', (args, g) => steamcmdArgs(args, g)),
+  'steamcmd:updateServer': guard('act', 'SteamCMD from the app\'s own folder into a known server install', (args, g) => steamcmdArgs(args, g)),
+  'steamcmd:chooseBranch': act('picks a Steam branch for a known install (knownInstall)'),
   'steamcmd:branches': READ,
-  'steamcmd:downloadMods': allow('Workshop ids (digits only) into a known install (knownInstall)'),
+  'steamcmd:downloadMods': act('Workshop ids (digits only) into a known install (knownInstall)'),
   'workshop:prepare': BY_ID,
   'workshop:status': READ,
   'workshop:useWorkshopCopy': BY_ID,
   'workshop:openFolder': OPEN_FOLDER,
-  'world:getSize': guard('size of a known data folder\'s world', knownArg('pz', 1, 'The data folder')),
-  'world:wipe': guard('wipes a world in one of the servers\' known data folders', knownArg('pz', 1, 'The data folder')),
+  'world:getSize': guard('read', 'size of a known data folder\'s world', knownArg('pz', 1, 'The data folder')),
+  'world:wipe': guard('act', 'wipes a world in one of the servers\' known data folders', knownArg('pz', 1, 'The data folder')),
 }
 
 function steamcmdArgs(args: unknown[], g: GuardContext): string | null {
@@ -472,16 +491,16 @@ function steamcmdArgs(args: unknown[], g: GuardContext): string | null {
 const WORLDBOX: Record<string, ChannelRule> = {
   'overview': READ,
   'settings:get': READ,
-  'settings:set': allow('keeps snapshots to keep; paths can only be reset to the detected ones (null), never set'),
+  'settings:set': act('keeps snapshots to keep; paths can only be reset to the detected ones (null), never set'),
   'manager:view': READ,
-  'manager:set': allow('picks who updates the suite mods: one of two fixed values'),
+  'manager:set': act('picks who updates the suite mods: one of two fixed values'),
   'studio:scan': READ,
-  'studio:import': allow('imports WorldBox Studio data from its own known folders on the host'),
+  'studio:import': act('imports WorldBox Studio data from its own known folders on the host'),
   'studio:undo': BY_ID,
   'studio:dismiss': BY_ID,
   'mods:view': READ,
   'mods:setEnabled': BY_ID,
-  'mods:install': allow('installs suite mods by folder name (checked against a strict pattern) from the suite pack'),
+  'mods:install': act('installs suite mods by folder name (checked against a strict pattern) from the suite pack'),
   'mods:update': MODS,
   'mods:uninstall': BY_ID,
   'mods:getSuite': MODS,
@@ -491,7 +510,7 @@ const WORLDBOX: Record<string, ChannelRule> = {
   'mods:openFolder': OPEN_FOLDER,
   'perf:get': READ,
   'presets:list': READ,
-  'presets:preview': BY_ID,
+  'presets:preview': look('what a preset would change, without changing it'),
   'presets:apply': BY_ID,
   'presets:undo': BY_ID,
   'saves:view': READ,
@@ -500,52 +519,53 @@ const WORLDBOX: Record<string, ChannelRule> = {
   'saves:restore': SAVES,
   'saves:restoreAutosave': SAVES,
   'saves:deleteSnapshot': SAVES,
-  'saves:verify': SAVES,
-  'saves:check': SAVES,
+  'saves:verify': look('checks a snapshot\'s files, changes nothing'),
+  'saves:check': look('checks the save slots, changes nothing'),
   'saves:repair': SAVES,
   'saves:openFolder': OPEN_FOLDER,
   'play:launch': LAUNCH,
   // co-op (games/worldbox/main/coop): the host and guest live in the desktop window, next to
   // the game on the same PC. Reading the state and the host's own controls over guests already
   // in are fine; opening a listener and joining someone else's world are not done from a browser
-  'coop:view': allow('reads the co-op state (the invite code the host is already sharing, guests, choices); no side effects'),
+  // act, not look: the answer holds the live invite code, which is the key to the world
+  'coop:view': act('reads the co-op state (the invite code the host is already sharing, guests, choices); no side effects, but the invite code is a secret a view-only device must not get'),
   'coop:watch': deny('streams the live world map into the desktop window and follows the game on that PC: desktop only'),
   'coop:world': deny('the live world map for the desktop window (megabytes of pixels): desktop only'),
   'coop:settings': deny('co-op choices include where the listener listens (every network adapter) and asking the router: desktop only'),
   'coop:host:start': deny('opens a network listener on the host (and maybe a port on its router): only from the app on that PC'),
-  'coop:host:stop': allow('closes the co-op listener and the router port; only ever makes the host less reachable'),
-  'coop:host:newCode': allow('makes a new invite secret so the old code stops working'),
+  'coop:host:stop': act('closes the co-op listener and the router port; only ever makes the host less reachable'),
+  'coop:host:newCode': act('makes a new invite secret so the old code stops working'),
   'coop:host:setLevel': BY_ID,
-  'coop:host:setDefaultLevel': allow('what new guests may do: one of three fixed values'),
+  'coop:host:setDefaultLevel': act('what new guests may do: one of three fixed values'),
   'coop:host:kick': BY_ID,
-  'coop:host:chat': allow('a chat line to the guests, cleaned and cut to 300 characters'),
+  'coop:host:chat': act('a chat line to the guests, cleaned and cut to 300 characters'),
   'coop:guest:join': deny('connects the host PC to the addresses in a code: desktop only'),
-  'coop:guest:leave': allow("leaves a friend's world; only closes a connection"),
+  'coop:guest:leave': act("leaves a friend's world; only closes a connection"),
   'coop:guest:act': deny("plays in a friend's world from the desktop window's live map"),
   'coop:guest:cursor': deny("plays in a friend's world from the desktop window's live map"),
   'coop:guest:pause': deny("plays in a friend's world from the desktop window's live map"),
   'coop:guest:chat': deny("plays in a friend's world from the desktop window's live map"),
-  'coop:pending:clear': allow('forgets an invite that came through the Join dialog; no arguments'),
+  'coop:pending:clear': act('forgets an invite that came through the Join dialog; no arguments'),
 }
 
 const SEVENDAYS: Record<string, ChannelRule> = {
   'servers:list': READ,
-  'servers:create': allow('installDir and dataDir are only the defaults, an existing server\'s, inside the servers folder or a picked folder (checkedDir); a browser can\'t pick'),
+  'servers:create': act('installDir and dataDir are only the defaults, an existing server\'s, inside the servers folder or a picked folder (checkedDir); a browser can\'t pick'),
   'servers:update': BY_ID,
-  'servers:setGame': allow('game settings (world, difficulty, name) for a server named by id, checked like the form'),
+  'servers:setGame': act('game settings (world, difficulty, name) for a server named by id, checked like the form'),
   'servers:delete': BY_ID,
-  'servers:install': allow('SteamCMD into the server\'s own folder'),
+  'servers:install': act('SteamCMD into the server\'s own folder'),
   'servers:start': SERVERS,
   'servers:stop': SERVERS,
   'servers:restart': SERVERS,
   'servers:live': READ,
   'servers:checks': READ,
   'servers:log': READ,
-  'servers:commandLine': allow('the start command with passwords redacted'),
+  'servers:commandLine': COMMAND_LINE,
   'servers:openFolder': OPEN_FOLDER,
-  'admin:say': allow('a message to the players through the server\'s admin console'),
-  'admin:kick': allow('kicks a player through the server\'s admin console'),
-  'admin:ban': allow('bans a player through the server\'s admin console'),
+  'admin:say': act('a message to the players through the server\'s admin console'),
+  'admin:kick': act('kicks a player through the server\'s admin console'),
+  'admin:ban': act('bans a player through the server\'s admin console'),
   'admin:save': SERVERS,
   'sandbox:read': READ,
   'saves:list': READ,
@@ -558,29 +578,29 @@ const SEVENDAYS: Record<string, ChannelRule> = {
   'mods:toggle': MODS,
   'mods:remove': MODS,
   'mods:undo': MODS,
-  'mods:setEac': allow('turns the server\'s anti-cheat setting on or off, named by id'),
+  'mods:setEac': act('turns the server\'s anti-cheat setting on or off, named by id'),
   'mods:openClientFolder': OPEN_FOLDER,
   'play:info': READ,
-  'play:copyFriendPassword': allow('only says which stored key holds a friend\'s password (copying it is hub:secrets:copy, denied)'),
+  'play:copyFriendPassword': FRIEND_PASSWORD,
 }
 
 const SATISFACTORY: Record<string, ChannelRule> = {
   'servers:list': READ,
-  'servers:create': allow('installDir is only the default, an existing server\'s, inside the servers folder or a picked folder (checkedInstallDir); a browser can\'t pick'),
+  'servers:create': act('installDir is only the default, an existing server\'s, inside the servers folder or a picked folder (checkedInstallDir); a browser can\'t pick'),
   'servers:update': BY_ID,
   'servers:delete': BY_ID,
-  'servers:setJoinPassword': allow('sets a server\'s join password (kept in the host\'s secrets, never sent back)'),
-  'servers:setAdminPassword': allow('sets a server\'s admin password (kept in the host\'s secrets, never sent back)'),
-  'servers:trustCertificate': allow('trusts the new certificate of a running server the app set up, named by id'),
+  'servers:setJoinPassword': act('sets a server\'s join password (kept in the host\'s secrets, never sent back)'),
+  'servers:setAdminPassword': act('sets a server\'s admin password (kept in the host\'s secrets, never sent back)'),
+  'servers:trustCertificate': act('trusts the new certificate of a running server the app set up, named by id'),
   'servers:retrySignIn': BY_ID,
-  'servers:install': allow('SteamCMD into the server\'s own folder'),
+  'servers:install': act('SteamCMD into the server\'s own folder'),
   'servers:start': SERVERS,
   'servers:stop': SERVERS,
   'servers:restart': SERVERS,
   'servers:live': READ,
   'servers:checks': READ,
   'servers:log': READ,
-  'servers:commandLine': allow('the start command with passwords redacted'),
+  'servers:commandLine': COMMAND_LINE,
   'servers:openFolder': OPEN_FOLDER,
   'settings:get': READ,
   'settings:apply': CONFIGS,
@@ -599,35 +619,35 @@ const SATISFACTORY: Record<string, ChannelRule> = {
   'mods:update': MODS,
   'mods:undo': MODS,
   'play:info': READ,
-  'play:copyFriendPassword': allow('only says which stored key holds a friend\'s password (copying it is hub:secrets:copy, denied)'),
+  'play:copyFriendPassword': FRIEND_PASSWORD,
 }
 
 // Don't Starve Together: no channel takes a path (one shared install next to SteamCMD, each
 // cluster inside the app's data folder), so nothing needs a guard
 const DST: Record<string, ChannelRule> = {
   'servers:list': READ,
-  'servers:create': allow('name, who can join, caves, world style and players only; every folder comes from the app'),
+  'servers:create': act('name, who can join, caves, world style and players only; every folder comes from the app'),
   'servers:update': BY_ID,
   'servers:delete': BY_ID,
-  'servers:install': allow('SteamCMD into the app\'s one DST server folder next to SteamCMD'),
+  'servers:install': act('SteamCMD into the app\'s one DST server folder next to SteamCMD'),
   'servers:start': SERVERS,
   'servers:stop': SERVERS,
   'servers:restart': SERVERS,
   'servers:live': READ,
   'servers:checks': READ,
   'servers:log': READ,
-  'servers:commandLine': allow('the start command (the token is never on it)'),
+  'servers:commandLine': look('the start command (the token is never on it)'),
   'servers:openFolder': OPEN_FOLDER,
   'servers:openTokenPage': SHELL,
-  'servers:console': allow('save, an announcement or a rollback (1-10 saves) typed into a running server\'s console; no free-form commands'),
-  'token:set': allow('stores a server\'s Klei token in the host\'s secrets (never sent back)'),
+  'servers:console': act('save, an announcement or a rollback (1-10 saves) typed into a running server\'s console; no free-form commands'),
+  'token:set': act('stores a server\'s Klei token in the host\'s secrets (never sent back)'),
   'token:remove': BY_ID,
-  'world:new': allow('a new world for a stopped server named by id, after a snapshot of the old one'),
+  'world:new': act('a new world for a stopped server named by id, after a snapshot of the old one'),
   'mods:state': READ,
   'mods:add': MODS,
   'mods:remove': MODS,
   'mods:toggle': MODS,
-  'mods:options': allow('a mod\'s options, checked against the choices its modinfo.lua offers'),
+  'mods:options': act('a mod\'s options, checked against the choices its modinfo.lua offers'),
   'mods:download': MODS,
   'saves:list': READ,
   'saves:snapshot': SAVES,
@@ -635,7 +655,7 @@ const DST: Record<string, ChannelRule> = {
   'saves:delete': SAVES,
   'saves:snapshotSettings': BY_ID,
   'play:info': READ,
-  'play:copyFriendPassword': allow('only says which stored key holds a friend\'s password (copying it is hub:secrets:copy, denied)'),
+  'play:copyFriendPassword': FRIEND_PASSWORD,
   'play:openWorkshop': SHELL,
 }
 
@@ -659,13 +679,18 @@ export function ruleFor(channel: string): ChannelRule | undefined {
   return Object.prototype.hasOwnProperty.call(CORE_RULES, channel) ? CORE_RULES[channel] : undefined
 }
 
-export type RemoteDecision = { ok: true } | { ok: false; status: 403; why: string }
+// viewOnly: refused only because the device can only look (the window says so kindly)
+export type RemoteDecision = { ok: true } | { ok: false; status: 403; why: string; viewOnly?: true }
 
-// May a browser call this channel with these arguments? Unknown channels are refused
-export function remoteDecision(channel: string, args: unknown[], g: GuardContext): RemoteDecision {
+export const VIEW_ONLY_WHY = 'This device can only look. Changes need a device with full access.'
+
+// May a browser call this channel with these arguments? Unknown channels are refused, and a
+// view-only device may only call the ones that look
+export function remoteDecision(channel: string, args: unknown[], g: GuardContext, role: DeviceRole = 'full'): RemoteDecision {
   const rule = ruleFor(channel)
   if (!rule) return { ok: false, status: 403, why: 'That isn\'t available from a browser.' }
   if (rule.verdict === 'deny') return { ok: false, status: 403, why: `That only works in the app on the host (${rule.why}).` }
+  if (role !== 'full' && rule.access !== 'read') return { ok: false, status: 403, why: VIEW_ONLY_WHY, viewOnly: true }
   if (rule.verdict === 'guard') {
     let why: string | null
     try { why = rule.check ? rule.check(args, g) : 'No check for this channel.' } catch { why = 'Those arguments can\'t be checked.' }

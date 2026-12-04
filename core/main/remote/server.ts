@@ -5,7 +5,8 @@
 //   GET  /api/events   Server-Sent Events: what the main process sends to the window
 // plus pairing (/api/pair), the session, and the devices list. Every request goes through, in
 // this order: Host check, Origin/Sec-Fetch check, rate limits, the device cookie, then the
-// channel allowlist (channels.ts). Nothing here imports Electron: main side glue is bridge.ts.
+// channel allowlist (channels.ts), which also keeps view-only devices to the channels that only
+// look. Nothing here imports Electron: main side glue is bridge.ts.
 
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from 'http'
 import { createServer as createHttpsServer } from 'https'
@@ -14,10 +15,10 @@ import { extname, join, resolve, sep } from 'path'
 import { randomBytes } from 'crypto'
 import type { HostOS } from '../../../shared/platform'
 import { CHANNEL_SHAPE, fromWire, toWire } from '../../../shared/remote/wire'
-import { formatCode, type DeviceStore, type PublicDevice } from './devices'
+import { formatCode, roleOf, type DeviceStore, type PublicDevice } from './devices'
 import { hostProblem, originProblem, SECURITY_HEADERS } from './httpGuard'
 import { FailureLimiter } from './rateLimit'
-import type { RemoteDecision } from './channels'
+import type { DeviceRole, RemoteDecision } from './channels'
 import { pairHtml, PAIR_CSS, PAIR_JS } from './pairPage'
 
 export interface CallContext {
@@ -35,7 +36,10 @@ export interface RemoteDispatch {
 export interface RemoteServerOptions {
   store: DeviceStore
   dispatch: RemoteDispatch
-  decide(channel: string, args: unknown[]): RemoteDecision
+  decide(channel: string, args: unknown[], role: DeviceRole): RemoteDecision
+  // takes secrets out of what goes to the browsers: every event, and for view-only devices
+  // every answer too (redact.ts). None: everything goes as it is
+  redact?(value: unknown, viewOnly: boolean): unknown
   // the built window (dist/, with index.html)
   staticDir: string
   os: HostOS
@@ -45,7 +49,7 @@ export interface RemoteServerOptions {
   tls?: { keyPem: string; certPem: string; fingerprint: string }
   log(line: string): void
   // a paired device asked for a code for another device
-  onCodeMade?(code: string, expiresAt: number, by: PublicDevice): void
+  onCodeMade?(code: string, expiresAt: number, by: PublicDevice, role: DeviceRole): void
 }
 
 const MAX_BODY = 8 * 1024 * 1024
@@ -65,7 +69,8 @@ const PAIR_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; conne
 interface Stream { id: string; device: PublicDevice; token: string; res: ServerResponse; timer: ReturnType<typeof setInterval> }
 
 class HttpError extends Error {
-  constructor(readonly status: number, message: string, readonly headers: Record<string, string> = {}) { super(message) }
+  // code: what the window keys on ('view-only': say "this device can only look" kindly)
+  constructor(readonly status: number, message: string, readonly headers: Record<string, string> = {}, readonly code?: string) { super(message) }
 }
 
 function htmlAttr(s: string): string {
@@ -129,15 +134,30 @@ export class RemoteServer {
   // what the main process sends to the window, to every paired browser that's open
   broadcast(channel: string, args: unknown[]): void {
     if (!this.streams.size) return
-    let data: string
-    try { data = JSON.stringify({ channel, args: toWire(args) }) } catch (e) { this.o.log(`event ${channel} not sent: ${e instanceof Error ? e.message : e}`); return }
-    for (const st of this.streams.values()) st.res.write(`data: ${data}\n\n`)
+    this.write([...this.streams.values()], channel, args)
   }
 
   private sendTo(ids: string[], channel: string, args: unknown[]) {
-    let data: string
-    try { data = JSON.stringify({ channel, args: toWire(args) }) } catch { return }
-    for (const id of ids) this.streams.get(id)?.res.write(`data: ${data}\n\n`)
+    this.write(ids.map(id => this.streams.get(id)).filter((s): s is Stream => !!s), channel, args)
+  }
+
+  // an event to some streams, without secrets (redact), and view-only devices get the stricter
+  // cut. Each version is made once, and only when a stream needs it
+  private write(to: Stream[], channel: string, args: unknown[]) {
+    const made = new Map<boolean, string | null>()
+    const data = (viewOnly: boolean): string | null => {
+      if (!made.has(viewOnly)) {
+        try {
+          const clean = this.o.redact ? this.o.redact(args, viewOnly) : args
+          made.set(viewOnly, JSON.stringify({ channel, args: toWire(clean) }))
+        } catch (e) { this.o.log(`event ${channel} not sent: ${e instanceof Error ? e.message : e}`); made.set(viewOnly, null) }
+      }
+      return made.get(viewOnly)!
+    }
+    for (const st of to) {
+      const d = data(st.device.role === 'view')
+      if (d !== null) st.res.write(`data: ${d}\n\n`)
+    }
   }
 
   closeDevice(deviceId: string): void {
@@ -212,11 +232,16 @@ export class RemoteServer {
       if (path === '/api/devices' && method === 'GET') return this.json(res, 200, { ok: true, self: device.id, devices: this.o.store.list() })
       if (path === '/api/devices/revoke' && method === 'POST') return await this.revoke(req, res, device)
       if (path === '/api/devices/code' && method === 'POST') {
-        const c = this.o.store.newPairingCode()
-        this.o.log(`pairing code made by "${device.name}" (${device.id}) from ${ip}`)
-        this.o.onCodeMade?.(c.code, c.expiresAt, device)
-        return this.json(res, 200, { ok: true, code: formatCode(c.code), expiresAt: c.expiresAt })
+        // a view-only device can't let more devices in, not even view-only ones
+        this.fullOnly(device, 'make pairing codes')
+        const b = await this.body(req)
+        if (b.role !== undefined && b.role !== 'full' && b.role !== 'view') throw new HttpError(400, 'A device is "full" or "view".')
+        const c = this.o.store.newPairingCode(undefined, roleOf(b.role))
+        this.o.log(`pairing code (${c.role === 'view' ? 'view only' : 'full access'}) made by "${device.name}" (${device.id}) from ${ip}`)
+        this.o.onCodeMade?.(c.code, c.expiresAt, device, c.role)
+        return this.json(res, 200, { ok: true, code: formatCode(c.code), expiresAt: c.expiresAt, role: c.role })
       }
+      if (path === '/api/devices/role' && method === 'POST') return await this.setRole(req, res, device)
       if (path === '/api/logout' && method === 'POST') {
         this.o.store.revoke(device.id)
         this.closeDevice(device.id)
@@ -231,7 +256,7 @@ export class RemoteServer {
       if (res.headersSent) { res.end(); return }
       const status = e instanceof HttpError ? e.status : 500
       if (!(e instanceof HttpError)) this.o.log(`error ${req.method} ${req.url}: ${e instanceof Error ? e.message : e}`)
-      this.json(res, status, { ok: false, error: e instanceof HttpError ? e.message : 'Something went wrong on the host.' }, e instanceof HttpError ? e.headers : {})
+      this.json(res, status, { ok: false, error: e instanceof HttpError ? e.message : 'Something went wrong on the host.', ...(e instanceof HttpError && e.code ? { code: e.code } : {}) }, e instanceof HttpError ? e.headers : {})
     }
   }
 
@@ -280,7 +305,7 @@ export class RemoteServer {
       throw new HttpError(lockedIp || lockedAll ? 429 : 403, msg)
     }
     this.pairByIp.reset(ip)
-    this.o.log(`paired "${r.device.name}" (${r.device.id}) from ${ip}`)
+    this.o.log(`paired "${r.device.name}" (${r.device.id}) from ${ip}, ${r.device.role === 'view' ? 'view only' : 'full access'}`)
     res.setHeader('Set-Cookie', `${this.cookieName}=${r.token}; Path=/; Max-Age=${400 * 24 * 3600}; HttpOnly; SameSite=Strict${this.o.tls ? '; Secure' : ''}`)
     return this.json(res, 200, { ok: true, device: r.device })
   }
@@ -290,7 +315,8 @@ export class RemoteServer {
     const id = randomBytes(12).toString('base64url')
     this.headers(res, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' })
     res.statusCode = 200
-    res.write(`retry: 3000\n\nevent: hello\ndata: ${JSON.stringify({ clientId: id, device: device.name })}\n\n`)
+    // role: a page loaded before the device's role changed reloads (core/ui/remote/install.ts)
+    res.write(`retry: 3000\n\nevent: hello\ndata: ${JSON.stringify({ clientId: id, device: device.name, role: device.role })}\n\n`)
     // a revoked device's open window stops getting events within one heartbeat
     const timer = setInterval(() => {
       if (!this.o.store.authenticate(token)) { this.closeDevice(device.id); return }
@@ -320,10 +346,10 @@ export class RemoteServer {
     if (!CHANNEL_SHAPE.test(channel)) throw new HttpError(400, 'Bad channel.')
     if (!Array.isArray(b.args) || b.args.length > MAX_ARGS) throw new HttpError(400, 'Bad arguments.')
     const args = fromWire(b.args) as unknown[]
-    const d = this.o.decide(channel, args)
+    const d = this.o.decide(channel, args, device.role)
     if (!d.ok) {
-      this.o.log(`denied ${channel} for "${device.name}" (${device.id}): ${d.why}`)
-      throw new HttpError(d.status, d.why)
+      this.o.log(`denied ${channel} for "${device.name}" (${device.id})${d.viewOnly ? ' (view only)' : ''}: ${d.why}`)
+      throw new HttpError(d.status, d.why, {}, d.viewOnly ? 'view-only' : undefined)
     }
     return { channel, args }
   }
@@ -332,7 +358,8 @@ export class RemoteServer {
     const { channel, args } = await this.call(req, device)
     try {
       const result = await this.o.dispatch.invoke(channel, args, this.callContext(req, device))
-      return this.json(res, 200, { ok: true, result: toWire(result) })
+      const clean = this.o.redact ? this.o.redact(result, device.role === 'view') : result
+      return this.json(res, 200, { ok: true, result: toWire(clean) })
     } catch (e) {
       // the same as ipcRenderer.invoke rejecting: the handler threw
       return this.json(res, 200, { ok: false, error: e instanceof Error ? e.message : String(e) })
@@ -345,14 +372,37 @@ export class RemoteServer {
     return this.json(res, 200, { ok: true })
   }
 
+  private fullOnly(device: PublicDevice, what: string) {
+    if (device.role === 'full') return
+    this.o.log(`refused "${device.name}" (${device.id}): view only, can't ${what}`)
+    throw new HttpError(403, `This device can only look, so it can't ${what}.`)
+  }
+
   private async revoke(req: IncomingMessage, res: ServerResponse, device: PublicDevice) {
     const b = await this.body(req)
     const id = typeof b.id === 'string' ? b.id : ''
     if (!/^d_[0-9a-f]{12}$/.test(id)) throw new HttpError(400, 'Pick a device.')
+    // a view-only device may only remove itself
+    if (id !== device.id) this.fullOnly(device, 'remove other devices')
     const gone = this.o.store.revoke(id)
     for (const d of gone) { this.closeDevice(d.id); this.o.log(`device "${d.name}" (${d.id}) removed by "${device.name}" (${device.id})`) }
     if (id === device.id) this.clearCookie(res)
     return this.json(res, 200, { ok: true, removed: gone.length })
+  }
+
+  // full access or view only, for a device (full devices only, itself included)
+  private async setRole(req: IncomingMessage, res: ServerResponse, device: PublicDevice) {
+    this.fullOnly(device, 'change what devices may do')
+    const b = await this.body(req)
+    const id = typeof b.id === 'string' ? b.id : ''
+    if (!/^d_[0-9a-f]{12}$/.test(id)) throw new HttpError(400, 'Pick a device.')
+    if (b.role !== 'full' && b.role !== 'view') throw new HttpError(400, 'A device is "full" or "view".')
+    const d = this.o.store.setRole(id, b.role)
+    if (!d) throw new HttpError(404, 'That device isn\'t paired.')
+    // its open windows reconnect and pick up the new role (the page reloads)
+    this.closeDevice(d.id)
+    this.o.log(`device "${d.name}" (${d.id}) is now ${d.role === 'view' ? 'view only' : 'full access'}, set by "${device.name}" (${device.id})`)
+    return this.json(res, 200, { ok: true, device: d })
   }
 
   // ── the app's own files ───────────────────────────────────────────────────
@@ -378,7 +428,7 @@ export class RemoteServer {
   // the window's page, with what the shim needs to know (core/ui/remote/install.ts)
   private index(res: ServerResponse, device: PublicDevice, host: string, head: boolean) {
     if (this.indexHtml === null) this.indexHtml = readFileSync(join(this.staticRoot, 'index.html'), 'utf-8')
-    const info = htmlAttr(JSON.stringify({ os: this.o.os, device: device.name, host }))
+    const info = htmlAttr(JSON.stringify({ os: this.o.os, device: device.name, host, role: device.role }))
     const html = this.indexHtml.replace(/<head>/i, `<head>\n    <meta name="kn-remote" content="${info}">`)
     this.headers(res, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'none'; object-src 'none'" })
     res.statusCode = 200

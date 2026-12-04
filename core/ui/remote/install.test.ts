@@ -17,17 +17,20 @@ class FakeES {
   push(data: unknown) { this.onmessage?.({ data: JSON.stringify(data) } as MessageEvent) }
 }
 
-function setup(answer: (path: string, body: { channel: string; args: unknown[] }) => { status: number; body: unknown }) {
+function setup(answer: (path: string, body: { channel: string; args: unknown[] }) => { status: number; body: unknown }, role?: 'full' | 'view') {
   const sent: Array<{ path: string; headers: Record<string, string>; body: { channel: string; args: unknown[] } }> = []
   let repaired = 0
+  let reloaded = 0
+  let told = 0
   const fakeFetch = (async (path: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(String(init.body)) : { channel: '', args: [] }
     sent.push({ path, headers: (init?.headers || {}) as Record<string, string>, body })
     const a = answer(path, body)
     return { status: a.status, ok: a.status >= 200 && a.status < 300, json: async () => a.body } as Response
   }) as typeof fetch
-  const t = remoteTransport({ fetch: fakeFetch, EventSource: FakeES as unknown as new (u: string) => EventSource, repair: () => { repaired++ }, setTimeout: () => 0 })
-  return { t, sent, repaired: () => repaired }
+  const t = remoteTransport({ fetch: fakeFetch, EventSource: FakeES as unknown as new (u: string) => EventSource, repair: () => { repaired++ }, setTimeout: () => 0,
+    ...(role ? { role, reload: () => { reloaded++ }, viewOnly: () => { told++ } } : {}) })
+  return { t, sent, repaired: () => repaired, reloaded: () => reloaded, told: () => told }
 }
 
 describe('remote transport', () => {
@@ -46,6 +49,24 @@ describe('remote transport', () => {
     const { t } = setup((_p, b) => (b.channel === 'dialog:openFolder' ? { status: 403, body: { ok: false, error: 'That only works in the app on the host' } } : { status: 200, body: { ok: false, error: 'boom' } }))
     await expect(t.invoke('dialog:openFolder')).rejects.toThrow("Error invoking remote method 'dialog:openFolder': Error: That only works in the app on the host")
     await expect(t.invoke('x:y')).rejects.toThrow('boom')
+  })
+
+  it('says "this device can only look" plainly, once per refused call', async () => {
+    const s = setup(() => ({ status: 403, body: { ok: false, code: 'view-only', error: 'This device can only look. Changes need a device with full access.' } }), 'view')
+    await expect(s.t.invoke('hub:servers:start', 'valheim', 'a')).rejects.toThrow(/^This device can only look/)
+    expect(s.told()).toBe(1)
+    // a send (diagnostics in the background) is refused quietly
+    s.t.send('diagnostics:reportError', 'x', 'y')
+    await new Promise(r => setTimeout(r, 10))
+    expect(s.told()).toBe(1)
+  })
+
+  it('reloads when the host says the device has another role now', () => {
+    const s = setup(() => ({ status: 200, body: { ok: true } }), 'view')
+    FakeES.last!.hello?.({ data: JSON.stringify({ clientId: 'c1', role: 'view' }) } as MessageEvent)
+    expect(s.reloaded()).toBe(0)
+    FakeES.last!.hello?.({ data: JSON.stringify({ clientId: 'c2', role: 'full' }) } as MessageEvent)
+    expect(s.reloaded()).toBe(1)
   })
 
   it('goes back to pairing when the device was removed', async () => {
@@ -68,11 +89,11 @@ describe('remote transport', () => {
 
   it('builds the same window.hub as the preload', async () => {
     const { t, sent } = setup(() => ({ status: 200, body: { ok: true, result: null } }))
-    const hub = makeHub(t, 'linux', { device: 'Phone', host: 'box:7979' })
+    const hub = makeHub(t, 'linux', { device: 'Phone', host: 'box:7979', role: 'full' })
     const desktop = makeHub({ invoke: async () => null, send: () => undefined, on: () => undefined, removeListener: () => undefined, removeAllListeners: () => undefined } as HubIpcRenderer, 'linux')
     const shape = (o: unknown): unknown => (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'function' ? 'fn' : shape(v)])) : typeof o)
     expect(shape({ ...hub, platform: null })).toEqual(shape({ ...desktop, platform: null }))
-    expect(hub.platform).toEqual({ os: 'linux', remote: { device: 'Phone', host: 'box:7979' } })
+    expect(hub.platform).toEqual({ os: 'linux', remote: { device: 'Phone', host: 'box:7979', role: 'full' } })
     expect(desktop.platform.remote).toBeNull()
     await hub.servers.start('valheim', 's1')
     await (hub.games as Record<string, { invoke: (c: string, ...a: unknown[]) => Promise<unknown> }>).valheim.invoke('servers:list')
@@ -82,7 +103,9 @@ describe('remote transport', () => {
   it('reads the page\'s kn-remote tag', () => {
     const doc = (content: string | null) => ({ querySelector: () => (content === null ? null : { getAttribute: () => content }) }) as unknown as Document
     expect(readRemoteMeta(doc(null))).toBeNull()
-    expect(readRemoteMeta(doc('{"os":"linux","device":"P","host":"h:1"}'))).toEqual({ os: 'linux', device: 'P', host: 'h:1' })
+    expect(readRemoteMeta(doc('{"os":"linux","device":"P","host":"h:1"}'))).toEqual({ os: 'linux', device: 'P', host: 'h:1', role: 'full' })
+    expect(readRemoteMeta(doc('{"os":"linux","device":"P","host":"h:1","role":"view"}'))?.role).toBe('view')
+    expect(readRemoteMeta(doc('{"os":"linux","device":"P","host":"h:1","role":"root"}'))?.role).toBe('full')
     expect(readRemoteMeta(doc('{"os":"mac"}'))).toBeNull()
     expect(readRemoteMeta(doc('nope'))).toBeNull()
   })

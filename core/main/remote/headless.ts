@@ -12,13 +12,15 @@ import { BRAND } from '../../../shared/brand'
 import { HOST_OS } from '../platform/index'
 import { insideRoots, isInside, localPath } from '../security/allowedPaths'
 import { loadOrMakeCert } from './cert'
-import { formatCode, DeviceStore } from './devices'
+import { formatCode, roleLabel, DeviceStore } from './devices'
 import { allowedHosts } from './httpGuard'
 import { needsHeadlessRelaunch, parseHeadless, secondSignal, USAGE, type HeadlessOptions } from './options'
 import { RemoteServer } from './server'
 import { remoteDecision, ruleFor, type GuardContext } from './channels'
+import { redactForRemote, secretList } from './redact'
 import { dispatcher, setRemoteSink, tapIpc, tappedChannels, type IpcMainLike } from './bridge'
 import { quitPlan } from '../quitPlan'
+import { enableServerScopes } from '../process/systemdScope'
 
 let headlessOn = false
 // true in a headless run (the tray, desktop notifications and the window stay off)
@@ -64,6 +66,9 @@ export function earlyHeadless(argv: readonly string[]): HeadlessOptions | null {
     // every handler the app registers from here on is reachable by the bridge (bridge.ts)
     tapIpc(ipcMain as unknown as IpcMainLike)
     app.disableHardwareAcceleration()
+    // Linux: game servers in systemd scopes of their own, not in the one Chromium may move the
+    // app into (review O3). Now, so the app's own unit is known before that move
+    enableServerScopes(headlessLog)
   }
   return parsed.options
 }
@@ -74,15 +79,15 @@ export function runHeadlessCli(o: HeadlessOptions): never {
   const store = new DeviceStore(remoteDir())
   try {
     if (o.command === 'pair') {
-      const c = store.newPairingCode()
-      say(`Pairing code: ${formatCode(c.code)}  (one device, valid until ${new Date(c.expiresAt).toLocaleTimeString()})`)
+      const c = store.newPairingCode(undefined, o.role || 'full')
+      say(`Pairing code: ${formatCode(c.code)}  (one device, ${roleLabel(c.role)}, valid until ${new Date(c.expiresAt).toLocaleTimeString()})`)
       say(`Also in ${store.codeFile}`)
       const fp = certFingerprint()
       if (fp) say(`The certificate's SHA-256 fingerprint (check it in the browser before pairing):\n  ${fp}`)
     } else if (o.command === 'list') {
       const list = store.list()
       if (!list.length) say('No paired devices. Make a code with --pair.')
-      for (const d of list) say(`${d.id}  ${d.name.padEnd(24)}  paired ${new Date(d.createdAt).toLocaleString()}  last seen ${new Date(d.lastSeenAt).toLocaleString()}${d.lastIp ? ` from ${d.lastIp}` : ''}`)
+      for (const d of list) say(`${d.id}  ${d.name.padEnd(24)}  ${roleLabel(d.role).padEnd(11)}  paired ${new Date(d.createdAt).toLocaleString()}  last seen ${new Date(d.lastSeenAt).toLocaleString()}${d.lastIp ? ` from ${d.lastIp}` : ''}`)
     } else if (o.command === 'revoke') {
       if (o.revoke === 'all') say(`Removed ${store.revokeAll()} device(s).`)
       else {
@@ -90,6 +95,10 @@ export function runHeadlessCli(o: HeadlessOptions): never {
         if (!gone.length) { say(`No single device is called "${o.revoke}". See --list-devices.`); process.exit(1) }
         say(`Removed ${gone[0].name} (${gone[0].id}). Its browser stops working right away.`)
       }
+    } else if (o.command === 'set-role') {
+      const d = store.setRole(o.target!, o.role || 'full')
+      if (!d) { say(`No single device is called "${o.target}". See --list-devices.`); process.exit(1) }
+      say(`${d.name} (${d.id}) now has ${roleLabel(d.role)}. Its open browser windows reload within a minute.`)
     }
   } catch (e) {
     process.stderr.write(`${e instanceof Error ? e.message : e}\n`)
@@ -116,6 +125,21 @@ export interface HeadlessDeps {
   staticDir: string
   // every folder a game already knows (its allowedFolders), for the guarded channels
   knownFolders(gameId: string): string[]
+  // every secret value the app keeps (game passwords, webhook links): never sent to a browser
+  secretValues(): string[]
+}
+
+// the secrets list is read again at most every few seconds (events can come many a second)
+function cachedSecrets(read: () => string[]): () => string[] {
+  let at = 0
+  let list: string[] = []
+  return () => {
+    if (Date.now() - at > 5_000) {
+      try { list = secretList(read()) } catch { /* keep the last list */ }
+      at = Date.now()
+    }
+    return list
+  }
 }
 
 let server: RemoteServer | null = null
@@ -135,6 +159,7 @@ export async function startHeadless(o: HeadlessOptions, deps: HeadlessDeps): Pro
   const tls = o.lan ? loadOrMakeCert(join(remoteDir(), 'tls'), { commonName: host || 'kestrels-nest', dnsNames: ['localhost', ...names], ips: ['127.0.0.1', '::1', ...addresses, ...o.allowHosts.filter(h => /^[\d.]+$|:/.test(h))] }) : undefined
 
   const os = HOST_OS
+  const secrets = cachedSecrets(deps.secretValues)
   const g: GuardContext = {
     knownFolders: id => { try { return deps.knownFolders(id) } catch { return [] } },
     samePath: (a, b) => { const x = localPath(a); const y = localPath(b); return !!x && !!y && isInside(x, y) && isInside(y, x) },
@@ -143,7 +168,8 @@ export async function startHeadless(o: HeadlessOptions, deps: HeadlessDeps): Pro
   server = new RemoteServer({
     store,
     dispatch: dispatcher(ipcMain as unknown as IpcMainLike),
-    decide: (channel, args) => remoteDecision(channel, args, g),
+    decide: (channel, args, role) => remoteDecision(channel, args, g, role),
+    redact: (value, viewOnly) => redactForRemote(value, secrets(), viewOnly),
     staticDir: deps.staticDir,
     os,
     bind: o.bind,
@@ -152,7 +178,7 @@ export async function startHeadless(o: HeadlessOptions, deps: HeadlessDeps): Pro
     ...(tls ? { tls } : {}),
     log: headlessLog,
     // the code itself only goes to the browser that asked (and pairing-code.txt), not the log
-    onCodeMade: (_code, expiresAt, by) => say(`A pairing code was made from "${by.name}" (valid until ${new Date(expiresAt).toLocaleTimeString()})`),
+    onCodeMade: (_code, expiresAt, by, role) => say(`A pairing code (${roleLabel(role)}) was made from "${by.name}" (valid until ${new Date(expiresAt).toLocaleTimeString()})`),
   })
   try {
     await server.start()
@@ -179,11 +205,12 @@ export async function startHeadless(o: HeadlessOptions, deps: HeadlessDeps): Pro
   else say('  Reachable from your local network. Never forward this port to the internet: use a VPN (Tailscale, WireGuard).')
   if (tls) say(`  Certificate${tls.fresh ? ' (new)' : ''} SHA-256 fingerprint:\n    ${tls.fingerprint}`)
   if (!store.list().length || store.hasPendingCode()) {
-    const c = store.newPairingCode()
+    // a code that was waiting keeps the role it was made with (a first code is full access)
+    const c = store.newPairingCode(undefined, store.pendingCodeRole() || 'full')
     // a terminal shows the code; a service's output goes to the journal, which can be read by
     // more than this user on some systems, so there it's only in the file (review H3)
-    if (process.stdout.isTTY) say(`  Pairing code: ${formatCode(c.code)}  (one device, valid 10 minutes; more with kestrels-nest --pair)`)
-    else say(`  A pairing code (one device, valid 10 minutes) is in ${store.codeFile}`)
+    if (process.stdout.isTTY) say(`  Pairing code: ${formatCode(c.code)}  (one device, ${roleLabel(c.role)}, valid 10 minutes; more with kestrels-nest --pair)`)
+    else say(`  A pairing code (one device, ${roleLabel(c.role)}, valid 10 minutes) is in ${store.codeFile}`)
   } else say(`  ${store.list().length} paired device(s). Another one: kestrels-nest --pair`)
   say('')
   headlessLog(`listening on ${scheme}://${o.bind.includes(':') ? `[${o.bind}]` : o.bind}:${o.port}`)

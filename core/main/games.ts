@@ -36,6 +36,7 @@ import { recoverInterrupted } from './mods/planExecutor'
 import { modRecoveryDone, setModRecovery } from './mods/modWork'
 import { forwardToRemote } from './remote/bridge'
 import { userDataDir } from './paths'
+import { serverScopeLaunch } from './process/systemdScope'
 
 const log = (id: string) => ({
   info: (msg: string) => console.log(`[${id}] ${msg}`),
@@ -88,6 +89,8 @@ export function controllerOf(main: GameMain): ServerController | null {
     const tap = serverAlertTap(main.id, e => { alerts.publish(e) }, id => c.labelOf(id))
     const c = supervisedController(main.server, () => contextFor(main.id), {
       killTree: pid => platform.killTree(pid),
+      // headless on Linux: each server in a systemd scope of its own (review O3)
+      wrapLaunch: (name, launch) => serverScopeLaunch(main.id, name, launch),
       onLine: (id, line) => ipc.send('server:line', id, line),
       onState: (id, state, detail) => {
         ipc.send('server:state', id, state, detail)
@@ -149,6 +152,17 @@ export function gameKnownFolders(gameId: string): string[] {
 }
 export function allOpenFolders(): string[] {
   return GAME_MAINS.flatMap(g => { try { return g.allowedFolders?.(contextFor(g.id)).open || [] } catch { return [] } })
+}
+
+// every secret value the app keeps for any game (its secret stores, and what a game keeps in
+// its own profiles): what the headless server never lets out to a browser
+export function knownSecretValues(): string[] {
+  return GAME_MAINS.flatMap(g => {
+    let kept: string[] = []
+    try { kept = allSecretValues(secretsOf(g.id)) } catch { /* no store */ }
+    try { kept = kept.concat(g.secretValues?.(contextFor(g.id)) || []) } catch { /* the game couldn't say */ }
+    return kept
+  })
 }
 
 export function diagnosticSections(): GameSection[] {

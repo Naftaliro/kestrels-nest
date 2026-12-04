@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, writeFileSync } from 'fs'
 import { join, resolve } from 'path'
 import { scanChannels } from './channelScan'
-import { allRules, remoteDecision, ruleFor, type GuardContext } from './channels'
+import { allRules, remoteDecision, ruleFor, VIEW_ONLY_WHY, type ChannelRule, type GuardContext } from './channels'
 
 const ROOT = resolve(__dirname, '..', '..', '..')
 const DOC = join(ROOT, 'docs', 'HEADLESS.md')
@@ -17,7 +17,9 @@ const END = '<!-- channel-table:end -->'
 function table(): string {
   const rows = allRules().sort((a, b) => a.channel.localeCompare(b.channel))
   const esc = (s: string) => s.replace(/\|/g, '\\|')
-  return ['| Channel | Remote | Why |', '|---|---|---|', ...rows.map(r => `| \`${r.channel}\` | ${r.rule.verdict} | ${esc(r.rule.why)} |`)].join('\n')
+  // View-only: may a view-only device call it (only rules that look, never a denied one)
+  const viewer = (r: ChannelRule) => (r.verdict !== 'deny' && r.access === 'read' ? 'yes' : 'no')
+  return ['| Channel | Remote | View-only | Why |', '|---|---|---|---|', ...rows.map(r => `| \`${r.channel}\` | ${r.rule.verdict} | ${viewer(r.rule)} | ${esc(r.rule.why)} |`)].join('\n')
 }
 
 const g: GuardContext = {
@@ -96,6 +98,50 @@ describe('remote channel rules', () => {
     expect(remoteDecision('game:pz:modBackups:configure', [{ enabled: true }], g).ok).toBe(true)
     expect(remoteDecision('game:pz:modBackups:backupNow', [[{ workshopId: '1', installDir: '/tmp' }]], g).ok).toBe(false)
     expect(remoteDecision('game:pz:modBackups:backupNow', [[{ workshopId: '1', installDir: '/srv/pz' }]], g).ok).toBe(true)
+  })
+
+  it('says for every channel whether it only looks or acts', () => {
+    // a rule made without saying (a plain object, a new helper) fails here
+    const unstated = allRules().filter(({ rule }) => rule.access !== 'read' && rule.access !== 'act').map(r => r.channel)
+    expect(unstated, `say 'read' or 'act' for these in core/main/remote/channels.ts:\n${unstated.join('\n')}`).toEqual([])
+    // every registered channel, not only the ones with rules
+    const undecided = found.map(f => f.channel).filter(c => { const a = ruleFor(c)?.access; return a !== 'read' && a !== 'act' })
+    expect(undecided).toEqual([])
+    // denied channels are never "read": nobody may call them, whatever the role
+    for (const { channel, rule } of allRules()) if (rule.verdict === 'deny') expect(rule.access, channel).toBe('act')
+  })
+
+  it('never lets a channel that changes something count as a read', () => {
+    // names that always change something (mods:set and mods:sets are the noun "mod set": reads)
+    const changes = /:(start|stop|restart|startWithout|create|update|delete|remove|install|uninstall|import|restore|restoreAutosave|rollback|undoRollback|undo|undoFix|fix|snapshot|snapshotSettings|backupNow|toggle|add|all|setActive|setEnabled|setEac|setGame|setJoinPassword|setAdminPassword|write\w*|wipe|kick|ban|unban|announce|say|save|saveNow|sendCommand|command|console|playerAction|clear|example|switch|turnOn|turnOff|rename|duplicate|dismiss|answer|back|apply|repair|deleteSnapshot|download|downloadMods|upload|r2Export|r2Import|matchClient|clientRestore|chooseBranch|configure|use|useWorkshopCopy|useOwnDataFolder|prepare|trustCertificate|retrySignIn|fixAdminPassword|new|options|loader|serverModded|createProfile|deleteProfile|renameProfile|test|ack|copy|reportError)$/
+    const reads = allRules().filter(({ channel, rule }) => rule.access === 'read' && changes.test(channel)).map(r => r.channel)
+    expect(reads, 'these change something: make them act').toEqual([])
+    // and some that only look stay usable for view-only devices
+    for (const c of ['hub:servers:list', 'hub:games:detect', 'hub:configs:read', 'game:valheim:servers:state', 'game:valheim:servers:log', 'game:valheim:mods:set',
+      'game:valheim:mods:sets', 'game:pz:server:getAllStatuses', 'game:dst:servers:live', 'hub:notify:history', 'hub:settings:get', 'game:valheim:servers:commandLine']) {
+      expect(ruleFor(c)?.access, c).toBe('read')
+    }
+  })
+
+  it('lets a view-only device look but not act', () => {
+    for (const c of ['hub:servers:start', 'hub:servers:stop', 'game:valheim:servers:start', 'game:valheim:mods:install', 'hub:configs:writeValues', 'fs:readFile', 'fs:writeFile',
+      'hub:notify:webhook:add', 'hub:share:export', 'game:pz:server:sendCommand', 'hub:settings:set', 'game:pz:world:wipe', 'diagnostics:copy']) {
+      const d = remoteDecision(c, [], g, 'view')
+      expect(d.ok, c).toBe(false)
+      if (!d.ok) { expect(d.why).toBe(VIEW_ONLY_WHY); expect(d.viewOnly).toBe(true) }
+    }
+    for (const c of ['hub:servers:list', 'game:valheim:servers:log', 'hub:configs:read', 'updater:getVersion']) expect(remoteDecision(c, ['valheim'], g, 'view').ok, c).toBe(true)
+    // guards that only look still check their arguments
+    expect(remoteDecision('game:pz:world:getSize', ['srv', '/home/u/Zomboid-a'], g, 'view').ok).toBe(true)
+    expect(remoteDecision('game:pz:world:getSize', ['srv', '/etc'], g, 'view').ok).toBe(false)
+    // denied stays denied (with the host-only reason), unknown stays unknown
+    const denied = remoteDecision('dialog:openFolder', [], g, 'view')
+    expect(denied.ok).toBe(false)
+    if (!denied.ok) expect(denied.viewOnly).toBeUndefined()
+    expect(remoteDecision('nope:never', [], g, 'view').ok).toBe(false)
+    // full devices: as before
+    expect(remoteDecision('hub:servers:start', ['valheim', 'a'], g, 'full').ok).toBe(true)
+    expect(remoteDecision('hub:servers:start', ['valheim', 'a'], g).ok).toBe(true)
   })
 
   it('lists every channel in docs/HEADLESS.md', () => {

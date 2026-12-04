@@ -5,6 +5,7 @@
 import { create } from 'zustand'
 import type { GameSummary } from '../../shared/games/types'
 import type { GameTab, GuideStep } from '../../shared/games/ui'
+import { isViewOnly } from './remote/viewOnly'
 
 export type ShellView = 'library' | 'game' | 'settings'
 
@@ -58,15 +59,15 @@ export const useShell = create<ShellState>((set) => ({
   openLibrary: () => set({ view: 'library' }),
   openGame: (id, tab) => {
     set(s => ({ view: 'game', gameId: id, tabs: tab ? { ...s.tabs, [id]: tab } : s.tabs }))
-    // opened again on the next start
-    void window.hub?.appSettings.set({ lastGameId: id }).catch(() => undefined)
+    // opened again on the next start (the host's setting: a view-only browser leaves it alone)
+    if (!isViewOnly()) void window.hub?.appSettings.set({ lastGameId: id }).catch(() => undefined)
   },
   setTab: (id, tab) => set(s => ({ tabs: { ...s.tabs, [id]: tab } })),
   openSettings: () => set({ view: 'settings' }),
   setQuery: (query) => set({ query }),
   setInstalledOnly: (installedOnly) => {
     set({ installedOnly })
-    void window.hub?.appSettings.set({ libraryInstalledOnly: installedOnly }).catch(() => undefined)
+    if (!isViewOnly()) void window.hub?.appSettings.set({ libraryInstalledOnly: installedOnly }).catch(() => undefined)
   },
   setSummaries: (list) => set(s => ({ summaries: { ...s.summaries, ...Object.fromEntries(list.map(g => [g.id, g])) } })),
   setDetecting: (detecting) => set({ detecting }),

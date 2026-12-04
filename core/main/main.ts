@@ -9,10 +9,11 @@ import { checkUpnp } from './net/upnp'
 import { allowedFile, allowedFolder, localPath, rememberPickedFolder, pickedKey } from './security/allowedPaths'
 import { setUserDataFolder } from './paths'
 import { setupCoreSettingsHandlers } from './settings'
-import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised, holdsStoredSecret, gameKnownFolders } from './games'
+import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised, holdsStoredSecret, gameKnownFolders, knownSecretValues } from './games'
 import { guardQuit } from './quitGuard'
 import { setupModHub, startModWatch } from './mods/hub'
 import { setupNotify, hideToTrayOnClose, notifyDiagnostics } from './notify/service'
+import { theStore as notifyStore } from './notify/state'
 import { setupGameFirewallHandlers } from './net/gameFirewall'
 import { lockDownSession } from './security/workshopSession'
 import { STARTUP_ARG, secondLaunch } from './platform/runKey'
@@ -336,7 +337,11 @@ app.whenReady().then(() => {
   // headless: every handler is registered, now the browsers can come
   if (headless) {
     handleStopSignals(headless, runningSupervised)
-    void startHeadless(headless, { staticDir: join(__dirname, '../dist'), knownFolders: gameKnownFolders })
+    void startHeadless(headless, {
+      staticDir: join(__dirname, '../dist'),
+      knownFolders: gameKnownFolders,
+      secretValues: () => [...knownSecretValues(), ...notifyStore().allWebhookUrls()],
+    })
   }
 
   app.on('activate', () => {
