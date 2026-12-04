@@ -151,7 +151,8 @@ export async function startHeadless(o: HeadlessOptions, deps: HeadlessDeps): Pro
     allowedHosts: allowedHosts({ port: o.port, addresses, hostnames: names, lan: o.lan }),
     ...(tls ? { tls } : {}),
     log: headlessLog,
-    onCodeMade: (code, expiresAt, by) => say(`Pairing code made from "${by.name}": ${formatCode(code)} (until ${new Date(expiresAt).toLocaleTimeString()})`),
+    // the code itself only goes to the browser that asked (and pairing-code.txt), not the log
+    onCodeMade: (_code, expiresAt, by) => say(`A pairing code was made from "${by.name}" (valid until ${new Date(expiresAt).toLocaleTimeString()})`),
   })
   try {
     await server.start()
@@ -168,7 +169,9 @@ export async function startHeadless(o: HeadlessOptions, deps: HeadlessDeps): Pro
   if (unclassified.length) headlessLog(`channels with no remote rule (refused): ${unclassified.join(', ')}`)
 
   const scheme = tls ? 'https' : 'http'
-  const shown = o.lan ? (addresses.length ? addresses : [host]) : [o.bind]
+  // link-local IPv6 addresses (fe80::) need a zone id browsers don't take: not worth showing
+  const reachable = addresses.filter(a => !/^fe80:/i.test(a))
+  const shown = o.lan ? (reachable.length ? reachable : [host]) : [o.bind]
   say('')
   say(`${BRAND.name} is running without a window (${app.getVersion()}).`)
   for (const a of shown) say(`  Open ${scheme}://${a.includes(':') ? `[${a}]` : a}:${o.port} in a browser${o.lan ? '' : ' on this computer'}`)
@@ -177,7 +180,10 @@ export async function startHeadless(o: HeadlessOptions, deps: HeadlessDeps): Pro
   if (tls) say(`  Certificate${tls.fresh ? ' (new)' : ''} SHA-256 fingerprint:\n    ${tls.fingerprint}`)
   if (!store.list().length || store.hasPendingCode()) {
     const c = store.newPairingCode()
-    say(`  Pairing code: ${formatCode(c.code)}  (one device, valid 10 minutes; more with kestrels-nest --pair)`)
+    // a terminal shows the code; a service's output goes to the journal, which can be read by
+    // more than this user on some systems, so there it's only in the file (review H3)
+    if (process.stdout.isTTY) say(`  Pairing code: ${formatCode(c.code)}  (one device, valid 10 minutes; more with kestrels-nest --pair)`)
+    else say(`  A pairing code (one device, valid 10 minutes) is in ${store.codeFile}`)
   } else say(`  ${store.list().length} paired device(s). Another one: kestrels-nest --pair`)
   say('')
   headlessLog(`listening on ${scheme}://${o.bind.includes(':') ? `[${o.bind}]` : o.bind}:${o.port}`)

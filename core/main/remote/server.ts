@@ -246,14 +246,14 @@ export class RemoteServer {
     res.end(body)
   }
 
-  private async body(req: IncomingMessage): Promise<Record<string, unknown>> {
+  private async body(req: IncomingMessage, max = MAX_BODY): Promise<Record<string, unknown>> {
     const declared = Number(req.headers['content-length'] || 0)
-    if (declared > MAX_BODY) throw new HttpError(413, 'Too big.')
+    if (declared > max) throw new HttpError(413, 'Too big.')
     const chunks: Buffer[] = []
     let size = 0
     for await (const c of req) {
       size += (c as Buffer).length
-      if (size > MAX_BODY) throw new HttpError(413, 'Too big.')
+      if (size > max) throw new HttpError(413, 'Too big.')
       chunks.push(c as Buffer)
     }
     let parsed: unknown
@@ -265,7 +265,8 @@ export class RemoteServer {
   private async pair(req: IncomingMessage, res: ServerResponse, ip: string) {
     const wait = Math.max(this.pairByIp.blockedFor(ip), this.pairAll.blockedFor('*'))
     if (wait) throw new HttpError(429, `Too many wrong codes. Try again in ${Math.ceil(wait / 60_000)} minute(s).`, { 'Retry-After': String(Math.ceil(wait / 1000)) })
-    const b = await this.body(req)
+    // before pairing anyone may send this: a code and a name, nothing big (review H2)
+    const b = await this.body(req, 4096)
     const r = this.o.store.pair(b.code, b.name, ip)
     if (!r.ok) {
       const lockedIp = this.pairByIp.fail(ip)

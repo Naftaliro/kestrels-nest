@@ -158,6 +158,12 @@ describe('headless web server', () => {
       expect(logs.some(l => /locked out for 15 minutes/.test(l))).toBe(true)
     })
 
+    it('reads only a small body before pairing', async () => {
+      store.newPairingCode()
+      const r = await call(port, '/api/pair', json({ code: 'x'.repeat(10_000) }))
+      expect(r.status).toBe(413)
+    })
+
     it('rate limits unknown device tokens', async () => {
       let last = 0
       for (let i = 0; i < 22; i++) last = (await call(port, '/api/session', { headers: { Cookie: `kn_device=${'A'.repeat(43)}` } })).status
