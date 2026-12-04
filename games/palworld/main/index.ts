@@ -10,7 +10,7 @@ import type { CoreContext, GameCoreHooks, GameInstall, GameIpcMain, GameMain, Se
 import { palworldGame } from '../module'
 import { detectFromDescriptor } from '../../../core/main/steam/detect'
 import { installSteamServer, realSteamServerDeps, serverInstallState } from '../../../core/main/steam/steamServer'
-import { installDirProblem, insidePickedFolder } from '../../../core/main/security/allowedPaths'
+import { checkedInstallDir } from './installDir'
 import { PALWORLD_SERVER_TEMPLATE } from '../shared/serverTemplate'
 import { PALWORLD_CLIENT_APP_ID } from '../shared/constants'
 import { serverPaths } from '../shared/paths'
@@ -48,16 +48,6 @@ setServerHooks(isRunning, async (id) => {
 })
 
 let ipcOut: GameIpcMain | null = null
-
-// where SteamCMD may put a server: its default folder, the folder it already has, or one the
-// user picked in a folder dialog; never a system folder
-function checkedInstallDir(ctx: CoreContext, dir: string, id?: string): string {
-  const known = [...(id ? [defaultInstallDir(ctx, id)] : []), ...listServers(ctx).map(s => s.installDir)]
-  if (!known.includes(dir) && !insidePickedFolder(dir) && !dir.startsWith(serversInstallRoot(ctx))) throw new Error('Pick the folder with "Choose another folder" first.')
-  const why = installDirProblem(dir)
-  if (why) throw new Error(why)
-  return dir
-}
 
 // ── server install (the core's SteamCMD template) ──
 
