@@ -79,6 +79,7 @@
         }
       ],
       "icon": "build/icon.png",
+      "artifactName": "KestrelsNest-${version}-win.${ext}",
       "signAndEditExecutable": true
     },
     "linux": {
