@@ -52,6 +52,11 @@ function treeHash(dir: string, skip: string): Record<string, string> {
   return out
 }
 
+// a Windows Knox install only makes sense on a Windows disk (C:\ paths, %APPDATA%); the
+// rest runs with the host's own layout
+const HOST = process.platform === 'win32' ? 'windows' as const : 'linux' as const
+const winOnly = it.skipIf(process.platform !== 'win32')
+
 let n = 0
 async function fresh(os: 'windows' | 'linux' = 'windows', opts: { backups?: boolean; folderName?: string } = {}) {
   const root = join(base, `run-${n++}`)
@@ -69,7 +74,7 @@ const FUTURE = 'c0ffee00-1111-4222-8333-444455556666'
 const HOOK = 'https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ'
 
 describe('finding Knox Launcher', () => {
-  it("finds it in %APPDATA%\\pz-server-manager (Electron's userData from Knox's package name)", async () => {
+  winOnly("finds it in %APPDATA%\\pz-server-manager (Electron's userData from Knox's package name)", async () => {
     const { knox, ke } = await fresh('windows')
     expect(m.findKnox(ke)).toBe(knox.knoxDir)
     expect(m.findKnox({ os: 'windows', env: { APPDATA: join(base, 'nowhere') } })).toBeNull()
@@ -83,7 +88,7 @@ describe('finding Knox Launcher', () => {
   })
 
   it("reads servers, their worlds and backups where Knox's layout keeps them", async () => {
-    const { knox, ke } = await fresh('windows')
+    const { knox, ke } = await fresh(HOST)
     const snap = await m.readKnox(knox.knoxDir, ke)
     const cozy = snap.servers.find(s => s.id === COZY)!
     expect(cozy).toMatchObject({ dataExists: true, worldExists: true, backups: 2, unreadableBackups: 0 })
@@ -97,7 +102,7 @@ describe('finding Knox Launcher', () => {
 })
 
 describe('bringing it over', () => {
-  it('adds the servers by reference, moves Discord to alerts and never touches Knox', async () => {
+  winOnly('adds the servers by reference, moves Discord to alerts and never touches Knox', async () => {
     const { knox, ke, root } = await fresh('windows')
     const before = treeHash(root, userData)
     const scan = await m.scanKnox(ke)
@@ -171,7 +176,7 @@ describe('bringing it over', () => {
   })
 
   it('a second run adds nothing twice', async () => {
-    const { ke } = await fresh('windows')
+    const { ke } = await fresh(HOST)
     await m.importKnox(ke)
     const first = { profiles: m.listProfiles().length, hooks: m.notify.settings().webhooks.length, friends: m.savedServers().length }
     const scan = await m.scanKnox(ke)
@@ -183,7 +188,7 @@ describe('bringing it over', () => {
   })
 
   it('a server made in Knox after the import comes over on the next run', async () => {
-    const { knox, ke } = await fresh('windows')
+    const { knox, ke } = await fresh(HOST)
     await m.importKnox(ke)
     const list = JSON.parse(readFileSync(join(knox.knoxDir, 'profiles.json'), 'utf-8'))
     list.push({ ...list[0], id: '11111111-2222-4333-8444-555555555555', name: 'New one', serverName: 'New_one', worldSavePath: '%USERPROFILE%\\Zomboid\\Knox servers\\New_one', port: 16271, udpPort: 16272, discordWebhook: undefined })
@@ -195,7 +200,7 @@ describe('bringing it over', () => {
     expect(m.loadRecord()!.profileIds).toHaveLength(3)
   })
 
-  it("keeps GameHub's own settings and doesn't take a server whose name is taken", async () => {
+  winOnly("keeps GameHub's own settings and doesn't take a server whose name is taken", async () => {
     const { ke } = await fresh('windows')
     m.saveSettings({ serverInstallPath: 'D:\\MyPZServer', buildVersion: 'b41' })
     // a different server called Cozy_Friends, made in GameHub, in another folder
@@ -219,7 +224,7 @@ describe('bringing it over', () => {
   })
 
   it('"Not now" hides the offer until Knox has something new', async () => {
-    const { knox, ke } = await fresh('windows')
+    const { knox, ke } = await fresh(HOST)
     await m.dismissKnoxOffer(ke)
     expect((await m.scanKnox(ke)).dismissed).toBe(true)
     const list = JSON.parse(readFileSync(join(knox.knoxDir, 'profiles.json'), 'utf-8'))
@@ -229,7 +234,7 @@ describe('bringing it over', () => {
   })
 
   it("doesn't trip over a damaged file", async () => {
-    const { knox, ke } = await fresh('windows', { backups: false })
+    const { knox, ke } = await fresh(HOST, { backups: false })
     writeFileSync(join(knox.knoxDir, 'play-servers.json'), '[{"id": "half')
     const r = await m.importKnox(ke)
     expect(r.success).toBe(true)
@@ -240,7 +245,7 @@ describe('bringing it over', () => {
 
 describe('undo', () => {
   it('takes out exactly what came over, and leaves Knox and the worlds alone', async () => {
-    const { ke, root } = await fresh('windows')
+    const { ke, root } = await fresh(HOST)
     const knoxBefore = treeHash(root, userData)
     // something of GameHub's own before the import
     m.addImportedProfiles([{ id: 'hub-own-2', name: 'Mine', serverName: 'Mine', worldSavePath: 'D:\\Mine', port: 17000, udpPort: 17001, mods: [], iniSettings: {}, sandboxSettings: {} } as never])
@@ -268,7 +273,7 @@ describe('undo', () => {
   })
 
   it("refuses while an imported server runs, and when there's nothing to undo", async () => {
-    const { ke } = await fresh('windows')
+    const { ke } = await fresh(HOST)
     expect((await m.undoKnoxImport()).success).toBe(false)
     await m.importKnox(ke)
     const r = await m.undoKnoxImport(async id => id === COZY)

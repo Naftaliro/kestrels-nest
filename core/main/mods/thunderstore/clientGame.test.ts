@@ -49,7 +49,9 @@ beforeEach(() => {
     lib = join(root, 'home', '.local', 'share', 'Steam')
     prefix = join(lib, 'steamapps', 'compatdata', String(APP), 'pfx')
     saveDir = join(prefix, 'drive_c', 'users', 'steamuser', 'AppData', 'LocalLow', 'FakeCo', 'Fake Game')
-    writeFileSync(join(mkdirSync(prefix, { recursive: true }) ?? prefix, 'user.reg'), 'WINE REGISTRY Version 2\n\n[Software\\\\Wine\\\\DllOverrides] 1\n"d3d11"="native"\n')
+    // (mkdirSync returns the first folder it made, not the prefix)
+    mkdirSync(prefix, { recursive: true })
+    writeFileSync(join(prefix, 'user.reg'), 'WINE REGISTRY Version 2\n\n[Software\\\\Wine\\\\DllOverrides] 1\n"d3d11"="native"\n')
   }
   mkdirSync(join(lib, 'steamapps', 'common', 'Fake Game'), { recursive: true })
   writeFileSync(join(lib, 'steamapps', `appmanifest_${APP}.acf`), `"AppState"\n{\n\t"appid"\t"${APP}"\n\t"installdir"\t"Fake Game"\n\t"buildid"\t"77"\n\t"StateFlags"\t"4"\n}\n`)

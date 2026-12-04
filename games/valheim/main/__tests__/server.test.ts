@@ -14,6 +14,13 @@ function fakeInstall(dir: string, os: 'win32' | 'linux') {
 }
 
 describe('Valheim servers', () => {
+  it('lists servers in the order they were made, even when made in the same millisecond', () => {
+    const ctx = tempCtx('linux')
+    const names = ['One', 'Two', 'Three', 'Four', 'Five', 'Six']
+    for (const name of names) createServer(ctx, { name, installDir: '/srv/valheim' })
+    expect(listServers(ctx).map(s => s.name)).toEqual(names)
+  })
+
   it('a new server has crossplay on, its own port, and a full command line with its own save folder and log', () => {
     const ctx = tempCtx('win32')
     const a = createServer(ctx, { name: 'Vikings', world: 'Midgard', password: 'skal-123', installDir: 'C:\\GH\\srv' })
@@ -26,7 +33,7 @@ describe('Valheim servers', () => {
     expect(l).toMatchObject({ stop: { method: 'ctrl-c' }, needsOwnConsole: true, detachable: true, env: { SteamAppId: '892970' } })
     // a modded server loads BepInEx from its own mod set
     updateServer(ctx, a.id, { modded: true })
-    expect(launchFor(ctx, getServer(ctx, a.id), {}).args.slice(-3)).toEqual(['true', '--doorstop-target-assembly', join(serverModsDir(ctx, a.id), 'BepInEx', 'core', 'BepInEx.Preloader.dll')])
+    expect(launchFor(ctx, getServer(ctx, a.id), {}).args.slice(-3)).toEqual(['true', '--doorstop-target-assembly', [serverModsDir(ctx, a.id), 'BepInEx', 'core', 'BepInEx.Preloader.dll'].join('\\')])
   })
 
   it('Linux: SIGINT to stop, the libraries path, and the loader through LD_PRELOAD when modded', () => {
