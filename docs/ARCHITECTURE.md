@@ -463,3 +463,28 @@ Also on this branch:
   whose console reads UTF-16 on Windows) and `ServerController.command(profileId, line)` for a
   game's own console actions (say, kick, ban, save). Servers that are only controlled through
   stdin are never `detachable`.
+
+## Review fixes (branch `fixes`)
+What changed in the core contract and behaviour (details per finding: docs/REVIEW.txt, "Fixes").
+- **Server starts**: one start at a time per server (a second Start while the first is in its
+  checks or spawning is refused); starts and `state()` wait for the adoption of servers left
+  running and for the startup mod recovery (`SupervisedControllerDeps.waitBeforeStart`).
+- **Secrets** (`GameSecrets`): `get()` throws `SecretUnreadableError` for a stored value that can't
+  be decrypted right now (locked keyring, another PC); `status?(key)` says missing / ok /
+  unreadable; `getOrCreate` never replaces an unreadable value. Only a missing secrets file is
+  empty; one that can't be read refuses writes, a damaged one is kept aside.
+- **App-managed secrets in configs**: schema fields marked `secret` + `readOnly` are masked
+  (`SECRET_MASK`) in what `hub:configs:read` returns; raw saves put the real value back, config
+  history only holds the mask. `fs:readFile` refuses a file holding a stored secret.
+- **Mod plans**: the core calls `recoverInterrupted` for every game's `<game data>/undo` at
+  startup (every game keeps its plans there); plans wait for it. `ExecuteOptions.keep` saves
+  extra files with a plan (a set's `gamehub-mods.json`), `undoLatestPlan` only undoes the newest.
+  `core/main/mods/modWork.ts` tracks mod work for the quit question.
+- **Share previews**: `hub:share:preview` / `hub:profiles:preview` also return `preview`
+  (`shared/share/preview.ts`: every mod and config change); the window lists it before "Add it".
+- **Firewall**: `firewallEntries` entries take `tcpPorts` next to the UDP `ports`;
+  `entryFromPorts(program, PortSpec[])` builds one (public UDP/TCP, never local-only).
+- **Packaged app**: refuses to start with remote-debugging / inspector switches
+  (`core/main/security/debugSwitches.ts`); unpackaged runs keep them.
+- **Window bundle**: `core/ui/windowBundle.test.ts` fails if anything reachable from
+  `core/ui/main.tsx` imports Node or Electron main modules.

@@ -186,3 +186,11 @@ Terraria (branch `terraria`, 2026-12-03)
 - Firewall: core rules are UDP-only (winScripts firewallScript); Terraria needs TCP 7777, so it
   has no firewallEntries. Adding a protocol to firewall entries would be a core change.
 - Smoke + real test: see docs/TERRARIA.md section 5; screenshots in C:\GHTest\terraria\shots.
+
+Review fixes (branch `fixes`, 2026-12-03)
+- All 7 mediums and L1-L4, L6-L8, L10, L11, L16 fixed (L12, L14 in part); per finding with
+  commits in docs/REVIEW.txt "Fixes", contract changes in ARCHITECTURE.md "Review fixes".
+- Also: packaged app refuses debugging switches; firewall rules by protocol (TCP for
+  Terraria); a window-bundle import test.
+- Open, needs a decision: the release signer for this product and signed SHA256SUMS before
+  releases are turned on (L12).
