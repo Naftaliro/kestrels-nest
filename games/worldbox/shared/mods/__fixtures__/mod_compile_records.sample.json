@@ -1,0 +1,92 @@
+{
+  "DEV_3HZ_WORLDBOX_CORESCALE": {
+    "dependencies": [],
+    "disabled": false,
+    "mod_id": "DEV_3HZ_WORLDBOX_CORESCALE",
+    "optional_dependencies": [],
+    "compile_environment": "NML_WINDOWS;NML_GAME_VERSION_0_51_2;NML_GAME_VERSION_0_51",
+    "timestamp": 639314063497649176,
+    "compile_timestamp": 639314085967669772
+  },
+  "DEV_3HZ_WORLDBOX_VISUALPOLISH": {
+    "dependencies": [],
+    "disabled": false,
+    "mod_id": "DEV_3HZ_WORLDBOX_VISUALPOLISH",
+    "optional_dependencies": [],
+    "compile_environment": "NML_WINDOWS;NML_GAME_VERSION_0_51_2;NML_GAME_VERSION_0_51",
+    "timestamp": 639314063567447091,
+    "compile_timestamp": 639314085967669772
+  },
+  "DEV_3HZ_WORLDBOX_COOPHOST": {
+    "dependencies": [],
+    "disabled": false,
+    "mod_id": "DEV_3HZ_WORLDBOX_COOPHOST",
+    "optional_dependencies": [],
+    "compile_environment": "NML_WINDOWS;NML_GAME_VERSION_0_51_2;NML_GAME_VERSION_0_51",
+    "timestamp": 639314047468522044,
+    "compile_timestamp": 639314085967669772
+  },
+  "DEV_3HZ_WORLDBOX_LINKEDCONTINENTS": {
+    "dependencies": [],
+    "disabled": false,
+    "mod_id": "DEV_3HZ_WORLDBOX_LINKEDCONTINENTS",
+    "optional_dependencies": [],
+    "compile_environment": "NML_WINDOWS;NML_GAME_VERSION_0_51_2;NML_GAME_VERSION_0_51",
+    "timestamp": 639314047469516729,
+    "compile_timestamp": 639314085967669772
+  },
+  "DEV_3HZ_WORLDBOX_WORLDRELICS": {
+    "dependencies": [],
+    "disabled": false,
+    "mod_id": "DEV_3HZ_WORLDBOX_WORLDRELICS",
+    "optional_dependencies": [],
+    "compile_environment": "NML_WINDOWS;NML_GAME_VERSION_0_51_2;NML_GAME_VERSION_0_51",
+    "timestamp": 639314067150500125,
+    "compile_timestamp": 639314085967669772
+  },
+  "DEV_3HZ_WORLDBOX_SUITEHUB": {
+    "dependencies": [],
+    "disabled": false,
+    "mod_id": "DEV_3HZ_WORLDBOX_SUITEHUB",
+    "optional_dependencies": [],
+    "compile_environment": "NML_WINDOWS;NML_GAME_VERSION_0_51_2;NML_GAME_VERSION_0_51",
+    "timestamp": 639314047273420869,
+    "compile_timestamp": 639314047467358306
+  },
+  "DEV_3HZ_WORLDBOX_MODERNAGE": {
+    "dependencies": [],
+    "disabled": false,
+    "mod_id": "DEV_3HZ_WORLDBOX_MODERNAGE",
+    "optional_dependencies": [],
+    "compile_environment": "NML_WINDOWS;NML_GAME_VERSION_0_51_2;NML_GAME_VERSION_0_51",
+    "timestamp": 639311728938279546,
+    "compile_timestamp": 639311750071037514
+  },
+  "DEV_3HZ_WORLDBOX_ERACHRONICLE": {
+    "dependencies": [],
+    "disabled": false,
+    "mod_id": "DEV_3HZ_WORLDBOX_ERACHRONICLE",
+    "optional_dependencies": [],
+    "compile_environment": "NML_WINDOWS;NML_GAME_VERSION_0_51_2;NML_GAME_VERSION_0_51",
+    "timestamp": 639314100666945725,
+    "compile_timestamp": 639314160159102349
+  },
+  "DEV_3HZ_WORLDBOX_APEXFACTIONS": {
+    "dependencies": [],
+    "disabled": false,
+    "mod_id": "DEV_3HZ_WORLDBOX_APEXFACTIONS",
+    "optional_dependencies": [],
+    "compile_environment": "NML_WINDOWS;NML_GAME_VERSION_0_51_2;NML_GAME_VERSION_0_51",
+    "timestamp": 639314067266146933,
+    "compile_timestamp": 639314085967669772
+  },
+  "DEV_3HZ_WORLDBOX_GRANDWARFARE": {
+    "dependencies": [],
+    "disabled": false,
+    "mod_id": "DEV_3HZ_WORLDBOX_GRANDWARFARE",
+    "optional_dependencies": [],
+    "compile_environment": "NML_WINDOWS;NML_GAME_VERSION_0_51_2;NML_GAME_VERSION_0_51",
+    "timestamp": 639314047469465607,
+    "compile_timestamp": 639314085967669772
+  }
+}

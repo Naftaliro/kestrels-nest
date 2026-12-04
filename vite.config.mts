@@ -70,6 +70,12 @@ export default defineConfig({
         entry: { modIndex: 'core/main/mods/indexWorker.ts' },
         vite: { build: { outDir: 'dist-electron', sourcemap: true } },
       },
+      // WorldBox's save slots are parsed, checked and restored in a worker thread of their own
+      // (a big world takes a few hundred milliseconds to read)
+      {
+        entry: { worldboxSlots: 'games/worldbox/main/slotsWorkerEntry.ts' },
+        vite: { build: { outDir: 'dist-electron', sourcemap: true } },
+      },
       {
         entry: 'core/main/preload.ts',
         vite: {

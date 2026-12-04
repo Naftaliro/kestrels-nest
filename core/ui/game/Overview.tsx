@@ -58,8 +58,8 @@ export default function Overview(props: OverviewProps) {
         <div className="grid gap-4 grid-cols-1 lg:grid-cols-2 items-start">
           {Offer && <ErrorBoundary><Offer where="overview" onChanged={() => setRev(r => r + 1)} /></ErrorBoundary>}
           {ready && usable(game, 'server') && <ServersCard key={`s${rev}`} game={game} openTab={openTab} createServer={createServer} ui={ui} />}
-          {ready && usable(game, 'saves') && <BackupsCard key={`b${rev}`} game={game} openTab={openTab} />}
-          {ready && game.capabilities.includes('share') && <ShareCard openShare={openShare} openJoin={() => nav.openJoin?.()} />}
+          {ready && usable(game, 'saves') && <BackupsCard key={`b${rev}`} game={game} openTab={openTab} servers={usable(game, 'server')} />}
+          {ready && game.capabilities.includes('share') && <ShareCard openShare={openShare} openJoin={() => nav.openJoin?.()} servers={usable(game, 'server')} />}
           {!ready && <RoadmapCard game={game} />}
           <OsCard game={game} summary={summary} />
           {Extra && <ErrorBoundary key={`x${rev}`}><Extra {...props} /></ErrorBoundary>}
@@ -157,7 +157,7 @@ function ServersCard({ game, openTab, createServer, ui }: { game: GameDescriptor
   )
 }
 
-function BackupsCard({ game, openTab }: { game: GameDescriptor; openTab: (t: GameTab) => void }) {
+function BackupsCard({ game, openTab, servers }: { game: GameDescriptor; openTab: (t: GameTab) => void; servers: boolean }) {
   const [last, setLast] = useState<{ at: string; where: string } | null | undefined>(undefined)
   useEffect(() => {
     let alive = true
@@ -180,7 +180,7 @@ function BackupsCard({ game, openTab }: { game: GameDescriptor; openTab: (t: Gam
       <CardHeader icon={<Archive size={18} />} title="Backups"
         actions={<Button size="sm" variant="ghost" onClick={() => openTab('saves')}>Open {TAB_LABELS.saves}</Button>} />
       {last === undefined && <p className="text-sm text-hub-muted">Looking...</p>}
-      {last === null && <p className="text-sm text-hub-subtext">No backups yet. One is made every time a server starts, and you can make one any time on the {TAB_LABELS.saves} tab.</p>}
+      {last === null && <p className="text-sm text-hub-subtext">No backups yet. {servers ? 'One is made every time a server starts' : 'One is made before every restore and repair'}, and you can make one any time on the {TAB_LABELS.saves} tab.</p>}
       {last && (
         <p className="text-sm text-hub-subtext">
           Last backup <span className="text-hub-text font-medium">{timeAgo(last.at)}</span>, of <span className="text-hub-text">{last.where}</span>.
@@ -190,10 +190,10 @@ function BackupsCard({ game, openTab }: { game: GameDescriptor; openTab: (t: Gam
   )
 }
 
-function ShareCard({ openShare, openJoin }: { openShare: () => void; openJoin: () => void }) {
+function ShareCard({ openShare, openJoin, servers }: { openShare: () => void; openJoin: () => void; servers: boolean }) {
   return (
     <Card>
-      <CardHeader icon={<Share2 size={18} />} title="Play together" subtitle="One code gives a friend your exact setup: the same mods and the server address." />
+      <CardHeader icon={<Share2 size={18} />} title="Play together" subtitle={servers ? 'One code gives a friend your exact setup: the same mods and the server address.' : 'One code gives a friend your exact setup: the same mods.'} />
       <div className="flex gap-2 flex-wrap">
         <Button icon={<Share2 size={16} />} onClick={openShare}>Share my setup</Button>
         <Button variant="ghost" icon={<Link2 size={16} />} onClick={openJoin}>I have a code</Button>
