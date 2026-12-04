@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { Copy, Check, Share2, Plus, Link2 } from 'lucide-react'
 import type { GameDescriptor } from '../../../shared/games/types'
-import { joinLink } from '../../../shared/links'
+import { joinLink, webJoinLink } from '../../../shared/links'
 import { useShell } from '../store'
 import { Button, Dialog, EmptyState, ErrorPanel } from '../ds'
 
@@ -22,6 +22,18 @@ export default function ShareDialog({ game, onClose, onCreateServer }: { game: G
       </p>
     </Dialog>
   )
+}
+
+// The links under a code: the website's link first when there is one (Discord and other chats
+// make https links clickable, not <protocol>:// ones), then the link that opens the app directly
+function LinkRows({ code }: { code: string }) {
+  const web = webJoinLink(code)
+  return web
+    ? <>
+        <CopyRow label="Or a link for Discord and chats" value={web} />
+        <CopyRow label="Or a link that opens the app" value={joinLink(code)} />
+      </>
+    : <CopyRow label="Or a link to click" value={joinLink(code)} />
 }
 
 function CopyRow({ label, value, mono = true }: { label: string; value: string; mono?: boolean }) {
@@ -51,7 +63,7 @@ function CodeResult({ result }: { result: { code: string; summary: string[] } })
   return (
     <div className="space-y-4 fade-in">
       <CopyRow label="Code to paste" value={result.code} />
-      <CopyRow label="Or a link to click" value={joinLink(result.code)} />
+      <LinkRows code={result.code} />
       <div>
         <p className="text-sm text-hub-subtext mb-1">It gives your friends:</p>
         <ul className="text-sm text-hub-text list-disc pl-5 space-y-0.5">{result.summary.map(l => <li key={l}>{l}</li>)}</ul>
@@ -158,7 +170,7 @@ function MakeServerCode({ game, onCreateServer }: { game: GameDescriptor; onCrea
       {result && (
         <div className="space-y-4 fade-in">
           <CopyRow label="Code to paste" value={result.code} />
-          <CopyRow label="Or a link to click" value={joinLink(result.code)} />
+          <LinkRows code={result.code} />
           <div>
             <p className="text-sm text-hub-subtext mb-1">It gives your friends:</p>
             <ul className="text-sm text-hub-text list-disc pl-5 space-y-0.5">{result.summary.map(l => <li key={l}>{l}</li>)}</ul>
