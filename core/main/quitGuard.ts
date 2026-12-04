@@ -112,5 +112,12 @@ export function stopOnSignals(win: () => BrowserWindow | null, running: () => Ru
     hide: () => { const w = win(); if (w && !w.isDestroyed()) w.hide() },
     quit: () => { decidedBySignal = true; app.quit() },
   })
-  for (const sig of ['SIGTERM', 'SIGHUP'] as const) process.on(sig, () => { void onSignal(sig) })
+  for (const sig of ['SIGTERM', 'SIGHUP'] as const) process.on(sig, () => {
+    // systemd signals every process in the app's scope at once, Chromium's helpers too. With
+    // its zygote gone the GPU process can't be started again, and after three failed tries
+    // Chromium quits on the spot ("GPU process isn't usable. Goodbye.", seen in WSL), 10 ms
+    // into the servers' stop. From now on it just keeps trying instead; the app is closing
+    app.commandLine.appendSwitch('disable-gpu-process-crash-limit')
+    void onSignal(sig)
+  })
 }
