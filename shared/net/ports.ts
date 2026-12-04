@@ -4,7 +4,8 @@
 
 import type { PortSpec } from '../games/types'
 
-export interface PortEntry { program: string; ports: number[] }
+// ports: UDP; tcpPorts: TCP (a game that takes players over TCP, like Terraria)
+export interface PortEntry { program: string; ports: number[]; tcpPorts?: number[] }
 
 /** The ports a helper may open: public ones, never local-only ones. */
 export function portsToOpen(ports: PortSpec[]): PortSpec[] {
@@ -16,11 +17,20 @@ export function withoutLocalOnly(entries: PortEntry[], localOnly: number[]): { e
   const ban = new Set(localOnly)
   const removed = new Set<number>()
   const out: PortEntry[] = []
+  const keep = (list: number[]) => list.filter(p => { if (ban.has(p)) { removed.add(p); return false } return true })
   for (const e of entries) {
-    const ports = e.ports.filter(p => { if (ban.has(p)) { removed.add(p); return false } return true })
-    if (ports.length) out.push({ program: e.program, ports })
+    const ports = keep(e.ports || [])
+    const tcpPorts = keep(e.tcpPorts || [])
+    if (ports.length || tcpPorts.length) out.push({ program: e.program, ports, ...(tcpPorts.length ? { tcpPorts } : {}) })
   }
   return { entries: out, removed: [...removed].sort((a, b) => a - b) }
+}
+
+/** Firewall entries for a program from its port specs: public UDP and TCP ports, never local-only ones. */
+export function entryFromPorts(program: string, ports: PortSpec[]): PortEntry {
+  const open = portsToOpen(ports)
+  const tcp = open.filter(p => p.protocol === 'tcp').map(p => p.port)
+  return { program, ports: open.filter(p => p.protocol === 'udp').map(p => p.port), ...(tcp.length ? { tcpPorts: tcp } : {}) }
 }
 
 /** The local-only port numbers in a list of port specs. */

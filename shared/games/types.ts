@@ -575,7 +575,8 @@ export interface GameMain {
   // "Open folder" buttons may open
   allowedFolders?(ctx: CoreContext): { config: string[]; open: string[] }
   // the firewall rules the game's servers need (program + UDP ports)
-  firewallEntries?(ctx: CoreContext): Array<{ program: string; ports: number[] }>
+  // ports: UDP; tcpPorts: TCP (shared/net/ports.ts entryFromPorts builds one from PortSpecs)
+  firewallEntries?(ctx: CoreContext): Array<{ program: string; ports: number[]; tcpPorts?: number[] }>
   // a section for the diagnostics report, and the values to scrub out of the whole report
   // (passwords, webhook links) before it's copied
   diagnostics?(ctx: CoreContext): Promise<{ lines: string[]; secrets: string[] }>

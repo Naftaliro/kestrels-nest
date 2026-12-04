@@ -1,5 +1,5 @@
 // "Allow the server through the firewall" for any game: the game says which programs and UDP
-// ports its servers use (GameMain.firewallEntries), the core keeps one Windows Firewall rule
+// and TCP ports its servers use (GameMain.firewallEntries), the core keeps one Windows Firewall rule
 // per game (firewallRuleName) and changes it with one admin prompt. Linux has no one firewall
 // every distro uses, so there the window just shows the ports to open.
 
@@ -31,7 +31,7 @@ async function entriesOf(gameId: unknown): Promise<{ name: string; entries: Fire
   const game = typeof gameId === 'string' ? gameById(gameId) : undefined
   const main = GAME_MAINS.find(g => g.id === gameId)
   if (!game || !main) throw new Error("That game isn't set up here.")
-  const entries = (main.firewallEntries?.(contextFor(main.id)) || []).filter(e => e.program && e.ports.length)
+  const entries = (main.firewallEntries?.(contextFor(main.id)) || []).filter(e => e.program && ((e.ports || []).length || (e.tcpPorts || []).length))
   const profiles = await controllerOf(main)?.profiles().catch(() => []) || []
   const local = [...localOnlyPorts(game.server?.defaultPorts), ...profiles.flatMap(p => localOnlyPorts(p.ports))]
   const safe = withoutLocalOnly(entries, local)
