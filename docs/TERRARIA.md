@@ -152,15 +152,37 @@ them.
 
 ## 5. Real-test evidence (Windows 11, 2026-12-03)
 
-`set GH_REAL_TERRARIA=C:\GHTest\terraria && npx vitest run games/terraria/main/__tests__/real.windows.test.ts`
+`set GH_REAL_TERRARIA=C:\GHTest	erraria && npx vitest run games/terraria/main/__tests__/real.windows.test.ts`
 
-The test uses the app's own code throughout. The servers listen on 127.0.0.1 only (`-ip`), on ports 17777 and 17778. The log is at `C:\GHTest\terraria\real-test.log`.
+The test passes in about 50 s. It uses the app's own code throughout. The servers listen on 127.0.0.1 only (`-ip`), on ports 17777 and 17778. The log is at C:\GHTest	errariaeal-test.log.
 
-- The vanilla install from terraria.org took 1.4 s (cached network).
-- The XNA check found XNA missing here, so the start was refused. The fix switched to the portable build.
-- First start: the world was made and ready in 12.4 s. `say` and `playing` worked. A snapshot was taken while running (the server saved first). `exit` saved and stopped in 0.1 s.
-- The world header shows a small Expert world named "GH Vanilla", version 329.
-- The rest of the run (restore, tModLoader install, a Workshop mod, modded start and stop): see the summary at the end of real-test.log.
+- **Vanilla install.** 1.4.6.2 from terraria.org, including the portable build, in 1.1 s.
+- **XNA check.** XNA isn't on this PC, so the start was refused. The one-click fix switched to the portable build.
+- **First start.** The world was made unattended and the server was ready in 12.2 s.
+  - `say` and `playing` reached the server: `<Server> hello from the app` and `No players connected.` show in the app's log.
+  - A snapshot taken while it ran made the server save first.
+  - `exit` saved and stopped it in 0.1 s, without a kill.
+  - The world is small, Expert, named "GH Vanilla", version 329. The game stored only the number part of the seed ("555").
+- **Second start.** It loaded the world and was ready in 2.6 s, then stopped. Restoring the stop snapshot brought back the exact bytes (sha256 matched) and kept an undo point.
+- **tModLoader install.** v2026.10.3.1 from GitHub (sha256 checked) plus .NET 8.0.0 from Microsoft (sha512 checked), in 9.2 s.
+- **Workshop mod.** Auto Trash (2565540604) came through anonymous SteamCMD in 4.9 s and was turned on in enabled.json.
+- **First modded start.** It was ready in 17 s.
+  - The mod was loaded: `Adding Content: Auto Trash v0.8.1.1`, and in tModLoader's log `Selected AutoTrash 0.8.1.1 for tML 2026.7.3.0`.
+  - Stop took 0.6 s.
+  - The world is version 279 and has its `.twld`. tModLoader keeps the whole seed code ("1.1.1.n").
+- **Second modded start and restore.** It was ready in 3.4 s. Restore brought back the exact bytes.
+- **`-language en-US`.**
+  - tModLoader logs `Language: en-US`.
+  - The vanilla server accepts it, and the lines the app reads are all English.
+- **Log size.** World generation prints a progress line for every 0.1%, which came to about 20,000 lines for one small world. The app keeps only one line per step and per 10%.
+
+**App checks (same day).**
+- Nothing that the window loads (from core/ui/main.tsx) imports Node or Electron. 17 Terraria files are in that set.
+- `npm run dev` opened without renderer errors. It ran with a throwaway APPDATA/HOME and ELECTRON_ENABLE_LOGGING, and was stopped by its own process tree.
+- I built the packaged app (`npx electron-builder --win --dir`) and launched release/win-unpacked/gamehub.exe with a throwaway user-data dir and HOME. Its data folder was seeded with the two servers from the real test, and no server was started.
+  - Every Terraria tab rendered: Overview, Play, Server, the create dialog (vanilla, modded, existing world), Mods, Configs and Saves.
+  - There were no page errors and no error lines in its log.
+  - Screenshots: C:\GHTest	erraria\shots.
 
 ## 6. Linux checks still needed
 
