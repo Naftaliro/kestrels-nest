@@ -100,6 +100,9 @@ export interface ConfigFileDescriptor {
   // PalWorldSettings.ini back at shutdown), so the core refuses to save it while the scope's
   // server is starting, running or stopping, with a plain message instead of losing the edit
   writeWhen?: 'stopped'
+  // the game's main side gives this file's reader/writer (ConfigProvider.codec), so the form
+  // works for a format the core has no codec of its own for (7 Days to Die's serverconfig.xml)
+  gameCodec?: boolean
 }
 
 // A workaround WE provide for something that normally doesn't work on an OS or setup (a
@@ -510,6 +513,9 @@ export interface ConfigProvider {
   check?(fileId: string, scopeId: string | null, values: ConfigValues, ctx: CoreContext): Promise<Record<string, string>>
   // runs after a save (PZ: keeps the profile's copy of the settings in step)
   afterWrite?(fileId: string, scopeId: string | null, values: Record<string, string>, ctx: CoreContext): Promise<void>
+  // why the file can't be saved right now, in plain words (null: it can). For files a game
+  // reads at start and writes back at exit (WorldBox's mods while the game runs)
+  locked?(fileId: string, scopeId: string | null, ctx: CoreContext): Promise<string | null>
 }
 
 export interface SaveInfo {

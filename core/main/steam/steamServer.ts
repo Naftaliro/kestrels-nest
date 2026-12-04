@@ -47,8 +47,9 @@ export interface InstallResult {
   previousBuildId?: string
 }
 
-// Install or update. validate: SteamCMD checks every file (slower, fixes a broken install)
-export async function installSteamServer(t: SteamServerTemplate, os: ServerOs, dir: string, deps: SteamServerDeps, o: { validate?: boolean; onLine?: (line: string) => void } = {}): Promise<InstallResult> {
+// Install or update. validate: SteamCMD checks every file (slower, fixes a broken install).
+// branchArgs: a Steam beta branch (['-beta', 'v2.6']), passed to app_update as they are
+export async function installSteamServer(t: SteamServerTemplate, os: ServerOs, dir: string, deps: SteamServerDeps, o: { validate?: boolean; onLine?: (line: string) => void; branchArgs?: string[] } = {}): Promise<InstallResult> {
   const say = o.onLine || (() => undefined)
   if (!t.platforms.includes(os)) return { success: false, message: `${t.label.replace(/^./, c => c.toUpperCase())} doesn't run on this system.` }
   const before = serverInstallState(t, os, dir, deps)
@@ -60,7 +61,7 @@ export async function installSteamServer(t: SteamServerTemplate, os: ServerOs, d
     const exe = await deps.steamcmd()
     say(before.ok ? `Checking ${t.label} for updates...` : `Downloading ${t.label} (about ${t.downloadGb} GB the first time)...`)
     const lines: string[] = []
-    const r = await exclusive(() => installAppWith(deps.run(exe), t.appId, dir, l => { lines.push(l); say(steamProgress(l, t.label.replace(/^the /, '').replace(/^./, c => c.toUpperCase()))) }, { validate: o.validate ?? !before.ok }))
+    const r = await exclusive(() => installAppWith(deps.run(exe), t.appId, dir, l => { lines.push(l); say(steamProgress(l, t.label.replace(/^the /, '').replace(/^./, c => c.toUpperCase()))) }, { validate: o.validate ?? !before.ok, ...(o.branchArgs?.length ? { branchArgs: o.branchArgs } : {}) }))
     if (!r.success) return { success: false, message: installOutcome(t, r.code, lines).message, ...(before.buildId ? { previousBuildId: before.buildId } : {}) }
     const after = serverInstallState(t, os, dir, deps)
     if (!after.ok) return { success: false, message: after.message || `The download finished, but some of the server's files aren't there. Try again.` }

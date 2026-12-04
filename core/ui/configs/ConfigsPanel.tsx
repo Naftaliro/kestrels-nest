@@ -11,7 +11,7 @@ import { Button } from '../ds/Button'
 import { toast } from '../ds/Toast'
 import type { ConfigDocument, ConfigFileDescriptor, GameDescriptor } from '../../../shared/games/types'
 import { buildForm, validateValue, type ConfigField, type ConfigValue, type ConfigValues } from '../../../shared/config/schema'
-import { FORM_FORMATS } from '../../../shared/config/formats'
+import { formEditable } from '../../../shared/config/formats'
 
 type Mode = 'form' | 'raw'
 
@@ -66,7 +66,7 @@ export default function ConfigsPanel({ game, onCreateServer }: { game: GameDescr
 }
 
 export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: ConfigFileDescriptor; scopeId: string | null }) {
-  const formable = !!file.schema && FORM_FORMATS.includes(file.format)
+  const formable = formEditable(file)
   const [mode, setMode] = useState<Mode>(formable ? 'form' : 'raw')
   const [doc, setDoc] = useState<ConfigDocument | null>(null)
   const [error, setError] = useState('')

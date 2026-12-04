@@ -42,6 +42,24 @@ servers, backups and settings over?"). Servers keep their worlds and backups whe
 (nothing is copied), Knox keeps working, and it can be undone. Client mod profiles
 (mod-profiles.json) are the app's own; Knox had none, so nothing comes over for them.
 
+## WorldBox: WorldBox Studio ported in (branch `worldbox`)
+Library card, Play (Windows, Linux native and Proton), NeoModLoader, the suite mods and other NML
+mods (on/off through NML's compile records), mod profiles and share codes, slots with snapshots,
+restore and repair, suite mod settings, Performance mode and presets. Studio keeps working next to
+it: only one app updates the suite mods, with an explicit hand-over and a one-time, undoable
+import. Co-op, map and world editors, chronicles and slot copy/import are phase 2. Details and the
+phase-2 plan: [WORLDBOX.md](WORLDBOX.md).
+
+## 7 Days to Die (branch `7dtd`)
+Ready: dedicated server (SteamCMD 294420, one install per Steam branch shared by the servers on
+it, each server with its own data folder), stop through the admin console with a confirmed
+`saveworld`, the six V3 difficulties plus pasted game-rules codes, serverconfig.xml in plain
+words, world snapshots, XML/DLL modlets from a zip or folder with "Server only / Everyone needs
+it" and the anti-cheat said plainly, share codes listing the mods friends need. Real Windows test
+passed (docs/SEVENDAYS.md section 14). Linux server/client paths still to check on a real box.
+The table row above still says "candidate": update it when merging (left alone here to avoid a
+conflict with the Satisfactory row next to it).
+
 ## Don't Starve Together: two-world servers (branch `dst`)
 - Ready: dedicated server (SteamCMD 343050, one install for all clusters), surface + caves run
   as one server (core process groups), cluster/world settings in plain words, Workshop mods

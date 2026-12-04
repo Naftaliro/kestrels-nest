@@ -30,3 +30,4 @@ Thumbs.db
 *.tsbuildinfo
 .qa/
 !**/fixtures/*.log
+!games/worldbox/shared/mods/__fixtures__/*.log

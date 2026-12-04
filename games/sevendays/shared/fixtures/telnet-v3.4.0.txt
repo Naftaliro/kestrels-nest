@@ -1,0 +1,37 @@
+# getsandboxoptions (Warrior), V3.4.0, on 127.0.0.1 without a password; the banner arrives with the answer
+
+*** Dedicated server only build
+
+Server IP:   203.0.113.7
+Server port: 26900
+Max players: 4
+Game mode:   GameModeSurvival
+World:       Navezgane
+Game name:   KNReal
+Difficulty:  1
+
+Press 'help' to get a list of all commands. Press 'exit' to end session.
+
+2026-12-04T09:26:26 28.100 INF Started thread TelnetClient_127.0.0.1:49791
+2026-12-04T09:26:26 28.123 INF Telnet connection closed: 127.0.0.1:49790
+2026-12-04T09:26:26 28.123 INF Exited thread TelnetClient_127.0.0.1:49790
+2026-12-04T09:26:26 28.144 INF Executing command 'getsandboxoptions' by Telnet from 127.0.0.1:49791
+Sandbox Code: AAAGABGACGADGARJ
+Sandbox Options:
+*** GENERAL ***
+Option RangedDamage: 6/85% (default: 7/100%)
+Option MeleeDamage: 6/85% (default: 7/100%)
+Option BlockDamage: 6/85% (default: 7/100%)
+Option TerrainDamage: 6/85% (default: 7/100%)
+Option IncomingDamage: 9/150% (default: 7/100%)
+# version
+2026-12-04T09:26:27 28.972 INF Telnet connection closed: 127.0.0.1:49789
+2026-12-04T09:26:27 28.972 INF Exited thread TelnetClient_127.0.0.1:49789
+2026-12-04T09:26:27 28.972 INF Telnet connection closed: 127.0.0.1:49791
+2026-12-04T09:26:27 28.972 INF Exited thread TelnetClient_127.0.0.1:49791
+2026-12-04T09:26:27 28.994 INF Executing command 'version' by Telnet from 127.0.0.1:56851
+Game version: V 3.4.0 (b10) Compatibility Version: V 3.4.0
+Mod TFP_Harmony: 1.1.0.4
+Mod KN_WoodStacks: 1.0.0
+Mod TFP_CommandExtensions: 3.3.0.0
+Mod TFP_MarkersExample: 3.3.0.0
