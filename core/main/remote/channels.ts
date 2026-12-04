@@ -505,6 +505,27 @@ const WORLDBOX: Record<string, ChannelRule> = {
   'saves:repair': SAVES,
   'saves:openFolder': OPEN_FOLDER,
   'play:launch': LAUNCH,
+  // co-op (games/worldbox/main/coop): the host and guest live in the desktop window, next to
+  // the game on the same PC. Reading the state and the host's own controls over guests already
+  // in are fine; opening a listener and joining someone else's world are not done from a browser
+  'coop:view': allow('reads the co-op state (the invite code the host is already sharing, guests, choices); no side effects'),
+  'coop:watch': deny('streams the live world map into the desktop window and follows the game on that PC: desktop only'),
+  'coop:world': deny('the live world map for the desktop window (megabytes of pixels): desktop only'),
+  'coop:settings': deny('co-op choices include where the listener listens (every network adapter) and asking the router: desktop only'),
+  'coop:host:start': deny('opens a network listener on the host (and maybe a port on its router): only from the app on that PC'),
+  'coop:host:stop': allow('closes the co-op listener and the router port; only ever makes the host less reachable'),
+  'coop:host:newCode': allow('makes a new invite secret so the old code stops working'),
+  'coop:host:setLevel': BY_ID,
+  'coop:host:setDefaultLevel': allow('what new guests may do: one of three fixed values'),
+  'coop:host:kick': BY_ID,
+  'coop:host:chat': allow('a chat line to the guests, cleaned and cut to 300 characters'),
+  'coop:guest:join': deny('connects the host PC to the addresses in a code: desktop only'),
+  'coop:guest:leave': allow("leaves a friend's world; only closes a connection"),
+  'coop:guest:act': deny("plays in a friend's world from the desktop window's live map"),
+  'coop:guest:cursor': deny("plays in a friend's world from the desktop window's live map"),
+  'coop:guest:pause': deny("plays in a friend's world from the desktop window's live map"),
+  'coop:guest:chat': deny("plays in a friend's world from the desktop window's live map"),
+  'coop:pending:clear': allow('forgets an invite that came through the Join dialog; no arguments'),
 }
 
 const SEVENDAYS: Record<string, ChannelRule> = {

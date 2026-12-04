@@ -1,8 +1,8 @@
 // WorldBox's main side (GameMain): finds the game (Windows, Linux native or Proton), starts it
 // through Steam, looks after NeoModLoader and the mods (suite.ts), mod profiles (profiles.ts),
 // the suite mods' settings (configs.ts, presets), the save slots (slots.ts), and WorldBox
-// Studio living next to it (studioLink.ts, shared/manager.ts). The WorldBox screens talk to it
-// on game:worldbox:* (registerIpc).
+// Studio living next to it (studioLink.ts, shared/manager.ts), and co-op (coop/, with the
+// CoopHost mod). The WorldBox screens talk to it on game:worldbox:* (registerIpc).
 
 import { app, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'fs'
@@ -30,6 +30,10 @@ import {
 } from './slots'
 import { snapshotEntries } from './studio/slotsCore'
 import { dismissImport, planImport, readImportRecord, runImport, snapshotsRootOf, studioInfo, undoImport } from './studioLink'
+import { coopDiagnostics, coopPort, inviteFromCode, registerCoopIpc, setPendingInvite } from './coop'
+import { COOPHOST_UID } from './coop/bridge'
+import { describeInvite, inviteFromBundle, isCoopBundle } from '../shared/coop/invite'
+import { describeBundle, encodeShareCode } from '../../../shared/share/shareCode'
 
 let ctxRef: CoreContext | null = null
 let ipcOut: GameIpcMain | null = null
@@ -231,6 +235,15 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext) {
     return err ? { success: false, message: err } : {}
   }))
 
+  // ── co-op (coop/index.ts) ──
+  registerCoopIpc(ipc, ctx0, {
+    wb,
+    modState: async () => {
+      const m = ((await installedMods(sc, ctx())) || []).find(x => x.uid === COOPHOST_UID)
+      return { installed: !!m, on: !!m?.enabled }
+    },
+  })
+
   // ── play ──
   ipc.handle('play:launch', wrap(async () => {
     if (await wb.isGameRunning().catch(() => false)) return { success: false, message: 'WorldBox is already running.' }
@@ -294,6 +307,16 @@ export const worldboxMain: GameMain = {
     },
   },
   share: {
+    // a co-op invite (made on the Play tab while hosting) is a share code too: the Join dialog
+    // shows what it is and hands it to the co-op screen, where the person picks a name and joins
+    importLabel: (bundle) => (isCoopBundle(bundle) ? 'Go to the world' : undefined),
+    importDescription: (bundle) => (isCoopBundle(bundle) ? "An invite to a friend's WorldBox world: watch it live and use god powers in it together." : undefined),
+    previewImport: async (bundle) => {
+      if (!isCoopBundle(bundle)) return describeBundle(bundle, 'WorldBox')
+      const r = inviteFromBundle(bundle)
+      if (!r.ok) throw new Error(r.error)
+      return describeInvite(r.invite)
+    },
     exportBundle: async (opts, ctx) => {
       const active = opts.profileId || (await profiles.active(ctx))
       if (active && active !== VANILLA) return specToBundle('worldbox', await profiles.exportSpec(active, ctx))
@@ -301,6 +324,12 @@ export const worldboxMain: GameMain = {
       return specToBundle('worldbox', { name: 'My WorldBox mods', mods: mods.filter(m => m.enabled).map(m => ({ id: m.uid, name: m.name, enabled: true, source: m.workshopId ? 'workshop' as const : 'local' as const, ...(m.version ? { version: m.version } : {}), ...(m.workshopId ? { workshopId: m.workshopId } : {}) })) })
     },
     importBundle: async (bundle, ctx) => {
+      if (isCoopBundle(bundle)) {
+        const r = await inviteFromCode(await encodeShareCode(bundle))
+        if (!r.ok) return { success: false, message: r.error }
+        setPendingInvite(r.code, r.invite)
+        return { success: true, title: `${r.invite.host}'s world`, message: 'Pick your name on the Play tab and join.' }
+      }
       const s = bundleToSpec(bundle)
       if ('error' in s) return { success: false, message: s.error }
       const r = await profiles.importSpec(s.spec, ctx)
@@ -324,6 +353,9 @@ export const worldboxMain: GameMain = {
     }
     return { config, open: [...config, path.join(ctx.dataDir, 'slot-snapshots'), path.join(ctx.dataDir, 'mod-archives')] }
   },
+  // co-op hosting listens in this app (not the game) on one TCP port: the core's firewall rule
+  // for WorldBox lets it in on Windows, when the person asks for it on the Play tab
+  firewallEntries: (ctx) => [{ program: process.execPath, ports: [], tcpPorts: [coopPort(ctx.dataDir)] }],
   diagnostics: async (ctx) => {
     const lines: string[] = []
     try {
@@ -333,6 +365,7 @@ export const worldboxMain: GameMain = {
       lines.push(`Suite updates: ${o.manager.manager}${o.manager.weAutoUpdate ? ' (Kestrel\'s Nest updates)' : ''}; WorldBox Studio ${o.studio.installed ? `installed, its updating ${o.studio.autoUpdate === false ? 'off' : 'on'}` : 'not installed'}`)
       const v = await slotsView(wb, await slotDirs(ctx), {})
       lines.push(`Worlds: ${v.slots.length}; snapshots ${v.usage.count}`)
+      lines.push(coopDiagnostics())
       if (o.test) lines.push('Test tree in use (KESTRELS_NEST_WORLDBOX_TEST_ROOT)')
     } catch (e) { lines.push(`Couldn't read WorldBox's state: ${e instanceof Error ? e.message : e}`) }
     return { lines, secrets: [] }

@@ -1,5 +1,5 @@
-// WorldBox's Play tab: start the game through Steam, and where the app found it (the Linux
-// build, or the Windows build through Proton, are both fine).
+// WorldBox's Play tab: start the game through Steam, play together (co-op, coop/CoopCard.tsx),
+// and where the app found it (the Linux build, or the Windows build through Proton, are both fine).
 
 import { Play, FolderOpen, Gamepad2 } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
@@ -8,6 +8,7 @@ import { Badge, Button, Card, CardHeader, toast } from '../../../core/ui/ds'
 import { WORLDBOX_APP_ID } from '../shared/constants'
 import { call, hub, HELP } from './api'
 import { useWb } from './store'
+import CoopCard from './coop/CoopCard'
 
 export default function PlayTab({ nav }: GameTabProps) {
   const o = useWb(s => s.overview)
@@ -27,7 +28,7 @@ export default function PlayTab({ nav }: GameTabProps) {
   }
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-6xl mx-auto space-y-4">
         <Card>
           <CardHeader level={2} icon={<Play size={20} />} title="WorldBox"
             subtitle={o.found ? (o.running ? 'WorldBox is running.' : 'Starts through Steam, with your mods as they are set on the Mods tab.') : "WorldBox isn't installed on this computer yet (or it's somewhere the app didn't look)."}
@@ -38,6 +39,7 @@ export default function PlayTab({ nav }: GameTabProps) {
           </div>
           {o.found && o.mods.on > 0 && <p className={HELP}>{o.mods.on} mod{o.mods.on === 1 ? '' : 's'} on{o.nmlInstalled ? ', loaded by NeoModLoader' : ". NeoModLoader isn't installed, so the game won't load them"}.</p>}
         </Card>
+        <CoopCard nav={nav} />
         {o.found && (
           <Card>
             <CardHeader icon={<FolderOpen size={18} />} title="Where WorldBox is" subtitle={o.proton ? 'The Windows build through Proton: its saves and settings are inside the Proton prefix.' : o.platform === 'linux' ? 'The Linux build.' : undefined} />

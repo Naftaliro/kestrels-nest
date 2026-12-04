@@ -605,7 +605,14 @@ export interface ShareProvider {
   exportBundle(opts: { profileId?: string; address?: string; includePassword?: boolean }, ctx: CoreContext): Promise<ShareBundle>
   // what using a bundle would do, before doing it
   previewImport?(bundle: ShareBundle, ctx: CoreContext): Promise<string[]>
-  importBundle(bundle: ShareBundle, ctx: CoreContext): Promise<{ success: boolean; message?: string }>
+  // the Join dialog's button for this bundle ("Add it" without one): a code that isn't a setup
+  // to add (a WorldBox co-op invite) says what it does instead
+  importLabel?(bundle: ShareBundle): string | undefined
+  // the Join dialog's line under its title for this bundle ("the same mods and their server's
+  // address" without one): what this kind of code gives the person
+  importDescription?(bundle: ShareBundle): string | undefined
+  // `title`: the toast's title after it worked ("Added" without one)
+  importBundle(bundle: ShareBundle, ctx: CoreContext): Promise<{ success: boolean; message?: string; title?: string }>
 }
 
 // The IPC a game registers: channel names are namespaced to game:<id>:<channel> by the core

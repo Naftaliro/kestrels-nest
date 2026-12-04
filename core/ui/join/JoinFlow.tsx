@@ -13,12 +13,14 @@ import { Button, ErrorPanel, toast } from '../ds'
 import { SharePreviewList } from '../share/SharePreviewList'
 import type { SharePreview } from '../../../shared/share/preview'
 
-interface Preview { gameId: string; gameName: string; lines: string[]; items?: SharePreview }
+interface Preview { gameId: string; gameName: string; lines: string[]; items?: SharePreview; action?: string; description?: string }
 
-export function JoinFlow({ initialCode = '', onDone, onCancel, fromLink = false }: {
+export function JoinFlow({ initialCode = '', onDone, onCancel, fromLink = false, onDescription }: {
   initialCode?: string
   onDone: (gameId: string) => void
   onCancel?: () => void
+  // what the code in the box gives the person, when its game says (for the dialog's own line)
+  onDescription?: (text: string | undefined) => void
   // came from a clicked link: say so, so nobody wonders why the app popped up
   fromLink?: boolean
 }) {
@@ -34,6 +36,7 @@ export function JoinFlow({ initialCode = '', onDone, onCancel, fromLink = false 
   useEffect(() => {
     const text = codeFromInput(code)
     setPreview(null); setProblem(null)
+    onDescription?.(undefined)
     if (!text) return
     const mine = ++seq.current
     const t = setTimeout(async () => {
@@ -41,8 +44,11 @@ export function JoinFlow({ initialCode = '', onDone, onCancel, fromLink = false 
       const r = await window.hub.share.preview(text).catch((e: unknown) => ({ success: false, message: String(e) }))
       if (mine !== seq.current) return
       setChecking(false)
-      if (r.success) setPreview({ gameId: r.gameId, gameName: r.gameName, lines: r.lines, ...(r.preview ? { items: r.preview } : {}) })
-      else setProblem(r.message || "That code didn't work.")
+      if (r.success) {
+        const description = typeof r.description === 'string' ? r.description : undefined
+        setPreview({ gameId: r.gameId, gameName: r.gameName, lines: r.lines, ...(r.preview ? { items: r.preview } : {}), ...(typeof r.action === 'string' ? { action: r.action } : {}), ...(description ? { description } : {}) })
+        onDescription?.(description)
+      } else setProblem(r.message || "That code didn't work.")
     }, code === initialCode ? 0 : 350)
     return () => clearTimeout(t)
   }, [code])
@@ -57,7 +63,7 @@ export function JoinFlow({ initialCode = '', onDone, onCancel, fromLink = false 
     const r = await window.hub.share.import(codeFromInput(code)).catch((e: unknown) => ({ success: false, message: String(e) }))
     setAdding(false)
     if (!r.success) { setProblem(r.message || "Couldn't add it."); setPreview(null); return }
-    toast({ tone: 'success', title: 'Added', body: r.message || `${preview?.gameName || 'The game'} is set up.` })
+    toast({ tone: 'success', title: r.title || 'Added', body: r.message || `${preview?.gameName || 'The game'} is set up.` })
     onDone(r.gameId || preview?.gameId)
   }
 
@@ -101,7 +107,7 @@ export function JoinFlow({ initialCode = '', onDone, onCancel, fromLink = false 
 
       <div className="flex items-center justify-end gap-3 pt-1">
         {onCancel && <Button onClick={onCancel}>Cancel</Button>}
-        <Button variant="primary" disabled={!preview} loading={adding} onClick={add}>Add it</Button>
+        <Button variant="primary" disabled={!preview} loading={adding} onClick={add}>{preview?.action || 'Add it'}</Button>
       </div>
     </div>
   )

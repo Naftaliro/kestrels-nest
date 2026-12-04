@@ -96,6 +96,151 @@ checkout (read only), and against small fixtures in `shared/mods/__fixtures__/su
   games without one.
 - Registries: `games/index.ts`, `main.ts`, `ui.ts`, `preload.ts`; `games/registry.test.ts`.
 
+## Co-op (branch `worldbox-coop`, phase 2 item 5)
+
+Play god together: the host shares their world, friends join and use god powers in it. WorldBox
+has no multiplayer of its own, so the card carries the "Our fix · experimental" badge.
+Rebuilt from WorldBox Studio 1.2.3 (`coopCore.ts`, `coopHost.ts`, `coopGuest.ts`, `upnp.ts`,
+`WorldView.tsx`, the e2e test; Studio's `main` is still `f0ffd2a`, nothing newer to bring over),
+on Kestrel's Nest's own share codes and join links.
+
+| Piece | Where |
+|---|---|
+| Invite = share code (pure) | `shared/coop/invite.ts` |
+| Guest rules, limits, cleaning (pure) | `shared/coop/rules.ts` |
+| Where it listens (pure) | `shared/coop/reach.ts` |
+| Handshake, encryption, frames, map pictures | `main/coop/wire.ts` |
+| Link to the game (CoopHost's bridge) | `main/coop/bridge.ts` |
+| Host (listener, guests) / guest | `main/coop/host.ts`, `main/coop/guest.ts` |
+| Choices (`<game data>/coop.json`), IPC, UPnP, quitting | `main/coop/settings.ts`, `main/coop/index.ts` |
+| Screens: Play tab, "Play together" | `ui/coop/CoopCard.tsx`, `WorldView.tsx`, `coopStore.ts` |
+| Test stand-in for the game | `main/coop/fakeGame.ts` |
+
+### What the CoopHost mod speaks (unchanged)
+CoopHost (suite `mods/CoopHost`, 1.2.3, `Bridge.cs`, `Main.cs`, `WorldStream.cs`) never faces the
+network. It listens on `127.0.0.1` only, port `Port` from `coophost_config.json` (27777), and
+writes `coop_bridge.json` (`port`, a fresh 64-hex `token`, `pid`, `version`, `listening`) to
+`<game data>/mods_config/DEV_3HZ_WORLDBOX_COOPHOST/` at every start. The companion (Studio, now
+also this app) connects, sends `{"t":"auth","token"}` first (the mod compares in constant time,
+5 s limit), then frames both ways: u32 little-endian length, kind byte (1 JSON, 2 deflated map
+blocks from the game), payload, 4 MB cap toward the game.
+- app -> game: `hello` (send the world), `hosting {on}`, `stream {on}`, `guests {list}`,
+  `act {gid, guest, seq, power, x, y, size, first}`, `cursor`, `pause {on, guest}`, `log {text}`, `resync`.
+- game -> app: `hello {version, world, catalog}` (the power list with icons and a `harm` flag),
+  map updates (32x32 RGBA blocks, layer 0 map / 1 borders), `state` (kingdoms, cities, wars,
+  sampled units, camera) a few times a second, `ack {gid, seq, ok, error}`,
+  `startHosting` / `stopHosting` (the CoopHost window and SuiteHub's power-bar button).
+- The game runs at most 32 guest powers a frame and queues 512.
+We follow the game while the co-op card is open or hosting: every 3 s, if WorldBox runs, read
+the file, check its `pid` is alive, connect. `readBridgeInfo` takes only what the mod writes
+(port 1024-65535, 32-128 hex token, a file under 4 KB).
+
+### Invites are share codes
+An invite is a share code bundle `{ game: 'worldbox', mods: [], extra: { kind: 'coop', v: 1,
+key, host, world, addrs: [[host, port, kind], ...] } }` (`KN1.` code, `<protocol>://join/<code>`
+link, website link when there is one). `key` is 32 random bytes made when hosting starts (and
+on "New code"); each address carries its own port because a playit.gg tunnel's port isn't the
+local one; up to 8 addresses (home network, Tailscale, internet). `inviteFromBundle` checks
+every field (version, key length, each address is an IPv4/IPv6/host name, ports 1-65535,
+names cleaned).
+- Pasting it in "Join a friend" (sidebar, setup guide) or clicking the link: the Join dialog
+  says it's an invite to a friend's WorldBox world (new `ShareProvider.importDescription`),
+  shows "Join Ana's WorldBox world...", the button says "Go to the world" (new
+  `ShareProvider.importLabel`), and using it opens WorldBox's Play tab with the invite waiting;
+  the person picks a name and presses Join. Nothing is installed.
+- The co-op card's own "Join a friend" box takes the code or a link too.
+- Studio's `WBX1-` codes aren't accepted (the wire protocol changed too, below).
+
+### Hosting: who can reach you
+- **My home network** (default): the listener binds to this PC's private addresses (10/8,
+  172.16/12, 192.168/16 on real adapters; WSL, Hyper-V, VirtualBox, VMware, Docker and VPN
+  adapters skipped) and its Tailscale address (100.64/10), plus 127.0.0.1. One `net.Server` per
+  address. No network: 127.0.0.1 only, and the card says so.
+- **Only this PC**: 127.0.0.1 alone.
+- **Every network adapter** (0.0.0.0): only when ticked under "More choices", with a warning;
+  for ZeroTier/Hamachi-style VPNs.
+- **Friends outside your home** (off by default):
+  - *Ask my router*: after listening, the core's UPnP (`core/main/net/upnp.ts`, which already
+    found the router for the PZ/server checks) now also has `openTcpPort` / `closeTcpPort`:
+    AddPortMapping with a 4-hour lease (0 if the router only takes that), the router's external
+    address goes first in the invite, a private/CGNAT external address is refused in plain words.
+    Removed on Stop hosting and when the app quits (`will-quit` waits up to 3 s); the lease ends
+    it anyway if the app dies. Not offered with "Only this PC".
+  - *My own address*: a playit.gg TCP tunnel to `127.0.0.1:<port>` (the core's playit pieces stay
+    off until playit approves the app, so the address is pasted, like the server Share dialog's
+    "Your public or playit.gg address") or a port forwarded by hand. It goes into the invite as typed.
+- Windows Firewall: `firewallEntries` gives the core's per-game rule this app's exe and the TCP
+  co-op port; the card offers "Let friends through" (one admin prompt) when the rule isn't there.
+
+### Co-op: security review
+Done on Studio 1.2.3's listener before porting; every finding below is fixed in this branch
+unless it's under "Accepted". Tests named in brackets.
+
+**How it was** (Studio): TCP on 0.0.0.0:27780; clear hello with a 16-byte nonce each way; keys
+by HKDF-SHA256 from the invite's 128-bit secret and both nonces; AES-256-GCM per direction with
+a counter IV; a wrong key showed only as the guest's first frame failing to decrypt; 32 MB frame
+cap both ways; per-guest rate limits on powers, cursors and chat; 8 guests; UPnP opt-in with a
+lease, removed on stop.
+
+| # | Finding | Fix |
+|---|---|---|
+| S1 | Listened on every adapter (0.0.0.0) by default. | Binds to the home network's addresses (or 127.0.0.1); 0.0.0.0 only when the person ticks it. [listener: "listens only where it was told"; reach tests] |
+| S2 | No explicit check of the secret; the host did work and answered for anyone; the guest never checked the host. | Both sides prove the code: HMAC-SHA256 over the transcript (both random values and both public keys) with an HKDF-derived key, compared with `crypto.timingSafeEqual`; the host hangs up on a mismatch before anything else happens; the guest refuses a host without the code. 256-bit secret, 32-byte nonces, own magic (`KNWBCOOP`), protocol version 2. [handshake tests] |
+| S10 | Keys came from the code and the nonces alone: anyone who recorded a session and later got the code could decrypt it. | A fresh X25519 key pair on each side for every connection, sent in the hello; the session keys come from HKDF-SHA256 over the X25519 shared secret and the code's secret, salted with the transcript. An all-zero shared secret is refused. A recorded session plus the code no longer gives the keys (forward secrecy); the code is still needed, so someone in the middle without it gets nowhere. [handshake tests: "a recorded session plus the code does not give its keys"] |
+| S3 | 32 MB frames accepted from guests; deflated guest messages unpacked up to 32 MB. | Guest frames capped at 16 KB (the connection closes); deflated messages from guests ignored. [what a guest can send] |
+| S4 | No cap on connections waiting for the handshake, no per-address limit; 8 s timeouts. | 16 waiting at most, 6 tries per address then one per 5 s, 5 s for the handshake and 5 s for the join; `maxConnections` on the server. [listener tests] |
+| S5 | A guest could flood messages, ask for the whole world again without limit (an amplifier), or stop reading so the host queued without end. | 120 messages/s (burst 240) or the guest is dropped; one full resend per 5 s; a guest whose queue passes 32 MB is dropped. [flooding, resync tests] |
+| S6 | Guest values went to the game as sent: `seq` (any JSON) echoed through the game, chat with control characters, names with direction marks, cursor and tile outside the world. | `seq` must be a small integer, chat and names cleaned (control, bidi, `<>`), powers only from the game's list, tiles and cursors inside the world, brush 0-50, pause only at "Everything". [powers, chat tests] |
+| S7 | Guest side trusted the host's map size (65535 x 65535 = a 17 GB buffer) and showed its power list as sent. | Map sides up to 4096, blocks checked against the data, 64 MB unpack cap; power ids, names and icons cleaned (an icon must be plain base64), unknown harm counts as harmful. [map pictures, catalog tests] |
+| S8 | UPnP: the router's description and control URLs came from whatever answered the SSDP search. | Only http URLs on 10/8, 172.16/12, 192.168/16 are asked, answers capped at 512 KB (also for the existing UPnP check). [router test] |
+| S9 | Invite format of its own (`WBX1-`). | Kestrel's Nest share codes and join links. [invite tests] |
+
+**Accepted** (written down, not changed):
+- Whoever has the code can join until "New code" or Stop hosting; the code lands in chat logs.
+  It's hidden on screen (streaming); Copy still works.
+- Someone who has the code *while* hosting runs can join, or sit in the middle of a new
+  connection (they can prove the code to both sides). New code or Stop hosting ends that;
+  sessions recorded earlier stay closed to them (S10).
+- The code holds the host's addresses (home network, Tailscale, the public one when the router
+  was asked): friends learn them. The host sees each guest's address (hover on the name).
+- A guest at **Build** (the default, as in Studio) can still change a lot: terrain anywhere,
+  up to 30 powers a second. "Harmful" is the mod's guess from the power's id. The host can set
+  Watch, remove the guest or make a new code; a snapshot of the world before hosting is the undo
+  (worlds aren't saved by co-op itself).
+- With the internet way on, anyone can knock: each knock costs the host one X25519 key pair and
+  exchange, one HKDF and one HMAC,
+  and the limits above apply. Through playit.gg every guest arrives from 127.0.0.1, so the
+  per-address limit is shared (6 quick joins, then one per 5 s).
+- Anything running as the same user can read `coop_bridge.json` and drive the game (the mod's
+  design; local programs are trusted).
+- The firewall rule is for every network profile, like the other games' rules, made only on click.
+- A headless browser may read the co-op state (it includes the code) and use the host's
+  controls over guests already in, but not change the co-op choices, start hosting, join, or
+  play (channel table).
+
+### IPC
+`game:worldbox:coop:*`: `view`, `watch`, `world`, `settings`, `host:start|stop|newCode|setLevel|
+setDefaultLevel|kick|chat`, `guest:join|leave|act|cursor|pause|chat`, `pending:clear`; events
+`coop:host`, `coop:guest`, `coop:map`, `coop:state`, `coop:hello`, `coop:chat`, `coop:cursors`,
+`coop:ack`, `coop:pending`. Map pictures are only sent while the card is open (`watch`).
+Remote rules in `core/main/remote/channels.ts` (docs/HEADLESS.md table).
+
+### Core changes (small, additive)
+- `ShareProvider.importLabel?(bundle)`, `importDescription?(bundle)` and
+  `importBundle(...).title`: the Join dialog's button, the line under its title and the toast
+  for a code that isn't a setup to add; `hub:share:preview` returns `action` and `description`.
+- `core/main/net/upnp.ts`: `openTcpPort`, `closeTcpPort`, `isRouterUrl` (S8 applies to the old
+  check too); SOAP values escaped.
+- `core/ui/game/ShareDialog.tsx`: `CopyRow` (with `masked`, `onReveal`) and `LinkRows` exported.
+
+### Tests
+`shared/coop/coop.test.ts` (invites through real share codes and join links, refusals,
+addresses, where it listens, rules and cleaning), `main/coop/coop.test.ts` (handshake, the
+listener's limits, what a guest can send, map pictures, the bridge file and token, settings,
+the router), `main/coop/coop.e2e.test.ts` (Studio's e2e, ported: host and guests on loopback
+through a share code and a join link with the game stand-in; `COOP_E2E=<mods_config folder>`
+runs it against the real game, which wasn't done here).
+
 ## Phase 2 plan
 
 Order: what players use most first, and what is cheapest to port cleanly.
@@ -114,12 +259,8 @@ Order: what players use most first, and what is cheapest to port cleanly.
    `pages/MapEditor/*`): the largest piece (~2,500 lines). Its worker becomes a second
    main-side worker entry like `worldboxSlots`; the canvas UI becomes a full-page view inside the
    game page (a new tab, "Map"). Needs a design pass for core/ui/ds and the 1280px width.
-5. **Co-op** (`coopCore.ts`, `coopHost.ts`, `coopGuest.ts`, `upnp.ts`, `WorldView.tsx`,
-   ~1,500 lines + e2e test): the CoopHost mod's companion. Not ported in phase 1 because it brings
-   a network listener, UPnP and an invite format of its own; it should be rebuilt on the core
-   join-link and share-code pieces (`hub:share`, `/join/` links) rather than copied, so a
-   WorldBox invite is just another Kestrel's Nest code. Needs a security review of the listener
-   (bind address, encryption, permissions) before it ships.
+5. **Co-op**: done on branch `worldbox-coop`, rebuilt on share codes and join links with the
+   listener reviewed first. See "Co-op" above.
 6. **Old updater cleanup** (`legacy.ts` is copied; `legacyIpc.ts`, `LegacyCard.tsx`): remove the
    `WorldBoxSuiteAutoUpdater` task and folder with the user's OK, so rule 1 above stops applying.
    Windows only; needs an in-game check that the suite still loads afterwards.
@@ -143,6 +284,27 @@ Before phase 2 starts, diff the copied files against Studio's current `main` (co
 7. Edit a mod setting and Performance mode, start: the game uses the new values; settings
    are refused while the game runs.
 8. Steam Cloud: after a restore, the slot isn't replaced by the cloud copy on the next start.
+9. Co-op, host: CoopHost on, start WorldBox, load a test world. The Play tab says "Connected to
+   WorldBox (CoopHost 1.2.x)" within a few seconds and the world shows in the map; Start hosting
+   gives a code; the CoopHost window in the game shows hosting on.
+10. Co-op, guest on a second PC on the same Wi-Fi (or this PC with "Only this PC"): paste the
+   code (and once, click the join link) and join; the map matches the game; sheep and humans
+   appear where clicked; painting mountains shows in the game and on the guest's map; a bomb is
+   greyed out at Build and works at Everything; pause works only at Everything.
+11. Co-op: the guest's cursor and name show in the game; chat lines show in the game's activity
+   feed and on both screens; kick and "New code" work while the game runs.
+12. Co-op: the game's own Start/Stop hosting buttons (CoopHost window, SuiteHub's power bar)
+   start and stop hosting in the app.
+13. Co-op: quit WorldBox while hosting: the card says CoopHost isn't connected, guests stay in and
+   see "The host's game closed" in chat; start it again: the link comes back without restarting
+   the app and guests get the world again.
+14. Co-op over the internet (needs a second network): "Ask my router" on a UPnP router opens the
+   port (router's port list), a friend outside joins, Stop hosting removes the mapping; a
+   playit.gg TCP tunnel pasted as "My own address" works the same way.
+15. Co-op: Windows Firewall "Let friends through" makes the rule, and a friend on the Wi-Fi can
+   join afterwards (and couldn't before, when Windows asked nothing).
+16. Co-op with a large world (the biggest map size): the first picture arrives in a few seconds and
+   the game's frame rate stays playable with 2-3 guests painting.
 
 ## Linux checks still needed
 - Detection of the native build (`worldbox.x86_64`) and data under
