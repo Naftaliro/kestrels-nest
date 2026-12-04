@@ -144,7 +144,7 @@ export async function installVanilla(platform: ServerPlatform, s: StoredServer, 
     for (const f of ['TerrariaServer.bin.x86_64', 'TerrariaServer']) { const p = join(staging, f); if (existsSync(p)) chmodSync(p, 0o755) }
   }
   const record: InstallRecord = { variant: 'vanilla', version: rel.version, source: 'terraria.org', code: rel.code, installedAt: new Date().toISOString(), ...(portable ? { portable: true } : {}) }
-  writeFileSync(join(staging, 'gamehub-install.json'), JSON.stringify(record, null, 2))
+  writeFileSync(join(staging, 'kestrels-nest-install.json'), JSON.stringify(record, null, 2))
   swapIn(staging, l.programDir)
   return { success: true, version: rel.version, updated: !!before.record && before.record.code !== rel.code }
 }
@@ -199,7 +199,7 @@ export async function installTml(platform: ServerPlatform, s: StoredServer, deps
   }
   // tModLoader's own scripts and the old Steam-only files aren't used by the app, but stay
   const record: InstallRecord = { variant: 'tmodloader', version: rel.version, source: 'github', code: rel.tag, ...(rel.sha256 ? { sha256: rel.sha256 } : {}), installedAt: new Date().toISOString(), dotnet: runtime }
-  writeFileSync(join(staging, 'gamehub-install.json'), JSON.stringify(record, null, 2))
+  writeFileSync(join(staging, 'kestrels-nest-install.json'), JSON.stringify(record, null, 2))
   swapIn(staging, l.programDir)
   return { success: true, version: rel.version, updated: !!before.record && before.record.code !== rel.tag }
 }

@@ -1,5 +1,5 @@
 // Bringing an existing Knox Launcher install over (the rules are in ../shared/knoxImport.ts).
-// This side reads Knox's folder (never writes to it), runs the plan into GameHub's own files,
+// This side reads Knox's folder (never writes to it), runs the plan into the app's own files,
 // keeps the record for undo in <game data>/knox-import.json, and answers the window over
 // game:pz:knox:* (scan, import with progress, undo, dismiss).
 
@@ -7,6 +7,7 @@ import { join } from 'path'
 import { existsSync, readFileSync, readdirSync, writeFileSync, renameSync, rmSync, mkdirSync } from 'fs'
 import { randomUUID } from 'crypto'
 import type { HostOS } from '../../../shared/platform'
+import { BRAND } from '../../../shared/brand'
 import {
   knoxDataCandidates, knoxDefaultSteamcmdDir, planImport, parseRecord, mergeRecord, settingsToRevert, settingWords, serverNameOf,
   type KnoxSnapshot, type KnoxServerFacts, type HubState, type ImportPlan, type ImportRecord, type PlanItem,
@@ -182,7 +183,7 @@ export async function importKnox(ke: KnoxEnv, onStep: (step: ImportStep, state: 
 
   onStep('servers', 'running')
   added.profileIds = addImportedProfiles(plan.profiles as unknown as ServerProfile[])
-  mark(i => (i.area === 'server' || i.area === 'backups') && i.status === 'add' && !added.profileIds.includes(i.profileId || ''), 'already', 'Already in GameHub.')
+  mark(i => (i.area === 'server' || i.area === 'backups') && i.status === 'add' && !added.profileIds.includes(i.profileId || ''), 'already', `Already in ${BRAND.name}.`)
   save()
   onStep('servers', 'done')
 

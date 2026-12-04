@@ -29,5 +29,5 @@ export const cacheDir = (ctx: CoreContext) => join(ctx.dataDir, 'cache')
 export const undoDir = (ctx: CoreContext) => join(ctx.dataDir, 'undo')
 export const settingsFile = (ctx: CoreContext) => join(ctx.dataDir, 'valheim.json')
 
-// next to SteamCMD: C:\GameHub\steamcmd -> C:\GameHub\servers\valheim
+// next to SteamCMD: C:\KestrelsNest\steamcmd -> C:\KestrelsNest\servers\valheim
 export const defaultInstallDir = (ctx: CoreContext) => join(dirname(ctx.steamcmdDir || join(ctx.dataDir, 'steamcmd')), 'servers', 'valheim')

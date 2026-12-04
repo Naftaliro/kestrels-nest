@@ -1,14 +1,14 @@
 ; Windows installer additions (electron-builder picks up build/installer.nsh by itself).
 ;
 ; Uninstall: remove the join-link handler the app registered for itself, the key
-; HKCU\Software\Classes\gamehub (app.setAsDefaultProtocolClient, core/main/links.ts). Nothing else.
+; HKCU\Software\Classes\kestrelsnest (app.setAsDefaultProtocolClient, core/main/links.ts). Nothing else.
 ; - Not during an update: the uninstaller of the old version runs then, and the new version
 ;   keeps the same handler.
 ; - Only when the handler still starts this install's exe: if another copy (or another app)
 ;   took the scheme over since, it's left alone.
 ; The scheme is BRAND.protocol (shared/brand.ts); shared/links.test.ts checks this file matches.
 
-!define GH_PROTOCOL_KEY "Software\Classes\gamehub"
+!define GH_PROTOCOL_KEY "Software\Classes\kestrelsnest"
 
 !macro customUnInstall
   ${ifNot} ${isUpdated}

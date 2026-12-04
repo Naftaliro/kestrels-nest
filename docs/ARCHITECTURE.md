@@ -15,7 +15,7 @@ shared/                 pure TS used everywhere (no Node, Electron or DOM)
   games/ui.ts           the window side of the contract (GameUi)
   games/ipc.ts          game:<id>:<channel> naming
   config/               config schema engine (schema -> form, validation, changed keys) + ini/kv/json codecs
-  share/shareCode.ts    "join my exact setup" codes (GH1.<deflate+base64url>.<sha256 check>)
+  share/shareCode.ts    "join my exact setup" codes (KN1.<deflate+base64url>.<sha256 check>)
   steam/                appmanifest/libraryfolders parsing, the VDF parser, Steam root candidates per OS
   platform.ts           OS facts and texts (from Knox)
 core/main/              Electron main, shared by every game
@@ -152,7 +152,7 @@ under Proton); the app never edits Steam's files, so the Play tab shows the laun
   PZ APIs.
 
 ### Data layout
-`<userData>` = `%APPDATA%\gamehub` / `~/.config/gamehub` (from the brand; `--user-data-dir` wins).
+`<userData>` = `%APPDATA%\kestrels-nest` / `~/.config/kestrels-nest` (from the brand; `--user-data-dir` wins).
 `settings.json` holds app-wide settings (download tool folder, Steam Web API key, playit,
 hide public IP). Each game gets `games/<id>/`: its own settings, profiles, fixes.json and
 config-history (the last 10 versions of each edited file).
@@ -318,7 +318,7 @@ Generic pieces made for Palworld, usable by any SteamCMD game.
 - **ProfileService** (`core/main/mods/profileService.ts`): the rules every game shares. Vanilla
   is always first and can't be renamed or deleted; names are cleaned and made unique ("X copy");
   "Turn off all mods" = switch to Vanilla and remember the previous profile ("Turn mods back
-  on"); share codes are the core's `GH1.` codes with `extra.kind = 'profile'` (the Share
+  on"); share codes are the core's `KN1.` codes with `extra.kind = 'profile'` (the Share
   dialog's paste box takes them too); last working setups (`last-good/<id>.json`) and rollback
   with undo (`<id>.before-rollback.json`). State: `<game data>/mod-profiles-state.json`.
 - **UpdateWatcher** (`core/main/updates/updateWatch.ts`): reads the Steam `buildid` of the game
@@ -405,7 +405,7 @@ guide's first page and at the top of a game's Overview (renders nothing when the
   backups (`pzm-backups/<server>`, Knox's manifest format, same code here) in its data folder.
   The imported profile keeps Knox's `id`, `serverName` (locked, as Knox does on save) and
   `worldSavePath`, so it points at the same folder: nothing is duplicated and every backup shows
-  up as is. The server install, the mod backups folder and (only when GameHub has none of its
+  up as is. The server install, the mod backups folder and (only when Kestrel's Nest has none of its
   own) SteamCMD are referenced the same way. Copied: profiles, friends' servers
   (play-servers.json, with saved logins), learned builds (game-builds.json), settings.
   Why referencing is safe: the import never writes there, and these folders were always the
@@ -417,10 +417,10 @@ guide's first page and at the top of a game's Overview (renders nothing when the
   `sandboxSettingsVersion`, a backup manifest newer than `MANIFEST_VERSION`, a pack newer than
   `PACK_VERSION` or a damaged file is left with Knox and listed under "Didn't come over".
 - **Settings**: Knox's PZ keys go to `games/pz/settings.json`, the shared ones (Steam API key,
-  playit, hide IP, SteamCMD) to the core settings, only where GameHub has nothing of its own
-  (a value equal to GameHub's built-in default counts as nothing). Discord links go through the
+  playit, hide IP, SteamCMD) to the core settings, only where Kestrel's Nest has nothing of its own
+  (a value equal to the app's built-in default counts as nothing). Discord links go through the
   alerts migration (`importLegacyDiscord`), so they end up encrypted in the secret store.
-  Knox's firewall rule stays (GameHub keeps its own per game); both noted in the report.
+  Knox's firewall rule stays (Kestrel's Nest keeps its own per game); both noted in the report.
 - **Idempotent**: same id, or same server name in the same data folder = already here; same name
   in another folder = skipped (two servers with one name share a console and a world). A second
   run only adds what's new. "Not now" remembers which items were offered; something new in Knox
@@ -478,7 +478,7 @@ What changed in the core contract and behaviour (details per finding: docs/REVIE
   history only holds the mask. `fs:readFile` refuses a file holding a stored secret.
 - **Mod plans**: the core calls `recoverInterrupted` for every game's `<game data>/undo` at
   startup (every game keeps its plans there); plans wait for it. `ExecuteOptions.keep` saves
-  extra files with a plan (a set's `gamehub-mods.json`), `undoLatestPlan` only undoes the newest.
+  extra files with a plan (a set's `kestrels-nest-mods.json`), `undoLatestPlan` only undoes the newest.
   `core/main/mods/modWork.ts` tracks mod work for the quit question.
 - **Share previews**: `hub:share:preview` / `hub:profiles:preview` also return `preview`
   (`shared/share/preview.ts`: every mod and config change); the window lists it before "Add it".

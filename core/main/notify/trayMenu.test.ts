@@ -11,7 +11,7 @@ describe('the tray menu', () => {
   it('lists running servers with Open and Stop, then Quit', () => {
     const d = { showWindow: vi.fn(), openServer: vi.fn(), stopServer: vi.fn(async () => undefined), quit: vi.fn() }
     const m = trayMenuTemplate(servers, d)
-    expect(m.map(i => i.label ?? i.type)).toEqual(['Open GameHub', 'separator', '2 servers running', 'Valheim: My world (running)', 'Project Zomboid: Friday night (stopping)', 'separator', 'Quit GameHub'])
+    expect(m.map(i => i.label ?? i.type)).toEqual(["Open Kestrel's Nest", 'separator', '2 servers running', 'Valheim: My world (running)', 'Project Zomboid: Friday night (stopping)', 'separator', "Quit Kestrel's Nest"])
     const sub = m[3].submenu as Array<{ label: string; enabled?: boolean; click: () => void }>
     sub[0].click()
     expect(d.openServer).toHaveBeenCalledWith('valheim', 'w1')
@@ -26,8 +26,8 @@ describe('the tray menu', () => {
   it('says when nothing runs', () => {
     const m = trayMenuTemplate([], { showWindow: vi.fn(), openServer: vi.fn(), stopServer: vi.fn(), quit: vi.fn() })
     expect(m[2]).toEqual({ label: 'No servers running', enabled: false })
-    expect(trayTooltip([])).toBe('GameHub')
-    expect(trayTooltip(servers.slice(0, 1))).toBe('GameHub: 1 server running')
+    expect(trayTooltip([])).toBe("Kestrel's Nest")
+    expect(trayTooltip(servers.slice(0, 1))).toBe("Kestrel's Nest: 1 server running")
   })
 })
 

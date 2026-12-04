@@ -162,7 +162,7 @@ export function worldOptionWarning(platform: ServerPlatform, world: WorldInfo, n
   if (!world.hasWorldOption) return null
   const from = joinPath(platform, world.path, WORLD_OPTION_FILE)
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\..*$/, '').replace('T', '-')
-  const to = `${from}.disabled-by-gamehub-${stamp}`
+  const to = `${from}.disabled-by-kestrels-nest-${stamp}`
   return {
     worldId: world.id,
     path: from,
@@ -192,7 +192,7 @@ export interface BackupPlan {
 }
 
 /**
- * What a gamehub snapshot of a server holds. `running` = the server is up: then the caller
+ * What a snapshot of a server holds. `running` = the server is up: then the caller
  * must call REST /save first and copy right after (an autosave every 30 s by default can still
  * land mid-copy, so restore is always from a stopped server).
  */

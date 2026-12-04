@@ -175,9 +175,9 @@ describe('clientLaunch', () => {
   const proton = { ...native, runtime: 'proton' as const, exe: '/g/valheim.exe' };
 
   it('Windows profile launch through steam.exe', () => {
-    expect(clientLaunch(win, { modded: true, profileDir: 'C:\\Users\\bob\\AppData\\Roaming\\gamehub\\profiles\\valheim\\Friends' })).toEqual({
+    expect(clientLaunch(win, { modded: true, profileDir: 'C:\\Users\\bob\\AppData\\Roaming\\kestrels-nest\\profiles\\valheim\\Friends' })).toEqual({
       exe: 'C:\\Program Files (x86)\\Steam\\steam.exe',
-      args: ['-applaunch', '892970', '--doorstop-enabled', 'true', '--doorstop-target-assembly', 'C:\\Users\\bob\\AppData\\Roaming\\gamehub\\profiles\\valheim\\Friends\\BepInEx\\core\\BepInEx.Preloader.dll'],
+      args: ['-applaunch', '892970', '--doorstop-enabled', 'true', '--doorstop-target-assembly', 'C:\\Users\\bob\\AppData\\Roaming\\kestrels-nest\\profiles\\valheim\\Friends\\BepInEx\\core\\BepInEx.Preloader.dll'],
       launchOptions: undefined,
       warnings: [],
     });
@@ -185,20 +185,20 @@ describe('clientLaunch', () => {
   });
 
   it('Linux native needs the start_game_bepinex.sh launch option', () => {
-    const s = clientLaunch(native, { modded: true, profileDir: '/home/bob/.local/share/gamehub/profiles/valheim/Friends' });
+    const s = clientLaunch(native, { modded: true, profileDir: '/home/bob/.local/share/kestrels-nest/profiles/valheim/Friends' });
     expect(s.exe).toBe('steam');
-    expect(s.args).toContain('/home/bob/.local/share/gamehub/profiles/valheim/Friends/BepInEx/core/BepInEx.Preloader.dll');
+    expect(s.args).toContain('/home/bob/.local/share/kestrels-nest/profiles/valheim/Friends/BepInEx/core/BepInEx.Preloader.dll');
     expect(s.launchOptions).toBe('./start_game_bepinex.sh %command%');
     expect(clientLaunch(native, { modded: false }).launchOptions).toBeUndefined();
   });
 
   it('Flatpak: runs through flatpak and warns about sandboxed profile paths', () => {
-    const s = clientLaunch(flatpak, { modded: true, profileDir: '/home/bob/.local/share/gamehub/profiles/valheim/Friends' });
+    const s = clientLaunch(flatpak, { modded: true, profileDir: '/home/bob/.local/share/kestrels-nest/profiles/valheim/Friends' });
     expect(s.exe).toBe('flatpak');
     expect(s.args.slice(0, 4)).toEqual(['run', 'com.valvesoftware.Steam', '-applaunch', '892970']);
     expect(s.warnings.join(' ')).toMatch(/flatpak override --user --filesystem=/);
     const inside = suggestedProfilesRoot('linux', { HOME: '/home/bob' }, flatpak);
-    expect(inside).toBe('/home/bob/.var/app/com.valvesoftware.Steam/gamehub-profiles/valheim');
+    expect(inside).toBe('/home/bob/.var/app/com.valvesoftware.Steam/kestrels-nest-profiles/valheim');
     expect(clientLaunch(flatpak, { modded: true, profileDir: `${inside}/Friends` }).warnings.join(' ')).not.toMatch(/cannot see/);
   });
 
@@ -210,8 +210,8 @@ describe('clientLaunch', () => {
   });
 
   it('suggested profile roots per OS', () => {
-    expect(suggestedProfilesRoot('win32', { USERPROFILE: 'C:\\Users\\bob' })).toBe('C:\\Users\\bob\\AppData\\Roaming\\gamehub\\profiles\\valheim');
-    expect(suggestedProfilesRoot('linux', { HOME: '/home/bob' })).toBe('/home/bob/.local/share/gamehub/profiles/valheim');
+    expect(suggestedProfilesRoot('win32', { USERPROFILE: 'C:\\Users\\bob' })).toBe('C:\\Users\\bob\\AppData\\Roaming\\kestrels-nest\\profiles\\valheim');
+    expect(suggestedProfilesRoot('linux', { HOME: '/home/bob' })).toBe('/home/bob/.local/share/kestrels-nest/profiles/valheim');
     expect(suggestedProfilesRoot('linux', { HOME: '/home/bob' }, undefined, '/opt/gh')).toBe('/opt/gh/profiles/valheim');
   });
 });

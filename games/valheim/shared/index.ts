@@ -1,4 +1,4 @@
-// Pure (Node built-ins only) Valheim logic for the gamehub Valheim module.
+// Pure (Node built-ins only) Valheim logic for the Valheim module.
 // No Electron, DOM or network access: core injects fetch, cache and file I/O.
 export * from './constants';
 export * from './types';

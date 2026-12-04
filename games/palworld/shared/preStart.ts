@@ -48,5 +48,5 @@ export function preStartProblems(i: PreStartInput): PreStartProblem[] {
 /** The name a set-aside WorldOption.sav gets (sortable, says who did it). */
 export function disabledWorldOptionName(now: Date): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\..*$/, '').replace('T', '-')
-  return `${WORLD_OPTION_FILE}.disabled-by-gamehub-${stamp}`
+  return `${WORLD_OPTION_FILE}.disabled-by-kestrels-nest-${stamp}`
 }

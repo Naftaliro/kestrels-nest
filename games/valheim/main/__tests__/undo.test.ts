@@ -1,5 +1,5 @@
 // Review L2: "Undo last change" only undoes the newest change, and puts the set's own list
-// (gamehub-mods.json) back with the files.
+// (kestrels-nest-mods.json) back with the files.
 import { describe, it, expect } from 'vitest'
 import { existsSync, mkdirSync } from 'fs'
 import { join } from 'path'

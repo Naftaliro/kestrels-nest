@@ -200,7 +200,7 @@ describe('bringing it over', () => {
     expect(m.loadRecord()!.profileIds).toHaveLength(3)
   })
 
-  winOnly("keeps GameHub's own settings and doesn't take a server whose name is taken", async () => {
+  winOnly("keeps the app's own settings and doesn't take a server whose name is taken", async () => {
     const { ke } = await fresh('windows')
     m.saveSettings({ serverInstallPath: 'D:\\MyPZServer', buildVersion: 'b41' })
     // a different server called Cozy_Friends, made in GameHub, in another folder
@@ -209,7 +209,7 @@ describe('bringing it over', () => {
     expect(r.items.find(i => i.profileId === COZY)).toMatchObject({ status: 'skip' })
     expect(r.items.find(i => i.profileId === OLD)?.detail).toMatch(/same port as "Cozy Friends"/)
     expect(m.loadSettings().serverInstallPath).toBe('D:\\MyPZServer')
-    expect(r.items.find(i => i.key === 'settings')?.detail).toMatch(/Keeps GameHub's own: where the server is installed, game version/)
+    expect(r.items.find(i => i.key === 'settings')?.detail).toMatch(/Keeps Kestrel's Nest's own: where the server is installed, game version/)
   })
 
   it('works the same with Linux paths', async () => {

@@ -180,7 +180,7 @@ eal-test.log.
 **App checks (same day).**
 - Nothing that the window loads (from core/ui/main.tsx) imports Node or Electron. 17 Terraria files are in that set.
 - `npm run dev` opened without renderer errors. It ran with a throwaway APPDATA/HOME and ELECTRON_ENABLE_LOGGING, and was stopped by its own process tree.
-- I built the packaged app (`npx electron-builder --win --dir`) and launched release/win-unpacked/gamehub.exe with a throwaway user-data dir and HOME. Its data folder was seeded with the two servers from the real test, and no server was started.
+- I built the packaged app (`npx electron-builder --win --dir`) and launched release/win-unpacked/kestrels-nest.exe with a throwaway user-data dir and HOME. Its data folder was seeded with the two servers from the real test, and no server was started.
   - Every Terraria tab rendered: Overview, Play, Server, the create dialog (vanilla, modded, existing world), Mods, Configs and Saves.
   - There were no page errors and no error lines in its log.
   - Screenshots: C:\GHTest\terraria\shots.

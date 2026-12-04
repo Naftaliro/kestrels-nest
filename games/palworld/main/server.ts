@@ -104,7 +104,7 @@ function putBackWorldOption(ctx: CoreContext, s: StoredServer, data: Record<stri
   const plat = platformOf(ctx)
   const world = data?.world || ''
   const file = data?.file || ''
-  if (!/^[0-9A-F]{32}$/i.test(world) || !file.startsWith(`${WORLD_OPTION_FILE}.disabled-by-gamehub-`) || /[\\/]/.test(file)) return { success: false, message: 'That undo point is broken.' }
+  if (!/^[0-9A-F]{32}$/i.test(world) || !file.startsWith(`${WORLD_OPTION_FILE}.disabled-by-kestrels-nest-`) || /[\\/]/.test(file)) return { success: false, message: 'That undo point is broken.' }
   const dir = joinPath(plat, serverPaths(plat, s.installDir).saveRoot, world)
   const from = joinPath(plat, dir, file)
   const to = joinPath(plat, dir, WORLD_OPTION_FILE)

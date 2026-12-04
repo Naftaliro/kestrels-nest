@@ -11,6 +11,7 @@ import type { PlanItem, ItemStatus } from '../../shared/knoxImport'
 import { offerSummary } from '../../shared/knoxImport'
 import { useAppStore } from '../store/useAppStore'
 import { pzApi } from '../api'
+import { BRAND } from '../../../../shared/brand'
 
 interface Scan {
   success: boolean
@@ -45,7 +46,7 @@ async function refreshStore() {
 
 const GROUPS: Array<{ status: ItemStatus; title: string; icon: JSX.Element }> = [
   { status: 'add', title: 'Came over', icon: <CheckCircle2 size={16} className="text-hub-success flex-shrink-0 mt-0.5" aria-hidden /> },
-  { status: 'already', title: 'Already in GameHub', icon: <Check size={16} className="text-hub-subtext flex-shrink-0 mt-0.5" aria-hidden /> },
+  { status: 'already', title: `Already in ${BRAND.name}`, icon: <Check size={16} className="text-hub-subtext flex-shrink-0 mt-0.5" aria-hidden /> },
   { status: 'stays', title: 'Stays with Knox, on purpose', icon: <MinusCircle size={16} className="text-hub-info flex-shrink-0 mt-0.5" aria-hidden /> },
   { status: 'skip', title: "Didn't come over", icon: <XCircle size={16} className="text-hub-warn flex-shrink-0 mt-0.5" aria-hidden /> },
 ]
@@ -128,7 +129,7 @@ export default function KnoxImport({ where, onDone, onChanged }: { where: 'guide
   const undoDialog = (
     <Dialog open={confirmUndo} onClose={() => !busy && setConfirmUndo(false)} dismissable={!busy} size="sm" icon={<Undo2 size={20} />}
       title="Undo the import from Knox?"
-      description="The servers, alerts, friends' servers and settings that came over are taken back out of GameHub. Changes you made to those servers in GameHub since go with them."
+      description={`The servers, alerts, friends' servers and settings that came over are taken back out of ${BRAND.name}. Changes you made to those servers in ${BRAND.name} since go with them.`}
       footer={<>
         <Button variant="ghost" onClick={() => setConfirmUndo(false)} disabled={busy}>Keep them</Button>
         <Button variant="danger" loading={busy} onClick={undo}>Undo the import</Button>
@@ -162,7 +163,7 @@ export default function KnoxImport({ where, onDone, onChanged }: { where: 'guide
   if (phase === 'report' && report) {
     return (
       <Card tone="success" className="lg:col-span-2" data-testid="knox-report">
-        <CardHeader icon={<CheckCircle2 size={18} />} title="Your Knox Launcher setup is in GameHub"
+        <CardHeader icon={<CheckCircle2 size={18} />} title={`Your Knox Launcher setup is in ${BRAND.name}`}
           subtitle="Knox keeps working as before. Run each server from one app at a time." />
         <div className="space-y-4">
           {GROUPS.map(g => {

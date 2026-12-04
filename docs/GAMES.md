@@ -29,7 +29,7 @@ over `Zomboid/mods/default.txt` (the main menu's list, used for single-player an
 joining). The first time, the list already in the game becomes "My mods" (so nothing is lost);
 changes made in the game's own Mods screen are taken into the profile that's on; a list made
 while Vanilla was on becomes its own profile; the original file is kept once as
-`default.txt.gamehub-backup`. Workshop mods have no versions (Steam always gives the newest),
+`default.txt.kestrels-nest-backup`. Workshop mods have no versions (Steam always gives the newest),
 so a "last working setup" is which mods were on and their order. Rolling the game back: Steam
 betas (Properties > Game Versions & Betas); servers: the Server tab's version card (Knox).
 Culprits: `Zomboid/console.txt` (Lua errors tagged with `| MOD:`, missing requirements, Java
@@ -40,4 +40,4 @@ the file already has).
 A Knox Launcher install on the same PC is offered once ("We found Knox Launcher. Bring your
 servers, backups and settings over?"). Servers keep their worlds and backups where Knox had them
 (nothing is copied), Knox keeps working, and it can be undone. Client mod profiles
-(mod-profiles.json) are GameHub's own; Knox had none, so nothing comes over for them.
+(mod-profiles.json) are the app's own; Knox had none, so nothing comes over for them.

@@ -1,4 +1,4 @@
-# Valheim in gamehub
+# Valheim in Kestrel's Nest
 
 Research notes, design decisions and real test results for the Valheim game module.
 Status as of 2026-12-03: Valheim 1.0.32 (network version 42), server build 27032955,
@@ -70,8 +70,8 @@ Source: `Valheim Dedicated Server Manual.pdf` (shipped with the server), `start_
 | `-world <s>` | loads or creates `worlds_local/<s>` |
 | `-password <s>` | see rules below |
 | `-public 0/1` | 1 = list in the server browser |
-| `-savedir <path>` | worlds_local + the 3 lists go here. **Always set by gamehub** so nothing lands in the user profile |
-| `-logFile <path>` | Unity log file; gamehub always sets it and tails it |
+| `-savedir <path>` | worlds_local + the 3 lists go here. **Always set by the app** so nothing lands in the user profile |
+| `-logFile <path>` | Unity log file; the app always sets it and tails it |
 | `-crossplay` | PlayFab relay: Xbox/Game Pass players can join, no port forwarding, joined by join code or public IP. LAN/loopback IPs do **not** work with crossplay |
 | `-instanceid <s>` | needed to run several crossplay servers on one machine/port |
 | `-saveinterval <s>` | default 1800 |
@@ -93,7 +93,7 @@ World modifiers are stored inside the world (`.fwl2`). The schema therefore has 
 
 **Password rules.** The shipped scripts say "Minimum password length is 5 characters & Password cant
 be in the server name". Empirically the server accepted `abc` with `-public 0` **[verified]**, so the
-game only enforces this for public servers. gamehub enforces it always (an error), because a
+game only enforces this for public servers. The app enforces it always (an error), because a
 3-character password protects nothing and the rule is what players expect. An empty password is an
 error for public servers and a warning for private ones (`validatePassword`).
 
@@ -141,7 +141,7 @@ Windows. The window can be hidden (`Start-Process -WindowStyle Hidden` worked).
 
 **Linux:** `stop: { method: 'sigint' }`. Send SIGINT to `valheim_server.x86_64` itself, not to a
 wrapper script (the shipped `start_server.sh` does not `exec`, so a signal to the script would not
-reach the server). gamehub launches the binary directly with the env from the scripts, so the PID
+reach the server). The app launches the binary directly with the env from the scripts, so the PID
 is the server's. **[unverified on Linux]**; it is what every Linux hosting guide and Docker image does.
 
 Both: SIGKILL / TerminateProcess only after a timeout (suggest 30 s; a big world save is still
@@ -170,7 +170,7 @@ lines into `BepInEx/LogOutput.log` with a `[Info   : Unity Log] ` prefix; the pa
 
 Do **not** use `Loading: Done, Total time: -4.58` (comma, negative): that is the earlier scene
 load. On an existing world "Opened Steam server" came *before* "Game server connected"; on a new
-world location generation came after it. gamehub treats `Game server connected` as `ready`
+world location generation came after it. The app treats `Game server connected` as `ready`
 (`READY_PATTERN`) and any of `Opened Steam|PlayFab server`, the join-code line or
 `Loading: Done. Total seconds` as `joinable` (`JOINABLE_PATTERN`).
 
@@ -218,7 +218,7 @@ and `pluginLoadResult`; a non-zero `failed` becomes an error.
 
 ### 2.6 Worlds, saves and backups
 
-Save root = `-savedir` (gamehub always sets it). Default without it:
+Save root = `-savedir` (the app always sets it). Default without it:
 Windows `%USERPROFILE%\AppData\LocalLow\IronGate\Valheim`,
 Linux `~/.config/unity3d/IronGate/Valheim` (`$XDG_CONFIG_HOME` if set).
 
@@ -246,7 +246,7 @@ copies, auto backups `World_backup_auto-yyyyMMddHHmmss.{fwl,db}`. On first load 
 4-minute run ("Skipping backup. World session not long enough." every time). The check seems to use
 in-game world time with players, so an empty server may never back up. The folder naming of 1.0
 auto-backups is therefore **unverified**; the parser expects `<World>_backup_auto-<timestamp>` like
-the legacy files. **Conclusion: gamehub's own snapshots (zip of `serverDataPaths()`) are the real
+the legacy files. **Conclusion: the app's own snapshots (zip of `serverDataPaths()`) are the real
 backup**, and they must be taken on a schedule, not left to the game.
 
 **Snapshot contents** (`serverDataPaths`): `worlds_local/` + `adminlist.txt`, `bannedlist.txt`,
@@ -276,7 +276,7 @@ Files in the save root, created by the server on first start with exactly one co
   `Steam_...`.
 - **Adding anyone to permittedlist.txt locks out everyone else.** `checkLists()` warns, and also
   flags admins who are not permitted, banned admins and invalid IDs.
-- The server re-reads the files while running **[unverified]**. gamehub edits them losslessly
+- The server re-reads the files while running **[unverified]**. The app edits them losslessly
   (comments, order and line endings kept).
 
 ---
@@ -478,7 +478,7 @@ user action**, never in tests or automatically). No profile was uploaded during 
 - No public Terms of Service page was found (`/terms-of-service/` 404). Privacy policy:
   `pages.thunderstore.io/p/privacy-policy`. `robots.txt` disallows `/api/` for crawlers; we are a
   user-driven client like r2modman/Gale, not a crawler, but should behave like one that is welcome:
-  - Identify ourselves: `User-Agent: gamehub/<version> (+<project url>)` (needs the final name/URL).
+  - Identify ourselves: `User-Agent: KestrelsNest/<version> (+<project url>)` (needs the final name/URL).
   - Fetch the index at most every 5 minutes (`s-maxage=300`), normally once per app start or manual
     refresh, always with `If-Modified-Since`. Reuse chunks by URL (content-addressed).
   - Limit parallel downloads (2-4).
@@ -493,14 +493,14 @@ user action**, never in tests or automatically). No profile was uploaded during 
 
 The core product flow for Valheim.
 
-1. **Host shares.** gamehub builds the list of enabled mods with exact versions from the
+1. **Host shares.** The app builds the list of enabled mods with exact versions from the
    server (or host client profile), plus config files.
-   - **gamehub share code** (core/share): mods with `side`, client-safe configs, optional
+   - **Kestrel's Nest share code** (core/share): mods with `side`, client-safe configs, optional
      address/join code/password. Our own format, no third-party upload.
    - **r2modman profile code** (optional export): interoperable with r2modman/Gale/TMM users;
      uploads to Thunderstore, so it needs an explicit click and must never include the server password
      (it cannot: only config files go in).
-2. **Guest imports** a gamehub code, an r2modman code (`importProfileCode`) or an `.r2z` file.
+2. **Guest imports** a Kestrel's Nest code, an r2modman code (`importProfileCode`) or an `.r2z` file.
 3. **Resolve exactly:** `resolveDependencies(index, {roots: profileToRoots(p), mode: 'exact'})`.
    - Topological install order.
    - Version conflicts are reported (two mods pinning different versions of a dependency).
@@ -610,7 +610,7 @@ tsconfig outside the repo).
 5. **ModProvider profiles:** `install` should accept a target `{ kind: 'game' | 'profile', dir }`
    and return a plan of ops (copy/mkdir/chmod/rename) that core executes through its allowed-paths
    check. Add `importShare(codeOrFile)` / `exportShare()` hooks so Thunderstore games can offer
-   r2modman codes next to gamehub codes.
+   r2modman codes next to Kestrel's Nest codes.
 6. **Side needs index context:** `side(mod)` should get the package metadata (categories, deps),
    and return `{ side, reason, confidence }` so the UI can explain "unknown".
 7. **Index lifecycle:** big mod indexes (Thunderstore: about 200 MB heap while loaded) should load
@@ -629,16 +629,16 @@ tsconfig outside the repo).
 
 ## 10. Open questions for the user
 
-(Answered by the app branch, 2026-12-03: User-Agent `GameHub/<version> (+<projectUrl>)` from
+(Answered on the profiles branch, 2026-12-03; since the rename the User-Agent is `KestrelsNest/<version> (+<projectUrl>)` from
 `shared/brand.ts` with a placeholder URL; r2modman export only behind a button that says it
 uploads to Thunderstore; crossplay on by default with a plain explanation; client mods always
 in profile mode; Linux launch options shown, never written; snapshots every 30 min while
 players are on + every stop, keep 24 + one a day for 7 days, configurable per server; the
 firewall rule is offered with one admin prompt. The rest below is kept for the record.)
 
-1. **Product name and URL for the Thunderstore User-Agent** (`gamehub/<ver> (+url)`)?
-2. **r2modman profile codes:** importing is clearly useful. Should gamehub also offer *export* (it
-   uploads the profile to Thunderstore's servers), or only gamehub's own share codes?
+1. **Product name and URL for the Thunderstore User-Agent** (`KestrelsNest/<ver> (+url)`)?
+2. **r2modman profile codes:** importing is clearly useful. Should the app also offer *export* (it
+   uploads the profile to Thunderstore's servers), or only the app's own share codes?
 3. **Crossplay default:** on (no port forwarding, works for Xbox friends, but no LAN IP join) or off?
 4. **Password rule:** keep enforcing 5+ characters and "not in the name" even for private servers?
 5. **Client mod installs:** profile mode (r2modman style, game folder stays vanilla except the
@@ -648,7 +648,7 @@ firewall rule is offered with one admin prompt. The rest below is kept for the r
 7. **Snapshots:** how often to snapshot a running server's worlds (suggest every 30 min + on stop),
    and how many to keep, given the game's own backups barely run on quiet servers?
 8. **Firewall:** a Windows Firewall prompt may appear for `valheim_server.exe` on first start.
-   Should gamehub explain it beforehand, or offer to add a rule (needs admin)?
+   Should the app explain it beforehand, or offer to add a rule (needs admin)?
 
 ---
 
@@ -758,7 +758,7 @@ Not tested for real: the firewall rule (needs an admin prompt), launching the ga
 ## 14. Mod profiles on the core (branch `profiles`)
 
 Valheim's profiles now run on the core's profile service (`games/valheim/main/profiles.ts`, the
-adapter): nothing moved on disk (`profiles/<id>/gamehub-mods.json` + `BepInEx/`, `valheim.json`
+adapter): nothing moved on disk (`profiles/<id>/kestrels-nest-mods.json` + `BepInEx/`, `valheim.json`
 `activeProfile`), and the existing `mods:*` IPC calls go through the service, so the old rules
 hold and the core's are added (unique names, Vanilla, "turn off all mods" with a way back).
 

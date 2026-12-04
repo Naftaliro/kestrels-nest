@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { debugSwitchesIn } from './debugSwitches'
 
-const exe = 'C:/Program Files/gamehub/gamehub.exe'
+const exe = 'C:/Program Files/kestrels-nest/kestrels-nest.exe'
 
 describe('debugging switches the packaged app refuses', () => {
   it('finds remote debugging and inspector switches in every spelling', () => {
@@ -17,8 +17,8 @@ describe('debugging switches the packaged app refuses', () => {
   })
 
   it('leaves ordinary switches and join links alone', () => {
-    expect(debugSwitchesIn([exe, '--user-data-dir=C:/GHTest/x', 'gamehub://join/GH1.abc.def', '--hidden', '--allow-file-access-from-files'], 'win32')).toEqual([])
+    expect(debugSwitchesIn([exe, '--user-data-dir=C:/GHTest/x', 'kestrelsnest://join/KN1.abc.def', '--hidden', '--allow-file-access-from-files'], 'win32')).toEqual([])
     // the exe's own path is never read as a switch
-    expect(debugSwitchesIn(['/inspect/gamehub'], 'linux')).toEqual([])
+    expect(debugSwitchesIn(['/inspect/kestrels-nest'], 'linux')).toEqual([])
   })
 })

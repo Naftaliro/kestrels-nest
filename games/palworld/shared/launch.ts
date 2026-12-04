@@ -2,7 +2,7 @@
 //
 // Facts (docs/PALWORLD.md section 2): PalServer.exe / PalServer.sh only start
 // Pal/Binaries/<Win64|Linux>/PalServer-*-Shipping[-Cmd] with "Pal" first and the rest of
-// the arguments after it. gamehub starts that binary itself so the PID it tracks is the
+// the arguments after it. the app starts that binary itself so the PID it tracks is the
 // server's, and adds `-stdout -FullStdOutLogOutput`: without them the server's stdout is
 // block-buffered when it's a pipe and nothing arrives until it exits (seen on Windows,
 // build v1.0.5.102999).
@@ -57,7 +57,7 @@ export interface ProfileIssue {
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/
 const PRIVATE_IP = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/
-/** Args gamehub sets itself; typing them in "Extra arguments" would fight the builder. */
+/** Args the app sets itself; typing them in "Extra arguments" would fight the builder. */
 const OWNED_ARGS = /^-(port|players|publiclobby|publicip|publicport|useperfthreads|noasyncloadingthread|usemultithreadfords|numberofworkerthreadsserver|nomods|stdout|fullstdoutlogoutput)\b/i
 
 export function validateProfile(p: PalworldServerProfile, opts: { restPort?: number; serverPassword?: string } = {}): ProfileIssue[] {

@@ -1,16 +1,16 @@
 {
-  "name": "gamehub",
+  "name": "kestrels-nest",
   "version": "0.1.0",
   "private": true,
-  "description": "One desktop app for game servers, mods and configs (working name)",
-  "homepage": "https://github.com/OWNER/gamehub",
+  "description": "One desktop app for game servers, mods and configs",
+  "homepage": "https://github.com/OWNER/kestrels-nest",
   "main": "dist-electron/main.js",
-  "desktopName": "gamehub.desktop",
+  "desktopName": "kestrels-nest.desktop",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && electron-builder",
-    "build:win": "tsc --noEmit && vite build && electron-builder --win",
-    "build:linux": "tsc --noEmit && vite build && electron-builder --linux",
+    "build": "tsc --noEmit && vite build && node scripts/build.mjs",
+    "build:win": "tsc --noEmit && vite build && node scripts/build.mjs --win",
+    "build:linux": "tsc --noEmit && vite build && node scripts/build.mjs --linux",
     "build:app": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
@@ -38,15 +38,15 @@
     "zustand": "^4.5.0"
   },
   "build": {
-    "appId": "dev.3hz.gamehub",
-    "productName": "GameHub (working name)",
-    "executableName": "gamehub",
+    "appId": "dev.3hz.kestrelsnest",
+    "productName": "Kestrel's Nest",
+    "executableName": "kestrels-nest",
     "forceCodeSigning": false,
     "protocols": [
       {
-        "name": "GameHub join link",
+        "name": "Kestrel's Nest join link",
         "schemes": [
-          "gamehub"
+          "kestrelsnest"
         ]
       }
     ],
@@ -103,21 +103,26 @@
         }
       ],
       "icon": "build/icon.png",
-      "executableName": "gamehub",
+      "executableName": "kestrels-nest",
       "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Name": "Kestrel's Nest"
+        }
+      },
       "category": "Game",
       "synopsis": "Game servers, mods and configs in one app",
       "maintainer": "Naftaliro <266143704+Naftaliro@users.noreply.github.com>",
       "vendor": "Naftaliro"
     },
     "appImage": {
-      "artifactName": "GameHub-${version}-x86_64.AppImage"
+      "artifactName": "KestrelsNest-${version}-x86_64.AppImage"
     },
     "deb": {
-      "artifactName": "gamehub_${version}_amd64.deb"
+      "artifactName": "kestrels-nest_${version}_amd64.deb"
     },
     "pacman": {
-      "artifactName": "gamehub-${version}-x86_64.pacman",
+      "artifactName": "kestrels-nest-${version}-x86_64.pacman",
       "depends": [
         "gtk3",
         "nss",
@@ -138,7 +143,7 @@
       "createStartMenuShortcut": true,
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "GameHub-Setup-${version}.exe"
+      "artifactName": "KestrelsNest-Setup-${version}.exe"
     },
     "files": [
       "dist/**/*",

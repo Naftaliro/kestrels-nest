@@ -61,7 +61,7 @@ describe('Project Zomboid client mod profiles (Zomboid/mods/default.txt)', () =>
     expect(gameList()).toEqual(['BetterSortCC'])
     expect(readFileSync(defaultTxt(), 'utf-8')).toContain('mod = \\BetterSortCC,')
     // the original file is kept once
-    expect(parseDefaultTxt(readFileSync(join(zomboid, 'mods', 'default.txt.gamehub-backup'), 'utf-8')).mods).toEqual(['tsarslib', 'RV_Interior'])
+    expect(parseDefaultTxt(readFileSync(join(zomboid, 'mods', 'default.txt.kestrels-nest-backup'), 'utf-8')).mods).toEqual(['tsarslib', 'RV_Interior'])
     await s.turnOffAll()
     expect(gameList()).toEqual([])
     expect(await s.turnBackOn()).toBe(solo)

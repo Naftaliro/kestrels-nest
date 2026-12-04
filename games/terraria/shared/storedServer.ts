@@ -3,7 +3,7 @@
 // player's Documents:
 //
 //   <installDir>/server/            the program (vanilla zip contents or tModLoader + dotnet/)
-//   <installDir>/server/gamehub-install.json   what's installed (version, where from, hash)
+//   <installDir>/server/kestrels-nest-install.json   what's installed (version, where from, hash)
 //   <installDir>/data/              the save folder: Worlds/ (and tModLoader's Mods/, ModConfigs/)
 //   <installDir>/workshop/          tModLoader: SteamCMD's Workshop downloads (steamapps/workshop)
 //   <installDir>/serverconfig.txt   the server's settings (Configs tab)
@@ -134,7 +134,7 @@ export function layoutOf(platform: ServerPlatform, s: Pick<StoredServer, 'instal
   const j = (...p: string[]) => join(platform, s.installDir, ...p)
   return {
     programDir: j('server'),
-    installRecord: j('server', 'gamehub-install.json'),
+    installRecord: j('server', 'kestrels-nest-install.json'),
     dataDir: j('data'),
     worldsDir: j('data', 'Worlds'),
     modsDir: j('data', 'Mods'),

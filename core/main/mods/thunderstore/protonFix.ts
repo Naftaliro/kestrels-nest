@@ -3,7 +3,7 @@
 //
 // Safety: refused while the game runs (Wine writes user.reg back when it exits, which would
 // undo the change or lose ours); the file before our first change is kept once next to it
-// (user.reg.gamehub-backup); what was there before is remembered (<game data>/proton-fix.json)
+// (user.reg.kestrels-nest-backup); what was there before is remembered (<game data>/proton-fix.json)
 // so undo puts back exactly that, and only if the value is still ours.
 
 import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'fs'
@@ -37,7 +37,7 @@ export function protonFixStatus(t: Pick<ProtonFixTarget, 'prefix' | 'dataDir'>):
 }
 
 function writeAtomic(path: string, text: string) {
-  const tmp = `${path}.gamehub.tmp`
+  const tmp = `${path}.kestrels-nest.tmp`
   writeFileSync(tmp, text)
   renameSync(tmp, path)
 }
@@ -55,7 +55,7 @@ export async function applyProtonFix(t: ProtonFixTarget): Promise<{ success: boo
     // already set (by the user or protontricks): nothing to change, nothing to undo later
     return { success: true, message: 'This was already set up on this PC; nothing was changed.' }
   }
-  const backup = `${reg}.gamehub-backup`
+  const backup = `${reg}.kestrels-nest-backup`
   if (!existsSync(backup)) copyFileSync(reg, backup)
   writeAtomic(reg, setDllOverride(text, NATIVE_FIRST))
   writeJsonAtomic(stateFile(t), { userReg: reg, previous, at: new Date().toISOString() } satisfies FixState)

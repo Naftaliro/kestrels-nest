@@ -84,7 +84,7 @@ describe('profile service', () => {
     const { s, a } = service()
     a.profiles.get('p-a')!.mods[1].enabled = false
     const { code, mods } = await s.exportCode('p-a')
-    expect(code).toMatch(/^GH1\./)
+    expect(code).toMatch(/^KN1\./)
     expect(mods).toBe(2)
     const preview = await s.previewCode(code)
     expect(preview).toMatchObject({ name: 'Friends server', mods: [{ name: 'Owner-Jotunn', version: '1.0.0', enabled: true }, { name: 'Owner-Plant', version: '1.0.0', enabled: false }] })
@@ -96,7 +96,7 @@ describe('profile service', () => {
     const made = a.profiles.get(r.id)!
     expect(made.name).toBe('Friends server (2)')
     expect(made.mods.map(m => [m.id, m.version, m.enabled])).toEqual([['Owner-Jotunn', '1.0.0', true], ['Owner-Plant', '1.0.0', false]])
-    await expect(s.importCode('GH1.nope.123')).rejects.toThrow()
+    await expect(s.importCode('KN1.nope.123')).rejects.toThrow()
     // a code for another game
     const other = new ProfileService('pz', a, ctx)
     await expect(other.importCode(code)).rejects.toThrow(/different game/)

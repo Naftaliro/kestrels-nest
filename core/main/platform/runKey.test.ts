@@ -4,20 +4,20 @@ import { secondLaunch, parseRunKey, commandExe, runKeyPlan, startupProblem, runC
 const REG = `
 HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run
     OneDrive    REG_SZ    "C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe" /background
-    electron.app.GameHub (working name)    REG_SZ    "C:\\Users\\Me\\AppData\\Local\\Programs\\pz-server-manager\\PZ Server Manager.exe" --started-with-windows
+    electron.app.Kestrel's Nest    REG_SZ    "C:\\Users\\Me\\AppData\\Local\\Programs\\pz-server-manager\\PZ Server Manager.exe" --started-with-windows
 `
 const NEW_EXE = 'C:\\Users\\Me\\AppData\\Local\\Programs\\pz-server-manager\\Knox Launcher.exe'
 
 describe('the Run key', () => {
   it('is called by the brand name and starts the exe with the startup flag', () => {
-    expect(RUN_VALUE).toBe('GameHub')
+    expect(RUN_VALUE).toBe('KestrelsNest')
     expect(runCommand(NEW_EXE)).toBe(`"${NEW_EXE}" --started-with-windows`)
   })
 
   it('reads reg query output', () => {
     expect(parseRunKey(REG)).toEqual([
       { name: 'OneDrive', command: '"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe" /background' },
-      { name: 'electron.app.GameHub (working name)', command: '"C:\\Users\\Me\\AppData\\Local\\Programs\\pz-server-manager\\PZ Server Manager.exe" --started-with-windows' },
+      { name: "electron.app.Kestrel's Nest", command: '"C:\\Users\\Me\\AppData\\Local\\Programs\\pz-server-manager\\PZ Server Manager.exe" --started-with-windows' },
     ])
     expect(commandExe('"C:\\A B\\x.exe" --y')).toBe('C:\\A B\\x.exe')
     expect(commandExe('C:\\x.exe /y')).toBe('C:\\x.exe')
@@ -25,7 +25,7 @@ describe('the Run key', () => {
 
   it('moves the value 1.6.0 wrote to the new name, also after the exe got renamed', () => {
     const plan = runKeyPlan(parseRunKey(REG), NEW_EXE, () => false)
-    expect(plan).toEqual({ on: true, migrate: true, remove: ['electron.app.GameHub (working name)'] })
+    expect(plan).toEqual({ on: true, migrate: true, remove: ["electron.app.Kestrel's Nest"] })
   })
 
   it("leaves another copy's value alone while that copy is still there", () => {
@@ -34,7 +34,7 @@ describe('the Run key', () => {
   })
 
   it('is on once the new value points at this exe', () => {
-    const values = [{ name: 'GameHub', command: `"${NEW_EXE}" --started-with-windows` }]
+    const values = [{ name: 'KestrelsNest', command: `"${NEW_EXE}" --started-with-windows` }]
     expect(runKeyPlan(values, NEW_EXE.toLowerCase(), () => true)).toEqual({ on: true, migrate: false, remove: [] })
   })
 })

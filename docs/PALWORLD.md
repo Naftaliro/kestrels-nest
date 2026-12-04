@@ -1,4 +1,4 @@
-# Palworld in gamehub
+# Palworld in Kestrel's Nest
 
 Research notes, design decisions and real test results for Palworld support.
 Status as of 2026-12-03: Palworld 1.0 (released 2026-07-10), dedicated server
@@ -89,12 +89,12 @@ section 11.
   `chmod +x`, then runs `PalServer-Linux-Shipping Pal "$@"` **without `exec`**, so a signal sent to the
   script never reaches the server.
 
-So gamehub starts the real binary directly with `Pal` as its first argument. On Linux it does the
+So the app starts the real binary directly with `Pal` as its first argument. On Linux it does the
 steamclient.so copy itself as a prepare step (`buildLaunch().prepare`).
 
 ### 3.2 Arguments **[source]** (docs 1.0.4) / what we use
 
-| Argument | Meaning | gamehub |
+| Argument | Meaning | The app |
 |---|---|---|
 | `-port=8211` | game port | always (from the profile) |
 | `-players=N` | max players, **overrides `ServerPlayerMaxNum`** **[verified]** | always |
@@ -421,7 +421,7 @@ ExpRate 7, raids off and a server name, but no AdminPassword. The server:
   (the `-players=4` argument lost too);
 - locked REST: `Unauthorized (AdminPassword is empty)` for every request. The server had to be killed by PID;
 - neither modified the file nor logged its use;
-- went back to the ini values (ExpRate 3) once it was renamed to `WorldOption.sav.disabled-by-gamehub-<ts>`.
+- went back to the ini values (ExpRate 3) once it was renamed to `WorldOption.sav.disabled-by-kestrels-nest-<ts>`.
 
 The dedicated server never created a WorldOption.sav by itself. They come from co-op worlds
 (the game writes one when the host changes world settings) or from "settings generator" sites.
@@ -635,7 +635,7 @@ What a user gets:
   secret store, never shows it). Firewall card (UDP game port only; 27015/udp too when console
   friends is on; never the REST port). Log, command line, update check.
 - **Before you start**: a WorldOption.sav in the active world is an `error` pre-start problem
-  with "Use my settings" (renamed to `WorldOption.sav.disabled-by-gamehub-<stamp>`, never
+  with "Use my settings" (renamed to `WorldOption.sav.disabled-by-kestrels-nest-<stamp>`, never
   deleted) and an Undo that puts it back (refused if a new one appeared). Also "not installed"
   and "another of your servers uses that port/folder".
 - **Configs tab**: the core form over PalWorldSettings.ini (six groups), `writeWhen:

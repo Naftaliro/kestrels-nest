@@ -1,5 +1,5 @@
 // Mod profiles for any BepInEx game on Thunderstore (GameMain.profiles), moved from the Valheim
-// module: client profiles in <profiles>/<id> (r2modman layout, gamehub-mods.json), Vanilla =
+// module: client profiles in <profiles>/<id> (r2modman layout, kestrels-nest-mods.json), Vanilla =
 // no active profile. The core's ProfileService adds the rules every game shares (names,
 // Vanilla, turn all off, share codes, last working setup, find the broken mod).
 //

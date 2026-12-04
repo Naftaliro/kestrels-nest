@@ -1,4 +1,4 @@
-// OS-specific discovery for Windows and Linux (macOS is out of scope for gamehub).
+// OS-specific discovery for Windows and Linux (macOS is out of scope).
 //
 // Covers: Steam roots (Windows, Linux native, Flatpak, Snap), libraryfolders.vdf,
 // appmanifest_892970.acf, the Valheim client install (Windows, Linux native,
@@ -97,15 +97,15 @@ export function clientLaunch(install: ClientInstall, o: ClientLaunchOptions): Cl
 /** Where to keep mod profiles so the game can read them (matters for Flatpak). */
 export function suggestedProfilesRoot(platform: OsPlatform, env: HostEnv, install?: ClientInstall, appDataDir?: string): string {
   if (install?.steamRoot.flavor === 'flatpak') {
-    return `${install.steamRoot.path.replace(/\/(\.local\/share|data)\/Steam$/, '')}/gamehub-profiles/valheim`;
+    return `${install.steamRoot.path.replace(/\/(\.local\/share|data)\/Steam$/, '')}/kestrels-nest-profiles/valheim`;
   }
   if (appDataDir) return joinPath(platform, appDataDir, 'profiles', 'valheim');
   if (platform === 'win32') {
     if (!env.USERPROFILE) throw new Error('USERPROFILE is not set');
-    return `${env.USERPROFILE}\\AppData\\Roaming\\gamehub\\profiles\\valheim`;
+    return `${env.USERPROFILE}\\AppData\\Roaming\\kestrels-nest\\profiles\\valheim`;
   }
   if (!env.HOME) throw new Error('HOME is not set');
-  return `${env.XDG_DATA_HOME || `${env.HOME.replace(/\/+$/, '')}/.local/share`}/gamehub/profiles/valheim`;
+  return `${env.XDG_DATA_HOME || `${env.HOME.replace(/\/+$/, '')}/.local/share`}/kestrels-nest/profiles/valheim`;
 }
 
 // ------------------------------------------------------------------ dedicated server install check

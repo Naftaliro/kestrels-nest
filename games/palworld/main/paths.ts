@@ -20,6 +20,6 @@ export const snapshotsRoot = (ctx: CoreContext, id: string) => join(ctx.dataDir,
 export const undoDir = (ctx: CoreContext) => join(ctx.dataDir, 'undo')
 export const settingsFile = (ctx: CoreContext) => join(ctx.dataDir, 'palworld.json')
 
-// next to SteamCMD: C:\GameHub\steamcmd -> C:\GameHub\servers\palworld\<id>
+// next to SteamCMD: C:\KestrelsNest\steamcmd -> C:\KestrelsNest\servers\palworld\<id>
 export const serversInstallRoot = (ctx: CoreContext) => join(dirname(ctx.steamcmdDir || join(ctx.dataDir, 'steamcmd')), 'servers', 'palworld')
 export const defaultInstallDir = (ctx: CoreContext, id: string) => join(serversInstallRoot(ctx), id)

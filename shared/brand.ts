@@ -1,27 +1,33 @@
-// Everything brand-related lives here and only here. The product has no final name yet
-// (docs/NAMING.md): renaming it is this file plus package.json's name/productName/appId,
-// the icons and the repo. No Node, Electron or DOM in here, both processes and the tests
-// import it.
+// Everything brand-related lives here and only here (docs/NAMING.md has the rename checklist).
+// No Node, Electron or DOM in here, both processes and the tests import it.
+//
+// Two kinds of values:
+// - Display (name, shortName, projectUrl, releaseSigner): change any time, nothing breaks.
+// - Identity (appId, dataFolderName, protocol, exeName, desktopFile, runKeyValue, fileTag,
+//   shareCodePrefix, windowsToolsFolder): where people's settings live, what join links and
+//   share codes look like, the names of files the app leaves in game folders. Free to change
+//   until the first public release; after that, keep them even if the display name changes
+//   (or write a migration), or people lose their settings and old links stop working.
 
 export const BRAND = {
   // what people see: window title, dialogs, "Start <name> with Windows"
-  name: 'GameHub (working name)',
+  name: "Kestrel's Nest",
   // short form for tight spots (title bar, tray)
-  shortName: 'GameHub',
+  shortName: "Kestrel's Nest",
   // electron-builder appId and the Windows AppUserModelID
-  appId: 'dev.3hz.gamehub',
+  appId: 'dev.3hz.kestrelsnest',
   // the folder under %APPDATA% / ~/.config the app keeps its own settings in (Electron's
   // userData), and under %LOCALAPPDATA% / ~/.local/share for tools it downloads (SteamCMD)
-  dataFolderName: 'gamehub',
+  dataFolderName: 'kestrels-nest',
   // custom URL scheme for join links (<protocol>://join/<share code>, shared/links.ts). Also in
   // package.json build.protocols (the Linux .desktop MimeType); a test checks they match
-  protocol: 'gamehub',
+  protocol: 'kestrelsnest',
   // the exe's file name without .exe (package.json build.executableName)
-  exeName: 'gamehub',
+  exeName: 'kestrels-nest',
   // the Linux .desktop file name (autostart and the AppImage's own)
-  desktopFile: 'gamehub.desktop',
+  desktopFile: 'kestrels-nest.desktop',
   // the value under HKCU\...\Run for "start with Windows"
-  runKeyValue: 'GameHub',
+  runKeyValue: 'KestrelsNest',
   // where releases are published, for the updater. null = no releases yet: the updater
   // says there's nothing to check instead of asking GitHub
   releases: null as null | { owner: string; repo: string },
@@ -30,19 +36,24 @@ export const BRAND = {
   // the signer for this product before turning releases on
   releaseSigner: 'Mitchell Berg',
   // sent as the User-Agent on the app's own https requests
-  userAgent: 'gamehub-app',
+  userAgent: 'kestrels-nest-app',
   // the project's page, named in the User-Agent mod sites see (Thunderstore asks clients to
   // identify themselves). A placeholder until the repo is public
-  projectUrl: 'https://github.com/OWNER/gamehub',
-  // the prefix of the share codes people paste ("GH1:...")
-  shareCodePrefix: 'GH1',
+  projectUrl: 'https://github.com/OWNER/kestrels-nest',
+  // the prefix of the share codes people paste ("KN1.<data>.<check>"); the 1 is the format version
+  shareCodePrefix: 'KN1',
+  // in the names of files the app leaves next to a game's own (backups like
+  // default.txt.kestrels-nest-backup, mod lists, install records), so they can be found later
+  fileTag: 'kestrels-nest',
+  // a User-Agent product token (no spaces or quotes allowed there)
+  uaProduct: 'KestrelsNest',
   // folder name under C:\ on Windows for tools the user may want to find (SteamCMD)
-  windowsToolsFolder: 'C:\\GameHub',
+  windowsToolsFolder: 'C:\\KestrelsNest',
 } as const
 
 export type Brand = typeof BRAND
 
 // What the app calls itself to mod sites and APIs: "<name>/<version> (+<project page>)"
 export function userAgentFor(version: string): string {
-  return `${BRAND.shortName}/${version} (+${BRAND.projectUrl})`
+  return `${BRAND.uaProduct}/${version} (+${BRAND.projectUrl})`
 }

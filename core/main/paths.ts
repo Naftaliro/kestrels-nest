@@ -8,9 +8,12 @@ import { mkdirSync } from 'fs'
 import { BRAND } from '../../shared/brand'
 
 // Before the app is ready: the data folder is named after the brand, not Electron's default
-// (the productName, which has spaces and "(working name)" in it). A --user-data-dir on the
-// command line (test runs) wins
+// (the productName, which has a space and an apostrophe in it). A --user-data-dir on the
+// command line (test runs) wins. The app's name comes from the brand too: Linux packages are
+// built with a plain productName (scripts/build.mjs), and notifications and dialogs should
+// still say the real name
 export function setUserDataFolder(): void {
+  app.setName(BRAND.name)
   if (app.commandLine.hasSwitch('user-data-dir')) return
   app.setPath('userData', join(app.getPath('appData'), BRAND.dataFolderName))
 }

@@ -39,21 +39,21 @@ describe.runIf(process.platform === 'win32')('portable updates on Windows', () =
 
   it("won't take a zip without the app's exe", async () => {
     const u = make(pkg => writeFileSync(join(pkg, 'other.exe'), 'x'))
-    expect(await unpackAndCheckUpdate(u.zip, u.extractDir, exe)).toEqual({ error: expect.stringMatching(/doesn't have gamehub.exe/) })
+    expect(await unpackAndCheckUpdate(u.zip, u.extractDir, exe)).toEqual({ error: expect.stringMatching(/doesn't have kestrels-nest.exe/) })
   }, 120000)
 
-  // a copy running under an older exe name: the new zip has the current one (gamehub.exe)
+  // a copy running under an older exe name: the new zip has the current one (kestrels-nest.exe)
   it('finds the renamed exe and checks that one', async () => {
-    const u = make(pkg => copyFileSync(process.execPath, join(pkg, 'gamehub.exe')))
-    expect(await unpackAndCheckUpdate(u.zip, u.extractDir, exe)).toEqual({ error: expect.stringMatching(/^gamehub.exe in the update isn't signed by Mitchell Berg/) })
+    const u = make(pkg => copyFileSync(process.execPath, join(pkg, 'kestrels-nest.exe')))
+    expect(await unpackAndCheckUpdate(u.zip, u.extractDir, exe)).toEqual({ error: expect.stringMatching(/^kestrels-nest.exe in the update isn't signed by Mitchell Berg/) })
   }, 120000)
 
   it('checks the exe under the other name too when the zip has both', async () => {
     const u = make(pkg => {
-      copyFileSync(process.execPath, join(pkg, 'gamehub.exe'))
+      copyFileSync(process.execPath, join(pkg, 'kestrels-nest.exe'))
       writeFileSync(join(pkg, 'PZ Server Manager.exe'), 'not even a program')
     })
-    expect(await unpackAndCheckUpdate(u.zip, u.extractDir, 'gamehub.exe')).toEqual({ error: expect.stringMatching(/isn't signed by Mitchell Berg/) })
+    expect(await unpackAndCheckUpdate(u.zip, u.extractDir, 'kestrels-nest.exe')).toEqual({ error: expect.stringMatching(/isn't signed by Mitchell Berg/) })
   }, 120000)
 
   it("won't take something that isn't a zip", async () => {

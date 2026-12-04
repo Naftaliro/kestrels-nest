@@ -75,17 +75,17 @@ describe('discoverServerWorlds', () => {
 
 describe('WorldOption.sav', () => {
   it('warns and plans a reversible rename when a world has one', () => {
-    const fs = serverTree({ [`SaveGames/0/${W1}/WorldOption.sav`]: { size: 1628 }, [`SaveGames/0/${W1}/WorldOption.sav.disabled-by-gamehub-20261101-120000`]: { size: 10 } })
+    const fs = serverTree({ [`SaveGames/0/${W1}/WorldOption.sav`]: { size: 1628 }, [`SaveGames/0/${W1}/WorldOption.sav.disabled-by-kestrels-nest-20261101-120000`]: { size: 10 } })
     const [w] = discoverServerWorlds('win32', 'C:\\GHTest\\palworld\\server', fs)
     expect(w.hasWorldOption).toBe(true)
-    expect(w.disabledWorldOptions).toEqual(['WorldOption.sav.disabled-by-gamehub-20261101-120000'])
+    expect(w.disabledWorldOptions).toEqual(['WorldOption.sav.disabled-by-kestrels-nest-20261101-120000'])
     const warn = worldOptionWarning('win32', w, new Date('2026-12-03T13:27:00Z'))!
     expect(warn.title).toBe('This world ignores your server settings')
     expect(warn.overrides).toContain('Admin password (the app needs it)')
     expect(warn.fix).toEqual({
       action: 'rename',
       from: `${w.path}\\WorldOption.sav`,
-      to: `${w.path}\\WorldOption.sav.disabled-by-gamehub-20261203-132700`,
+      to: `${w.path}\\WorldOption.sav.disabled-by-kestrels-nest-20261203-132700`,
       undo: expect.stringContaining('Rename the file back'),
       requiresStopped: true,
     })

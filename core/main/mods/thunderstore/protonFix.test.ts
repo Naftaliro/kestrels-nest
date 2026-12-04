@@ -23,7 +23,7 @@ describe('applying the Proton fix to a prefix', () => {
     expect(protonFixStatus(t)).toBe('off')
     expect(await applyProtonFix(t)).toMatchObject({ success: true })
     expect(readFileSync(reg, 'utf-8')).toContain('"winhttp"="native,builtin"')
-    expect(readFileSync(`${reg}.gamehub-backup`, 'utf-8')).toBe(REG)
+    expect(readFileSync(`${reg}.kestrels-nest-backup`, 'utf-8')).toBe(REG)
     expect(protonFixStatus(t)).toBe('on')
     expect(await undoProtonFix(t)).toMatchObject({ success: true, message: 'Undone.' })
     expect(readFileSync(reg, 'utf-8')).toBe(REG)
@@ -44,7 +44,7 @@ describe('applying the Proton fix to a prefix', () => {
     const own = fakePrefix({ reg: REG.replace('"d3d11"="native"', '"winhttp"="n,b"') })
     expect(protonFixStatus(own.t)).toBe('on-by-user')
     expect(await applyProtonFix(own.t)).toMatchObject({ success: true, message: expect.stringMatching(/already/) })
-    expect(existsSync(`${own.reg}.gamehub-backup`)).toBe(false)
+    expect(existsSync(`${own.reg}.kestrels-nest-backup`)).toBe(false)
     expect(await undoProtonFix(own.t)).toMatchObject({ success: true, message: 'Nothing of ours to undo.' })
     expect(readFileSync(own.reg, 'utf-8')).toContain('"winhttp"="n,b"')
 

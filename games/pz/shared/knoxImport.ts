@@ -10,7 +10,7 @@
 //   live in its data folder (Zomboid\Knox servers\<name>, or the shared Zomboid folder for old
 //   servers): the imported server points at the same folder, so nothing is duplicated and its
 //   backups show up as they are. Same for the server install and the mod backups folder, and
-//   for SteamCMD when GameHub doesn't have its own yet.
+//   for SteamCMD when the app doesn't have its own yet.
 // - Copies of the small things: server profiles (profiles.json), friends' servers
 //   (play-servers.json), the learned game builds cache and the settings.
 // - Idempotent: a server already here (same id, or same name and same world) isn't added twice;
@@ -19,6 +19,7 @@
 //   removes exactly those, and puts a setting back only if nobody changed it since.
 
 import type { HostOS } from '../../../shared/platform'
+import { BRAND } from '../../../shared/brand'
 import { expandDataPath, sameFolder } from './dataFolder'
 import { withValidWorkshopIds } from './modCore'
 import { dropOldSandboxDefaults, SANDBOX_SETTINGS_VERSION } from './profileMigrations'
@@ -66,7 +67,7 @@ export interface KnoxServerFacts {
   dataDir: string
   dataExists: boolean
   worldExists: boolean
-  // backups GameHub can read (Knox's manifest format, or the old world-only ones)
+  // backups the app can read (Knox's manifest format, or the old world-only ones)
   backups: number
   // backup folders it can't (a newer Knox's manifest)
   unreadableBackups: number
@@ -119,7 +120,7 @@ export interface HubState {
 
 export type ImportArea = 'server' | 'backups' | 'settings' | 'tools' | 'discord' | 'playit' | 'friends' | 'builds' | 'firewall' | 'autostart' | 'knox'
 // add: comes over now. already: here from before (an earlier import, or the same thing made
-// in GameHub). skip: won't come over (detail says why). stays: left with Knox on purpose
+// in the app). skip: won't come over (detail says why). stays: left with Knox on purpose
 export type ItemStatus = 'add' | 'already' | 'skip' | 'stays'
 
 export interface PlanItem {
@@ -137,7 +138,7 @@ export interface SettingChange { key: string; before: unknown; after: unknown }
 
 export interface ImportPlan {
   items: PlanItem[]
-  // servers to add, already in GameHub's format (Knox's migrations run, Discord taken out)
+  // servers to add, already in the app's format (Knox's migrations run, Discord taken out)
   profiles: Array<Record<string, unknown> & { id: string; name: string }>
   pzSettings: SettingChange[]
   core: SettingChange[]
@@ -146,7 +147,7 @@ export interface ImportPlan {
   discord: Array<{ profileId: string; serverName: string; webhook: string; playerEvents: boolean }>
 }
 
-// Knox's own keys in its settings.json that are PZ's in GameHub (games/pz/main/appSettings.ts)
+// Knox's own keys in its settings.json that are PZ's in the app (games/pz/main/appSettings.ts)
 export const PZ_SETTING_KEYS = [
   'setupComplete', 'serverInstallPath', 'buildVersion', 'advancedMode', 'steamManaged', 'gameDir', 'clientDataDir',
   'role', 'modBackups', 'modBackupDir', 'serverBranches', 'askBeforeServerUpdate', 'skippedServerUpdate',
@@ -181,7 +182,7 @@ export function humanSize(bytes: number): string {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
-// One Knox profile as GameHub keeps it, or why it can't come over
+// One Knox profile as the app keeps it, or why it can't come over
 export function knoxProfileToHub(raw: unknown): { profile: Record<string, unknown> & { id: string; name: string }; webhook?: string; playerEvents: boolean; startedWithApp: boolean } | { error: string } {
   if (!isObj(raw)) return { error: "isn't a server Knox wrote" }
   if (typeof raw.id !== 'string' || !PROFILE_ID.test(raw.id) || typeof raw.name !== 'string' || !raw.name.trim()) return { error: "isn't a server Knox wrote" }
@@ -247,21 +248,21 @@ export function planImport(knox: KnoxSnapshot, hub: HubState, opts: PlanOptions)
     const sameName = taken.find(h => h.id !== p.id && serverNameOf(h).toLowerCase() === sName.toLowerCase())
     const key = `server:${p.id}`
     if (sameId) {
-      items.push({ area: 'server', key, profileId: p.id, status: 'already', title: p.name, detail: 'Already in GameHub.' })
+      items.push({ area: 'server', key, profileId: p.id, status: 'already', title: p.name, detail: `Already in ${BRAND.name}.` })
       continue
     }
     if (sameWorld) {
-      items.push({ area: 'server', key, profileId: p.id, status: 'already', title: p.name, detail: `GameHub already has this server ("${sameWorld.name}", same world).` })
+      items.push({ area: 'server', key, profileId: p.id, status: 'already', title: p.name, detail: `${BRAND.name} already has this server ("${sameWorld.name}", same world).` })
       continue
     }
     if (sameName) {
-      items.push({ area: 'server', key, profileId: p.id, status: 'skip', title: p.name, detail: `GameHub already has a different server called "${sameName.name}" (${sName}). Two servers with one name would get each other's console and world.` })
+      items.push({ area: 'server', key, profileId: p.id, status: 'skip', title: p.name, detail: `${BRAND.name} already has a different server called "${sameName.name}" (${sName}). Two servers with one name would get each other's console and world.` })
       continue
     }
     const port = typeof p.port === 'number' ? p.port : undefined
     const clash = port !== undefined ? taken.find(h => h.port === port || (h.udpPort ?? (h.port ?? -9) + 1) === port) : undefined
     const notes: string[] = []
-    notes.push(facts?.worldExists ? 'Its world stays where it is; GameHub uses the same folder.' : "Its world isn't there yet (never started, or moved): it starts a new one in the same folder.")
+    notes.push(facts?.worldExists ? `Its world stays where it is; ${BRAND.name} uses the same folder.` : "Its world isn't there yet (never started, or moved): it starts a new one in the same folder.")
     if (clash) notes.push(`Uses the same port as "${clash.name}", so run only one of them at a time.`)
     if (r.startedWithApp) autostarted.push(p.name)
     items.push({ area: 'server', key, profileId: p.id, status: 'add', title: p.name, detail: notes.join(' ') })
@@ -270,7 +271,7 @@ export function planImport(knox: KnoxSnapshot, hub: HubState, opts: PlanOptions)
 
     // its backups: referenced where they are, in the server's data folder
     if (facts && (facts.backups || facts.unreadableBackups)) {
-      const parts = [`${plural(facts.backups, 'backup')} (${humanSize(facts.backupBytes)}) ${facts.backups === 1 ? 'stays where it is and shows' : 'stay where they are and show'} up in GameHub. Nothing is copied.`]
+      const parts = [`${plural(facts.backups, 'backup')} (${humanSize(facts.backupBytes)}) ${facts.backups === 1 ? 'stays where it is and shows' : 'stay where they are and show'} up in ${BRAND.name}. Nothing is copied.`]
       if (facts.unreadableBackups) parts.push(`${plural(facts.unreadableBackups, 'backup')} made by a newer Knox can't be read here; they stay on disk.`)
       items.push({ area: 'backups', key: `backups:${p.id}`, profileId: p.id, status: 'add', title: `Backups of ${p.name}`, detail: parts.join(' ') })
     }
@@ -288,7 +289,7 @@ export function planImport(knox: KnoxSnapshot, hub: HubState, opts: PlanOptions)
   }
   if (autostarted.length) {
     items.push({ area: 'autostart', key: 'autostart', status: 'stays', title: 'Start when the app opens',
-      detail: `${autostarted.join(', ')} keep${autostarted.length === 1 ? 's' : ''} starting with Knox Launcher, not GameHub, so the server never starts twice. Switch it over in the server's settings when you move to GameHub.` })
+      detail: `${autostarted.join(', ')} keep${autostarted.length === 1 ? 's' : ''} starting with Knox Launcher, not ${BRAND.name}, so the server never starts twice. Switch it over in the server's settings when you move to ${BRAND.name}.` })
   }
 
   // ── settings ──
@@ -314,7 +315,7 @@ export function planImport(knox: KnoxSnapshot, hub: HubState, opts: PlanOptions)
   if (taking.length || keeping.length) {
     items.push({
       area: 'settings', key: 'settings', status: taking.length ? 'add' : 'already', title: 'Settings',
-      detail: [taking.length ? `Brings over: ${taking.join(', ')}.` : '', keeping.length ? `Keeps GameHub's own: ${keeping.join(', ')}.` : ''].filter(Boolean).join(' '),
+      detail: [taking.length ? `Brings over: ${taking.join(', ')}.` : '', keeping.length ? `Keeps ${BRAND.name}'s own: ${keeping.join(', ')}.` : ''].filter(Boolean).join(' '),
     })
   }
 
@@ -322,11 +323,11 @@ export function planImport(knox: KnoxSnapshot, hub: HubState, opts: PlanOptions)
   if (knox.steamcmdFound) {
     if (!hub.core.steamcmdFound) {
       plan.core.push({ key: 'steamcmdDir', before: hub.core.steamcmdDir, after: knox.steamcmdDir })
-      items.push({ area: 'tools', key: 'tools', status: 'add', title: 'Download tool (SteamCMD)', detail: "GameHub uses Knox's copy where it is, so nothing downloads again." })
+      items.push({ area: 'tools', key: 'tools', status: 'add', title: 'Download tool (SteamCMD)', detail: `${BRAND.name} uses Knox's copy where it is, so nothing downloads again.` })
     } else if (sameFolder(hub.core.steamcmdDir, knox.steamcmdDir, os)) {
-      items.push({ area: 'tools', key: 'tools', status: 'already', title: 'Download tool (SteamCMD)', detail: "GameHub already uses Knox's copy." })
+      items.push({ area: 'tools', key: 'tools', status: 'already', title: 'Download tool (SteamCMD)', detail: `${BRAND.name} already uses Knox's copy.` })
     } else {
-      items.push({ area: 'tools', key: 'tools', status: 'stays', title: 'Download tool (SteamCMD)', detail: 'GameHub has its own copy already, so it keeps using that one.' })
+      items.push({ area: 'tools', key: 'tools', status: 'stays', title: 'Download tool (SteamCMD)', detail: `${BRAND.name} has its own copy already, so it keeps using that one.` })
     }
   }
 
@@ -373,7 +374,7 @@ export function planImport(knox: KnoxSnapshot, hub: HubState, opts: PlanOptions)
   // ── left with Knox on purpose ──
   if (os === 'windows' && plan.profiles.length) {
     items.push({ area: 'firewall', key: 'firewall', status: 'stays', title: 'Firewall rule',
-      detail: "Knox's rule stays and keeps letting friends in. GameHub keeps a rule of its own: add it from the server's page when it asks (one Windows prompt)." })
+      detail: `Knox's rule stays and keeps letting friends in. ${BRAND.name} keeps a rule of its own: add it from the server's page when it asks (one Windows prompt).` })
   }
   items.push({ area: 'knox', key: 'knox', status: 'stays', title: 'Knox Launcher itself',
     detail: "Nothing in Knox's folder is changed, moved or deleted, so Knox keeps working. Run each server from one app at a time." })

@@ -54,7 +54,7 @@ export interface SetFile {
   temporary?: boolean
 }
 
-export const SET_FILE = 'gamehub-mods.json'
+export const SET_FILE = 'kestrels-nest-mods.json'
 
 export interface ModDeps {
   // the community: its loader pack, install rules, game name

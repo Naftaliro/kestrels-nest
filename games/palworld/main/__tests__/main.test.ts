@@ -113,7 +113,7 @@ describe('WorldOption.sav before a start', () => {
     const r = await prov.fix(p, PROBLEM.worldOption, ctx)
     expect(r.success).toBe(true)
     expect(existsSync(join(w, 'WorldOption.sav'))).toBe(false)
-    expect(readdirSync(w).some(n => n.startsWith('WorldOption.sav.disabled-by-gamehub-'))).toBe(true)
+    expect(readdirSync(w).some(n => n.startsWith('WorldOption.sav.disabled-by-kestrels-nest-'))).toBe(true)
     expect(await prov.check(p, ctx)).toEqual([])
     const undo = { id: 'u1', at: new Date().toISOString(), ...r.undo! }
     // something new in its place: the undo refuses rather than overwrite

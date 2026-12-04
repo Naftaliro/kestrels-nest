@@ -11,7 +11,7 @@ export type ServerPlatform = 'win32' | 'linux'
 /** Folder under steamapps/common (from the app manifests' installdir). */
 export const STEAM_INSTALL_DIR = { client: 'Palworld', server: 'PalServer' } as const
 
-/** The launcher scripts/exes in the server root. gamehub never starts these (see launch.ts). */
+/** The launcher scripts/exes in the server root. the app never starts these (see launch.ts). */
 export const SERVER_LAUNCHER: Record<ServerPlatform, string> = {
   win32: 'PalServer.exe',
   linux: 'PalServer.sh',
@@ -37,7 +37,7 @@ export const SERVER_REQUIRED_FILES: Record<ServerPlatform, string[]> = {
   linux: ['PalServer.sh', 'DefaultPalWorldSettings.ini', 'Pal/Binaries/Linux/PalServer-Linux-Shipping', 'linux64/steamclient.so'],
 }
 
-/** PalServer.sh copies this before every start; gamehub does the same as a pre-launch step on Linux. */
+/** PalServer.sh copies this before every start; the app does the same as a pre-launch step on Linux. */
 export const LINUX_STEAMCLIENT = { from: 'linux64/steamclient.so', to: 'Pal/Binaries/Linux/steamclient.so' } as const
 
 /** Folder name under Pal/Saved/Config. */

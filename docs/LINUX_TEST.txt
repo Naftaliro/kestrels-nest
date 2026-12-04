@@ -1,3 +1,6 @@
+(Written before the rename: "GameHub (working name)" / gamehub here is now Kestrel's Nest /
+kestrels-nest, see docs/NAMING.md. The quoted-Exec finding is fixed by scripts/build.mjs.)
+
 First real Linux test (branch `linux`, 2026-12-03/04)
 ====================================================
 

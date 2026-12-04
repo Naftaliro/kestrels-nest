@@ -49,7 +49,7 @@ vi.mock('fs', () => {
     statSync: (p: string) => ({ isFile: () => fake.files.has(p), size: Buffer.from(read(p)).length, mode: fake.modes.get(p) ?? 0o644 }),
     lstatSync: (p: string) => {
       if (fake.fifos.has(p)) return { isFIFO: () => true, isDirectory: () => false, isSymbolicLink: () => false }
-      if (children(p).length || p.endsWith('/gamehub')) return { isFIFO: () => false, isDirectory: () => true, isSymbolicLink: () => false, uid: fake.dirUid, mode: 0o40700 }
+      if (children(p).length || p.endsWith('/kestrels-nest')) return { isFIFO: () => false, isDirectory: () => true, isSymbolicLink: () => false, uid: fake.dirUid, mode: 0o40700 }
       throw enoent(p)
     },
     mkdirSync: () => undefined,

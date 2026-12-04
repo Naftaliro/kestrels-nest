@@ -28,6 +28,6 @@ describe('Palworld pre-start checks', () => {
   })
 
   it('names a set-aside file so it sorts and says who did it', () => {
-    expect(disabledWorldOptionName(new Date('2026-12-03T10:20:30.456Z'))).toBe('WorldOption.sav.disabled-by-gamehub-20261203-102030')
+    expect(disabledWorldOptionName(new Date('2026-12-03T10:20:30.456Z'))).toBe('WorldOption.sav.disabled-by-kestrels-nest-20261203-102030')
   })
 })

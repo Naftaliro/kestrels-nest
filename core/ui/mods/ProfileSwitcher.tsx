@@ -13,6 +13,7 @@ import DiagnoseWizard from './DiagnoseWizard'
 import { gameById } from '../../../games/index'
 import { SharePreviewList } from '../share/SharePreviewList'
 import type { SharePreview } from '../../../shared/share/preview'
+import { BRAND } from '../../../shared/brand'
 
 const FIELD = 'w-full h-10 px-3 rounded-lg bg-hub-base border border-hub-border text-sm text-hub-text placeholder:text-hub-muted focus:outline-none focus:border-hub-accent'
 
@@ -197,7 +198,7 @@ function ImportCodeDialog({ gameId, open, onClose, onDone }: { gameId: string; o
         : <Button variant="primary" disabled={!code.trim()} onClick={check}>Check the code</Button>}</>}>
       <label className="block text-sm font-medium text-hub-text mb-1" htmlFor="profile-code">Code</label>
       <textarea id="profile-code" className="w-full h-24 p-3 rounded-lg bg-hub-base border border-hub-border text-xs font-mono text-hub-text resize-none focus:outline-none focus:border-hub-accent"
-        value={code} onChange={e => { setCode(e.target.value); setPreview(null) }} placeholder="GH1...." />
+        value={code} onChange={e => { setCode(e.target.value); setPreview(null) }} placeholder={`${BRAND.shareCodePrefix}....`} />
       {preview && (
         <div className="mt-3 rounded-lg border border-hub-border p-3">
           <p className="text-sm text-hub-text font-medium">{preview.name}: {modsText(preview.mods.length)}</p>

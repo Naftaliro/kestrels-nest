@@ -8,7 +8,7 @@
 //   terraria.json                 the module's own settings (friends' servers from codes)
 //
 // The servers themselves live outside, one folder each, next to the download tool by default
-// (C:\GameHub\steamcmd -> C:\GameHub\servers\terraria\<id>).
+// (C:\KestrelsNest\steamcmd -> C:\KestrelsNest\servers\terraria\<id>).
 
 import { join, dirname } from 'path'
 import type { CoreContext } from '../../../shared/games/types'

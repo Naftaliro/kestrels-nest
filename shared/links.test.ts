@@ -50,8 +50,8 @@ describe('join links', () => {
   })
 
   it('finds the link on a command line and ignores everything else', () => {
-    expect(findJoinLink(['C:\\app\\gamehub.exe', '--started-with-windows', `${P}://join/${CODE}`])).toBe(CODE)
-    expect(findJoinLink(['/opt/gamehub/gamehub', `${P}://join/nope`, `${P}://join/${CODE}`])).toBe(CODE)
+    expect(findJoinLink(['C:\\app\\kestrels-nest.exe', '--started-with-windows', `${P}://join/${CODE}`])).toBe(CODE)
+    expect(findJoinLink(['/opt/kestrels-nest/kestrels-nest', `${P}://join/nope`, `${P}://join/${CODE}`])).toBe(CODE)
     expect(findJoinLink(['electron', '.', '--flag'])).toBeNull()
     expect(findJoinLink([`${P}://join/${CODE}?evil=1`])).toBeNull()
   })

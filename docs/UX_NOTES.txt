@@ -102,7 +102,7 @@ narrowest window, 1024x640).
      Ctrl+0 library, Ctrl+1..9 games, Ctrl+, Settings; "Skip to content" link. Focus rings on
      everything focusable by keyboard, none on headings focused by code.
  F22 prefers-reduced-motion stops every animation (spinners, pulses, toasts, the spotlight).
- F23 Join links: gamehub://join/<code> opens the Join dialog (first start or into the running
+ F23 Join links: kestrelsnest://join/<code> opens the Join dialog (first start or into the running
      copy), which shows what the code adds; nothing changes until "Add it". "Join a friend" is
      always in the sidebar and on the library page. Share dialog gives the code and the link.
  New: controller support (d-pad/stick = arrows, A = click, B = Escape, LB/RB = tabs). Only pads
@@ -188,7 +188,7 @@ Remaining UX issues
   - PZ's own Setup page asks "play or host?" again after the guide. Harmless, redundant.
   - Join links in Discord: Discord (and most chat apps) don't make custom schemes clickable.
     The Share dialog gives the code as the main thing to send for this reason.
-  - Windows uninstall (NSIS) does not remove the gamehub:// registry key; the link then shows
+  - Windows uninstall (NSIS) does not remove the kestrelsnest:// registry key; the link then shows
     a "no app" prompt. electron-builder has no switch for it; needs a custom uninstall step.
   - The protocol is only registered by the installed app (not dev runs) by design.
   - Linux: .desktop MimeType comes from build.protocols, checked in electron-builder's code,
@@ -200,7 +200,7 @@ Remaining UX issues
 Decisions for the user
 ----------------------
   1. Clickable invites: host a tiny https page (e.g. <site>/join#<code>) that forwards to
-     gamehub://join/<code>, so links work in Discord/Steam chat. Needs a domain.
+     kestrelsnest://join/<code>, so links work in Discord/Steam chat. Needs a domain.
   2. "Check for updates" was removed from the title bar (it's in Settings). Keep it that way?
   3. Muted text moved from overlay0 to overlay2 everywhere for contrast; slightly brighter
      look than before.
@@ -232,7 +232,7 @@ What changed
     Form / Raw file switch unchanged.
   - Settings: Controller section with an on/off switch (on by default, saved as
     controllerSupport). Off stops polling the pad straight away. Startup is a switch now too.
-  - Windows uninstall removes HKCU\Software\Classes\gamehub, only when its open command points
+  - Windows uninstall removes HKCU\Software\Classes\kestrelsnest, only when its open command points
     at this install's exe, and never during an update (build/installer.nsh, customUnInstall).
     The installer builds with it; not tried with a real install/uninstall.
   - CSP: img-src allows https://ccdn.thunderstore.io/live/repository/icons/ (and nothing

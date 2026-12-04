@@ -11,7 +11,7 @@
 //   - the list the game has when a profile is on is the truth: changes made in the game's own
 //     Mods screen are taken into that profile before switching away, and a list made while
 //     Vanilla was on becomes its own profile instead of being thrown away;
-//   - the original default.txt is kept once as default.txt.gamehub-backup.
+//   - the original default.txt is kept once as default.txt.kestrels-nest-backup.
 // Workshop mods have no versions: Steam always gives the newest, so "last working setup"
 // for Project Zomboid is which mods were on, in which order (said plainly in the UI).
 //
@@ -52,7 +52,7 @@ interface Store { v: 1; profiles: StoredProfile[]; active: string | null }
 
 export const isClientProfileId = (id: unknown): id is string => typeof id === 'string' && /^mp-[a-f0-9]{8,16}$/.test(id)
 const newId = () => `mp-${randomBytes(5).toString('hex')}`
-const BACKUP = 'default.txt.gamehub-backup'
+const BACKUP = 'default.txt.kestrels-nest-backup'
 
 export function pzClientProfiles(d: PzClientDeps) {
   const file = (ctx: CoreContext) => join(ctx.dataDir, 'mod-profiles.json')

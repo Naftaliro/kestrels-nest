@@ -49,7 +49,7 @@ vi.mock('fs', () => {
     statSync: (p: string) => ({ isFile: () => fake.files.has(p), size: Buffer.from(read(p)).length, mode: fake.modes.get(p) ?? 0o644 }),
     lstatSync: (p: string) => {
       if (fake.fifos.has(p)) return { isFIFO: () => true, isDirectory: () => false, isSymbolicLink: () => false }
-      if (children(p).length || p.endsWith('/gamehub')) return { isFIFO: () => false, isDirectory: () => true, isSymbolicLink: () => false, uid: fake.dirUid, mode: 0o40700 }
+      if (children(p).length || p.endsWith('/kestrels-nest')) return { isFIFO: () => false, isDirectory: () => true, isSymbolicLink: () => false, uid: fake.dirUid, mode: 0o40700 }
       throw enoent(p)
     },
     mkdirSync: () => undefined,
@@ -156,7 +156,7 @@ describe('starting it', () => {
     expect(fake.chmods).toEqual([{ path: `${dir}/start-server.sh`, mode: 0o755 }])
     // a fresh output file, and a private named pipe for its console
     expect(fake.files.get(`${dir}/_pzm_output_Friday.txt`)).toBe('')
-    expect(fake.execed).toContainEqual({ command: 'mkfifo', args: ['-m', '600', '/run/user/1000/gamehub/Friday.console'] })
+    expect(fake.execed).toContainEqual({ command: 'mkfifo', args: ['-m', '600', '/run/user/1000/kestrels-nest/Friday.console'] })
   })
 
   it("leaves the memory alone when the server's own setting is used", async () => {
@@ -172,14 +172,14 @@ describe('starting it', () => {
 
 describe('its console', () => {
   it("types a command into the server's pipe, one line", async () => {
-    fake.fifos.add('/run/user/1000/gamehub/Friday.console')
+    fake.fifos.add('/run/user/1000/kestrels-nest/Friday.console')
     expect(await linux.sendConsoleCommand('Friday', 'servermsg "hi"\nquit')).toBe(true)
     expect(fake.written.map(w => w.text)).toEqual(['servermsg "hi" quit\n'])
-    expect(fake.opened[fake.opened.length - 1]).toEqual({ path: '/run/user/1000/gamehub/Friday.console', flags: 1 | 2048 })
+    expect(fake.opened[fake.opened.length - 1]).toEqual({ path: '/run/user/1000/kestrels-nest/Friday.console', flags: 1 | 2048 })
   })
 
   it("won't use a pipe folder somebody else owns", async () => {
-    fake.fifos.add('/run/user/1000/gamehub/Friday.console')
+    fake.fifos.add('/run/user/1000/kestrels-nest/Friday.console')
     fake.dirUid = 0
     expect(await linux.sendConsoleCommand('Friday', 'quit')).toBe(false)
     expect(fake.written).toEqual([])

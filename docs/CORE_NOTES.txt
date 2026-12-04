@@ -22,7 +22,7 @@ Core agent progress log (branch `core`)
   working (and stays tested) for the coming product rename.
 - Contract + registry: shared/games/types.ts (three faces: descriptor / GameMain / GameUi),
   games/index.ts, games/main.ts, games/ui.ts, games/preload.ts. Config schema engine with
-  ini/kv/json codecs, share codes (GH1.<deflate+base64url>.<sha256>), appmanifest and
+  ini/kv/json codecs, share codes (KN1.<deflate+base64url>.<sha256>), appmanifest and
   libraryfolders parsing. SteamCMD's generic half moved to core/main/steam/steamcmd.ts.
 - Process supervisor (no shell, stdout + log tailing, ready/crash lines, graceful stop then
   kill tree by PID) with tests on real node child processes; supervisedController turns a
@@ -154,7 +154,7 @@ Core Thunderstore provider; Lethal Company and R.E.P.O. (branch `thunderstore-ga
 - Linux: no native build; client 'proton', mods 'unsupported' until the CompatFix
   'proton-mod-loader' is on (gives 'proton'). The fix writes "winhttp"="native,builtin" under
   [Software\Wine\DllOverrides] in steamapps/compatdata/<appid>/pfx/user.reg: only with the game
-  closed, only when the prefix exists, a backup user.reg.gamehub-backup once, the previous value
+  closed, only when the prefix exists, a backup user.reg.kestrels-nest-backup once, the previous value
   remembered in <game data>/proton-fix.json; undo restores exactly that and leaves a value the
   user changed since alone. The manual way (Steam launch option WINEDLLOVERRIDES="winhttp=n,b"
   %command%, or protontricks winecfg) is shown on the fix card and the Play tab.

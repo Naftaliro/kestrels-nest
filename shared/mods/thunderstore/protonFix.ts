@@ -119,7 +119,7 @@ export function protonFixFor(gameName: string, appId: number) {
     explanation: `Mods don't normally load under Proton: Wine uses its own copy of winhttp.dll, the file the mod loader starts from, so BepInEx never runs. Our fix tells this game's own Proton setup to use the mod loader's copy first.`,
     status: 'experimental' as const,
     changes: [
-      `Adds one line, "winhttp"="native,builtin", under [Software\\Wine\\DllOverrides] in ${gameName}'s Proton prefix (steamapps/compatdata/${appId}/pfx/user.reg). The file as it was is kept next to it (user.reg.gamehub-backup).`,
+      `Adds one line, "winhttp"="native,builtin", under [Software\\Wine\\DllOverrides] in ${gameName}'s Proton prefix (steamapps/compatdata/${appId}/pfx/user.reg). The file as it was is kept next to it (user.reg.kestrels-nest-backup).`,
       `Only while ${gameName} is closed, and only once it has run through Proton at least once (that makes the prefix). Steam's own files are never changed.`,
       ...manualSteps(gameName, appId).map((s, i) => (i === 0 ? `To do it yourself instead: ${s}` : s)),
     ],

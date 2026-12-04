@@ -37,7 +37,7 @@ export interface SettingDef {
   advanced?: boolean
   /** Never shown in plain text, never in share codes or diagnostics. */
   secret?: boolean
-  /** gamehub sets it itself (REST API on, admin password, ports); shown read-only. */
+  /** the app sets it itself (REST API on, admin password, ports); shown read-only. */
   managed?: boolean
   /** In the file but does nothing on a dedicated server (left out of the form, kept in the file). */
   unused?: string
