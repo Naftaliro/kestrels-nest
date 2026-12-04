@@ -57,6 +57,15 @@ describe('installing a server from its template', () => {
     expect(r.message).toMatch(/needs about 6 GB/)
     expect(runs).toEqual([])
   })
+  it('passes a beta branch to app_update when asked, and none otherwise', async () => {
+    const { d, runs } = deps()
+    expect((await installSteamServer(T, os, dir, d, { branchArgs: ['-beta', 'v2.6'] })).success).toBe(true)
+    const args = runs[0].join(' ')
+    expect(args).toContain('+app_update 2394010 -beta v2.6')
+    const plain = deps()
+    await installSteamServer(T, os, dir, plain.d)
+    expect(plain.runs[0]).not.toContain('-beta')
+  })
   it('turns a failure into plain words', async () => {
     const { d } = deps({ lines: ["Error! App '2394010' state is 0x202 after update job."], code: 8 })
     expect((await installSteamServer(T, os, dir, d)).message).toMatch(/free space/)
