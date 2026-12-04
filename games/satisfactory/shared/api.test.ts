@@ -93,6 +93,14 @@ describe('ensureAdmin: claim on first start, then sign in', () => {
     expect(f.sent.map(s => s.fn)).toEqual(['VerifyAuthenticationToken'])
   })
 
+  it('1.2.5 answers VerifyAuthenticationToken with missing_params: an admin-only read decides', async () => {
+    const ok = fake((fn) => fn === 'VerifyAuthenticationToken' ? json(400, { errorCode: 'missing_params' }) : json(200, { data: { serverOptions: {}, pendingServerOptions: {} } }))
+    expect(await createSatisfactoryApi({ transport: ok.transport, token: () => 't' }).verifyToken()).toBe(true)
+    expect(ok.sent.map(x => x.fn)).toEqual(['VerifyAuthenticationToken', 'GetServerOptions'])
+    const no = fake((fn) => fn === 'VerifyAuthenticationToken' ? json(400, { errorCode: 'missing_params' }) : json(403, { errorCode: 'insufficient_scope' }))
+    expect(await createSatisfactoryApi({ transport: no.transport, token: () => 't' }).verifyToken()).toBe(false)
+  })
+
   it('signs in with the password when the token stopped working and the server is claimed', async () => {
     const f = fake((fn) => fn === 'VerifyAuthenticationToken' ? json(401, { errorCode: 'invalid_token' })
       : fn === 'PasswordlessLogin' ? json(200, { errorCode: 'passwordless_login_not_possible' })

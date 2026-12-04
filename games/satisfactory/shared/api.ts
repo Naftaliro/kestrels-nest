@@ -192,6 +192,11 @@ export function createSatisfactoryApi(o: { transport: SfTransport; token?: () =>
     verifyToken: async () => {
       try { await call('VerifyAuthenticationToken'); return true } catch (e) {
         if (e instanceof SfApiError && e.kind === 'auth') return false
+        if (!(e instanceof SfApiError && e.code === 'missing_params')) throw e
+      }
+      // 1.2.5 answers VerifyAuthenticationToken with missing_params: an admin-only read instead
+      try { await call('GetServerOptions'); return true } catch (e) {
+        if (e instanceof SfApiError && e.kind === 'auth') return false
         throw e
       }
     },

@@ -5,8 +5,11 @@
 //
 //   LogServer: Display: Server API listening on 127.0.0.1:7777          the API is up (ready)
 //   LogServer: Warning: SHA256:hJ2CVWxk...=                             its certificate's fingerprint
-//   LogServer: Display: Server startup time elapsed and saving/level loading is done ...  (joinable once
-//                                                                       the real map is loading)
+//   LogGlobalStatus: UEngine::LoadMap Load map complete /Game/FactoryGame/Map/GameLevel01/Persistent_Level
+//                                                                       the world is up (log file only): joinable
+//   LogServer: Display: Server startup time elapsed and saving/level loading is done ...  (stdout too; also
+//                                                                       printed for the entry map, and not
+//                                                                       after a world made through the API)
 //   LogServer: Display: Shutting down the server as per Remote Request from Admin at (127.0.0.1)
 //   LogNet: Join succeeded: <player>                                    (log file only; UE's own line)
 //
@@ -20,6 +23,7 @@ export const READY_PATTERN = /LogServer: Display: Server API listening on/
 const FINGERPRINT = /LogServer: Warning: SHA256:([A-Za-z0-9+/=]{40,64})\s*$/
 const LISTENING = /Server API listening on '?([0-9.:\[\]a-fA-F]+):(\d+)'?/
 const WORLD_LOADED = /saving\/level loading is done/
+const WORLD_MAP_LOADED = /Load map complete \/Game\/FactoryGame\/Map\/GameLevel01\/Persistent_Level/
 // the real map (a server without a world yet sits on a small entry map, and says "loading is done" for that too)
 const WORLD_MAP = /\/Game\/FactoryGame\/Map\/GameLevel01\/Persistent_Level/
 const JOIN = /LogNet: Join succeeded: (.+?)\s*$/
@@ -57,7 +61,7 @@ export class SatisfactoryLogTracker {
       if (!this.apiUp) { this.apiUp = true; out.push({ kind: 'ready' }) }
     }
     if (WORLD_MAP.test(line)) this.inWorld = true
-    if (WORLD_LOADED.test(line) && this.inWorld && !this.worldLoaded) { this.worldLoaded = true; out.push({ kind: 'joinable' }) }
+    if ((WORLD_MAP_LOADED.test(line) || (WORLD_LOADED.test(line) && this.inWorld)) && !this.worldLoaded) { this.worldLoaded = true; out.push({ kind: 'joinable' }) }
     if (REMOTE_SHUTDOWN.test(line)) this.remoteShutdown = true
     const j = line.match(JOIN)
     if (j) {

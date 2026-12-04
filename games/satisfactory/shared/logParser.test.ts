@@ -53,3 +53,19 @@ describe('the log file (timestamped lines)', () => {
     expect(t.feed('LogNet: Warning: Could not create socket for bind address 127.0.0.1, got error SE_EADDRINUSE')[0]).toMatchObject({ kind: 'problem' })
   })
 })
+
+// the log file of a real start where the app made the world through the API (key lines only):
+// no "loading is done" line at all, so joinable comes from the map load
+const LOGFILE = readFileSync(join(__dirname, 'fixtures', 'server-logfile-1.2.5.txt'), 'utf8').split(/\r?\n/).filter(Boolean)
+
+describe('the real log file of a new world made through the API', () => {
+  it('is joinable once the world map has loaded, not at the entry map', () => {
+    const t = new SatisfactoryLogTracker()
+    const entry = LOGFILE.findIndex(l => /Load map complete \/Game\/FactoryGame\/Map\/DedicatedserverEntry/.test(l))
+    expect(LOGFILE.slice(0, entry + 1).flatMap(l => t.feed(l)).some(e => e.kind === 'joinable')).toBe(false)
+    const rest = LOGFILE.slice(entry + 1).flatMap(l => t.feed(l))
+    expect(rest.filter(e => e.kind === 'joinable')).toHaveLength(1)
+    expect(t.fingerprint).toBe('p0dyiaASMYSBGBmYVteJu99juakjT1cSpmxMxAsCHsI=')
+    expect(t.problems).toEqual([])
+  })
+})
