@@ -4,6 +4,7 @@
 
 import type { GameDescriptor } from '../../shared/games/types'
 import { SERVER_FORM } from './shared/coreSchemas'
+import { VALHEIM_LISTING } from './shared/listing'
 
 export const valheimGame: GameDescriptor = {
   id: 'valheim',
@@ -29,6 +30,7 @@ export const valheimGame: GameDescriptor = {
       { port: 2456, protocol: 'udp', purpose: 'Game', public: true },
       { port: 2457, protocol: 'udp', purpose: 'Steam query', public: true },
     ],
+    listing: VALHEIM_LISTING,
   },
   mods: { sources: ['thunderstore'], loader: { id: 'bepinex', name: 'BepInEx' } },
   // the server's settings (Valheim has none on disk: the app keeps them as JSON and starts the

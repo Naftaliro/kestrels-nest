@@ -28,7 +28,17 @@ export const dstGame: GameDescriptor = {
     markers: { win32: ['bin64/dontstarve_steam_x64.exe'], linux: ['bin64/dontstarve_steam_x64'] },
     serverMarkers: { win32: ['bin64/dontstarve_dedicated_server_nullrenderer_x64.exe'], linux: ['bin64/dontstarve_dedicated_server_nullrenderer_x64'] },
   },
-  server: { defaultPorts: DST_SERVER_TEMPLATE.ports },
+  server: {
+    defaultPorts: DST_SERVER_TEMPLATE.ports,
+    // Klei's guide: "An online server will appear in the server browser as long as it is not
+    // configured to be LAN only." There's no unlisted online server (docs/DST.md, Public listing)
+    listing: {
+      kind: 'always',
+      setting: 'none (lan_only_cluster / offline_cluster only make it a home-network server)',
+      friendsJoin: 'Friends find it by name in Browse Games (a share code tells them the name), or type c_connect with your address in the console, and the password.',
+      why: "Don't Starve Together puts every online server in its server browser: there's no way to hide one. Set a join password so only friends get in. \"Only my home network\" servers aren't listed, but nobody outside your home can join them.",
+    },
+  },
   mods: { sources: ['workshop'] },
   configs: {
     files: [

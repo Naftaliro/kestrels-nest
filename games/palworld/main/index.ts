@@ -27,6 +27,8 @@ import { modState, setModEnabled, setAllMods, workshopItems, addWorkshopItem, re
 import { listCoopWorlds, planImport, runImport } from './coop'
 import { exportBundle, importBundle, previewLines, friendPasswordKey } from './share'
 import { redactArgs } from './redact'
+import { palworldConsoleFriends } from '../shared/listing'
+import { asVisibility } from '../../../shared/games/listing'
 
 // servers running now (the supervisor's states, as the provider's hook sees them)
 const running = new Set<string>()
@@ -137,7 +139,9 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     const s = createServer(ctx(), {
       name, installDir: dir,
       ...(Number.isInteger(i.players) ? { players: i.players as number } : {}),
-      ...(typeof i.consoleFriends === 'boolean' ? { consoleFriends: i.consoleFriends } : {}),
+      // "Who can find this server?": only "everyone" makes it a community server (-publiclobby).
+      // consoleFriends (the older name for the same thing) still works for old callers
+      consoleFriends: typeof i.consoleFriends === 'boolean' && i.visibility === undefined ? i.consoleFriends : palworldConsoleFriends(asVisibility(i.visibility)),
     }, id)
     // the admin password is made now and kept by the app; the join password goes into the settings file
     const password = typeof i.password === 'string' ? i.password.replace(/"/g, '').slice(0, 64) : ''

@@ -32,7 +32,15 @@ export const satisfactoryGame: GameDescriptor = {
     markers: { win32: ['FactoryGameSteam.exe', 'FactoryGame.exe'], linux: ['FactoryGameSteam.exe', 'FactoryGame.exe'] },
     serverMarkers: { win32: ['FactoryServer.exe'], linux: ['FactoryServer.sh'] },
   },
-  server: { defaultPorts: SATISFACTORY_SERVER_TEMPLATE.ports },
+  server: {
+    defaultPorts: SATISFACTORY_SERVER_TEMPLATE.ports,
+    // the game has no public list: players add a server by address in its Server Manager
+    listing: {
+      kind: 'none',
+      friendsJoin: "Friends add your server by its address in the game's Server Manager (a share code tells them the address), and the join password.",
+      why: 'Satisfactory has no public server list: only people you give your address to can find it (Server Manager, Add Server).',
+    },
+  },
   mods: { sources: ['custom'] },
   configs: {
     files: [

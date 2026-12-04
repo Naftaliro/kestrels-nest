@@ -19,6 +19,8 @@ import { BEPINEX_PACK_FULL_NAME, PERMISSION_LIST_FILES } from '../shared/constan
 import { checkServerInstall, clientSaveDirCandidates } from '../shared/platform'
 import { serverPorts, redactArgs } from '../shared/serverArgs'
 import { publicView, isServerId } from '../shared/storedServer'
+import { valheimPublic } from '../shared/listing'
+import { asVisibility } from '../../../shared/games/listing'
 import { parseDependencyString } from '../shared/thunderstore'
 import { parsePermissionList, serializePermissionList, emptyPermissionList, setIds, listIds, normalizePlatformId } from '../shared/permissionLists'
 import { importProfileCode, exportProfileCode, isProfileKey, type ProfileHttp } from '../shared/r2modmanProfile'
@@ -243,6 +245,8 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     const s = createServer(ctx(), {
       ...(typeof i.name === 'string' ? { name: i.name.trim() } : {}), ...(typeof i.world === 'string' ? { world: i.world.trim() } : {}),
       ...(typeof i.password === 'string' ? { password: i.password } : {}), ...(typeof i.crossplay === 'boolean' ? { crossplay: i.crossplay } : {}),
+      // "Who can find this server?": only "everyone" lists it (-public 1)
+      public: valheimPublic(asVisibility(i.visibility)),
       ...(typeof i.installDir === 'string' && i.installDir.trim() ? { installDir: checkedInstallDir(ctx(), i.installDir.trim()) } : {}),
       ...(i.preset && typeof i.preset === 'string' && i.preset !== 'normal' ? { modifierMode: 'apply' as const, preset: i.preset as never } : {}),
     })

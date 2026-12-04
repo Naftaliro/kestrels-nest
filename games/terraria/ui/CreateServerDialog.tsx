@@ -4,6 +4,8 @@
 import { useState } from 'react'
 import { Server, Sparkles, Puzzle } from 'lucide-react'
 import { Button, Details, Dialog, Field, Segmented, inputClass, toast } from '../../../core/ui/ds'
+import { ServerListingNote } from '../../../core/ui/game/ServerListing'
+import { terrariaGame } from '../module'
 import type { NewWorldOptions } from '../shared/worldGen'
 import type { Variant } from '../shared/constants'
 import { call, hub } from './api'
@@ -58,6 +60,7 @@ export default function CreateServerDialog() {
         <Field label="Server name" htmlFor="tr-name" error={tried ? problems.name : undefined}>
           <input id="tr-name" className={inputClass()} value={name} onChange={e => setName(e.target.value)} maxLength={64} />
         </Field>
+        <ServerListingNote listing={terrariaGame.server?.listing} />
         <div>
           <p className="text-sm font-medium text-hub-subtext mb-1.5">World</p>
           <Segmented<'new' | 'existing'> label="World" size="sm" value={mode} onChange={setMode} options={[{ id: 'new', label: 'Make a new world' }, { id: 'existing', label: 'Use a world I have' }]} />

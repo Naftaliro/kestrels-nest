@@ -3,6 +3,7 @@
 // The main and UI sides of each game are registered in games/main.ts and games/ui.ts.
 
 import type { Capability, CompatFix, GameDescriptor, HostPlatform, SupportArea, SupportLevel } from '../shared/games/types'
+import { listingProblems } from '../shared/games/listing'
 import { pzGame } from './pz/module'
 import { valheimGame } from './valheim/module'
 import { palworldGame } from './palworld/module'
@@ -52,6 +53,7 @@ export function descriptorProblems(g: GameDescriptor): string[] {
   if (!g.capabilities.length) p.push(`${g.id}: no capabilities`)
   if (new Set(g.capabilities).size !== g.capabilities.length) p.push(`${g.id}: a capability is listed twice`)
   if (g.capabilities.includes('server') && !g.server?.defaultPorts.length && g.status === 'ready') p.push(`${g.id}: a server game needs its default ports`)
+  if (g.capabilities.includes('server') && g.status === 'ready') p.push(...listingProblems(g.id, g.server?.listing))
   if (g.capabilities.includes('configs') && g.status === 'ready' && !g.configs?.files.length) p.push(`${g.id}: configs capability without config files`)
   for (const f of g.configs?.files || []) {
     if (!/^[A-Za-z0-9_.-]{1,64}$/.test(f.id)) p.push(`${g.id}: config file id ${f.id} isn't usable`)

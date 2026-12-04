@@ -3,6 +3,7 @@
 
 import type { GameDescriptor } from '../../shared/games/types'
 import { PZ_SERVER_INI_SCHEMA } from './shared/serverIniSchema'
+import { PZ_LISTING } from './shared/listing'
 
 export const pzGame: GameDescriptor = {
   id: 'pz',
@@ -37,6 +38,7 @@ export const pzGame: GameDescriptor = {
       { port: 16262, protocol: 'udp', purpose: 'Game (second port)', public: true },
       { port: 27015, protocol: 'tcp', purpose: 'RCON (stays closed to the internet)' },
     ],
+    listing: PZ_LISTING,
   },
   mods: { sources: ['workshop', 'local'] },
   configs: {

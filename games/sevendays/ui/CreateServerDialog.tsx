@@ -5,6 +5,10 @@
 import { useState } from 'react'
 import { Server } from 'lucide-react'
 import { Button, Details, Dialog, Field, inputClass, toast } from '../../../core/ui/ds'
+import { ServerListingChoice } from '../../../core/ui/game/ServerListing'
+import { DEFAULT_VISIBILITY } from '../../../shared/games/listing'
+import type { ServerVisibility } from '../../../shared/games/types'
+import { sevenDaysGame } from '../module'
 import { DIFFICULTY_PRESETS } from '../shared/sandbox'
 import { call, hub } from './api'
 import { useSeven, installServer } from './store'
@@ -20,6 +24,7 @@ export default function CreateServerDialog() {
   const { creating, closeCreate, defaultInstallRoot, refresh, select, servers } = useSeven()
   const [name, setName] = useState('My 7 Days server')
   const [password, setPassword] = useState('')
+  const [visibility, setVisibility] = useState<ServerVisibility>(DEFAULT_VISIBILITY)
   const [maxPlayers, setMaxPlayers] = useState(8)
   const [world, setWorld] = useState('Navezgane')
   const [seed, setSeed] = useState('MyGame')
@@ -37,7 +42,7 @@ export default function CreateServerDialog() {
     if (Object.keys(problems).length) return
     setBusy(true)
     const r = await call<{ server: ServerView }>('servers:create', {
-      name, password, maxPlayers, world, ...(world === 'RWG' ? { seed } : {}), sandboxCode: codeFor(preset, customCode), branch,
+      name, password, visibility, maxPlayers, world, ...(world === 'RWG' ? { seed } : {}), sandboxCode: codeFor(preset, customCode), branch,
       ...(installDir ? { installDir } : {}),
     })
     setBusy(false)
@@ -53,9 +58,10 @@ export default function CreateServerDialog() {
     <Dialog open={creating} onClose={closeCreate} title="New 7 Days to Die server" icon={<Server size={18} />} size="lg"
       footer={<><Button variant="ghost" onClick={closeCreate}>Cancel</Button><Button variant="primary" loading={busy} onClick={create}>Create server</Button></>}>
       <form className="space-y-4" onSubmit={e => { e.preventDefault(); void create() }}>
-        <Field label="Server name" htmlFor="sd-name" error={tried ? problems.name : undefined} hint="What people see in the server list.">
+        <Field label="Server name" htmlFor="sd-name" error={tried ? problems.name : undefined} hint="What players see when they join.">
           <input id="sd-name" className={inputClass()} value={name} onChange={e => setName(e.target.value)} maxLength={64} />
         </Field>
+        <ServerListingChoice listing={sevenDaysGame.server?.listing} value={visibility} onChange={setVisibility} />
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="World" htmlFor="sd-world" hint={world === 'RWG' ? 'The server makes it the first time it starts: several minutes, and more memory.' : 'Ready to play straight away.'}>
             <select id="sd-world" className={inputClass()} value={world} onChange={e => setWorld(e.target.value)}>

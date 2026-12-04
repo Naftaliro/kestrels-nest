@@ -4,10 +4,14 @@
 // ban, a message to everyone), the admin password the app keeps, and the firewall.
 
 import { useCallback, useEffect, useState } from 'react'
-import { Server, Play, Square, RotateCw, Plus, Download, Users, Shield, KeyRound, FolderOpen, CheckCircle2, Circle, Flame, Trash2, Globe, Megaphone, AlertTriangle, Undo2, Wrench, Gamepad2, Copy, SlidersHorizontal, XCircle } from 'lucide-react'
+import { Server, Play, Square, RotateCw, Plus, Download, Users, Shield, KeyRound, FolderOpen, CheckCircle2, Circle, Flame, Trash2, Globe, Megaphone, AlertTriangle, Undo2, Wrench, Copy, SlidersHorizontal, XCircle } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
-import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, Switch, toast, problemsTone } from '../../../core/ui/ds'
+import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, toast, problemsTone } from '../../../core/ui/ds'
+import { ServerListingCard } from '../../../core/ui/game/ServerListing'
+import type { ServerVisibility } from '../../../shared/games/types'
+import { palworldGame } from '../module'
+import { palworldConsoleFriends, palworldVisibility } from '../shared/listing'
 import ConfirmDialog from '../../../core/ui/components/ConfirmDialog'
 import { call, copyText, hub, FIELD, LABEL, HELP } from './api'
 import { usePal, stateOf, installServer } from './store'
@@ -80,7 +84,7 @@ function ServerPage({ s }: { s: ServerView }) {
     <div className="space-y-4">
       <Card tone={status.tone === 'neutral' ? 'neutral' : status.tone === 'accent' ? 'accent' : status.tone}>
         <CardHeader level={2} icon={<Server size={20} />} title={s.name}
-          subtitle={<>Port <b className="text-hub-text">{s.port}</b> · up to {s.players} players{s.consoleFriends ? ' · Console friends on' : ''}{s.hasJoinPassword ? ' · Join password set' : ' · No join password'}</>}
+          subtitle={<>Port <b className="text-hub-text">{s.port}</b> · up to {s.players} players{s.consoleFriends ? ' · In the public list' : ' · Just friends'}{s.hasJoinPassword ? ' · Join password set' : ' · No join password'}</>}
           actions={<Badge tone={status.tone} dot pulse={status.pulse}>{status.label}</Badge>} />
         <p className="text-sm text-hub-subtext">{status.detail}</p>
         <ol className="flex gap-4 mt-3 flex-wrap" aria-label="Progress">
@@ -116,6 +120,7 @@ function ServerPage({ s }: { s: ServerView }) {
         <JoinCard s={s} />
         <AdminPasswordCard s={s} />
       </div>
+      <ListingCard s={s} running={on} />
 
       <div className="grid gap-4 md:grid-cols-2">
         <PlayersCard s={s} running={state === 'running'} />
@@ -205,24 +210,30 @@ function ChecksCard({ s }: { s: ServerView }) {
 }
 
 function JoinCard({ s }: { s: ServerView }) {
-  const [busy, setBusy] = useState(false)
-  const toggle = async (v: boolean) => {
-    setBusy(true)
-    const r = await call<{ note?: string }>('servers:update', s.id, { consoleFriends: v })
-    setBusy(false)
+  return (
+    <Card>
+      <CardHeader icon={<Globe size={18} />} title="How friends join" />
+      <p className="text-sm text-hub-subtext">In Palworld: <b className="text-hub-text">Join Multiplayer Game</b>, then type your address with the port at the bottom, for example <span className="font-mono text-hub-text">203.0.113.5:{s.port}</span>. On this PC or your home network, use this PC's local address. A share code fills the address in for friends.</p>
+      {s.consoleFriends && <p className="text-sm text-hub-subtext mt-2">Your server is also in the in-game community server list, so Xbox and PlayStation friends can find it there.</p>}
+    </Card>
+  )
+}
+
+// "Who can find this server?": a community server (-publiclobby) or not. Shows what it is now,
+// changes only on a click
+function ListingCard({ s, running }: { s: ServerView; running: boolean }) {
+  const change = async (v: ServerVisibility) => {
+    const r = await call<{ note?: string }>('servers:update', s.id, { consoleFriends: palworldConsoleFriends(v) })
     if (!r.success) toast({ tone: 'danger', title: "That wasn't changed", body: r.message })
     else if (r.note) toast({ tone: 'info', title: r.note })
     usePal.getState().refresh()
   }
   return (
-    <Card>
-      <CardHeader icon={<Globe size={18} />} title="How friends join" />
-      <p className="text-sm text-hub-subtext">In Palworld: <b className="text-hub-text">Join Multiplayer Game</b>, then type your address with the port at the bottom, for example <span className="font-mono text-hub-text">203.0.113.5:{s.port}</span>. On this PC or your home network, use this PC's local address. A share code fills the address in for friends.</p>
-      <Switch className="mt-4" checked={s.consoleFriends} disabled={busy} onChange={toggle}
-        label={<span className="flex items-center gap-2"><Gamepad2 size={14} aria-hidden />Let console (Xbox/PlayStation) friends join</span>}
-        description={`Off by default. ${CONSOLE_FRIENDS_HELP[0]}`} />
+    <div>
+      <ServerListingCard listing={palworldGame.server?.listing} value={palworldVisibility(s)} onChange={change}
+        footnote={running ? 'A change takes effect when the server starts again.' : undefined} />
       {s.consoleFriends && <ul className={`${HELP} list-disc pl-5 space-y-1 mt-2`}>{CONSOLE_FRIENDS_HELP.slice(1).map(t => <li key={t}>{t}</li>)}</ul>}
-    </Card>
+    </div>
   )
 }
 

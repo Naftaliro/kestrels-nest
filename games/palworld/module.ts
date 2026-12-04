@@ -7,6 +7,7 @@ import type { GameDescriptor } from '../../shared/games/types'
 import { SETTINGS_SCHEMA } from './shared/configSchema'
 import { PALWORLD_CLIENT_APP_ID, PALWORLD_SERVER_APP_ID } from './shared/constants'
 import { PALWORLD_SERVER_TEMPLATE } from './shared/serverTemplate'
+import { PALWORLD_LISTING } from './shared/listing'
 
 export const palworldGame: GameDescriptor = {
   id: 'palworld',
@@ -31,7 +32,7 @@ export const palworldGame: GameDescriptor = {
     markers: { win32: ['Palworld.exe'], linux: ['Palworld.exe'] },
     serverMarkers: { win32: ['PalServer.exe'], linux: ['PalServer.sh'] },
   },
-  server: { defaultPorts: PALWORLD_SERVER_TEMPLATE.ports },
+  server: { defaultPorts: PALWORLD_SERVER_TEMPLATE.ports, listing: PALWORLD_LISTING },
   mods: { sources: ['workshop'] },
   configs: {
     files: [{

@@ -15,6 +15,8 @@ import { useDst, stateOf, installServer } from './store'
 import { serverStatus, milestones, players, ACCESS_CHOICES } from './logic'
 import type { Access, PreStartProblem, ServerView } from './types'
 import CreateServerDialog from './CreateServerDialog'
+import { ServerListingNote } from '../../../core/ui/game/ServerListing'
+import { dstGame } from '../module'
 
 export default function ServerTab(_props: GameTabProps) {
   const { servers, loaded, selected, select, openCreate, states } = useDst()
@@ -182,6 +184,7 @@ function WhoCard({ s, running }: { s: ServerView; running: boolean }) {
         { id: 'internet', label: ACCESS_CHOICES.internet.label, description: ACCESS_CHOICES.internet.help, icon: <Globe size={16} /> },
         { id: 'home', label: ACCESS_CHOICES.home.label, description: ACCESS_CHOICES.home.help, icon: <Home size={16} /> },
       ]} />
+      {s.access === 'internet' && <ServerListingNote className="mt-3" listing={dstGame.server?.listing} showQuestion={false} />}
       <Switch className="mt-3" checked={s.caves} disabled={running || busy} onChange={v => update({ caves: v })} label={<span className="flex items-center gap-2"><Mountain size={14} aria-hidden />Caves</span>}
         description={s.worldExists ? 'Turning caves on for a world made without them adds them; turning them off keeps the caves world on disk.' : 'A second world under the surface. About twice the memory.'} />
     </Card>

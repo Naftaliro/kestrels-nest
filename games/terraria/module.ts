@@ -27,7 +27,15 @@ export const terrariaGame: GameDescriptor = {
     steamFolder: 'Terraria',
     markers: { win32: ['Terraria.exe'], linux: ['Terraria.bin.x86_64', 'Terraria'] },
   },
-  server: { defaultPorts: [{ port: DEFAULT_PORT, protocol: 'tcp', purpose: 'Players join on this port', public: true }] },
+  server: {
+    defaultPorts: [{ port: DEFAULT_PORT, protocol: 'tcp', purpose: 'Players join on this port', public: true }],
+    // vanilla and tModLoader servers have no public list (the app starts tModLoader with -nosteam)
+    listing: {
+      kind: 'none',
+      friendsJoin: 'Friends join with Multiplayer, Join via IP and your address (a share code fills it in), and the password.',
+      why: 'Terraria has no public server list: only people you give your address to can join (Multiplayer, Join via IP).',
+    },
+  },
   mods: { sources: ['workshop'], loader: { id: 'tmodloader', name: 'tModLoader' } },
   configs: {
     files: [{
