@@ -232,7 +232,7 @@ What the app does with that:
 
 ## 10. Real check (Windows, 2026-12-04)
 
-See section 12 for the run. Everything under C:\KNTest\satisfactory (fresh SteamCMD, server,
+See section 13 for the run. Everything under C:\KNTest\satisfactory (fresh SteamCMD, server,
 app data); the server listened on 127.0.0.1 only, ports 7777 and 8888. The saves went to
 `%LOCALAPPDATA%\FactoryGame` (no way around it, section 6); manifests of that folder are in
 C:\KNTest\satisfactory\manifest-*.txt.
