@@ -27,6 +27,9 @@ Environment=HOME=/var/lib/kestrels-nest
 ExecStart=/usr/bin/kestrels-nest --headless --lan
 KillMode=process
 TimeoutStopSec=150
+# Game servers stay in this service's cgroup here (there is no user manager to give them scopes
+# of their own, and no Chromium scope either). With KillMode=process only the app is signalled
+# and it stops them its own way.
 Restart=on-failure
 RestartSec=10
 # Light hardening that game servers and SteamCMD still work under
