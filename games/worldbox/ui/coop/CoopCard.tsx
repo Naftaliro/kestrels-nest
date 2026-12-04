@@ -44,8 +44,11 @@ export default function CoopCard({ nav }: { nav: GameNav }) {
   useEffect(() => {
     wireCoop()
     let alive = true
-    void call<CoopView>('coop:view').then(v => {
-      if (!alive || !v.success) return
+    // events that arrive before the first answer are kept and win over it (they are newer)
+    const early: Partial<Pick<CoopView, 'host' | 'guest'>> = {}
+    void call<CoopView>('coop:view').then(r => {
+      if (!alive || !r.success) return
+      const v = { ...r, ...early }
       setView(v)
       if (v.guest.state === 'joined' || (v.pending && !v.host.hosting)) setTab('join')
     })
@@ -53,8 +56,9 @@ export default function CoopCard({ nav }: { nav: GameNav }) {
     void loadWorld('host')
     void loadWorld('guest')
     const offs = [
-      listen('coop:host', (h: HostStatus) => setView(s => (s ? { ...s, host: h } : s))),
+      listen('coop:host', (h: HostStatus) => { early.host = h; setView(s => (s ? { ...s, host: h } : s)) }),
       listen('coop:guest', (g: GuestStatus) => {
+        early.guest = g
         setView(s => (s ? { ...s, guest: g } : s))
         if (g.state === 'idle') resetWorld('guest')
       }),
@@ -193,7 +197,7 @@ function HostChoices({ view, busy, onStart }: { view: CoopView; busy: boolean; o
       <Details label="More choices">
         <div className="space-y-3 pt-2">
           <Field label="Port" hint={`The TCP port this app listens on while you host (${s.reach === 'pc' ? 'on this PC only' : 'on your home network'}). 27780 unless something else uses it.`}>
-            {id => <input id={id} className={inputClass('h-10 w-32 font-mono')} inputMode="numeric" value={port} onChange={e => { const t = e.target.value.replace(/\D/g, '').slice(0, 5); setPort(t); set('port', Number(t) || 0) }} />}
+            {id => <div className="w-32"><input id={id} className={inputClass('h-10 font-mono')} inputMode="numeric" value={port} onChange={e => { const t = e.target.value.replace(/\D/g, '').slice(0, 5); setPort(t); set('port', Number(t) || 0) }} /></div>}
           </Field>
           <label className="flex items-start gap-3 text-sm text-hub-text cursor-pointer min-h-[40px]">
             <input type="checkbox" className="w-4 h-4 mt-0.5 accent-[#cba6f7]" checked={s.reach === 'all'} onChange={e => set('reach', e.target.checked ? 'all' : 'lan')} />
@@ -279,10 +283,12 @@ function Guests({ h }: { h: HostStatus }) {
           <li key={g.id} className="flex items-center gap-2 text-sm">
             <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: g.color }} aria-hidden />
             <span className="flex-1 min-w-0 truncate text-hub-text" title={g.addr}>{g.name}</span>
-            <select aria-label={`What ${g.name} may do`} className={inputClass('h-8 w-28 flex-none px-2 text-xs')} value={g.level}
-              onChange={e => void call('coop:host:setLevel', g.id, e.target.value)}>
-              {LEVELS.map(l => <option key={l.id} value={l.id} title={l.about}>{l.label}</option>)}
-            </select>
+            <div className="w-28 flex-none">
+              <select aria-label={`What ${g.name} may do`} className={inputClass('h-8 px-2 text-xs')} value={g.level}
+                onChange={e => void call('coop:host:setLevel', g.id, e.target.value)}>
+                {LEVELS.map(l => <option key={l.id} value={l.id} title={l.about}>{l.label}</option>)}
+              </select>
+            </div>
             <Button size="sm" variant="ghost" aria-label={`Remove ${g.name}`} title={`Remove ${g.name}`} icon={<UserX size={14} />} onClick={() => void call('coop:host:kick', g.id)} />
           </li>
         ))}
@@ -330,7 +336,7 @@ function JoinPanel({ view, lines }: { view: CoopView; lines: Line[] }) {
         )}
       </Field>
       <Field label="Your name" hint="What the host and other guests see.">
-        {id => <input id={id} className={inputClass('h-10 w-64')} value={name} maxLength={24} placeholder="Guest" onChange={e => setName(e.target.value)} />}
+        {id => <div className="w-64"><input id={id} className={inputClass('h-10')} value={name} maxLength={24} placeholder="Guest" onChange={e => setName(e.target.value)} /></div>}
       </Field>
       <div className="flex items-center gap-3">
         <Button variant="primary" icon={<Users size={16} />} loading={connecting} disabled={!code.trim()} onClick={join}>Join</Button>

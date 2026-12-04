@@ -169,9 +169,11 @@ export function registerCoopIpc(ipc: GameIpcMain, ctx: CoreContext, deps: CoopDe
     try { const r = await fn(...a); return ok((r ?? {}) as object) } catch (e) { return fail(e) }
   }
 
-  ipc.handle('coop:view', wrap(async () => ({
-    host: h.getStatus(), guest: guest.status, settings: settings(), pending, mod: await deps.modState().catch(() => ({ installed: false, on: false })),
-  })))
+  ipc.handle('coop:view', wrap(async () => {
+    // the slow part first, so the status below is the latest (events sent meanwhile come before this answer)
+    const mod = await deps.modState().catch(() => ({ installed: false, on: false }))
+    return { host: h.getStatus(), guest: guest.status, settings: settings(), pending, mod }
+  }))
   // the co-op screen is open: follow the game and send the live map (off again when it closes)
   ipc.handle('coop:watch', wrap(async (on: unknown) => {
     watching = on === true
@@ -226,7 +228,8 @@ export function registerCoopIpc(ipc: GameIpcMain, ctx: CoreContext, deps: CoopDe
     const r = await inviteFromCode(String(code ?? ''))
     if (!r.ok) throw new Error(r.error)
     const n = cleanName(name, '')
-    if (n) saveCoopSettings(ctx.dataDir, { name: n })
+    // remembered for next time; not while hosting, where the same name is the host's own
+    if (n && !h.getStatus().hosting) saveCoopSettings(ctx.dataDir, { name: n })
     if (pending?.code === r.code) { pending = null; send('coop:pending', null) }
     const st = await guest.join(r.invite, n || settings().name || 'Guest')
     if (st.state !== 'joined') throw new Error(st.message || "Couldn't join.")
