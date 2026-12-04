@@ -10,8 +10,9 @@ import { repoUi } from './repo/ui'
 import { terrariaUi } from './terraria/ui'
 import { worldboxUi } from './worldbox/ui'
 import { sevenDaysUi } from './sevendays/ui'
+import { satisfactoryUi } from './satisfactory/ui'
 
-export const GAME_UIS: readonly GameUi[] = [pzUi, valheimUi, palworldUi, lethalCompanyUi, repoUi, terrariaUi, worldboxUi, sevenDaysUi]
+export const GAME_UIS: readonly GameUi[] = [pzUi, valheimUi, palworldUi, lethalCompanyUi, repoUi, terrariaUi, worldboxUi, sevenDaysUi, satisfactoryUi]
 
 export function gameUi(id: string): GameUi | undefined {
   return GAME_UIS.find(g => g.id === id)

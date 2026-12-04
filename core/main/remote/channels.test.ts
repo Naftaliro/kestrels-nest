@@ -99,7 +99,8 @@ describe('remote channel rules', () => {
   })
 
   it('lists every channel in docs/HEADLESS.md', () => {
-    const doc = readFileSync(DOC, 'utf-8')
+    // a Windows checkout may have CRLF line endings (git autocrlf): compare the text, not the endings
+    const doc = readFileSync(DOC, 'utf-8').replace(/\r\n/g, '\n')
     const a = doc.indexOf(BEGIN)
     const b = doc.indexOf(END)
     expect(a, 'docs/HEADLESS.md needs the channel-table markers').toBeGreaterThan(-1)

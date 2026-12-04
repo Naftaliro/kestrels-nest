@@ -10,5 +10,6 @@ import { repoMain } from './repo/main'
 import { terrariaMain } from './terraria/main'
 import { worldboxMain } from './worldbox/main'
 import { sevenDaysMain } from './sevendays/main'
+import { satisfactoryMain } from './satisfactory/main'
 
-export const GAME_MAINS: readonly GameMain[] = [pzMain, valheimMain, palworldMain, lethalCompanyMain, repoMain, terrariaMain, worldboxMain, sevenDaysMain]
+export const GAME_MAINS: readonly GameMain[] = [pzMain, valheimMain, palworldMain, lethalCompanyMain, repoMain, terrariaMain, worldboxMain, sevenDaysMain, satisfactoryMain]

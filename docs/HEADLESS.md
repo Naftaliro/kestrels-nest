@@ -358,6 +358,74 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `game:repo:saves:openFolder` | deny | opens a folder in the host's file manager: desktop only |
 | `game:repo:saves:restore` | allow | snapshots inside the app's own folders, named by id |
 | `game:repo:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
+| `game:satisfactory:mods:add` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:satisfactory:mods:info` | allow | reads app or game state, no side effects outside the app |
+| `game:satisfactory:mods:remove` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:satisfactory:mods:search` | allow | reads app or game state, no side effects outside the app |
+| `game:satisfactory:mods:state` | allow | reads app or game state, no side effects outside the app |
+| `game:satisfactory:mods:undo` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:satisfactory:mods:update` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:satisfactory:play:copyFriendPassword` | allow | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
+| `game:satisfactory:play:info` | allow | reads app or game state, no side effects outside the app |
+| `game:satisfactory:saves:delete` | allow | snapshots inside the app's own folders, named by id |
+| `game:satisfactory:saves:download` | deny | asks where to save the file with the host's file picker: desktop only |
+| `game:satisfactory:saves:list` | allow | reads app or game state, no side effects outside the app |
+| `game:satisfactory:saves:restore` | allow | snapshots inside the app's own folders, named by id |
+| `game:satisfactory:saves:saveNow` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:satisfactory:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
+| `game:satisfactory:saves:upload` | deny | takes a save file from the host's file picker: desktop only |
+| `game:satisfactory:servers:checks` | allow | reads app or game state, no side effects outside the app |
+| `game:satisfactory:servers:commandLine` | allow | the start command with passwords redacted |
+| `game:satisfactory:servers:create` | allow | installDir is only the default, an existing server's, inside the servers folder or a picked folder (checkedInstallDir); a browser can't pick |
+| `game:satisfactory:servers:delete` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:satisfactory:servers:install` | allow | SteamCMD into the server's own folder |
+| `game:satisfactory:servers:list` | allow | reads app or game state, no side effects outside the app |
+| `game:satisfactory:servers:live` | allow | reads app or game state, no side effects outside the app |
+| `game:satisfactory:servers:log` | allow | reads app or game state, no side effects outside the app |
+| `game:satisfactory:servers:openFolder` | deny | opens a folder in the host's file manager: desktop only |
+| `game:satisfactory:servers:restart` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:satisfactory:servers:retrySignIn` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:satisfactory:servers:setAdminPassword` | allow | sets a server's admin password (kept in the host's secrets, never sent back) |
+| `game:satisfactory:servers:setJoinPassword` | allow | sets a server's join password (kept in the host's secrets, never sent back) |
+| `game:satisfactory:servers:start` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:satisfactory:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:satisfactory:servers:trustCertificate` | allow | trusts the new certificate of a running server the app set up, named by id |
+| `game:satisfactory:servers:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:satisfactory:settings:apply` | allow | config files the game declares, named by id; secrets stay masked |
+| `game:satisfactory:settings:get` | allow | reads app or game state, no side effects outside the app |
+| `game:sevendays:admin:ban` | allow | bans a player through the server's admin console |
+| `game:sevendays:admin:kick` | allow | kicks a player through the server's admin console |
+| `game:sevendays:admin:save` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:sevendays:admin:say` | allow | a message to the players through the server's admin console |
+| `game:sevendays:mods:install` | deny | installs a mod picked with the host's file picker (mods:pick, desktop only) |
+| `game:sevendays:mods:list` | allow | reads app or game state, no side effects outside the app |
+| `game:sevendays:mods:openClientFolder` | deny | opens a folder in the host's file manager: desktop only |
+| `game:sevendays:mods:pick` | deny | file picker on the host's screen: desktop only, and a browser must never name its own paths |
+| `game:sevendays:mods:remove` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:sevendays:mods:setEac` | allow | turns the server's anti-cheat setting on or off, named by id |
+| `game:sevendays:mods:toggle` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:sevendays:mods:undo` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:sevendays:play:copyFriendPassword` | allow | only says which stored key holds a friend's password (copying it is hub:secrets:copy, denied) |
+| `game:sevendays:play:info` | allow | reads app or game state, no side effects outside the app |
+| `game:sevendays:sandbox:read` | allow | reads app or game state, no side effects outside the app |
+| `game:sevendays:saves:delete` | allow | snapshots inside the app's own folders, named by id |
+| `game:sevendays:saves:list` | allow | reads app or game state, no side effects outside the app |
+| `game:sevendays:saves:restore` | allow | snapshots inside the app's own folders, named by id |
+| `game:sevendays:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
+| `game:sevendays:servers:checks` | allow | reads app or game state, no side effects outside the app |
+| `game:sevendays:servers:commandLine` | allow | the start command with passwords redacted |
+| `game:sevendays:servers:create` | allow | installDir and dataDir are only the defaults, an existing server's, inside the servers folder or a picked folder (checkedDir); a browser can't pick |
+| `game:sevendays:servers:delete` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:sevendays:servers:install` | allow | SteamCMD into the server's own folder |
+| `game:sevendays:servers:list` | allow | reads app or game state, no side effects outside the app |
+| `game:sevendays:servers:live` | allow | reads app or game state, no side effects outside the app |
+| `game:sevendays:servers:log` | allow | reads app or game state, no side effects outside the app |
+| `game:sevendays:servers:openFolder` | deny | opens a folder in the host's file manager: desktop only |
+| `game:sevendays:servers:restart` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:sevendays:servers:setGame` | allow | game settings (world, difficulty, name) for a server named by id, checked like the form |
+| `game:sevendays:servers:start` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:sevendays:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
+| `game:sevendays:servers:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
 | `game:terraria:mods:add` | allow | Workshop ids (digits only) downloaded with SteamCMD |
 | `game:terraria:mods:client` | allow | reads app or game state, no side effects outside the app |
 | `game:terraria:mods:clientRestore` | allow | puts the host's tModLoader client mods back from the app's backup |

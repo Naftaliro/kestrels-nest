@@ -523,3 +523,13 @@ file is missing, as in tests). The game's own design, Studio coexistence and the
   through to `app_update` (the core's `installAppWith` already took it).
 - `games/sevendays`: a `SupervisedServer` with an `adminApi` over the game's telnet console (no
   HTTP), log file followed with `logFiles`, a data folder per server outside the program install.
+## Satisfactory: a server run through its HTTPS API (branch `satisfactory`)
+
+- **Pinned HTTPS** (`core/main/net/pinnedHttps.ts`): `pinnedRequest(url, {method, headers, body,
+  timeoutMs, maxBytes, checkCert})` for game servers with a self-signed certificate. Local and LAN
+  addresses only; the TLS check is replaced by `checkCert(cert)`, called with the certificate's
+  sha256 fingerprints (DER, SPKI DER, SPKI PEM) **before** the request is written, so nothing
+  reaches a certificate the game didn't accept. Errors are `PinnedHttpsError` with a kind
+  (not-allowed, offline, timeout, certificate, too-big). Tested with a throwaway certificate.
+- The rest is in the game: the SupervisedServer's `adminApi` claims the server, makes or loads
+  the world after "running", and stops it with SaveGame + Shutdown. No other core change.
