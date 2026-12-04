@@ -219,7 +219,7 @@ app.whenReady().then(() => {
   if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: hideToTrayOnClose, busyWork: modWorkRunning, waitForWork: modWorkIdle })
   // Linux: logout, shutdown or a plain kill (SIGTERM, SIGHUP) can't be asked, so the servers
   // save and stop, then the app quits (headless has its own, below)
-  if (!headless) stopOnSignals(() => mainWindow, runningSupervised)
+  if (!headless) stopOnSignals(runningSupervised)
 
   ipcMain.handle('network:checkUpnp', async (_event, port: unknown, publicIp: unknown) => {
     const n = Number(port)
