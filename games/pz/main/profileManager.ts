@@ -218,6 +218,25 @@ export function getProfile(id: string): ServerProfile | undefined {
   return profiles.find(p => p.id === id)
 }
 
+// Servers brought over from Knox Launcher (knoxImport.ts): added as they are, ids kept, any id
+// already here left alone. Returns the ids added
+export function addImportedProfiles(list: ServerProfile[]): string[] {
+  const profiles = loadProfiles()
+  const have = new Set(profiles.map(p => p.id))
+  const added = list.filter(p => p && typeof p.id === 'string' && !have.has(p.id))
+  if (!added.length) return []
+  saveProfiles([...profiles, ...added])
+  return added.map(p => p.id)
+}
+
+// Undo of an import: takes these servers out of the list (their files on disk stay)
+export function removeProfilesById(ids: string[]): string[] {
+  const profiles = loadProfiles()
+  const gone = profiles.filter(p => ids.includes(p.id)).map(p => p.id)
+  if (gone.length) saveProfiles(profiles.filter(p => !ids.includes(p.id)))
+  return gone
+}
+
 export function listProfiles(): ServerProfile[] {
   return loadProfiles()
 }

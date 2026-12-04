@@ -1,21 +1,26 @@
 // Where alerts keep their things, in the app's data folder:
 //   notifications.json          the settings (shared/notify/settings.ts), no links in it
-//   notification-secrets.json   the Discord webhook links by target id, encrypted with the
-//                               system's keychain when it has one (Electron safeStorage)
+//   secrets.json                the Discord webhook links by target id (notify/webhook/<id>),
+//                               in the core's secret store (core/main/security/secrets.ts):
+//                               encrypted with the system's keychain when it has one
 //   notification-history.json   the last 200 alerts, for the bell
+// Older versions kept the links in notification-secrets.json; they move over once, the first
+// time the links are read, and that file is deleted after.
 // No Electron here (the encryption is handed in), so it's tested on a temp folder.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, chmodSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, chmodSync, rmSync } from 'fs'
 import { join } from 'path'
 import { normalizeNotifySettings, type NotifySettings } from '../../../shared/notify/settings'
 import type { AlertEvent, AlertTone } from '../../../shared/notify/events'
+import type { GameSecrets } from '../../../shared/games/types'
+import { createSecretStore, type SecretCipher } from '../security/secrets'
 
-export interface SecretBox {
-  // false: links are kept as plain text (Linux without a keyring), readable only by this user
-  available(): boolean
-  encrypt(text: string): string
-  decrypt(data: string): string
-}
+// false from available(): links are kept as plain text (Linux without a keyring), in a file
+// only this user can read
+export type SecretBox = SecretCipher
+
+export const WEBHOOK_KEY_PREFIX = 'notify/webhook/'
+export const LEGACY_SECRETS_FILE = 'notification-secrets.json'
 
 export interface HistoryItem {
   id: number
@@ -64,27 +69,40 @@ export class NotifyStore {
   }
 
   // ── webhook links ──
+  private vaultCache: GameSecrets | null = null
+  private vault(): GameSecrets {
+    if (!this.vaultCache) this.vaultCache = createSecretStore(join(this.dir, 'secrets.json'), this.box)
+    return this.vaultCache
+  }
+
+  // notification-secrets.json -> the secret store, once. A link that can't be decrypted here
+  // (made on another account or machine) is dropped, as before: it has to be pasted again
+  private migrateLegacy() {
+    const legacy = this.path(LEGACY_SECRETS_FILE)
+    if (!existsSync(legacy)) return
+    const raw = readJson(legacy) as { encrypted?: boolean; items?: Record<string, unknown> } | undefined
+    const vault = this.vault()
+    for (const [id, v] of Object.entries(raw?.items || {})) {
+      if (typeof v !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || vault.get(WEBHOOK_KEY_PREFIX + id)) continue
+      let url = ''
+      try { url = raw?.encrypted ? (this.box?.available() ? this.box.decrypt(v) : '') : v } catch { /* another machine's */ }
+      if (url) vault.set(WEBHOOK_KEY_PREFIX + id, url)
+    }
+    // only once everything is in the new store (a failed write above leaves the old file for next time)
+    rmSync(legacy, { force: true })
+  }
+
   private secrets(): Record<string, string> {
     if (this.secretsCache) return this.secretsCache
-    const raw = readJson(this.path('notification-secrets.json')) as { encrypted?: boolean; items?: Record<string, unknown> } | undefined
+    try { this.migrateLegacy() } catch { /* tried again next start */ }
+    const vault = this.vault()
     const out: Record<string, string> = {}
-    for (const [id, v] of Object.entries(raw?.items || {})) {
-      if (typeof v !== 'string') continue
-      try {
-        out[id] = raw?.encrypted ? (this.box?.available() ? this.box.decrypt(v) : '') : v
-      } catch { /* encrypted on another account or machine: that link has to be pasted again */ }
-      if (!out[id]) delete out[id]
+    for (const key of vault.keys(WEBHOOK_KEY_PREFIX)) {
+      const url = vault.get(key)
+      if (url) out[key.slice(WEBHOOK_KEY_PREFIX.length)] = url
     }
     this.secretsCache = out
     return out
-  }
-
-  private saveSecrets(items: Record<string, string>) {
-    const encrypted = !!this.box?.available()
-    const stored = Object.fromEntries(Object.entries(items).map(([id, url]) => [id, encrypted ? this.box!.encrypt(url) : url]))
-    mkdirSync(this.dir, { recursive: true })
-    writeAtomic(this.path('notification-secrets.json'), JSON.stringify({ version: 1, encrypted, items: stored }, null, 2), true)
-    this.secretsCache = { ...items }
   }
 
   webhookUrl(targetId: string): string | undefined {
@@ -92,13 +110,17 @@ export class NotifyStore {
   }
 
   setWebhookUrl(targetId: string, url: string) {
-    this.saveSecrets({ ...this.secrets(), [targetId]: url })
+    const all = this.secrets()
+    mkdirSync(this.dir, { recursive: true })
+    this.vault().set(WEBHOOK_KEY_PREFIX + targetId, url)
+    this.secretsCache = { ...all, [targetId]: url }
   }
 
   removeWebhookUrl(targetId: string) {
-    const s = { ...this.secrets() }
-    delete s[targetId]
-    this.saveSecrets(s)
+    const all = { ...this.secrets() }
+    this.vault().remove(WEBHOOK_KEY_PREFIX + targetId)
+    delete all[targetId]
+    this.secretsCache = all
   }
 
   // every stored link, for scrubbing them out of diagnostics
@@ -106,7 +128,7 @@ export class NotifyStore {
     return Object.values(this.secrets())
   }
 
-  secretsEncrypted(): boolean { return !!this.box?.available() }
+  secretsEncrypted(): boolean { return this.vault().protectedByOs() }
 
   // ── history ──
   list(): HistoryItem[] {

@@ -227,7 +227,7 @@ export async function buildPack(profileId: string, opts: { address?: string; inc
 
 // account = the name the player picked for this server. PZ makes the account the first
 // time someone logs in with a new name, but its login box never says so
-interface SavedServer { id: string; addedAt: string; pack: ServerPack; account?: { username: string; password: string } }
+export interface SavedServer { id: string; addedAt: string; pack: ServerPack; account?: { username: string; password: string } }
 
 function savedPath(): string {
   return join(gameDataDir('pz'), 'play-servers.json')
@@ -235,6 +235,24 @@ function savedPath(): string {
 
 function loadSaved(): SavedServer[] {
   try { return JSON.parse(readFileSync(savedPath(), 'utf-8')) } catch { return [] }
+}
+
+// Friends' servers, for the Knox import (knoxImport.ts)
+export function savedServers(): SavedServer[] {
+  return loadSaved()
+}
+
+export function addSavedServers(list: SavedServer[]): string[] {
+  if (!list.length) return []
+  storeSaved([...loadSaved(), ...list])
+  return list.map(s => s.id)
+}
+
+export function removeSavedServers(ids: string[]): string[] {
+  const list = loadSaved()
+  const gone = list.filter(s => ids.includes(s.id)).map(s => s.id)
+  if (gone.length) storeSaved(list.filter(s => !ids.includes(s.id)))
+  return gone
 }
 
 function storeSaved(list: SavedServer[]) {

@@ -10,6 +10,12 @@
 // - Both halves fine means two mods only break together: then one half stays on while the
 //   other is halved (finds one of the pair), then the other way round (finds its partner).
 // - Step 0 runs with every mod off: still broken there means it isn't a mod at all.
+// - Quick mode (optional; thorough is the default): when the first half works, the second
+//   half is taken as guilty without starting the game with it, so each round is one start.
+//   That's only right when one mod is to blame: two mods that clash look like "one of these".
+//   So a quick run that skipped a test ends with one more start, just the mod it found (and
+//   what it needs): broken = found it; works = it takes more than one mod ("try the thorough
+//   check"), never a wrong answer.
 //
 // Invariant: turning on closure(keep + suspects) reproduces the problem.
 
@@ -22,7 +28,8 @@ export interface HalvingMod {
 export type HalvingResult =
   | { kind: 'one'; mod: string; needs: string[] }
   | { kind: 'pair'; mods: [string, string]; needs: string[] }
-  | { kind: 'many'; mods: string[] }
+  // quickMiss: a quick check couldn't pin it on one mod (most likely two that clash)
+  | { kind: 'many'; mods: string[]; quickMiss?: boolean }
   | { kind: 'not-mods' }
 
 export interface HalvingState {
@@ -33,7 +40,11 @@ export interface HalvingState {
   // stay on in every test: requirements a half can't run without, or the half that's kept on
   // while looking for the other mod of a pair
   keep: string[]
-  phase: 'vanilla' | 'single' | 'pairA' | 'pairB'
+  phase: 'vanilla' | 'single' | 'pairA' | 'pairB' | 'confirm'
+  // 'quick': fewer starts, no pair search (see above). Missing = thorough
+  mode?: HalvingMode
+  // quick mode took a half as guilty without testing it, so the end needs a check
+  assumed?: boolean
   // the split being tested; stage says which half is on right now
   split: { a: string[]; b: string[]; stage: 'a' | 'b' } | null
   // pair search: what keep was before it, the other half, and the first mod found
@@ -50,6 +61,8 @@ export interface HalvingTest {
   // plain words for the wizard
   label: string
 }
+
+export type HalvingMode = 'thorough' | 'quick'
 
 const uniq = (xs: string[]) => [...new Set(xs)]
 
@@ -93,11 +106,11 @@ function nextSplit(s: HalvingState): HalvingState {
   return { ...s, split: { a: ordered.slice(0, half), b: ordered.slice(half), stage: 'a' } }
 }
 
-export function startHalving(mods: HalvingMod[]): HalvingState {
+export function startHalving(mods: HalvingMod[], mode: HalvingMode = 'thorough'): HalvingState {
   const all = uniq(mods.map(m => m.id))
   const requires: Record<string, string[]> = {}
   for (const m of mods) requires[m.id] = uniq((m.requires || []).filter(r => r !== m.id))
-  const base: HalvingState = { all, requires, suspects: all, keep: [], phase: 'vanilla', split: null, tests: 0 }
+  const base: HalvingState = { all, requires, suspects: all, keep: [], phase: 'vanilla', split: null, tests: 0, ...(mode === 'quick' ? { mode } : {}) }
   if (!all.length) return { ...base, result: { kind: 'not-mods' } }
   return base
 }
@@ -105,6 +118,10 @@ export function startHalving(mods: HalvingMod[]): HalvingState {
 export function currentTest(s: HalvingState): HalvingTest | null {
   if (s.result) return null
   if (s.phase === 'vanilla') return { enabled: [], testing: [], label: 'Every mod off' }
+  if (s.phase === 'confirm') {
+    const enabled = closure([...s.keep, ...s.suspects], s.requires, s.all)
+    return { enabled, testing: s.suspects, label: 'Only the mod it found (to make sure)' }
+  }
   if (!s.split) return null
   const half = s.split.stage === 'a' ? s.split.a : s.split.b
   const enabled = closure([...s.keep, ...half], s.requires, s.all)
@@ -128,6 +145,8 @@ function settle(s: HalvingState): HalvingState {
   if (s.suspects.length === 0) return { ...s, split: null, result: { kind: 'many', mods: s.all } }
   if (s.suspects.length > 1) return nextSplit(s)
   const mod = s.suspects[0]
+  // quick mode guessed on the way: one start with just this mod to be sure
+  if (s.phase === 'single' && s.assumed) return { ...s, phase: 'confirm', split: null }
   if (s.phase === 'single') {
     const needs = closure([...s.keep, mod], s.requires, s.all).filter(id => id !== mod)
     return { ...s, split: null, result: { kind: 'one', mod, needs } }
@@ -154,6 +173,14 @@ export function answer(s: HalvingState, broken: boolean): HalvingState {
     if (broken) return { ...s, tests, split: null, result: { kind: 'not-mods' } }
     return settle({ ...s, tests, phase: 'single' })
   }
+  if (s.phase === 'confirm') {
+    const mod = s.suspects[0]
+    if (broken) {
+      const needs = closure([...s.keep, mod], s.requires, s.all).filter(id => id !== mod)
+      return { ...s, tests, result: { kind: 'one', mod, needs } }
+    }
+    return { ...s, tests, result: { kind: 'many', mods: s.all, quickMiss: true } }
+  }
   if (!s.split) return s
   const test = currentTest(s)!
   const now = { ...s, tests }
@@ -164,6 +191,13 @@ export function answer(s: HalvingState, broken: boolean): HalvingState {
       return { ...now, split: null, result: { kind: 'many', mods: uniq([...(s.pair?.found ? [s.pair.found] : []), ...s.suspects]) } }
     }
     return settle({ ...now, suspects })
+  }
+  if (s.split.stage === 'a' && s.mode === 'quick' && s.phase === 'single') {
+    // quick: the first half works, so the second is taken as guilty without a start of its own
+    // (what it needs from the first half stays on: those were just shown fine)
+    const { a, b } = s.split
+    const needB = closure([...s.keep, ...b], s.requires, s.all)
+    return settle({ ...now, suspects: b, keep: uniq([...s.keep, ...a.filter(id => needB.includes(id))]), assumed: true })
   }
   if (s.split.stage === 'a') return carryOrTest(now, s.split)
   // both halves fine on their own: it takes a mod from each
@@ -180,5 +214,8 @@ export function testsLeft(s: HalvingState): number {
   if (s.result) return 0
   const n = s.suspects.length
   const levels = n <= 1 ? 0 : Math.ceil(Math.log2(n))
-  return (s.phase === 'vanilla' ? 1 : 0) + levels + (s.phase === 'pairA' ? Math.ceil(Math.log2(Math.max(2, s.pair?.other.length || 2))) : 0)
+  if (s.phase === 'confirm') return 1
+  // quick: one start a round, and (most of the time) the final check
+  const confirm = s.mode === 'quick' && n > 1 ? 1 : 0
+  return (s.phase === 'vanilla' ? 1 : 0) + levels + confirm + (s.phase === 'pairA' ? Math.ceil(Math.log2(Math.max(2, s.pair?.other.length || 2))) : 0)
 }

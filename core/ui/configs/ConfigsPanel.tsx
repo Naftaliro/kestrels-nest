@@ -4,9 +4,11 @@
 // before, so "Undo last save" puts it back.
 
 import { useEffect, useMemo, useState } from 'react'
-import { Save, Undo2, FileCode, SlidersHorizontal, Search, AlertTriangle, Plus } from 'lucide-react'
+import { Save, Undo2, FileCode, SlidersHorizontal, Search, AlertTriangle, Plus, Lock, Square } from 'lucide-react'
 import { EmptyState } from '../ds/EmptyState'
 import { Details } from '../ds/Details'
+import { Button } from '../ds/Button'
+import { toast } from '../ds/Toast'
 import type { ConfigDocument, ConfigFileDescriptor, GameDescriptor } from '../../../shared/games/types'
 import { buildForm, validateValue, type ConfigField, type ConfigValue, type ConfigValues } from '../../../shared/config/schema'
 import { FORM_FORMATS } from '../../../shared/config/formats'
@@ -75,6 +77,7 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [problems, setProblems] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
+  const [unlocking, setUnlocking] = useState(false)
 
   const load = async () => {
     const r = await window.hub.configs.read(gameId, file.id, scopeId)
@@ -90,6 +93,24 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
     setEdited(e => ({ ...e, [field.key]: value }))
     const p = validateValue(field, value)
     setProblems(ps => { const n = { ...ps }; if (p) n[field.key] = p; else delete n[field.key]; return n })
+  }
+
+  // the banner's button: stop the server, then read again until the lock is gone (edits kept)
+  const unlock = async () => {
+    if (!doc?.lockedAction || !scopeId) return
+    setUnlocking(true)
+    const r = await window.hub.servers.stop(gameId, scopeId).catch((e: unknown) => ({ success: false, message: String(e) }))
+    if (r && r.success === false) {
+      setUnlocking(false)
+      toast({ tone: 'danger', title: "The server didn't stop", body: r.message })
+      return
+    }
+    for (let i = 0; i < 30; i++) {
+      const again = await window.hub.configs.read(gameId, file.id, scopeId)
+      if (again.success && !again.doc.lockedReason) { setDoc(d => (d ? { ...d, lockedReason: undefined, lockedAction: undefined } : d)); break }
+      await new Promise(res => setTimeout(res, 1000))
+    }
+    setUnlocking(false)
   }
 
   const save = async () => {
@@ -135,7 +156,8 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
         <div className="ml-auto flex items-center gap-2">
           {message && <span className={`text-xs ${message.ok ? 'text-hub-green' : 'text-hub-red'}`}>{message.text}</span>}
           <button className="btn-ghost text-xs py-1" onClick={undo} title="Put back the version before the last save"><Undo2 size={12} /> Undo last save</button>
-          <button className="btn-primary text-xs py-1" onClick={save} disabled={!dirty || saving || Object.keys(problems).length > 0}><Save size={12} /> Save</button>
+          <button className="btn-primary text-xs py-1" onClick={save} disabled={!dirty || saving || !!doc.lockedReason || Object.keys(problems).length > 0}
+            title={doc.lockedReason || undefined}><Save size={12} /> Save</button>
         </div>
       </div>
 
@@ -162,6 +184,17 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
           {form && form.sections.length === 0 && <p className="text-sm text-hub-muted">No settings match.</p>}
           {form && form.unknownKeys.length > 0 && (
             <p className="text-xs text-hub-muted">{form.unknownKeys.length} more setting(s) in the file aren't in this form. They stay as they are; the raw file shows them.</p>
+          )}
+        </div>
+      )}
+
+      {/* why it can't be saved right now (a server rewrites it while running), and the way out */}
+      {doc.lockedReason && (
+        <div role="status" data-testid="config-locked" className="mx-6 mt-2 rounded-xl border border-hub-warn/50 bg-hub-warn/10 px-4 py-3 flex items-center gap-3 flex-wrap flex-shrink-0">
+          <Lock size={18} className="text-hub-warn flex-shrink-0" aria-hidden />
+          <p className="text-sm text-hub-text flex-1 min-w-[16rem]">{doc.lockedReason}{dirty ? ' Your changes stay here until then.' : ''}</p>
+          {doc.lockedAction?.kind === 'stop-server' && scopeId && (
+            <Button size="sm" variant="primary" icon={<Square size={14} />} loading={unlocking} onClick={unlock}>{doc.lockedAction.label}</Button>
           )}
         </div>
       )}

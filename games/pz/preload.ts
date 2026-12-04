@@ -205,6 +205,19 @@ export function pzPreload(ipcRenderer: GameIpcRenderer) {
       getSize: (serverName: string, dataPath: string) => ipcRenderer.invoke('world:getSize', serverName, dataPath),
     },
 
+    // bringing a Knox Launcher install over (games/pz/main/knoxImport.ts)
+    knox: {
+      scan: () => ipcRenderer.invoke('knox:scan'),
+      import: () => ipcRenderer.invoke('knox:import'),
+      undo: () => ipcRenderer.invoke('knox:undo'),
+      dismiss: () => ipcRenderer.invoke('knox:dismiss'),
+      onProgress: (callback: (step: string, state: 'running' | 'done') => void) => {
+        const handler = (_e: unknown, step: string, state: 'running' | 'done') => callback(step, state)
+        ipcRenderer.on('knox:progress', handler)
+        return () => ipcRenderer.removeListener('knox:progress', handler)
+      },
+    },
+
     fs: {
       findServerBat: (dir: string) => ipcRenderer.invoke('fs:findServerBat', dir),
     },

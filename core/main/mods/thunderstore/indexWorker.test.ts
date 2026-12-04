@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { mkdtempSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { workerIndex } from '../indexService'
+import { workerIndex } from './indexService'
 
 // the worker plumbing with a stand-in worker script (the real one is a build output)
 describe('the index worker', () => {

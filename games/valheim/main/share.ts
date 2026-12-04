@@ -4,13 +4,12 @@
 // mods installed at those versions, settings merged in, then the mod list checked against
 // the host's.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'fs'
+import { mkdirSync } from 'fs'
 import { join } from 'path'
 import type { CoreContext, ShareBundle } from '../../../shared/games/types'
 import type { ShareMod } from '../../../shared/share/shareCode'
-import type { ConfigValue } from '../../../shared/config/schema'
 import { BEPINEX_PACK_FULL_NAME } from '../shared/constants'
-import { CFG_CODEC } from '../shared/coreSchemas'
+import { sharedConfigs, mergeConfigs } from '../../../core/main/mods/thunderstore/cfgShare'
 import { compareModSets } from '../shared/thunderstore'
 import type { Side } from '../shared/types'
 import { getServer, listServers, readJson, writeJsonAtomic } from './store'
@@ -18,9 +17,7 @@ import { serverModsDir, profileDir } from './paths'
 import { readSet, installMods, writeSet, newClientProfileId, type ModDeps } from './mods'
 import { liveInfo } from './server'
 
-// settings that look private never go into a code (an admin's id list, a webhook)
-const SECRET_KEY = /pass(word)?|token|secret|webhook|api.?key|admin|steam.?id|whitelist|blacklist|ban/i
-const MAX_CFG_FILES = 60
+export { sharedConfigs, mergeConfigs }
 
 export interface ShareExtra {
   joinCode?: string
@@ -29,26 +26,6 @@ export interface ShareExtra {
   serverName?: string
   // the server's whole mod list, for the friend's compare (sides included)
   hostMods?: Array<{ fullName: string; version: string; side: Side }>
-}
-
-export function sharedConfigs(dir: string): Record<string, Record<string, ConfigValue>> {
-  const out: Record<string, Record<string, ConfigValue>> = {}
-  for (const f of listCfg(dir)) {
-    if (Object.keys(out).length >= MAX_CFG_FILES) break
-    if (f.name.toLowerCase() === 'bepinex.cfg' || !/^[A-Za-z0-9_.-]{1,64}$/.test(f.name)) continue
-    let values: Record<string, string>
-    try { values = CFG_CODEC.read(readFileSync(f.path, 'utf-8')) } catch { continue }
-    const kept: Record<string, ConfigValue> = {}
-    for (const [k, v] of Object.entries(values)) if (!SECRET_KEY.test(k) && k.length <= 200 && v.length <= 2000) kept[k] = v
-    if (Object.keys(kept).length) out[f.name] = kept
-  }
-  return out
-}
-
-function listCfg(dir: string): Array<{ name: string; path: string }> {
-  const cfg = join(dir, 'BepInEx', 'config')
-  if (!existsSync(cfg)) return []
-  return readdirSync(cfg).filter(n => n.toLowerCase().endsWith('.cfg')).sort().map(name => ({ name, path: join(cfg, name) }))
 }
 
 export async function exportBundle(ctx: CoreContext, opts: { profileId?: string; address?: string; includePassword?: boolean }): Promise<ShareBundle> {
@@ -143,24 +120,6 @@ export async function importBundle(ctx: CoreContext, d: ModDeps, b: ShareBundle)
   if (merged) parts.push(`and the host's settings in ${merged} file${merged === 1 ? '' : 's'}`)
   const msg = `${parts.join(' ')}.${diff.length ? ` ${diff.length} mod${diff.length === 1 ? " doesn't" : "s don't"} match the host's: see the Mods tab.` : ''}`
   return { success: true, message: msg, profileId: id }
-}
-
-// the host's values over the profile's files, key by key (comments and other keys stay)
-export function mergeConfigs(dir: string, configs: Record<string, Record<string, ConfigValue>>): number {
-  const cfgDir = join(dir, 'BepInEx', 'config')
-  let n = 0
-  for (const [name, values] of Object.entries(configs)) {
-    if (!/^[A-Za-z0-9_.-]{1,64}\.cfg$/i.test(name) || name.toLowerCase() === 'bepinex.cfg') continue
-    const path = join(cfgDir, name)
-    const before = existsSync(path) ? readFileSync(path, 'utf-8') : ''
-    const changes: Record<string, string> = {}
-    for (const [k, v] of Object.entries(values)) if (!SECRET_KEY.test(k) && !/[\r\n]/.test(String(v))) changes[k] = Array.isArray(v) ? v.join(', ') : String(v)
-    if (!Object.keys(changes).length) continue
-    mkdirSync(cfgDir, { recursive: true })
-    writeFileSync(path, CFG_CODEC.write(before, changes))
-    n++
-  }
-  return n
 }
 
 // "can I join": the profile's mods against the host's

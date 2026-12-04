@@ -10,10 +10,11 @@ import type { CoreContext, GameCoreHooks, GameInstall, GameIpcMain, GameMain, Pl
 import { userAgentFor } from '../../../shared/brand'
 import { valheimGame } from '../module'
 import { detectFromDescriptor } from '../../../core/main/steam/detect'
-import { ensureSteamCmd, installApp, steamProgress } from '../../../core/main/steam/steamcmd'
+import { installSteamServer, realSteamServerDeps } from '../../../core/main/steam/steamServer'
+import { VALHEIM_SERVER_TEMPLATE } from '../shared/serverTemplate'
 import { httpRequest } from '../../../core/main/net/http'
 import { listUndo, undoPlan } from '../../../core/main/mods/planExecutor'
-import { VALHEIM_SERVER_APP_ID, BEPINEX_PACK_FULL_NAME, PERMISSION_LIST_FILES } from '../shared/constants'
+import { BEPINEX_PACK_FULL_NAME, PERMISSION_LIST_FILES } from '../shared/constants'
 import { checkServerInstall, clientSaveDirCandidates } from '../shared/platform'
 import { serverPorts, redactArgs } from '../shared/serverArgs'
 import { publicView, isServerId } from '../shared/storedServer'
@@ -130,12 +131,9 @@ async function installServer(ctx: CoreContext, dir: string, validate: boolean): 
   installing = (async () => {
     const send = (line: string) => ipcOut?.send('install:line', line)
     try {
-      mkdirSync(dir, { recursive: true })
-      send('Getting the download tool (SteamCMD) ready...')
-      const exe = await ensureSteamCmd(ctx.steamcmdDir)
-      send('Downloading the Valheim server (about 1 GB the first time)...')
-      const r = await installApp(exe, VALHEIM_SERVER_APP_ID, dir, l => send(steamProgress(l, 'Valheim server')), { validate })
-      if (r.success && !checkServerInstall(ctx.os === 'win32' ? 'win32' : 'linux', rel => existsSync(join(dir, rel))).ok) return { success: false, message: "SteamCMD finished, but the server's files aren't all there. Try again." }
+      if (ctx.os === 'darwin') return { success: false, message: "The Valheim server doesn't run on this system." }
+      // the core's SteamCMD install from the template: free space, one SteamCMD at a time, the file check
+      const r = await installSteamServer(VALHEIM_SERVER_TEMPLATE, ctx.os, dir, realSteamServerDeps(ctx.steamcmdDir), { validate, onLine: send })
       return r.success ? { success: true } : { success: false, message: r.message }
     } catch (e) {
       return { success: false, message: e instanceof Error ? e.message : String(e) }

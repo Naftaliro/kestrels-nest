@@ -38,10 +38,16 @@ export default function UpdateWarning({ gameId, gameName, onCheckMods }: { gameI
                   <Button size="sm" variant="primary" icon={<ArrowUpCircle size={14} />} onClick={onCheckMods}>Check mods for updates</Button>
                   <Button size="sm" icon={<Play size={14} />} loading={busy === `ack:${w.targetKey}`} onClick={async () => {
                     setBusy(`ack:${w.targetKey}`)
-                    await updatesApi.playAnyway(gameId, w.targetKey)
+                    // the game itself: dismiss and start it with the profile that's on; a server: dismiss
+                    const launch = w.kind === 'client'
+                    const r = await updatesApi.playAnyway(gameId, w.targetKey, launch).catch(() => null)
                     setBusy(null)
+                    if (launch && r?.success) {
+                      if (r.launched) toast({ tone: 'success', title: `Starting ${gameName}`, body: w.profileName ? `With "${w.profileName}".` : undefined })
+                      else toast({ tone: 'info', title: "The warning is gone, but the game didn't start from here", body: r.launchMessage })
+                    }
                     await load()
-                  }}>Play anyway</Button>
+                  }}>{w.kind === 'client' ? 'Play anyway' : 'Use it anyway'}</Button>
                   <Button size="sm" icon={<History size={14} />} disabled={!w.canRollback} loading={busy === `rb:${w.targetKey}`}
                     title={w.canRollback ? undefined : 'No working setup saved yet: one is saved after a session that ends without problems.'}
                     onClick={async () => {

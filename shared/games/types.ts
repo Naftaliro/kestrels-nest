@@ -618,6 +618,9 @@ export interface ConfigDocument {
   // why it can't be saved right now, in plain words (a writeWhen 'stopped' file while its
   // server runs); the editor shows it and saves are refused until it's gone
   lockedReason?: string
+  // what clears the lock, when there's a one-click way (the core's editor shows it as the
+  // banner's button): 'stop-server' stops the scope's server
+  lockedAction?: { kind: 'stop-server'; label: string }
 }
 
 export interface ConfigSaveResult {

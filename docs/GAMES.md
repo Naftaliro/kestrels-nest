@@ -9,6 +9,8 @@ Goal: support every game we reasonably can. A full researched catalog lives in `
 | 2 | WorldBox | no (co-op host) | NeoModLoader + suite mods | yes | slots, map editor | port from WorldBox Studio |
 | 3 | **Valheim** (next: friends play it) | yes (SteamCMD 896660) | Thunderstore / BepInEx | yes | worlds (.db/.fwl) | new |
 | 4 | **Palworld** | yes (SteamCMD 2394010) | Steam Workshop (Windows server only) | yes | worlds (Level.sav + Players) | ready (branch palworld-app) |
+| 5 | **Lethal Company** | no (hosted in the game) | Thunderstore / BepInEx | mod .cfg | save copies | ready (branch thunderstore-games) |
+| 6 | **R.E.P.O.** | no (hosted in the game) | Thunderstore / BepInEx | mod .cfg | save copies | ready (branch thunderstore-games) |
 | | 7 Days to Die | yes | | | | candidate |
 | | Satisfactory | yes | | | | candidate |
 | | Terraria (tModLoader) | yes | | | | candidate |
@@ -33,3 +35,9 @@ betas (Properties > Game Versions & Betas); servers: the Server tab's version ca
 Culprits: `Zomboid/console.txt` (Lua errors tagged with `| MOD:`, missing requirements, Java
 crashes). Not verified: the B42 client writing `mod = \Id,` (the codec keeps whatever style
 the file already has).
+
+## Project Zomboid: bringing Knox Launcher over (branch `knox-import`)
+A Knox Launcher install on the same PC is offered once ("We found Knox Launcher. Bring your
+servers, backups and settings over?"). Servers keep their worlds and backups where Knox had them
+(nothing is copied), Knox keeps working, and it can be undone. Client mod profiles
+(mod-profiles.json) are GameHub's own; Knox had none, so nothing comes over for them.

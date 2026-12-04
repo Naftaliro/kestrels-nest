@@ -691,7 +691,7 @@ Added by the app branch (all unit-tested with fake trees and a fake `os`, none r
     when it isn't under the Flatpak home).
 13. The firewall card on Linux only lists the UDP ports (ufw / firewall-cmd examples behind
     Details) when crossplay is off; check the wording on a desktop with and without a firewall.
-14. The Thunderstore index worker (`dist-electron/valheimIndex.js`, a worker thread) under the
+14. The Thunderstore index worker (`dist-electron/modIndex.js`, a worker thread shared by every Thunderstore game) under the
     AppImage and the .deb (path next to main.js inside app.asar).
 
 ---
@@ -745,7 +745,7 @@ app's own code end to end, `-public 0`, only its own PIDs stopped. Passed in 78 
 The built app (throwaway `--user-data-dir`, HOME/USERPROFILE redirected) started and stopped
 the same server from the window (Ready to join, join code shown on the Server tab and the
 Overview, stop snapshot listed on Saves). Screenshots: `C:\GHTest\valheim-app\shots`.
-The built worker (`dist-electron/valheimIndex.js`) was run separately: index + search in 2.2 s.
+The built worker (`dist-electron/modIndex.js`, then `valheimIndex.js`) was run separately: index + search in 2.2 s.
 
 Not tested for real: the firewall rule (needs an admin prompt), launching the game client
 (Steam), a player joining (no second machine), the r2modman upload (no uploads during tests).
@@ -769,3 +769,18 @@ hold and the core's are added (unique names, Vanilla, "turn off all mods" with a
   that failed to load, were skipped for a missing dependency, targeted another BepInEx, threw
   in their own namespace or show up in stack traces; ranked with the lines as evidence.
 - Play tab: the profile switcher instead of the select. Mods tab: the switcher above the sets.
+
+## Since: the core Thunderstore provider (branch `thunderstore-games`)
+The generic half of the mod code moved to the core so Lethal Company and R.E.P.O. use it too;
+Valheim keeps its file names as thin re-exports, and nothing it does changed:
+- `shared/mods/thunderstore/`: `packages.ts` (was `games/valheim/shared/thunderstore.ts`),
+  `planner.ts` (`bepinexPlanner.ts`), `profileCode.ts` (`r2modmanProfile.ts`), `bepinexCfg.ts`,
+  `cfgSchema.ts` (the .cfg half of `coreSchemas.ts`), `crashLog.ts`, `zip.ts`, `launch.ts`
+  (client detection and launch from `platform.ts`), `community.ts` (what differs per community:
+  loader pack name and zip folder, install routes, sync libraries). Valheim's community is
+  `VALHEIM_COMMUNITY` in `games/valheim/shared/constants.ts`.
+- `core/main/mods/thunderstore/`: `indexHost.ts` (was `main/modIndex.ts`), `indexService.ts`,
+  `indexWorker.ts`, `download.ts`, `modSets.ts` (`main/mods.ts`), `profilesAdapter.ts` (the
+  generic half of `main/profiles.ts`), `cfgShare.ts` (the .cfg part of share codes).
+- The index worker is `dist-electron/modIndex.js` (entry `core/main/mods/indexWorker.ts`).
+- The server installs through the core SteamServerTemplate (`shared/serverTemplate.ts`).

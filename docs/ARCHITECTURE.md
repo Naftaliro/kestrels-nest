@@ -236,7 +236,8 @@ config-history (the last 10 versions of each edited file).
   last error shown in Settings). Quitting waits up to 3 s for the queue.
 - **Webhook links are secrets** (`shared/notify/webhook.ts`): only
   `https://{discord,discordapp,canary.discord,ptb.discord,...}.com/api[/vN]/webhooks/<id>/<token>`
-  (no port, query, userinfo); kept in `notification-secrets.json` encrypted with
+  (no port, query, userinfo); kept in the core secret store (`<userData>/secrets.json`,
+  `notify/webhook/<id>`; moved once from the old `notification-secrets.json`) encrypted with
   `safeStorage` (plain, owner-only file when there's no keyring), never in
   `notifications.json`, profiles, share codes, logs or IPC answers: the window gets
   `masked` (`discord.com/api/webhooks/1234…/••••abcd`). Diagnostics list them masked and
@@ -286,17 +287,17 @@ Generic pieces made for Palworld, usable by any SteamCMD game.
   `core/main/process/preStartUndo.ts`).
 - **writeWhen 'stopped'** (`ConfigFileDescriptor.writeWhen`): the core config editor sets
   `ConfigDocument.lockedReason` while the scope's server runs and refuses values/raw saves
-  and undo with that message. (The core form doesn't show the banner yet; Palworld's Configs
-  tab shows its own.)
+  and undo with that message. The core editor shows it as a banner next to "File details",
+  with a "Stop the server" button when `lockedAction` says so (Palworld's Configs tab also
+  shows its own).
 - **App-managed secrets** (`core/main/security/secrets.ts`, `CoreContext.secrets`): per game
   `<game data>/secrets.json`, each value encrypted with Electron `safeStorage` (Linux
   `basic_text` counts as unprotected: then a plain owner-only file). `getOrCreate(key)` makes a
   random 20-character secret without look-alike characters. Values never go to the window:
   `hub:secrets:copy(gameId, key)` copies in main and clears the clipboard after 2 minutes if
   it still holds the secret; `hub:secrets:status`. Diagnostics scrub every value; a share code
-  that contains one is refused (`leaksSecret`). The notify store's `SecretBox`
-  (`core/main/notify/store.ts`, read/write of `notification-secrets.json`) is the one place
-  where webhook links could move to this store.
+  that contains one is refused (`leaksSecret`). Webhook links live in this store
+  too (core-level `<userData>/secrets.json`, see "Importing a Knox Launcher install").
 - **Local-only ports** (`PortSpec.localOnly`, `shared/net/ports.ts`): `portsToOpen` and
   `withoutLocalOnly`; the per-game firewall runner (`core/main/net/gameFirewall.ts`) drops any
   local-only port from descriptor and profile ports before making rules (and logs it), so an
@@ -350,3 +351,102 @@ Generic pieces made for Palworld, usable by any SteamCMD game.
 - **UI** (`core/ui/mods/`): `ProfileSwitcher` (any game's Play or Mods tab), `UpdateWarning`
   (top of the game page, added in `GamePage.tsx`), `DiagnoseWizard` (opened from the switcher).
 - **Contract change**: one optional member, `GameMain.profiles?: ModProfilesAdapter`.
+
+## Core Thunderstore provider and client-hosted games (branch `thunderstore-games`)
+Valheim's Thunderstore client became core code, parameterized by community, so any BepInEx
+game on Thunderstore is mostly data:
+- **`shared/mods/thunderstore/community.ts`**: `ThunderstoreCommunity` = community id, the loader
+  pack (`fullName` + the zip folder it ships in: `BepInExPack_Valheim` for Valheim, `BepInExPack`
+  for the generic `BepInEx-BepInExPack`), `loaderAliases` (old loader names mods still depend on:
+  `bbepis-BepInExPack` -> the community's loader, applied in resolve and checks), install
+  `routes`, `syncLibs` (side hints), `sideCategories`.
+- **Pure** (`shared/mods/thunderstore/`): `packages.ts` (index client, slim index, resolver,
+  checks, side inference), `planner.ts` (loader + mod plans; `platform` is what the GAME runs as:
+  a Windows game through Proton plans as `win32`), `profileCode.ts` (r2modman codes and .r2z),
+  `bepinexCfg.ts` + `cfgSchema.ts` (.cfg codec and form; `BEPINEX_CFG_SCHEMA` for BepInEx.cfg),
+  `crashLog.ts`, `launch.ts` (find a Steam client install, start it through Steam with Doorstop 4
+  switches; Proton gets a `Z:\` profile path), `protonFix.ts` (the user.reg text edit and the
+  `protonFixFor(name, appId)` CompatFix). Node-only bits (zlib, zip) are used from main/worker only.
+- **Main** (`core/main/mods/thunderstore/`): `indexHost.ts` + `indexWorker.ts` (one worker,
+  `dist-electron/modIndex.js`, per community index; chunks cached per game under
+  `<game data>/cache/thunderstore`, at most 128 MB, least recently used out first),
+  `download.ts` (package zips, 2 GB cache per game), `modSets.ts` (install/update/remove/toggle,
+  loader, r2modman import/export), `profilesAdapter.ts` (`bepinexProfiles(options)`: the
+  ModProfilesAdapter for any BepInEx game; `activateOnImport` for client-hosted games),
+  `cfgShare.ts`, `protonFix.ts` (apply/undo on the prefix) and **`clientGame.ts`**.
+- **`makeThunderstoreClientGame(spec)`** is a whole GameMain for a game that is hosted from
+  inside the game (no dedicated server): detect (Steam roots from the registry/home, Windows or
+  Proton), profiles, `game:<id>:mods:*` / `play:*` / `saves:*` IPC, configs (each mod's .cfg per
+  profile + the descriptor's `bepinex` file), saves (copies of the game's own save folder:
+  manual, before every modded run, and an undo copy before a restore), share (a profile code),
+  compatFixes (the Proton fix) and diagnostics. A game gives `ClientGameSpec`: descriptor,
+  community, Steam facts, process names, save folder (under the Windows user folder; Proton: the
+  prefix's steamuser) and the fix id. Its screens: `core/ui/thunderstore` (`thunderstoreClientUi`).
+- **Share** for a game without servers: the core's Share dialog lists mod profiles and asks
+  `share.exportBundle({ profileId })`; the code is a profile bundle, so the Join flow makes it a
+  new profile, which becomes the one Play uses.
+- Preload for simple games: `shared/games/simplePreload.ts`.
+- Valheim: same behaviour, its files are thin re-exports; its server installs through the
+  SteamServerTemplate (`games/valheim/shared/serverTemplate.ts`).
+- **Contract**: no change to the game contract types. Additive: `ShareDialog` profile branch,
+  ProfileSwitcher text uses the descriptor's loader instead of a Valheim check.
+## Importing a Knox Launcher install (branch `knox-import`)
+`games/pz/shared/knoxImport.ts` (pure, tested) + `games/pz/main/knoxImport.ts` (main) +
+`games/pz/ui/components/KnoxImport.tsx` (window). Contract change: one optional member,
+`GameUi.ImportOffer({ where: 'guide' | 'overview', onDone?, onChanged? })`, rendered on the setup
+guide's first page and at the top of a game's Overview (renders nothing when there's nothing to offer).
+
+- **Where Knox is**: Electron's userData from Knox's package name (no top-level productName, so
+  `%APPDATA%\pz-server-manager`, `~/.config/pz-server-manager`; `Knox Launcher` checked too).
+  Found from the environment (APPDATA / XDG_CONFIG_HOME / HOME), never Electron's own lookup,
+  so a test run with those redirected can't see the real one. Its SteamCMD folder comes from its
+  settings (default `C:\PZServerManager\steamcmd`, `~/.local/share/knox-launcher/steamcmd`).
+- **Reference, not copy**: a PZ server keeps its world, ini/sandbox files, player db and the
+  backups (`pzm-backups/<server>`, Knox's manifest format, same code here) in its data folder.
+  The imported profile keeps Knox's `id`, `serverName` (locked, as Knox does on save) and
+  `worldSavePath`, so it points at the same folder: nothing is duplicated and every backup shows
+  up as is. The server install, the mod backups folder and (only when GameHub has none of its
+  own) SteamCMD are referenced the same way. Copied: profiles, friends' servers
+  (play-servers.json, with saved logins), learned builds (game-builds.json), settings.
+  Why referencing is safe: the import never writes there, and these folders were always the
+  game's data, not Knox's private files. The risk is both apps running the same server at once;
+  the report says to use one app at a time, and "start with the app" is turned off on the copy
+  (reported) so a reboot never starts it twice.
+- **Formats**: Knox's load-time migrations run on the copy only (`withValidWorkshopIds`,
+  `dropOldSandboxDefaults` below `SANDBOX_SETTINGS_VERSION`). A profile with a newer
+  `sandboxSettingsVersion`, a backup manifest newer than `MANIFEST_VERSION`, a pack newer than
+  `PACK_VERSION` or a damaged file is left with Knox and listed under "Didn't come over".
+- **Settings**: Knox's PZ keys go to `games/pz/settings.json`, the shared ones (Steam API key,
+  playit, hide IP, SteamCMD) to the core settings, only where GameHub has nothing of its own
+  (a value equal to GameHub's built-in default counts as nothing). Discord links go through the
+  alerts migration (`importLegacyDiscord`), so they end up encrypted in the secret store.
+  Knox's firewall rule stays (GameHub keeps its own per game); both noted in the report.
+- **Idempotent**: same id, or same server name in the same data folder = already here; same name
+  in another folder = skipped (two servers with one name share a console and a world). A second
+  run only adds what's new. "Not now" remembers which items were offered; something new in Knox
+  brings the offer back.
+- **Undo**: `<game data>/knox-import.json` lists the ids and setting changes (earliest "before"
+  wins across runs; written after every step). Undo removes exactly those servers, friends'
+  servers, builds and webhook targets, and puts a setting back only if it still has the value
+  the import gave it. Refused while an imported server runs. Knox's files and the data folders
+  are never touched (tests hash the whole fake tree before and after).
+- **IPC**: `game:pz:knox:scan|import|undo|dismiss`, progress events `knox:progress (step, state)`;
+  preload `window.hub.games.pz.knox`. Diagnostics: one line ("imported from Knox Launcher ...").
+- **Tests**: `games/pz/main/knoxFixture.ts` seeds a fake install from
+  `games/pz/shared/fixtures/knox/*.json` (Knox 1.6.2 formats: an old profile without serverName
+  in the shared folder, version-1 sandbox values, a Discord link, an invalid Workshop id, a
+  profile from a "newer" Knox, a broken friends' entry) with backups made by the backup store.
+
+Also on this branch:
+- Webhook links moved from `notification-secrets.json` to the core secret store
+  (`<userData>/secrets.json`, keys `notify/webhook/<target id>`, `createSecretStore`), once, the
+  first time links are read; the old file is deleted after. Masking and scrubbing unchanged.
+- `ConfigDocument.lockedAction` (`{ kind: 'stop-server', label }`): the core editor shows
+  `lockedReason` as a banner next to "File details" with that button; Save is off while locked.
+- "Play anyway" (`hub:updates:ack(gameId, key, { launch: true })`) also starts the game with the
+  active profile for client warnings; server warnings just dismiss ("Use it anyway").
+- Halving: `startHalving(mods, 'quick')` (wizard choice, thorough stays the default): one start
+  a round, then a final start with only the mod found; if that works the result is
+  `{ kind: 'many', quickMiss: true }` ("try Thorough"), never a wrong single culprit.
+- `problemsTone(levels)` (ds): "Before you start" cards are danger with an error, warn with
+  warnings only (Palworld ServerTab, PZ OverviewPanel).

@@ -15,7 +15,8 @@ import {
   type HttpFetch,
   type SlimPackage,
   type TsApiPackage,
-} from './thunderstore';
+} from './packages';
+import { BEPINEX_ROUTES, type ThunderstoreCommunity } from './community';
 
 function pkg(fullName: string, versions: Array<[string, string[]]>, extra: Partial<SlimPackage> = {}): SlimPackage {
   const [owner, name] = [fullName.slice(0, fullName.lastIndexOf('-')), fullName.slice(fullName.lastIndexOf('-') + 1)];
@@ -27,6 +28,11 @@ function pkg(fullName: string, versions: Array<[string, string[]]>, extra: Parti
 }
 
 const BEP = 'denikson-BepInExPack_Valheim';
+// Valheim's community as the Valheim module sets it (games/valheim/shared/constants.ts)
+const VH: ThunderstoreCommunity = {
+  id: 'valheim', gameName: 'Valheim', loader: { fullName: BEP, rootFolder: 'BepInExPack_Valheim' }, routes: BEPINEX_ROUTES,
+  syncLibs: ['shudnal-ConditionalConfigSync', 'ValheimModding-Jotunn'],
+};
 const index = new PackageIndex([
   pkg(BEP, [['5.4.2360', []], ['5.4.2333', []], ['5.4.2202', []]], { categories: ["Hildir's Request Update"], pinned: true }),
   pkg('ValheimModding-Jotunn', [['2.30.3', [`${BEP}-5.4.2333`]], ['2.30.0', [`${BEP}-5.4.2202`]]], { categories: ['Libraries'] }),
@@ -130,12 +136,12 @@ describe('resolveDependencies', () => {
 
 describe('side inference', () => {
   it('uses categories, loader and sync libs', () => {
-    expect(inferSide(index.get(BEP)!).side).toBe('both');
-    expect(inferSide(index.get('RandyKnapp-EpicLoot')!).side).toBe('both');
-    expect(inferSide(index.get('Advize-PlantEasily')!)).toMatchObject({ side: 'client', confidence: 'medium' });
-    expect(inferSide(index.get('ValheimModding-Jotunn')!).side).toBe('unknown');
-    expect(inferSide({ fullName: 'X-Y', categories: ['Server-side'] }, ['ValheimModding-Jotunn-2.30.3']).side).toBe('both');
-    expect(inferSide({ fullName: 'X-Y', categories: [] }).confidence).toBe('low');
+    expect(inferSide(VH, index.get(BEP)!).side).toBe('both');
+    expect(inferSide(VH, index.get('RandyKnapp-EpicLoot')!).side).toBe('both');
+    expect(inferSide(VH, index.get('Advize-PlantEasily')!)).toMatchObject({ side: 'client', confidence: 'medium' });
+    expect(inferSide(VH, index.get('ValheimModding-Jotunn')!).side).toBe('unknown');
+    expect(inferSide(VH, { fullName: 'X-Y', categories: ['Server-side'] }, ['ValheimModding-Jotunn-2.30.3']).side).toBe('both');
+    expect(inferSide(VH, { fullName: 'X-Y', categories: [] }).confidence).toBe('low');
   });
 });
 
@@ -147,7 +153,7 @@ describe('installed checks', () => {
       { fullName: 'ValheimModding-JsonDotNET', version: '13.0.4', enabled: false },
       { fullName: 'Advize-PlantEasily', version: '2.3.1', enabled: true },
       { fullName: 'Advize-PlantEasily', version: '2.3.0', enabled: false },
-    ]);
+    ], BEP);
     expect(issues).toEqual(expect.arrayContaining([
       { kind: 'duplicate', fullName: 'Advize-PlantEasily', versions: ['2.3.1', '2.3.0'] },
       { kind: 'noLoader' },
@@ -157,7 +163,7 @@ describe('installed checks', () => {
     ]));
   });
   it('compares host and guest mod sets by side', () => {
-    const side = (n: string) => inferSide(index.get(n) ?? { fullName: n, categories: [] }).side;
+    const side = (n: string) => inferSide(VH, index.get(n) ?? { fullName: n, categories: [] }).side;
     const out = compareModSets(
       [{ fullName: 'RandyKnapp-EpicLoot', version: '0.16.1', enabled: true }, { fullName: 'JereKuusela-Server_devcommands', version: '1.117.0', enabled: true }],
       [{ fullName: 'RandyKnapp-EpicLoot', version: '0.15.0', enabled: true }, { fullName: 'Advize-PlantEasily', version: '2.3.1', enabled: true }],
@@ -203,7 +209,7 @@ describe('ThunderstoreClient', () => {
 
   it('loads chunks, caches them by sha256, then reuses cache and sends If-Modified-Since', async () => {
     const s = setup();
-    const c = new ThunderstoreClient({ fetch: s.fetch, cache: s.cache, userAgent: 'gamehub-test/0.0' });
+    const c = new ThunderstoreClient({ community: 'valheim', fetch: s.fetch, cache: s.cache, userAgent: 'gamehub-test/0.0' });
     const progress: string[] = [];
     const idx = await c.loadIndex((p) => progress.push(`${p.phase}:${p.done}/${p.total}:${p.fromCache}`));
     expect(idx.size).toBe(2);
@@ -221,10 +227,10 @@ describe('ThunderstoreClient', () => {
 
   it('uses cached chunk list on 304', async () => {
     const s = setup();
-    const c = new ThunderstoreClient({ fetch: s.fetch, cache: s.cache, userAgent: 'x' });
+    const c = new ThunderstoreClient({ community: 'valheim', fetch: s.fetch, cache: s.cache, userAgent: 'x' });
     await c.loadIndex();
     const s304 = setup(304);
-    const c2 = new ThunderstoreClient({ fetch: s304.fetch, cache: s.cache, userAgent: 'x' });
+    const c2 = new ThunderstoreClient({ community: 'valheim', fetch: s304.fetch, cache: s.cache, userAgent: 'x' });
     const r = await c2.fetchIndex();
     expect(r.notModified).toBe(true);
     expect(r.meta.chunkUrls).toEqual([chunkA, chunkB]);
@@ -232,7 +238,7 @@ describe('ThunderstoreClient', () => {
 
   it('refuses non-thunderstore chunk URLs', async () => {
     const fetch: HttpFetch = async (url) => ({ status: 200, headers: {}, body: gz(['https://evil.example/x']), url });
-    const c = new ThunderstoreClient({ fetch, userAgent: 'x' });
+    const c = new ThunderstoreClient({ community: 'valheim', fetch, userAgent: 'x' });
     await expect(c.loadIndex()).rejects.toThrow(/non-Thunderstore/);
   });
 
@@ -258,7 +264,7 @@ describe('ThunderstoreClient', () => {
       urls.push(url);
       return { status: 200, headers: {}, url, body: new TextEncoder().encode(JSON.stringify({ dependencies: ['RandyKnapp-EpicLoot-0.16.1'], download_url: 'x' })) };
     };
-    const c = new ThunderstoreClient({ fetch, userAgent: 'x' });
+    const c = new ThunderstoreClient({ community: 'valheim', fetch, userAgent: 'x' });
     expect(await c.hydrate(idx, 'Crew-OurPack', '2.0.0')).toBe(true);
     expect(urls).toEqual(['https://thunderstore.io/api/experimental/package/Crew/OurPack/2.0.0/']);
     const after = resolveDependencies(idx, { roots: ['Crew-OurPack-2.0.0'], mode: 'exact' });

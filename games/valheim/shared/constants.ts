@@ -1,4 +1,5 @@
 // Valheim facts used across the module. Sources are listed in docs/VALHEIM.md.
+import { BEPINEX_ROUTES, type ThunderstoreCommunity } from '../../../shared/mods/thunderstore/community';
 
 export const VALHEIM_GAME_ID = 'valheim';
 export const VALHEIM_CLIENT_APP_ID = 892970;
@@ -39,3 +40,18 @@ export const WORLDS_LOCAL_DIR = 'worlds_local';
 export const CHARACTERS_LOCAL_DIR = 'characters_local';
 /** Steam Cloud copies of client saves live under <Steam>/userdata/<accountId>/892970/remote/{worlds,characters}. */
 export const STEAM_CLOUD_REMOTE_DIRS = { worlds: 'worlds', characters: 'characters' } as const;
+
+/**
+ * Valheim's Thunderstore community for the core Thunderstore/BepInEx provider
+ * (shared/mods/thunderstore). Routes are r2modman's "valheim" + "ValheimServer" install rules.
+ * Dependencies that imply "runs on both sides": most mods embed blaxxun's ServerSync (ILRepack)
+ * instead of depending on a package, so the list is short; Jotunn's NetworkCompatibility
+ * attribute commonly enforces a matching version on client and server.
+ */
+export const VALHEIM_COMMUNITY: ThunderstoreCommunity = {
+  id: THUNDERSTORE_COMMUNITY,
+  gameName: 'Valheim',
+  loader: { fullName: BEPINEX_PACK_FULL_NAME, rootFolder: BEPINEX_PACK_ROOT },
+  routes: [...BEPINEX_ROUTES, { route: 'BepInEx/SlimVML', extensions: [], subdir: true }],
+  syncLibs: ['shudnal-ConditionalConfigSync', 'ValheimModding-Jotunn'],
+};

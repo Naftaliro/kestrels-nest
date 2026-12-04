@@ -49,6 +49,14 @@ interface PzElectronAPI {
     openFile: (options?: { filters?: Array<{ name: string; extensions: string[] }> }) => Promise<string | null>
     saveFile: (options: { defaultPath?: string; filters?: Array<{ name: string; extensions: string[] }> }) => Promise<string | null>
   }
+  // bringing a Knox Launcher install over (components/KnoxImport.tsx has the answer shapes)
+  knox: {
+    scan: () => Promise<any>
+    import: () => Promise<any>
+    undo: () => Promise<any>
+    dismiss: () => Promise<{ success: boolean; message?: string }>
+    onProgress: (callback: (step: string, state: 'running' | 'done') => void) => () => void
+  }
   fs: {
     readFile: (filePath: string) => Promise<{ success: boolean; content?: string; message?: string }>
     writeFile: (filePath: string, content: string) => Promise<{ success: boolean; message?: string }>

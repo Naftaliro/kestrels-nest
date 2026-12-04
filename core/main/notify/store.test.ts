@@ -19,33 +19,59 @@ beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'gh-notify-')) })
 afterEach(() => { vi.useRealTimers(); rmSync(dir, { recursive: true, force: true }) })
 
 describe('alert settings and webhook links on disk', () => {
-  it('keeps settings without any link in them, and links encrypted apart', () => {
+  it('keeps settings without any link in them, and links encrypted apart in the secret store', () => {
     const s = new NotifyStore(dir, fakeBox())
     s.saveSettings({ ...defaultNotifySettings(), tray: true })
     s.setWebhookUrl('wh_abcdef12', URL1)
     const settingsText = readFileSync(join(dir, 'notifications.json'), 'utf-8')
-    const secretsText = readFileSync(join(dir, 'notification-secrets.json'), 'utf-8')
+    const secretsText = readFileSync(join(dir, 'secrets.json'), 'utf-8')
     expect(settingsText).not.toContain('webhooks/1234')
     expect(secretsText).not.toContain(URL1)
     expect(secretsText).not.toContain('abcdefghijklmnop')
-    expect(JSON.parse(secretsText).encrypted).toBe(true)
+    expect(JSON.parse(secretsText)['notify/webhook/wh_abcdef12'].enc).toBe('os')
+    expect(existsSync(join(dir, 'notification-secrets.json'))).toBe(false)
     const again = new NotifyStore(dir, fakeBox())
     expect(again.settings().tray).toBe(true)
     expect(again.webhookUrl('wh_abcdef12')).toBe(URL1)
     expect(again.allWebhookUrls()).toEqual([URL1])
+    expect(again.secretsEncrypted()).toBe(true)
     again.removeWebhookUrl('wh_abcdef12')
     expect(new NotifyStore(dir, fakeBox()).webhookUrl('wh_abcdef12')).toBeUndefined()
   })
 
-  it('falls back to plain text without a keyring, and drops links it can no longer read', () => {
+  it('falls back to plain text without a keyring', () => {
     const plain = new NotifyStore(dir, fakeBox(false))
     plain.setWebhookUrl('wh_abcdef12', URL1)
-    expect(JSON.parse(readFileSync(join(dir, 'notification-secrets.json'), 'utf-8'))).toMatchObject({ encrypted: false, items: { wh_abcdef12: URL1 } })
+    expect(JSON.parse(readFileSync(join(dir, 'secrets.json'), 'utf-8'))['notify/webhook/wh_abcdef12']).toEqual({ v: URL1, enc: 'plain' })
     expect(plain.secretsEncrypted()).toBe(false)
-    // encrypted somewhere else: the keychain can't open it
+  })
+
+  it('moves links from notification-secrets.json over once, then deletes that file', () => {
+    // what older versions wrote: { version, encrypted, items } with the box's encryption
+    const box = fakeBox()
+    const URL2 = URL1.replace('123456789012345678', '223456789012345678')
+    writeFileSync(join(dir, 'notification-secrets.json'), JSON.stringify({ version: 1, encrypted: true, items: { wh_aaaa1111: box.encrypt(URL1), wh_bbbb2222: box.encrypt(URL2) } }))
+    const s = new NotifyStore(dir, box)
+    expect(s.webhookUrl('wh_aaaa1111')).toBe(URL1)
+    expect(s.webhookUrl('wh_bbbb2222')).toBe(URL2)
+    expect(existsSync(join(dir, 'notification-secrets.json'))).toBe(false)
+    const text = readFileSync(join(dir, 'secrets.json'), 'utf-8')
+    expect(text).not.toContain('abcdefghijklmnop')
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(['notify/webhook/wh_aaaa1111', 'notify/webhook/wh_bbbb2222'])
+    // a second start reads the new store only
+    expect(new NotifyStore(dir, box).allWebhookUrls().sort()).toEqual([URL1, URL2].sort())
+  })
+
+  it('a plain-text old file moves too, and a link this machine cannot decrypt is dropped', () => {
+    writeFileSync(join(dir, 'notification-secrets.json'), JSON.stringify({ encrypted: false, items: { wh_plain001: URL1 } }))
+    expect(new NotifyStore(dir, fakeBox()).webhookUrl('wh_plain001')).toBe(URL1)
     writeFileSync(join(dir, 'notification-secrets.json'), JSON.stringify({ encrypted: true, items: { wh_abcdef12: 'garbage' } }))
     const broken: SecretBox = { ...fakeBox(), decrypt: () => { throw new Error('cannot decrypt') } }
-    expect(new NotifyStore(dir, broken).webhookUrl('wh_abcdef12')).toBeUndefined()
+    const s = new NotifyStore(dir, broken)
+    expect(s.webhookUrl('wh_abcdef12')).toBeUndefined()
+    expect(existsSync(join(dir, 'notification-secrets.json'))).toBe(false)
+    // the one moved before is still there (and readable with the real box)
+    expect(new NotifyStore(dir, fakeBox()).webhookUrl('wh_plain001')).toBe(URL1)
   })
 
   it('reads broken files as defaults', () => {

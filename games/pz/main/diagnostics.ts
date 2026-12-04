@@ -1,3 +1,4 @@
+import { knoxImportSummary } from './knoxImport'
 import { existsSync, statSync, openSync, readSync, closeSync } from 'fs'
 import { loadSettings } from './appSettings'
 import { listProfiles } from './profileManager'
@@ -52,6 +53,7 @@ export async function pzDiagnostics(): Promise<{ lines: string[]; secrets: strin
     `ask before server updates: ${settings.askBeforeServerUpdate !== false}`,
     `steamcmd: ${settings.steamcmdDir}`,
     `setup done: ${settings.setupComplete}, advanced mode: ${settings.advancedMode}`,
+    `knox launcher: ${knoxImportSummary()}`,
   )
   if (IS_WINDOWS) {
     const firewall = await firewallRuleExists().catch(() => null)

@@ -2,7 +2,8 @@
 // (docs/ARCHITECTURE.md). When core lands `shared/games/types.ts`, these
 // should be replaced by imports from there; the shapes are kept compatible.
 
-export type Side = 'client' | 'server' | 'both' | 'unknown';
+export type { Side } from '../../../shared/mods/thunderstore/packages';
+import type { Side } from '../../../shared/mods/thunderstore/packages';
 
 export type ConfigFieldType =
   | 'string'

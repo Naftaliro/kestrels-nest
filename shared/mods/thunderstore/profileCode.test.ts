@@ -13,7 +13,7 @@ import {
   profileToRoots,
   readProfileZip,
   type ProfileHttp,
-} from './r2modmanProfile';
+} from './profileCode';
 import { listZip, writeZip } from './zip';
 
 const enc = new TextEncoder();

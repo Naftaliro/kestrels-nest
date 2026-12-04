@@ -131,7 +131,20 @@ export function setupModHub() {
   // ── update warnings ──
   ipcMain.handle('hub:updates:status', wrap(async (gameId: unknown) => ({ warnings: typeof gameId === 'string' && GAME_MAINS.some(g => g.id === gameId && g.profiles) ? await updateWatcher.status(gameId) : [] })))
   ipcMain.handle('hub:updates:check', wrap(async (gameId?: unknown) => { await updateWatcher.check(typeof gameId === 'string' ? gameId : undefined); return {} }))
-  ipcMain.handle('hub:updates:ack', wrap(async (gameId: unknown, targetKey: unknown) => { updateWatcher.ack(String(gameId), String(targetKey)); return {} }))
+  // "Play anyway": no warning for this build again, and for the game itself (not a server)
+  // start it with the profile that's on. A game the app can't start says so in launchMessage
+  ipcMain.handle('hub:updates:ack', wrap(async (gameId: unknown, targetKey: unknown, opts?: unknown) => {
+    updateWatcher.ack(String(gameId), String(targetKey))
+    if (!(opts && typeof opts === 'object' && (opts as { launch?: unknown }).launch === true) || targetKey !== 'client') return {}
+    try {
+      const m = mainFor(gameId)
+      const active = m.profiles ? await m.profiles.active(contextFor(m.id)) : null
+      await launchWith(m.id, active && active !== VANILLA ? active : null)
+      return { launched: true }
+    } catch (e) {
+      return { launched: false, launchMessage: e instanceof Error ? e.message : String(e) }
+    }
+  }))
   ipcMain.handle('hub:updates:rollback', wrap(async (gameId: unknown, targetKey: unknown) => {
     notDiagnosing(gameId)
     return updateWatcher.rollback(String(gameId), String(targetKey))
@@ -155,10 +168,10 @@ export function setupModHub() {
     const pid = typeof profileId === 'string' && profileId !== VANILLA ? profileId : await m.profiles!.active(contextFor(m.id))
     return { report: await crashOf(gameId, pid) }
   }))
-  ipcMain.handle('hub:diagnose:start', wrap(async (gameId: unknown, profileId?: unknown) => {
+  ipcMain.handle('hub:diagnose:start', wrap(async (gameId: unknown, profileId?: unknown, mode?: unknown) => {
     const m = mainFor(gameId)
     const pid = typeof profileId === 'string' && profileId !== VANILLA ? profileId : await m.profiles!.active(contextFor(m.id))
-    const view = await diagnoseFor(gameId).start(pid, await crashOf(gameId, pid))
+    const view = await diagnoseFor(gameId).start(pid, await crashOf(gameId, pid), mode === 'quick' ? 'quick' : 'thorough')
     changed(gameId)
     return { view }
   }))
