@@ -122,3 +122,19 @@ describe('M2: Start while servers left running are still being looked for', () =
     expect(calls).toHaveLength(1)
   })
 })
+
+describe('M6: starts wait for the startup recovery of half-done mod changes', () => {
+  it('no server starts until the recovery is done', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gh-recwait-'))
+    const { spawn, calls } = fakeSpawn()
+    let finish!: () => void
+    const recovery = new Promise<void>(r => { finish = r })
+    const c = supervisedController(game(dir), () => ctxOf(dir), { killTree: async () => {}, spawn, os: 'win32', waitBeforeStart: () => recovery })
+    const start = c.start('s1')
+    await new Promise(r => setTimeout(r, 20))
+    expect(calls).toHaveLength(0)
+    finish()
+    expect(await start).toEqual({ success: true })
+    expect(calls).toHaveLength(1)
+  })
+})

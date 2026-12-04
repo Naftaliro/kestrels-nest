@@ -39,6 +39,7 @@ import { runningProcessNames, anyRunning } from '../../updates/processes'
 import { createSnapshot, listSnapshots, restoreSnapshot, deleteSnapshot, pruneSnapshots, isSnapshotId } from '../../backups/snapshots'
 import { DEFAULT_RETENTION } from '../../backups/retention'
 import { listUndo, undoPlan } from '../planExecutor'
+import { trackModWork } from '../modWork'
 import { ProfileService } from '../profileService'
 import { DiagnoseService } from '../diagnose'
 import { makeIndexService, type IndexService } from './indexService'
@@ -209,7 +210,7 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
   const modJobs = new Map<string, Promise<unknown>>()
   const modJob = <T>(ref: SetRef, job: () => Promise<T>): Promise<T> => {
     if (modJobs.has(ref.id)) throw new Error('Mods are already being changed here; wait for that to finish.')
-    const p = job().finally(() => modJobs.delete(ref.id))
+    const p = trackModWork(`${name}: mods`, job).finally(() => modJobs.delete(ref.id))
     modJobs.set(ref.id, p)
     return p
   }

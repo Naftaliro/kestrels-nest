@@ -14,6 +14,7 @@ import { installSteamServer, realSteamServerDeps } from '../../../core/main/stea
 import { VALHEIM_SERVER_TEMPLATE } from '../shared/serverTemplate'
 import { httpRequest } from '../../../core/main/net/http'
 import { listUndo, undoPlan } from '../../../core/main/mods/planExecutor'
+import { trackModWork } from '../../../core/main/mods/modWork'
 import { BEPINEX_PACK_FULL_NAME, PERMISSION_LIST_FILES } from '../shared/constants'
 import { checkServerInstall, clientSaveDirCandidates } from '../shared/platform'
 import { serverPorts, redactArgs } from '../shared/serverArgs'
@@ -116,7 +117,7 @@ function modJob<T>(ref: SetRef, job: () => Promise<T>): Promise<T> {
   const key = `${ref.kind}:${ref.id}`
   if (modJobs.has(key)) throw new Error('Mods are already being changed here; wait for that to finish.')
   if (ref.kind === 'server' && isRunning(ref.id)) throw new Error('Stop the server first: its mods are in use.')
-  const p = job().finally(() => modJobs.delete(key))
+  const p = trackModWork('Valheim: mods', job).finally(() => modJobs.delete(key))
   modJobs.set(key, p)
   return p
 }

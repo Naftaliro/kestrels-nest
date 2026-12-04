@@ -20,6 +20,8 @@ export interface SupervisedControllerDeps extends SupervisorDeps {
   preStartDir?: string
   // the player poller's timer (tests)
   pollTimer?: (fn: () => void, ms: number) => { clear(): void }
+  // something every start waits for first (the startup recovery of half-done mod changes)
+  waitBeforeStart?: () => Promise<unknown>
 }
 
 export type SupervisedServerController = ServerController & {
@@ -155,6 +157,7 @@ export function supervisedController<P extends ServerProfileBase>(
       starting.add(id)
       try {
         await adopted()
+        await deps.waitBeforeStart?.().catch(() => undefined)
         return await startOne(id)
       } finally {
         starting.delete(id)

@@ -21,6 +21,7 @@ import { IS_WINDOWS } from './platform/index'
 import { setupJoinLinks, joinLinkFromSecondLaunch, registerJoinProtocol } from './links'
 import { steamClientUrl, steamStoreWebUrl, validAppId, STEAM_ACTIONS, type SteamAction } from '../../shared/steam/steamUrl'
 import { GAMES } from '../../games/index'
+import { modRecoveryDone, modWorkRunning, modWorkIdle } from './mods/modWork'
 
 // vite-plugin-electron passes the dev server address when running `npm run dev`
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
@@ -180,10 +181,12 @@ app.whenReady().then(() => {
   setupModHub()
   setupGameFirewallHandlers()
   gamesReady()
-  startModWatch()
+  // the update watcher reads the mod sets: only once half-done changes are put back
+  void modRecoveryDone().then(() => startModWatch())
   // closing with game servers running asks first (stop them, keep them running, or cancel)
   // (or, with the tray's "keep servers running when the window closes", hides to the tray)
-  if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: hideToTrayOnClose })
+  // (a mod change still being made asks too: closing half way leaves half a mod until the next start)
+  if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: hideToTrayOnClose, busyWork: modWorkRunning, waitForWork: modWorkIdle })
 
   ipcMain.handle('network:checkUpnp', async (_event, port: unknown, publicIp: unknown) => {
     const n = Number(port)
