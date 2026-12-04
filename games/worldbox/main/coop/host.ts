@@ -299,18 +299,22 @@ export class CoopHost extends EventEmitter {
   private async openRouter() {
     if (!this.opts.portOpener) { this.status.internet = { mode: 'upnp', state: 'failed', detail: 'Not available here.' }; this.changed(); return }
     const port = this.status.port
+    let internet: HostStatus['internet']
     try {
       const r = await this.opts.portOpener.open(port)
       if (!this.status.hosting || this.status.port !== port) { await this.opts.portOpener.close(port).catch(() => undefined); return }
       if (r.externalIp) {
-        this.status.internet = { mode: 'upnp', state: 'open', detail: r.externalIp }
+        internet = { mode: 'upnp', state: 'open', detail: r.externalIp }
         this.status.addrs = [{ host: r.externalIp, port, kind: 'internet' }, ...this.status.addrs.filter(a => a.kind !== 'internet')]
-      } else this.status.internet = { mode: 'upnp', state: 'failed', detail: "The router opened the port but didn't say its internet address." }
+      } else internet = { mode: 'upnp', state: 'failed', detail: "The router opened the port but didn't say its internet address." }
     } catch (e) {
       if (!this.status.hosting) return
-      this.status.internet = { mode: 'upnp', state: 'failed', detail: (e as Error).message }
+      internet = { mode: 'upnp', state: 'failed', detail: (e as Error).message }
     }
+    // the code with the internet address is ready before the status says the way in is open
     await this.refreshCode()
+    if (!this.status.hosting) return
+    this.status.internet = internet
     this.changed()
   }
 
