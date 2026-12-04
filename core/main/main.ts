@@ -22,11 +22,22 @@ import { setupJoinLinks, joinLinkFromSecondLaunch, registerJoinProtocol } from '
 import { steamClientUrl, steamStoreWebUrl, validAppId, STEAM_ACTIONS, type SteamAction } from '../../shared/steam/steamUrl'
 import { GAMES } from '../../games/index'
 import { modRecoveryDone, modWorkRunning, modWorkIdle } from './mods/modWork'
+import { debugSwitchesIn } from './security/debugSwitches'
 
 // vite-plugin-electron passes the dev server address when running `npm run dev`
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
 
 let mainWindow: BrowserWindow | null = null
+
+// The packaged app never starts with a debugging switch: with --remote-debugging-port (or
+// -pipe) any program on the PC could drive the window and, through it, the app's IPC (copy
+// passwords, start servers, install mods). Unpackaged runs (npm run dev) keep them
+const blockedSwitches = app.isPackaged ? debugSwitchesIn(process.argv) : []
+if (blockedSwitches.length) {
+  for (const s of blockedSwitches) app.commandLine.removeSwitch(s)
+  console.error(`Refusing to start with ${blockedSwitches.map(s => `--${s}`).join(', ')}: debugging switches are turned off in the installed app.`)
+  app.exit(1)
+}
 
 // before anything reads a path: the data folder is the brand's (see paths.ts)
 setUserDataFolder()
