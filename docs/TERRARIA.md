@@ -152,9 +152,9 @@ them.
 
 ## 5. Real-test evidence (Windows 11, 2026-12-03)
 
-`set GH_REAL_TERRARIA=C:\GHTest	erraria && npx vitest run games/terraria/main/__tests__/real.windows.test.ts`
+`set GH_REAL_TERRARIA=C:\GHTest\terraria && npx vitest run games/terraria/main/__tests__/real.windows.test.ts`
 
-The test passes in about 50 s. It uses the app's own code throughout. The servers listen on 127.0.0.1 only (`-ip`), on ports 17777 and 17778. The log is at C:\GHTest	errariaeal-test.log.
+The test passes in about 50 s. It uses the app's own code throughout. The servers listen on 127.0.0.1 only (`-ip`), on ports 17777 and 17778. The log is at C:\GHTest\terrariaeal-test.log.
 
 - **Vanilla install.** 1.4.6.2 from terraria.org, including the portable build, in 1.1 s.
 - **XNA check.** XNA isn't on this PC, so the start was refused. The one-click fix switched to the portable build.
@@ -182,7 +182,7 @@ The test passes in about 50 s. It uses the app's own code throughout. The server
 - I built the packaged app (`npx electron-builder --win --dir`) and launched release/win-unpacked/gamehub.exe with a throwaway user-data dir and HOME. Its data folder was seeded with the two servers from the real test, and no server was started.
   - Every Terraria tab rendered: Overview, Play, Server, the create dialog (vanilla, modded, existing world), Mods, Configs and Saves.
   - There were no page errors and no error lines in its log.
-  - Screenshots: C:\GHTest	erraria\shots.
+  - Screenshots: C:\GHTest\terraria\shots.
 
 ## 6. Linux checks still needed
 
