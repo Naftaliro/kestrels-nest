@@ -11,7 +11,7 @@ Goal: support every game we reasonably can. A full researched catalog lives in `
 | 4 | **Palworld** | yes (SteamCMD 2394010) | Steam Workshop (Windows server only) | yes | worlds (Level.sav + Players) | ready (branch palworld-app) |
 | 5 | **Lethal Company** | no (hosted in the game) | Thunderstore / BepInEx | mod .cfg | save copies | ready (branch thunderstore-games) |
 | 6 | **R.E.P.O.** | no (hosted in the game) | Thunderstore / BepInEx | mod .cfg | save copies | ready (branch thunderstore-games) |
-| | 7 Days to Die | yes | | | | candidate |
+| 8 | **7 Days to Die** | yes (SteamCMD 294420) | modlets (zip/folder; server-only vs. everyone) | serverconfig.xml | world snapshots | ready (branch 7dtd) |
 | | Satisfactory | yes | | | | candidate |
 | 7 | **Terraria** (vanilla + tModLoader) | yes (terraria.org zip / tModLoader GitHub release) | Steam Workshop (tModLoader) | serverconfig.txt | worlds (.wld + .twld) | ready (branch terraria) |
 | | Assetto Corsa | yes | | | | candidate |

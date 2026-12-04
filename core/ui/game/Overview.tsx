@@ -180,7 +180,7 @@ function BackupsCard({ game, openTab, servers }: { game: GameDescriptor; openTab
       <CardHeader icon={<Archive size={18} />} title="Backups"
         actions={<Button size="sm" variant="ghost" onClick={() => openTab('saves')}>Open {TAB_LABELS.saves}</Button>} />
       {last === undefined && <p className="text-sm text-hub-muted">Looking...</p>}
-      {last === null && <p className="text-sm text-hub-subtext">No backups yet. {servers ? 'One is made every time a server starts' : 'One is made before every restore and repair'}, and you can make one any time on the {TAB_LABELS.saves} tab.</p>}
+      {last === null && <p className="text-sm text-hub-subtext">No backups yet. {servers ? 'Your servers get them automatically' : 'One is made before every restore and repair'}, and you can make one any time on the {TAB_LABELS.saves} tab.</p>}
       {last && (
         <p className="text-sm text-hub-subtext">
           Last backup <span className="text-hub-text font-medium">{timeAgo(last.at)}</span>, of <span className="text-hub-text">{last.where}</span>.
