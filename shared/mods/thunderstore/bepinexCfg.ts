@@ -152,6 +152,9 @@ export function getValue(doc: CfgDocument, section: string, key: string): string
 /** Returns a new document with the value set; adds the key (and section) if missing. */
 export function setValue(doc: CfgDocument, section: string, key: string, value: string): CfgDocument {
   if (/[\r\n]/.test(value)) throw new Error('Config values cannot contain line breaks');
+  // a key or section that could start a new line, entry or section is refused too
+  if (!key || /[\u0000-\u001f\u007f=[\]]/.test(key) || key.trim() !== key) throw new Error('That config setting name cannot be used');
+  if (!section || /[\u0000-\u001f\u007f[\]]/.test(section)) throw new Error('That config section name cannot be used');
   const lines = [...doc.lines];
   const i = findEntry(doc, section, key);
   if (i >= 0) {

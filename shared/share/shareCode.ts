@@ -164,13 +164,21 @@ export function bundleProblem(b: unknown): string | null {
       if (!/^[A-Za-z0-9_.-]{1,64}$/.test(file) || !values || typeof values !== 'object' || Array.isArray(values)) return 'The settings in the code are broken.'
       for (const [k, v] of Object.entries(values as Record<string, unknown>)) {
         if (k.length > 200) return 'A setting name in the code is too long.'
-        const ok = typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || isStr(v) || (Array.isArray(v) && v.every(i => isStr(i)))
+        // a name or value with a line break, '=' or brackets could add lines or whole sections
+        // to the friend's config file
+        if (!SETTING_KEY.test(k)) return 'A setting name in the code is broken.'
+        const plain = (s: unknown) => isStr(s) && !CONTROL_CHARS.test(s as string)
+        const ok = typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || plain(v) || (Array.isArray(v) && v.every(i => plain(i)))
         if (!ok) return `The setting ${k} in the code is broken.`
       }
     }
   }
   return null
 }
+
+// a setting's name in a code: no control characters, '=', '[', ']', '#' or ';'
+export const SETTING_KEY = /^[^\u0000-\u001f\u007f=[\]#;]{1,200}$/
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/
 
 // Only the fields this version knows
 export function cleanBundle(b: ShareBundle): ShareBundle {
