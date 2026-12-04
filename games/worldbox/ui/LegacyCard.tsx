@@ -14,6 +14,18 @@ import type { LegacyView } from './types'
 
 interface CleanupResult { removed: string[]; failed: string[]; kept: string[]; backupDir: string }
 
+// the steps in plain words (the exact files are in the dialog and behind Details)
+function summary(steps: string[]): string[] {
+  const n = (re: RegExp) => steps.filter(s => re.test(s)).length
+  const out: string[] = []
+  if (n(/background updater/)) out.push('The background updater (a scheduled task)')
+  const sc = n(/old shortcut/)
+  if (sc) out.push(sc === 1 ? 'Its shortcut' : `Its ${sc} shortcuts`)
+  if (n(/old program files/)) out.push('Its program files')
+  if (n(/old folder/)) out.push('Its folder')
+  return out
+}
+
 export default function LegacyCard({ where }: { where: 'overview' | 'mods' }) {
   const [view, setView] = useState<LegacyView | null>(null)
   const [removeCode, setRemoveCode] = useState(true)
@@ -33,9 +45,10 @@ export default function LegacyCard({ where }: { where: 'overview' | 'mods' }) {
     setBusy(false)
     setAsking(false)
     if (!r.success && !r.removed?.length) { toast({ tone: 'danger', title: 'The old updater is still there', body: r.message }); void load(); return }
-    setResult({ removed: r.removed || [], failed: r.failed || [], kept: r.kept || [], backupDir: r.backupDir })
+    // who's in charge changes with it: refresh that first, so the cards agree
     const s = useWb.getState()
     await Promise.all([s.refreshOverview(), s.refreshMods()])
+    setResult({ removed: r.removed || [], failed: r.failed || [], kept: r.kept || [], backupDir: r.backupDir })
     void load()
   }
 
@@ -44,8 +57,11 @@ export default function LegacyCard({ where }: { where: 'overview' | 'mods' }) {
       <Card tone={result.failed.length ? 'warn' : 'success'} className="lg:col-span-2" data-testid="wb-legacy-done">
         <CardHeader icon={<Check size={18} />} title={result.failed.length ? 'Most of the old WorldBox Suite is gone' : 'The old WorldBox Suite updater is gone'}
           subtitle={`A copy of everything that was removed is kept in ${BRAND.name}'s data folder.`} />
-        <ul className="space-y-1 text-sm text-hub-text">{result.removed.map(d => <li key={d} className="flex gap-2"><Check size={14} className="text-hub-success mt-0.5 flex-shrink-0" aria-hidden />{d}</li>)}</ul>
-        {result.kept.map(k => <p key={k} className="text-sm text-hub-subtext mt-2">{k}</p>)}
+        <ul className="space-y-1 text-sm text-hub-text">{summary(result.removed).map(d => <li key={d} className="flex gap-2"><Check size={14} className="text-hub-success mt-0.5 flex-shrink-0" aria-hidden />{d}</li>)}</ul>
+        {result.kept.length > 0 && <p className="text-sm text-hub-subtext mt-2">Worlds you made with the old tools stay where they are.</p>}
+        <Details label="Exactly what was removed">
+          <ul className="space-y-1 text-xs text-hub-subtext break-all">{[...result.removed, ...result.kept].map(d => <li key={d}>{d}</li>)}</ul>
+        </Details>
         {result.failed.length > 0 && <ul className="text-sm text-hub-danger space-y-1 mt-2">{result.failed.map(d => <li key={d}>{d}</li>)}</ul>}
         <div className="flex gap-2 mt-3">
           <Button onClick={() => setResult(null)}>Done</Button>
@@ -67,14 +83,15 @@ export default function LegacyCard({ where }: { where: 'overview' | 'mods' }) {
     )
   }
 
-  const shortSteps = view.steps.filter(s => !s.startsWith('Delete the old program files'))
+  const shortSteps = summary(view.steps.filter(s => !s.startsWith('Delete the old program files')))
   return (
     <Card tone="warn" className="lg:col-span-2" data-testid="wb-legacy">
       <CardHeader icon={<History size={18} />} title="The old WorldBox Suite updater is still on this PC"
         subtitle={view.task
           ? 'Every 4 hours it copies the newest suite mods into the game, so nothing else may update them while it is there. Remove it to hand the job over.'
           : 'Its background updater is already off, but its shortcuts or files are still here.'} />
-      <ul className="space-y-1 text-sm text-hub-text">{shortSteps.map(s => <li key={s}>{s}</li>)}</ul>
+      <p className="text-sm text-hub-text">Removing it takes away:</p>
+      <ul className="space-y-1 text-sm text-hub-text list-disc pl-5 mt-1">{shortSteps.map(s => <li key={s}>{s}</li>)}</ul>
       {view.hasCode && (
         <div className="mt-2">
           <Switch checked={removeCode} onChange={setRemoveCode} label="Also delete the old program files"
