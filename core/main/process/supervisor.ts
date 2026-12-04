@@ -73,7 +73,7 @@ export interface SupervisorDeps {
   processPath?: (pid: number) => Promise<string | null>
   // how often a PID-followed server is checked (ms)
   pollMs?: number
-  // Linux, headless: the command line that starts a server in a systemd scope of its own
+  // Linux under a systemd user manager: the command line that starts a server in a systemd scope of its own
   // (systemdScope.ts; it execs the server, so the PID and pipes are the server's). null: as it is
   wrapLaunch?: (name: string, launch: { exe: string; args: string[] }) => Promise<{ exe: string; args: string[] } | null>
 }
@@ -316,7 +316,7 @@ export class ProcessSupervisor {
       logFiles.unshift(outFile)
     }
     // no shell: every argument reaches the server as it is (through systemd-run --scope, which
-    // becomes the server, when the app runs headless under a systemd user manager)
+    // becomes the server, when the app runs under a systemd user manager on Linux)
     const wrapped = await this.deps.wrapLaunch?.(profileId, { exe: spec.exe, args: spec.args }).catch(() => null) ?? null
     const child = spawn(wrapped?.exe ?? spec.exe, wrapped?.args ?? spec.args, {
       cwd: spec.cwd,

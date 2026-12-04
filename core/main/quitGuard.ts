@@ -4,11 +4,13 @@
 //                                   again on the next start; any that can't are stopped first
 //   Cancel                          nothing happens
 // Project Zomboid's servers (CustomServer) run in their own window by design and aren't asked about.
+// Linux, told to stop by a signal (logout, shutdown, kill): nobody can answer, so Stop servers
+// without asking (stopOnSignals, below).
 
 import { app, dialog, type BrowserWindow } from 'electron'
 import { BRAND } from '../../shared/brand'
 import type { ProcessSupervisor } from './process/supervisor'
-import { BUSY_BUTTONS, QUIT_BUTTONS, busyChoice, busyQuestion, quitChoice, quitPlan, quitQuestion } from './quitPlan'
+import { BUSY_BUTTONS, QUIT_BUTTONS, busyChoice, busyQuestion, quitChoice, quitPlan, quitQuestion, signalStop } from './quitPlan'
 
 export interface RunningServer {
   gameId: string
@@ -30,6 +32,9 @@ export interface GuardOptions {
   busyWork?: () => string[]
   waitForWork?: (maxMs: number) => Promise<boolean>
 }
+
+// set once a signal has decided (stopOnSignals): the questions below are skipped
+let decidedBySignal = false
 
 export function guardQuit(win: BrowserWindow, running: () => RunningServer[], opts: GuardOptions = {}) {
   let decided = false
@@ -82,14 +87,30 @@ export function guardQuit(win: BrowserWindow, running: () => RunningServer[], op
   }
 
   win.on('close', (e) => {
-    if (decided || !anything()) return
+    if (decided || decidedBySignal || !anything()) return
     e.preventDefault()
     if (opts.hideInstead?.() && running().length && !busy().length) { win.hide(); return }
     void ask().then(ok => { if (ok) { decided = true; app.quit() } })
   })
   app.on('before-quit', (e) => {
-    if (decided || win.isDestroyed() || !anything()) return
+    if (decided || decidedBySignal || win.isDestroyed() || !anything()) return
     e.preventDefault()
     void ask().then(ok => { if (ok) { decided = true; app.quit() } })
   })
+}
+
+// Linux, the desktop app: SIGTERM or SIGHUP (logout or shutdown: systemd stops the scope the
+// desktop started the app in, or a plain `kill`). Nobody can answer the question then, so the
+// default answer, Stop servers, without asking (quitPlan.ts, signalStop). The servers are in
+// scopes of their own ordered after the app's (process/systemdScope.ts), so systemd waits for
+// this before it signals them. Windows: unchanged (no such signals)
+export function stopOnSignals(win: () => BrowserWindow | null, running: () => RunningServer[], log: (line: string) => void = l => console.log(`[quit] ${l}`)): void {
+  if (process.platform !== 'linux') return
+  const onSignal = signalStop({
+    running,
+    log,
+    hide: () => { const w = win(); if (w && !w.isDestroyed()) w.hide() },
+    quit: () => { decidedBySignal = true; app.quit() },
+  })
+  for (const sig of ['SIGTERM', 'SIGHUP'] as const) process.on(sig, () => { void onSignal(sig) })
 }
