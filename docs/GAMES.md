@@ -100,3 +100,6 @@ Share codes don't depend on the listing: for every game they hold the address th
 (Valheim: also the join code). For a "Just friends" server that address is how friends find it,
 so put it in when making the code (Valheim with crossplay works without one).
 
+Checked in the dev app (throwaway profile, no renderer errors): the create flow of all seven server
+games, "Everyone" picked in Valheim, 7 Days to Die and Project Zomboid, and an existing server's
+card on Valheim, 7 Days to Die and Palworld. Screenshots: C:\KNTest\listing\shots.
