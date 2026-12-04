@@ -1,0 +1,264 @@
+{
+  "version": 1,
+  "about": "Difficulty & pace presets. Each one sets a group of suite mod settings at once: mod folder -> settings file -> values. The app's Mods page applies them (after backing up the files it changes), and tools/balancelab runs worlds with them. Classic must stay equal to the mods' own defaults; app/shared/mods/presets.test.ts checks that and that every value fits its setting.",
+  "presets": [
+    {
+      "id": "classic",
+      "name": "Classic",
+      "tagline": "The suite as designed",
+      "description": "Every suite setting back to its default: steady wars, spies, living kingdoms and safe long-running worlds.",
+      "settings": {
+        "CoreScale": {
+          "corescale_config.json": {
+            "UnlockHyperSpeed": true,
+            "EnablePopulationGuard": true,
+            "EnableCarryingCapacity": true,
+            "EnablePerformanceSafety": true,
+            "WildCapacityMax": 1600,
+            "WildShareOfBudget": 0.5,
+            "EnableFireBudget": true,
+            "FireBudgetPer1000Tiles": 3.0,
+            "FireElementalLandShare": 0.08
+          }
+        },
+        "GrandWarfare": {
+          "grandwarfare_config.json": {
+            "EnableNavalCombat": true,
+            "EnableCoastalBombardment": true,
+            "EnableNavalBlockades": true,
+            "EnableSupplyAttrition": true,
+            "AttritionHealthLoss": 4,
+            "NavalDamage": 18,
+            "EnableDefensePacts": true,
+            "EnableEspionage": true,
+            "EnableAutoEspionage": false,
+            "ChaoticEspionageMode": false,
+            "EnableGeopoliticsAndTrade": true,
+            "EnableFlamewardens": true
+          }
+        },
+        "ApexFactions": {
+          "apexfactions_config.json": {
+            "EnableWardenDoctrine": true,
+            "MercyThresholdPercent": 15.0,
+            "AutoFoundAnimalKingdoms": true,
+            "ClusterSizeToFound": 10,
+            "EnableLivingKingdoms": true,
+            "CreatureClusterSize": 8,
+            "SolitaryAscension": true,
+            "SolitaryAscensionAgeYears": 25,
+            "SolitaryAscensionKills": 6,
+            "SolitaryFollowers": 4,
+            "KinMuster": true,
+            "MaxLivingKingdoms": 40,
+            "AscendedRealmMaxPopulation": 600,
+            "AscendedLegendaryChance": 0.1,
+            "EnableWhiteMageOrder": true
+          }
+        },
+        "WorldRelics": {
+          "worldrelics_config.json": {
+            "EnableRuinDecay": true
+          }
+        },
+        "EraChronicle": {
+          "erachronicle_config.json": {
+            "EnableEraProgression": true,
+            "EnableAutoSnapshots": true,
+            "SnapshotIntervalYears": 5
+          }
+        },
+        "ModernAge": {
+          "modernage_config.json": {
+            "EnableAutoProgression": true,
+            "EnableTradeAndLendLease": true,
+            "Tier1Pop": 140,
+            "Tier2Pop": 320,
+            "Tier3Pop": 580
+          }
+        },
+        "LivingWorld": {
+          "livingworld_config.json": {
+            "EnableNaturalTectonicEvents": false
+          }
+        }
+      }
+    },
+    {
+      "id": "peaceful-sandbox",
+      "name": "Peaceful Sandbox",
+      "tagline": "Build, watch, relax",
+      "description": "No spies, no naval warfare or supply attrition, Wardens forgive early and ModernAge stays put until you advance it yourself. Kingdoms still grow, trade and found new realms.",
+      "settings": {
+        "GrandWarfare": {
+          "grandwarfare_config.json": {
+            "EnableNavalCombat": false,
+            "EnableCoastalBombardment": false,
+            "EnableNavalBlockades": false,
+            "EnableSupplyAttrition": false,
+            "EnableDefensePacts": true,
+            "EnableEspionage": false,
+            "EnableAutoEspionage": false,
+            "ChaoticEspionageMode": false,
+            "EnableGeopoliticsAndTrade": true
+          }
+        },
+        "ApexFactions": {
+          "apexfactions_config.json": {
+            "MercyThresholdPercent": 40.0,
+            "MaxLivingKingdoms": 20,
+            "AscendedLegendaryChance": 0.02
+          }
+        },
+        "ModernAge": {
+          "modernage_config.json": {
+            "EnableAutoProgression": false
+          }
+        },
+        "LivingWorld": {
+          "livingworld_config.json": {
+            "EnableNaturalTectonicEvents": false
+          }
+        }
+      }
+    },
+    {
+      "id": "endless-wars",
+      "name": "Endless Wars",
+      "tagline": "Every border is a front",
+      "description": "AI spies stir up trouble, navies hit harder, Wardens rarely show mercy and more creature realms join the fight. Supply lines bleed armies a little slower so wars last longer.",
+      "settings": {
+        "GrandWarfare": {
+          "grandwarfare_config.json": {
+            "EnableNavalCombat": true,
+            "EnableCoastalBombardment": true,
+            "EnableNavalBlockades": true,
+            "EnableSupplyAttrition": true,
+            "AttritionHealthLoss": 3,
+            "NavalDamage": 24,
+            "EnableDefensePacts": true,
+            "EnableEspionage": true,
+            "EnableAutoEspionage": true,
+            "ChaoticEspionageMode": false
+          }
+        },
+        "ApexFactions": {
+          "apexfactions_config.json": {
+            "MercyThresholdPercent": 5.0,
+            "CreatureClusterSize": 6,
+            "MaxLivingKingdoms": 60
+          }
+        },
+        "ModernAge": {
+          "modernage_config.json": {
+            "EnableAutoProgression": true
+          }
+        }
+      }
+    },
+    {
+      "id": "long-chronicle",
+      "name": "Long Chronicle",
+      "tagline": "Worlds that run for millennia",
+      "description": "Tuned for leaving a world running for centuries: tighter wild-life limits, quicker performance safety, steadier creature realms, slower ModernAge progress and sparser chronicle snapshots.",
+      "settings": {
+        "CoreScale": {
+          "corescale_config.json": {
+            "EnablePopulationGuard": true,
+            "EnableCarryingCapacity": true,
+            "EnablePerformanceSafety": true,
+            "WildCapacityMax": 1000,
+            "WildShareOfBudget": 0.35,
+            "SafetySlowSeconds": 15.0,
+            "FireBudgetPer1000Tiles": 2.0,
+            "FireElementalLandShare": 0.06
+          }
+        },
+        "GrandWarfare": {
+          "grandwarfare_config.json": {
+            "EnableAutoEspionage": false,
+            "ChaoticEspionageMode": false
+          }
+        },
+        "ApexFactions": {
+          "apexfactions_config.json": {
+            "MaxLivingKingdoms": 30,
+            "KinMuster": true,
+            "AscendedLegendaryChance": 0.03
+          }
+        },
+        "EraChronicle": {
+          "erachronicle_config.json": {
+            "EnableAutoSnapshots": true,
+            "SnapshotIntervalYears": 10
+          }
+        },
+        "WorldRelics": {
+          "worldrelics_config.json": {
+            "EnableRuinDecay": true
+          }
+        },
+        "ModernAge": {
+          "modernage_config.json": {
+            "Tier1Pop": 200,
+            "Tier2Pop": 480,
+            "Tier3Pop": 900
+          }
+        },
+        "LivingWorld": {
+          "livingworld_config.json": {
+            "EnableNaturalTectonicEvents": false
+          }
+        }
+      }
+    },
+    {
+      "id": "chaos",
+      "name": "Chaos",
+      "tagline": "Anything that lives, rules",
+      "description": "Tiny packs found kingdoms, lone mages ascend young and half of them become legends with no limit at all, spies run wild, continents drift on their own, fire elementals roam far more land and ModernAge races ahead. The population guard stays on so it doesn't melt your PC.",
+      "settings": {
+        "CoreScale": {
+          "corescale_config.json": {
+            "EnablePopulationGuard": true,
+            "EnablePerformanceSafety": true,
+            "WildCapacityMax": 2400,
+            "FireBudgetPer1000Tiles": 5.0,
+            "FireElementalLandShare": 0.25
+          }
+        },
+        "GrandWarfare": {
+          "grandwarfare_config.json": {
+            "EnableEspionage": true,
+            "EnableAutoEspionage": true,
+            "ChaoticEspionageMode": true
+          }
+        },
+        "ApexFactions": {
+          "apexfactions_config.json": {
+            "CreatureClusterSize": 4,
+            "ClusterSizeToFound": 6,
+            "MaxLivingKingdoms": 120,
+            "SolitaryAscensionAgeYears": 10,
+            "SolitaryAscensionKills": 3,
+            "SolitaryFollowers": 6,
+            "AscendedRealmMaxPopulation": 0,
+            "AscendedLegendaryChance": 0.5
+          }
+        },
+        "ModernAge": {
+          "modernage_config.json": {
+            "Tier1Pop": 80,
+            "Tier2Pop": 180,
+            "Tier3Pop": 320
+          }
+        },
+        "LivingWorld": {
+          "livingworld_config.json": {
+            "EnableNaturalTectonicEvents": true
+          }
+        }
+      }
+    }
+  ]
+}

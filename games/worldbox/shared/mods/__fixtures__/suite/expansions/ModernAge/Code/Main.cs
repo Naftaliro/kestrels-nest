@@ -1,0 +1,1 @@
+namespace ModernAge { class Main {} }
