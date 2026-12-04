@@ -324,9 +324,9 @@ game. Evidence: `C:\KNTest\wb-checks\runs\<run>\` (`Player.log`, `mods-lines.txt
 | 5 | Snapshot and autosave restore load as they were | Pass (copy of the saves). Autosave → slot 3: the slot loads exactly like the autosave (576×576, year 2502, 3,426 units, 50 kingdoms, 73 cities); snapshot → slot 3: map.wbox byte-identical to the original (`b78f9e36…`), loads the same (year 2929, 2,687 units) | R4 |
 | 6 | Repair the marked slot | Pass (copy). Slot 6 flagged (1,198 ModernAge items); unrepaired it doesn't load (`NullReferenceException` in `Subspecies.recalcBaseStats`, the game makes a new world); repaired it loads (1536×1536, year 63, 3,562 units, 16 kingdoms) with no new errors | R4 |
 | 7 | Mod setting and Performance mode used; refused while running | Pass. ApexFactions mercy 15 → 33 (`Loaded v1.2.3 (mercy=33%...)`, live setting 33.0); Performance mode switched (TurboMode true → false, live false); while the game ran a settings save and a mod switch were both refused with the "close WorldBox first" message | R1 |
-| 8 | Steam Cloud after a restore | Not done: needs the user's OK (it writes a real, cloud-synced slot) | below |
+| 8 | Steam Cloud after a restore | Not done. The user said yes, but this PC's tool permissions refused the write to real slot 13 on 2026-12-04, so it is left for the user to run by hand (steps below) or to allow | below |
 
-Check 8, planned (needs the user's OK first). Steam Cloud syncs `saves/**`, `worldboxData`,
+Check 8, by hand. Steam Cloud syncs `saves/**`, `worldboxData`,
 `worldboxProgress` and `stats.json` (not autosaves or `mods_config`); the baseline matched (76 of
 76 files, local sha1 against `remotecache.vdf`, `C:\KNTest\wb-checks\scripts\cloudcheck.py`).
 1. Close WorldBox and WorldBox Studio. Back up the data folder (or use the copy above) and note
@@ -352,6 +352,16 @@ before). Steam Cloud: all 75 save files match the cloud record; only `stats.json
 uploaded by Steam after the test starts) differs, and the restored one has the newer time, so it
 goes up on the next start.
 
+Suite from the release's mods zip (2026-12-04, after `WorldBoxSuite-mods-1.2.3.zip` and its
+`.sha256` were added to the v1.2.3 release): fresh test profile, Studio's auto-update off,
+Kestrel's Nest in charge. "Get the suite mods" used the asset: `.source.json` says `from: asset`,
+564,231 bytes, sha256 `40588921…` checked with the `.sha256` file and GitHub's digest. The Mods
+tab badge says "Downloaded from the suite's GitHub release and checked against its sha256".
+WorldRelics uninstalled and installed again, and GrandWarfare 1.2.0 updated to 1.2.3, both from
+that copy (the game's folder matches the copy file for file). Pass. Then everything was put back
+from a fresh checked copy (`C:\KNTest\worldbox-backup-20261204\state-c8`): all manifests match,
+Studio's `settings.json` absent again, Steam Cloud as before.
+
 Found and fixed: "Go back to the earlier version" copied `NeoModLoader.dll.bak` instead of moving
 it, so afterwards the button stayed with nothing to go back to. It's moved now, and the button
 only shows while a backup is there.
@@ -361,7 +371,7 @@ also when Kestrel's Nest is in charge (`AutoUpdateSystem.StatusLabel`, suite sid
 
 ## Still needs a check in the game (with the user's OK)
 8. Steam Cloud: after a restore, the slot isn't replaced by the cloud copy on the next
-   start. Planned above ("Check 8, planned"); needs the user's OK.
+   start. Steps above ("Check 8, by hand"); the automated run was refused by this PC's tool permissions.
 9. Co-op, host: CoopHost on, start WorldBox, load a test world. The Play tab says "Connected to
    WorldBox (CoopHost 1.2.x)" within a few seconds and the world shows in the map; Start hosting
    gives a code; the CoopHost window in the game shows hosting on.
