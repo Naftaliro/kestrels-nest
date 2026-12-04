@@ -1,11 +1,13 @@
 // WorldBox's cards on the shell's Overview: who keeps the suite mods up to date (always shown
-// when WorldBox Studio or the old updater is on this PC), and a world count with a way in.
+// when WorldBox Studio or the old updater is on this PC), removing the old updater (Windows,
+// while it's there), and a mod count with a way in.
 
 import { Globe2, Puzzle } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { Button, Card, CardHeader } from '../../../core/ui/ds'
 import { useWb } from './store'
 import ManagerCard from './ManagerCard'
+import LegacyCard from './LegacyCard'
 
 export default function OverviewCards({ nav }: GameTabProps) {
   const o = useWb(s => s.overview)
@@ -14,6 +16,7 @@ export default function OverviewCards({ nav }: GameTabProps) {
   return (
     <>
       {showManager && <ManagerCard view={o.manager} compact />}
+      {o.platform === 'win32' && <LegacyCard where="overview" />}
       <Card>
         <CardHeader icon={<Puzzle size={18} />} title={`${o.mods.on} of ${o.mods.total} mods on`}
           subtitle={o.nmlInstalled ? 'NeoModLoader is installed.' : "NeoModLoader isn't installed yet: the game won't load mods without it."} />

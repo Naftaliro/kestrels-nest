@@ -245,7 +245,9 @@ export async function autoUpdate(sc: SuiteContext, ctx: CoreContext, why: 'start
     // a newer release (at most every few hours on start; always when asked)
     const s = loadSettings(ctx.dataDir)
     if (why !== 'start' || !s.lastAutoUpdate || Date.now() - s.lastAutoUpdate > 4 * 3600_000) {
-      await getLatestPack(sc, ctx).catch(e => ctx.log.warn(`worldbox: suite release check failed: ${e instanceof Error ? e.message : e}`))
+      await getLatestPack(sc, ctx)
+        .then(r => { if (r.source) ctx.log.info(`worldbox: suite ${r.source.tag} downloaded (${r.source.from === 'asset' ? `${r.source.file}, sha256 checked` : 'source zip, an older release without a checksum'})`) })
+        .catch(e => ctx.log.warn(`worldbox: suite release check failed: ${e instanceof Error ? e.message : e}`))
     }
     const d = await depsFor(sc, ctx)
     if (!d?.pack) return { ran: false, note: 'There is no copy of the suite mods to update from yet.' }

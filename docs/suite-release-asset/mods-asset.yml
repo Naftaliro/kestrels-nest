@@ -1,0 +1,58 @@
+name: mods-asset
+
+# Adds WorldBoxSuite-mods-<version>.zip and its .sha256 to a release that was made before
+# app.yml built them (v1.2.3 and older). Run it by hand from the Actions tab with the tag.
+# It builds from that tag's own files and never replaces a file the release already has.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, e.g. v1.2.3'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+(\.[0-9]+)?[A-Za-z0-9.-]*$'; then echo "Not a release tag: $TAG"; exit 1; fi
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+
+      # the script from the default branch, run on the tag's files (old tags don't have it)
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          path: tooling
+          persist-credentials: false
+          sparse-checkout: scripts/build_mods_zip.py
+          sparse-checkout-cone-mode: false
+
+      - name: Build the mods zip and its sha256
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 tooling/scripts/build_mods_zip.py --repo . --tag "$TAG" --out dist
+          cd dist && sha256sum -c WorldBoxSuite-mods-*.zip.sha256
+
+      - name: Add them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          have="$(gh release view "$TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name')"
+          for f in dist/WorldBoxSuite-mods-*; do
+            if printf '%s\n' "$have" | grep -qxF "$(basename "$f")"; then echo "$(basename "$f") is already on $TAG: left as it is"; exit 1; fi
+          done
+          gh release upload "$TAG" dist/WorldBoxSuite-mods-* --repo "${{ github.repository }}"

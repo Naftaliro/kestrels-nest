@@ -52,8 +52,8 @@ export function decideManager(f: ManagerFacts): ManagerView {
       lines: [
         'A scheduled task from the old WorldBox Suite install (WorldBoxSuiteAutoUpdater) copies the newest suite mods into the game every few hours.',
         f.studioInstalled
-          ? 'WorldBox Studio stands back while it is there, and so does Kestrel\'s Nest. To move on, remove the old install from WorldBox Studio (it offers to clean it up), then come back here.'
-          : 'Kestrel\'s Nest stands back while it is there, so the two never swap each other\'s files. To move on, remove the scheduled task (Task Scheduler, WorldBoxSuiteAutoUpdater), then come back here.',
+          ? 'WorldBox Studio stands back while it is there, and so does Kestrel\'s Nest. To move on, press "Remove the old updater" (a copy is kept first).'
+          : 'Kestrel\'s Nest stands back while it is there, so the two never swap each other\'s files. To move on, press "Remove the old updater" (a copy is kept first).',
       ],
     }
   }

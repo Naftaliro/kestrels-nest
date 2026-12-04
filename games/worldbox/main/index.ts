@@ -30,6 +30,7 @@ import {
 } from './slots'
 import { snapshotEntries } from './studio/slotsCore'
 import { dismissImport, planImport, readImportRecord, runImport, snapshotsRootOf, studioInfo, undoImport } from './studioLink'
+import { legacyBackupRoot, legacyCleanup, legacyView, readLegacyRecord } from './legacyLink'
 
 let ctxRef: CoreContext | null = null
 let ipcOut: GameIpcMain | null = null
@@ -140,6 +141,20 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext) {
   ipc.handle('studio:undo', wrap(async () => { const r = undoImport(ctx()); forgetGame(); changed('all'); return r }))
   ipc.handle('studio:dismiss', wrap(async () => { dismissImport(ctx().dataDir); return {} }))
 
+  // ── the old WorldBox Suite install (its 4-hourly updater task): Windows only ──
+  ipc.handle('legacy:view', wrap(async (removeCode: unknown) => ({ view: await legacyView(wb.paths, ctx(), { removeCode: removeCode !== false }) })))
+  ipc.handle('legacy:cleanup', wrap(async (removeCode: unknown) => {
+    const r = await legacyCleanup(wb.paths, ctx(), { removeCode: removeCode !== false })
+    changed('manager')
+    return r.failed.length ? { success: false, message: r.failed.join(' '), ...r } : r
+  }))
+  ipc.handle('legacy:openBackup', wrap(async () => {
+    const rec = readLegacyRecord(ctx().dataDir)
+    if (!rec || !existsSync(rec.backupDir)) throw new Error("The copy isn't there anymore.")
+    const err = await shell.openPath(rec.backupDir)
+    return err ? { success: false, message: err } : {}
+  }))
+
   // ── mods ──
   ipc.handle('mods:view', wrap(async (checkNml: unknown) => ({ view: await modsView(sc, ctx(), { checkNml: checkNml === true }) })))
   ipc.handle('mods:setEnabled', wrap(async (changes: unknown) => {
@@ -169,7 +184,7 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext) {
     changed('mods')
     return r
   }))
-  ipc.handle('mods:getSuite', wrap(async () => { const r = await getLatestPack(sc, ctx()); changed('mods'); return { version: r.pack.version, fresh: r.fresh } }))
+  ipc.handle('mods:getSuite', wrap(async () => { const r = await getLatestPack(sc, ctx()); changed('mods'); return { version: r.pack.version, fresh: r.fresh, ...(r.source ? { checked: r.source.from === 'asset' ? 'sha256' : 'contents' } : {}) } }))
   ipc.handle('mods:autoUpdate', wrap(async () => { const r = await autoUpdate(sc, ctx(), 'now'); changed('mods'); return r }))
   ipc.handle('mods:nmlInstall', wrap(async () => { const r = await installOrUpdateNml(sc, ctx()); changed('mods'); return r }))
   ipc.handle('mods:nmlUndo', wrap(async () => { await undoNml(sc, ctx()); changed('mods'); return {} }))
@@ -322,7 +337,7 @@ export const worldboxMain: GameMain = {
         : [path.join(process.env.XDG_CONFIG_HOME || path.join(wb.paths.home, '.config'), 'unity3d', 'mkarpenko', 'WorldBox')]))
       if (s.gameDir) config.push(s.gameDir)
     }
-    return { config, open: [...config, path.join(ctx.dataDir, 'slot-snapshots'), path.join(ctx.dataDir, 'mod-archives')] }
+    return { config, open: [...config, path.join(ctx.dataDir, 'slot-snapshots'), path.join(ctx.dataDir, 'mod-archives'), legacyBackupRoot(ctx.dataDir)] }
   },
   diagnostics: async (ctx) => {
     const lines: string[] = []

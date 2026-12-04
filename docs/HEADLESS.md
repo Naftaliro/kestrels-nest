@@ -538,6 +538,9 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `game:valheim:servers:state` | allow | reads app or game state, no side effects outside the app |
 | `game:valheim:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
 | `game:valheim:servers:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:legacy:cleanup` | deny | removes a Windows scheduled task and old program files on the host after a confirmation in front of its screen: desktop only |
+| `game:worldbox:legacy:openBackup` | deny | opens a folder in the host's file manager: desktop only |
+| `game:worldbox:legacy:view` | allow | reads app or game state, no side effects outside the app |
 | `game:worldbox:manager:set` | allow | picks who updates the suite mods: one of two fixed values |
 | `game:worldbox:manager:view` | allow | reads app or game state, no side effects outside the app |
 | `game:worldbox:mods:autoUpdate` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
