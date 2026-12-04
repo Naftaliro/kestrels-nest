@@ -81,7 +81,7 @@ function PairDialog({ open, onClose, repair }: { open: boolean; onClose: () => v
       if (r.reason === 'cert-changed') { setStep('address'); setInfo(null) }
       return
     }
-    toast({ tone: 'success', title: `Paired with ${r.host.name}`, body: 'It\'s in the sidebar under Remote.', action: { label: 'Open it', onClick: () => void openHost(r.host.id) } })
+    toast({ tone: 'success', title: `Paired with ${r.host.name}`, body: 'It\'s in the sidebar under Remote hosts.', action: { label: 'Open it', onClick: () => void openHost(r.host.id) } })
     onClose()
   }
 

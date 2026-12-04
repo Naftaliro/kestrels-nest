@@ -38,8 +38,8 @@ export default function RemoteNav() {
   const hosts = useRemoteHosts(s => s.hosts)
   if (!remoteClientAvailable() || !hosts.length) return null
   return (
-    <div className="px-3 pb-2" aria-label="Remote hosts" role="group">
-      <p className={`px-2 pb-1 text-xs font-medium text-hub-muted ${RAIL}`}>Remote</p>
+    <div className="mx-3 mb-2 pt-2 border-t border-hub-border max-h-[40%] overflow-y-auto flex-shrink-0" aria-label="Remote hosts" role="group">
+      <p className={`px-2 pb-1 text-xs font-medium text-hub-muted ${RAIL}`}>Remote hosts</p>
       <ul className="space-y-1">
         {hosts.map(h => <HostRow key={h.id} h={h} />)}
       </ul>
