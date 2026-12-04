@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "One desktop app for game servers, mods and configs (working name)",
+  "homepage": "https://github.com/OWNER/gamehub",
   "main": "dist-electron/main.js",
   "desktopName": "gamehub.desktop",
   "scripts": {
@@ -116,7 +117,19 @@
       "artifactName": "gamehub_${version}_amd64.deb"
     },
     "pacman": {
-      "artifactName": "gamehub-${version}-x86_64.pacman"
+      "artifactName": "gamehub-${version}-x86_64.pacman",
+      "depends": [
+        "gtk3",
+        "nss",
+        "alsa-lib",
+        "libnotify",
+        "libxss",
+        "libxtst",
+        "xdg-utils",
+        "at-spi2-core",
+        "util-linux-libs",
+        "libsecret"
+      ]
     },
     "nsis": {
       "oneClick": true,
