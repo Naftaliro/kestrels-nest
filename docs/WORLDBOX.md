@@ -37,7 +37,8 @@ Only one app may update the suite mods, or the two would swap each other's files
 pure function, `decideManager` in `shared/manager.ts` (tests: `shared/manager.test.ts`):
 
 1. The old updater's scheduled task (`WorldBoxSuiteAutoUpdater`) exists, or we can't tell:
-   it is in charge, nobody else updates. We say so and offer "Check again".
+   it is in charge, nobody else updates. We say so, offer "Check again", and (Windows) "Remove
+   the old updater" (below).
 2. The user chose Kestrel's Nest but Studio's "Keep the WorldBox Suite mods up to date" is still
    on: "Almost there". Studio stays in charge until it's off; we never change Studio's settings.
 3. The user chose Kestrel's Nest and Studio's switch is off (or Studio is gone): we update.
@@ -58,11 +59,42 @@ folders is written (checked by the tests and in the smoke run with checksums). T
 `<userData>/games/worldbox/studio-import.json` makes it undoable: Undo removes exactly what was copied and
 puts our settings back as they were. Importing twice copies nothing new.
 
+### Removing the old updater (Windows)
+`main/legacyLink.ts` on top of Studio's `studio/legacy.ts`; `ui/LegacyCard.tsx` on Overview and
+Mods while any of it is there. "Remove the old updater" asks once (the dialog lists every step),
+then:
+1. copies everything first into `<userData>/games/worldbox/legacy-backup/<stamp>/`: `task.xml`
+   (the task's definition from `schtasks /Query /XML`, the file `schtasks /Create /XML` takes
+   back), `folder/` (the whole `%LOCALAPPDATA%\WorldBoxSuite`), `shortcuts/`, and
+   `folder-manifest.json`. Every file of the copy is checked (size and sha256) against the
+   original; on any difference nothing is removed;
+2. removes the scheduled task, the old shortcuts (only ones pointing into the old folder) and,
+   unless switched off, the old program files. `local\` (worlds made with the old tools) is never
+   deleted; when nothing is left in it, the whole old folder goes;
+3. writes `record.json` (and `<userData>/games/worldbox/legacy-cleanup.json`): what was removed,
+   what was kept, and how to put each piece back.
+Rule 1 then stops applying by itself (the task is gone), so WorldBox Studio or Kestrel's Nest is
+in charge by rules 2 to 5. Linux: the main side answers null and the card isn't drawn. Channels:
+`legacy:view` (allowed), `legacy:cleanup` and `legacy:openBackup` (desktop only). Tests:
+`main/legacyLink.test.ts` (fake PC under the test root's `legacy/`).
+
 ### Where the suite mods come from
 `main/packs.ts`: Studio's own copy (`resources/mod-packs`, read only) when it is installed, or the
-suite's latest GitHub release (the source zip's `mods/` and `expansions/`) downloaded into
-`<userData>/games/worldbox/suite-packs/<tag>` (newest two kept). Newest version wins; Studio's on a tie.
-Downloads only from GitHub hosts (`GITHUB_HOSTS`).
+suite's latest GitHub release downloaded into `<userData>/games/worldbox/suite-packs/<tag>`
+(newest two kept). Newest version wins; Studio's on a tie. Downloads only from GitHub hosts
+(`GITHUB_HOSTS`).
+
+From a release, the mods zip comes first: `WorldBoxSuite-mods-<version>.zip` plus
+`WorldBoxSuite-mods-<version>.zip.sha256` (`sha256sum` format). The `.sha256` file is read first,
+then the zip; its size must match the release page and its sha256 must match the `.sha256` file
+and GitHub's own `digest` for the asset when there is one (they must all agree). Only then is it
+unpacked. A mismatch stops there: nothing is unpacked and there is no fallback to the source
+zip. A zip with neither a `.sha256` nor a digest counts as missing. Releases without the mods zip
+(all up to v1.2.3) use the source zip (`zipball_url`) as before, checked by size and contents.
+What was used goes into `suite-packs/<tag>/.source.json`; the Mods tab's version badge says
+whether that copy was checked against a sha256. Tests: `main/packs.test.ts` with release-page
+fixtures in `main/__fixtures__`. The suite side (script, test, workflow change) is ready as a
+patch in `docs/suite-release-asset/` (see its README); it isn't applied to the suite repo.
 
 ## Test hook
 
@@ -120,9 +152,7 @@ Order: what players use most first, and what is cheapest to port cleanly.
    join-link and share-code pieces (`hub:share`, `/join/` links) rather than copied, so a
    WorldBox invite is just another Kestrel's Nest code. Needs a security review of the listener
    (bind address, encryption, permissions) before it ships.
-6. **Old updater cleanup** (`legacy.ts` is copied; `legacyIpc.ts`, `LegacyCard.tsx`): remove the
-   `WorldBoxSuiteAutoUpdater` task and folder with the user's OK, so rule 1 above stops applying.
-   Windows only; needs an in-game check that the suite still loads afterwards.
+6. **Old updater cleanup**: done (branch `worldbox-checks`, "Removing the old updater" above).
 7. **Balance Lab**: not a Studio feature but the suite's own test harness
    (`tools/balancelab`, Python, drives the game). Stays in the suite repo. A player-facing
    "benchmark my PC" could come later from its bench mode; not planned yet.
