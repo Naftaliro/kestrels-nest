@@ -47,6 +47,8 @@ describe('the window bundle', () => {
       }
     }
     expect(seen.size).toBeGreaterThan(50)
+    // headless mode's browser shim is part of the window bundle, under the same rule
+    expect(seen.has(join(ROOT, 'core', 'ui', 'remote', 'install.ts'))).toBe(true)
     expect(bad).toEqual([])
   })
 })

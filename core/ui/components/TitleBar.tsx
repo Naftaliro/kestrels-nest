@@ -5,6 +5,7 @@ import NotificationBell from '../notify/NotificationBell'
 
 export default function TitleBar() {
   const [version, setVersion] = useState('')
+  const remote = window.hub.platform.remote
   useEffect(() => {
     window.hub.updater.getVersion().then(({ version: v }) => {
       setVersion(v)
@@ -30,9 +31,15 @@ export default function TitleBar() {
           Settings: it's a once-a-month thing, not worth the most visible spot in the app */}
       <div className="flex-1" />
 
-      {/* Right: server alerts, then the window controls */}
+      {/* Right: server alerts, then the window controls (a browser on a headless host has no
+          window to control: it shows which host it's on instead) */}
       <div className="flex items-center no-drag">
         <NotificationBell />
+        {remote ? (
+          <span className="ml-2 px-2 py-0.5 rounded text-xs text-pz-muted border border-pz-border" title={`This browser is "${remote.device}", paired with the host at ${remote.host}`}>
+            Remote: {remote.host}
+          </span>
+        ) : (<>
         <button
           onClick={() => window.hub.window.minimize()}
           className="w-10 h-10 flex items-center justify-center text-pz-muted hover:text-pz-text hover:bg-pz-border transition-colors"
@@ -54,6 +61,7 @@ export default function TitleBar() {
         >
           <X size={14} />
         </button>
+        </>)}
       </div>
     </div>
   )

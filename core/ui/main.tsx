@@ -1,3 +1,6 @@
+// first: in a browser on a headless host there's no preload, and this makes window.hub
+// (does nothing in the desktop app)
+import './remote/install'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import Shell from './Shell'

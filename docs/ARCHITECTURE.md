@@ -489,6 +489,23 @@ What changed in the core contract and behaviour (details per finding: docs/REVIE
 - **Window bundle**: `core/ui/windowBundle.test.ts` fails if anything reachable from
   `core/ui/main.tsx` imports Node or Electron main modules.
 
+## Headless server mode (branch `headless`, roadmap #8)
+
+Full design: docs/HEADLESS.md. What it adds to the core, all behind `--headless`:
+
+- `shared/hubApi.ts`: the preload's `window.hub` is built by `makeHub(ipcRenderer, os, remote)`,
+  used by the preload and by the browser shim `core/ui/remote/install.ts`, so both hubs are the
+  same. `hub.platform.remote` is null in the app.
+- `core/main/remote/`: options, device store (pairing codes, hashed tokens), certificate,
+  HTTP server with Host/Origin guards and rate limits, IPC tap + dispatcher (`bridge.ts`), the
+  channel allowlist (`channels.ts`), and the startup/stop glue (`headless.ts`).
+- Main-process broadcasts call `forwardToRemote(channel, ...args)` next to
+  `webContents.send` (core, games' scoped send, updater, notify, links). It is a no-op unless
+  the headless server set a sink.
+- **Rule for every branch: a new `ipcMain.handle/on` channel needs a line in
+  `core/main/remote/channels.ts`** (allow, deny or guard, with the reason).
+  `channels.test.ts` fails until it has one, and browsers can't call it until then.
+
 ## WorldBox (branch `worldbox`)
 Two small core additions. `ConfigProvider.locked?(fileId, scopeId, ctx)` lets a game refuse config
 saves with its own reason (WorldBox: while the game runs); `core/main/configs.ts` asks it before
