@@ -131,7 +131,8 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     const access = i.access === 'home' ? 'home' as const : 'internet' as const
     const caves = i.caves !== false
     const playstyle = PLAYSTYLES.find(p => p.id === i.playstyle)?.id || 'survival'
-    const s = createServer(ctx(), { name, caves, access, world: { playstyle, settings: {} } })
+    // localOnly: only this PC can connect (-bind_ip 127.0.0.1), for testing
+    const s = createServer(ctx(), { name, caves, access, world: { playstyle, settings: {} }, ...(i.localOnly === true ? { localOnly: true } : {}) })
     const maxPlayers = Number.isInteger(i.maxPlayers) ? Math.max(1, Math.min(64, i.maxPlayers as number)) : 6
     createClusterFiles(ctx(), s, { name, maxPlayers, pvp: i.pvp === true, caves, access, password: typeof i.password === 'string' ? i.password.slice(0, 64) : '', description: typeof i.description === 'string' ? i.description : '' })
     if (typeof i.token === 'string' && i.token.trim()) {
