@@ -485,6 +485,9 @@ export interface ConfigProvider {
   check?(fileId: string, scopeId: string | null, values: ConfigValues, ctx: CoreContext): Promise<Record<string, string>>
   // runs after a save (PZ: keeps the profile's copy of the settings in step)
   afterWrite?(fileId: string, scopeId: string | null, values: Record<string, string>, ctx: CoreContext): Promise<void>
+  // why the file can't be saved right now, in plain words (null: it can). For files a game
+  // reads at start and writes back at exit (WorldBox's mods while the game runs)
+  locked?(fileId: string, scopeId: string | null, ctx: CoreContext): Promise<string | null>
 }
 
 export interface SaveInfo {

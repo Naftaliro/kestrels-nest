@@ -1,7 +1,7 @@
-// Runs in an Electron utility process (slots.ts starts it): opening, editing and writing save
-// slots. Big worlds take a few hundred milliseconds to parse and serialize; doing that here keeps
-// the window and the main process responsive. Messages are handled one at a time, so two writes
-// to the save folder can never overlap.
+// Opening, checking, repairing and restoring save slots (from WorldBox Studio's utility process;
+// here it runs in a worker thread, see ../slotsWorkerEntry.ts and ../slots.ts). Big worlds take
+// a few hundred milliseconds to parse and serialize; doing that off the main thread keeps the
+// window responsive. Requests are handled one at a time, so two writes can never overlap.
 
 import { existsSync, readFileSync, statSync } from 'fs'
 import { join } from 'path'
@@ -44,7 +44,7 @@ export type WorkerRequest =
 
 export type WorkerReply = { id: number; ok: true; result: unknown } | { id: number; ok: false; message: string; code?: string }
 
-class SlotError extends Error {
+export class SlotError extends Error {
   constructor(message: string, public code: string) { super(message) }
 }
 
@@ -89,7 +89,7 @@ export interface RepairReply {
   modifiedMs: number
 }
 
-function handle(req: WorkerRequest): unknown {
+export function handle(req: WorkerRequest): unknown {
   switch (req.op) {
     case 'check': {
       const catalog = catalogFromInput(req.catalog)
@@ -209,16 +209,3 @@ function handle(req: WorkerRequest): unknown {
   }
 }
 
-interface ParentPort {
-  on(event: 'message', cb: (e: { data: { id: number; req: WorkerRequest } }) => void): void
-  postMessage(msg: WorkerReply): void
-}
-
-const port = (process as unknown as { parentPort?: ParentPort }).parentPort
-port?.on('message', ({ data }) => {
-  try {
-    port.postMessage({ id: data.id, ok: true, result: handle(data.req) })
-  } catch (err) {
-    port.postMessage({ id: data.id, ok: false, message: (err as Error).message || String(err), code: err instanceof SlotError ? err.code : undefined })
-  }
-})
