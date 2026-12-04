@@ -538,6 +538,24 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `game:valheim:servers:state` | allow | reads app or game state, no side effects outside the app |
 | `game:valheim:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
 | `game:valheim:servers:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:coop:guest:act` | deny | plays in a friend's world from the desktop window's live map |
+| `game:worldbox:coop:guest:chat` | deny | plays in a friend's world from the desktop window's live map |
+| `game:worldbox:coop:guest:cursor` | deny | plays in a friend's world from the desktop window's live map |
+| `game:worldbox:coop:guest:join` | deny | connects the host PC to the addresses in a code: desktop only |
+| `game:worldbox:coop:guest:leave` | allow | leaves a friend's world; only closes a connection |
+| `game:worldbox:coop:guest:pause` | deny | plays in a friend's world from the desktop window's live map |
+| `game:worldbox:coop:host:chat` | allow | a chat line to the guests, cleaned and cut to 300 characters |
+| `game:worldbox:coop:host:kick` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:coop:host:newCode` | allow | makes a new invite secret so the old code stops working |
+| `game:worldbox:coop:host:setDefaultLevel` | allow | what new guests may do: one of three fixed values |
+| `game:worldbox:coop:host:setLevel` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:coop:host:start` | deny | opens a network listener on the host (and maybe a port on its router): only from the app on that PC |
+| `game:worldbox:coop:host:stop` | allow | closes the co-op listener and the router port; only ever makes the host less reachable |
+| `game:worldbox:coop:pending:clear` | allow | forgets an invite that came through the Join dialog; no arguments |
+| `game:worldbox:coop:settings` | deny | co-op choices include where the listener listens (every network adapter) and asking the router: desktop only |
+| `game:worldbox:coop:view` | allow | reads the co-op state (the invite code the host is already sharing, guests, choices); no side effects |
+| `game:worldbox:coop:watch` | deny | streams the live world map into the desktop window and follows the game on that PC: desktop only |
+| `game:worldbox:coop:world` | deny | the live world map for the desktop window (megabytes of pixels): desktop only |
 | `game:worldbox:manager:set` | allow | picks who updates the suite mods: one of two fixed values |
 | `game:worldbox:manager:view` | allow | reads app or game state, no side effects outside the app |
 | `game:worldbox:mods:autoUpdate` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |

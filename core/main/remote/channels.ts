@@ -500,7 +500,7 @@ const WORLDBOX: Record<string, ChannelRule> = {
   'coop:view': allow('reads the co-op state (the invite code the host is already sharing, guests, choices); no side effects'),
   'coop:watch': deny('streams the live world map into the desktop window and follows the game on that PC: desktop only'),
   'coop:world': deny('the live world map for the desktop window (megabytes of pixels): desktop only'),
-  'coop:settings': allow('co-op choices: a name, a port number, fixed choices and an address that only goes into the invite; all checked'),
+  'coop:settings': deny('co-op choices include where the listener listens (every network adapter) and asking the router: desktop only'),
   'coop:host:start': deny('opens a network listener on the host (and maybe a port on its router): only from the app on that PC'),
   'coop:host:stop': allow('closes the co-op listener and the router port; only ever makes the host less reachable'),
   'coop:host:newCode': allow('makes a new invite secret so the old code stops working'),
@@ -514,7 +514,7 @@ const WORLDBOX: Record<string, ChannelRule> = {
   'coop:guest:cursor': deny("plays in a friend's world from the desktop window's live map"),
   'coop:guest:pause': deny("plays in a friend's world from the desktop window's live map"),
   'coop:guest:chat': deny("plays in a friend's world from the desktop window's live map"),
-  'coop:pending:clear': BY_ID,
+  'coop:pending:clear': allow('forgets an invite that came through the Join dialog; no arguments'),
 }
 
 const SEVENDAYS: Record<string, ChannelRule> = {

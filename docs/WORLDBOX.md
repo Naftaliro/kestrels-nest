@@ -211,7 +211,8 @@ lease, removed on stop.
   design; local programs are trusted).
 - The firewall rule is for every network profile, like the other games' rules, made only on click.
 - A headless browser may read the co-op state (it includes the code) and use the host's
-  controls over guests already in, but not start hosting, join, or play (channel table).
+  controls over guests already in, but not change the co-op choices, start hosting, join, or
+  play (channel table).
 
 ### IPC
 `game:worldbox:coop:*`: `view`, `watch`, `world`, `settings`, `host:start|stop|newCode|setLevel|
