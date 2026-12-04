@@ -15,6 +15,7 @@ import { loadCoreSettings } from './settings'
 import { detectFromDescriptor } from './steam/detect'
 import { readConfig, writeConfigValues, writeConfigRaw, undoLastConfigSave, configHistory, listConfigFiles, type ConfigDeps } from './configs'
 import { encodeShareCode, decodeShareCode, describeBundle } from '../../shared/share/shareCode'
+import { sharePreview } from '../../shared/share/preview'
 import { recordAppError, type GameSection } from './diagnostics'
 import { fixesOn, setFix } from './fixes'
 import { findLibraryArt, imageDataUrl } from './steam/art'
@@ -268,11 +269,12 @@ export function setupGames() {
     // a mod profile's code (made from the profile switcher): it becomes a new profile
     if (isProfileBundle(bundle) && main?.profiles) {
       const p = await new ProfileService(main.id, main.profiles, contextFor(main.id)).previewCode(String(code ?? ''))
-      return { gameId: game.id, gameName: game.name, lines: [`Adds the mod profile "${p.name}" (${p.mods.length} mod${p.mods.length === 1 ? '' : 's'}). Your other profiles stay as they are.`] }
+      return { gameId: game.id, gameName: game.name, lines: [`Adds the mod profile "${p.name}" (${p.mods.length} mod${p.mods.length === 1 ? '' : 's'}). Your other profiles stay as they are.`], preview: p.preview }
     }
     if (!main?.share) throw new Error(`${game.name} can't use share codes yet.`)
     const lines = main.share.previewImport ? await main.share.previewImport(bundle, contextFor(main.id)) : describeBundle(bundle, game.name)
-    return { gameId: game.id, gameName: game.name, lines }
+    // every mod and setting, item by item, for the confirm step (not just counts)
+    return { gameId: game.id, gameName: game.name, lines, preview: sharePreview(bundle) }
   }))
   ipcMain.handle('hub:share:import', async (_e, code: unknown) => {
     try {

@@ -11,6 +11,8 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import { profilesApi, diagnoseApi, copyText, modsText, whenText, type ProfilesView, type ProfileRow } from './api'
 import DiagnoseWizard from './DiagnoseWizard'
 import { gameById } from '../../../games/index'
+import { SharePreviewList } from '../share/SharePreviewList'
+import type { SharePreview } from '../../../shared/share/preview'
 
 const FIELD = 'w-full h-10 px-3 rounded-lg bg-hub-base border border-hub-border text-sm text-hub-text placeholder:text-hub-muted focus:outline-none focus:border-hub-accent'
 
@@ -171,7 +173,7 @@ function ShareCodeDialog({ share, onClose }: { share: { name: string; code: stri
 
 function ImportCodeDialog({ gameId, open, onClose, onDone }: { gameId: string; open: boolean; onClose: () => void; onDone: () => void }) {
   const [code, setCode] = useState('')
-  const [preview, setPreview] = useState<{ name: string; mods: Array<{ name: string; version?: string; enabled: boolean }> } | null>(null)
+  const [preview, setPreview] = useState<{ name: string; mods: Array<{ name: string; version?: string; enabled: boolean }>; preview?: SharePreview } | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => { if (open) { setCode(''); setPreview(null); setErr(null) } }, [open])
@@ -199,9 +201,12 @@ function ImportCodeDialog({ gameId, open, onClose, onDone }: { gameId: string; o
       {preview && (
         <div className="mt-3 rounded-lg border border-hub-border p-3">
           <p className="text-sm text-hub-text font-medium">{preview.name}: {modsText(preview.mods.length)}</p>
-          <ul className="mt-1 max-h-40 overflow-y-auto text-xs text-hub-subtext space-y-0.5">
-            {preview.mods.map((m, i) => <li key={i}>{m.name}{m.version ? ` ${m.version}` : ''}{m.enabled ? '' : ' (off)'}</li>)}
-          </ul>
+          {preview.preview
+            ? <div className="mt-2"><SharePreviewList preview={preview.preview} /></div>
+            : <ul className="mt-1 max-h-40 overflow-y-auto text-xs text-hub-subtext space-y-0.5">
+                {preview.mods.map((m, i) => <li key={i}>{m.name}{m.version ? ` ${m.version}` : ''}{m.enabled ? '' : ' (off)'}</li>)}
+              </ul>}
+          <p className="text-xs text-hub-muted mt-2">Only use codes from people you know. Mods come from their official pages, never from the code itself.</p>
           <p className="text-xs text-hub-subtext mt-2">It becomes a new profile. Nothing you have changes.</p>
         </div>
       )}

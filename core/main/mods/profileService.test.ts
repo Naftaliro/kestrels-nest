@@ -87,7 +87,11 @@ describe('profile service', () => {
     expect(code).toMatch(/^GH1\./)
     expect(mods).toBe(2)
     const preview = await s.previewCode(code)
-    expect(preview).toEqual({ name: 'Friends server', mods: [{ name: 'Owner-Jotunn', version: '1.0.0', enabled: true }, { name: 'Owner-Plant', version: '1.0.0', enabled: false }] })
+    expect(preview).toMatchObject({ name: 'Friends server', mods: [{ name: 'Owner-Jotunn', version: '1.0.0', enabled: true }, { name: 'Owner-Plant', version: '1.0.0', enabled: false }] })
+    // review M3: every mod with version, source and the runs-code flag, before anything installs
+    expect(preview.preview.mods.map(m => [m.id, m.version, m.from, m.runsCode, !!m.off])).toEqual([
+      ['Owner-Jotunn', '1.0.0', 'Thunderstore', true, false], ['Owner-Plant', '1.0.0', 'Thunderstore', true, true],
+    ])
     const r = await s.importCode(code)
     const made = a.profiles.get(r.id)!
     expect(made.name).toBe('Friends server (2)')

@@ -16,6 +16,7 @@ import type { ModProfilesAdapter, ProfileSnapshot, ProfileSummary } from '../../
 import { VANILLA } from '../../../shared/mods/types'
 import { cleanProfileName, copyName, uniqueName, specToBundle, bundleToSpec } from '../../../shared/mods/profiles'
 import { encodeShareCode, decodeShareCode } from '../../../shared/share/shareCode'
+import { sharePreview, type SharePreview } from '../../../shared/share/preview'
 
 export interface LastGood {
   buildId?: string
@@ -168,18 +169,23 @@ export class ProfileService {
     return { code: await encodeShareCode(specToBundle(this.gameId, spec)), mods: spec.mods.length }
   }
 
-  async previewCode(code: unknown): Promise<{ name: string; mods: Array<{ name: string; version?: string; enabled: boolean }> }> {
-    const spec = await this.specFromCode(code)
-    return { name: spec.name, mods: spec.mods.map(m => ({ name: m.name || m.id, ...(m.version ? { version: m.version } : {}), enabled: m.enabled })) }
+  // everything the code would add, item by item (shown before anything is installed)
+  async previewCode(code: unknown): Promise<{ name: string; mods: Array<{ name: string; version?: string; enabled: boolean }>; preview: SharePreview }> {
+    const { spec, bundle } = await this.decodeCode(code)
+    return { name: spec.name, mods: spec.mods.map(m => ({ name: m.name || m.id, ...(m.version ? { version: m.version } : {}), enabled: m.enabled })), preview: sharePreview(bundle) }
   }
 
   private async specFromCode(code: unknown) {
+    return (await this.decodeCode(code)).spec
+  }
+
+  private async decodeCode(code: unknown) {
     const d = await decodeShareCode(code)
     if (!d.ok) throw new Error(d.error)
     if (d.bundle.game !== this.gameId) throw new Error('That code is for a different game.')
     const r = bundleToSpec(d.bundle)
     if ('error' in r) throw new Error(r.error)
-    return r.spec
+    return { spec: r.spec, bundle: d.bundle }
   }
 
   async importCode(code: unknown): Promise<{ id: string; notes: string[] }> {
