@@ -456,6 +456,46 @@ function steamcmdArgs(args: unknown[], g: GuardContext): string | null {
   return null
 }
 
+// ── WorldBox (games/worldbox/main/index.ts, branch worldbox) ────────────────
+// A client-only game (no server); its channels take ids, slots and choices, never paths
+const WORLDBOX: Record<string, ChannelRule> = {
+  'overview': READ,
+  'settings:get': READ,
+  'settings:set': allow('keeps snapshots to keep; paths can only be reset to the detected ones (null), never set'),
+  'manager:view': READ,
+  'manager:set': allow('picks who updates the suite mods: one of two fixed values'),
+  'studio:scan': READ,
+  'studio:import': allow('imports WorldBox Studio data from its own known folders on the host'),
+  'studio:undo': BY_ID,
+  'studio:dismiss': BY_ID,
+  'mods:view': READ,
+  'mods:setEnabled': BY_ID,
+  'mods:install': allow('installs suite mods by folder name (checked against a strict pattern) from the suite pack'),
+  'mods:update': MODS,
+  'mods:uninstall': BY_ID,
+  'mods:getSuite': MODS,
+  'mods:autoUpdate': MODS,
+  'mods:nmlInstall': MODS,
+  'mods:nmlUndo': BY_ID,
+  'mods:openFolder': OPEN_FOLDER,
+  'perf:get': READ,
+  'presets:list': READ,
+  'presets:preview': BY_ID,
+  'presets:apply': BY_ID,
+  'presets:undo': BY_ID,
+  'saves:view': READ,
+  'saves:preview': READ,
+  'saves:snapshot': SAVES,
+  'saves:restore': SAVES,
+  'saves:restoreAutosave': SAVES,
+  'saves:deleteSnapshot': SAVES,
+  'saves:verify': SAVES,
+  'saves:check': SAVES,
+  'saves:repair': SAVES,
+  'saves:openFolder': OPEN_FOLDER,
+  'play:launch': LAUNCH,
+}
+
 export const GAME_RULES: Record<string, Record<string, ChannelRule>> = {
   pz: PZ,
   valheim: VALHEIM,
@@ -463,6 +503,7 @@ export const GAME_RULES: Record<string, Record<string, ChannelRule>> = {
   lethalcompany: THUNDERSTORE_CLIENT,
   repo: THUNDERSTORE_CLIENT,
   terraria: TERRARIA,
+  worldbox: WORLDBOX,
 }
 
 // The rule for a full channel name (core, or game:<id>:<channel>); undefined: not classified

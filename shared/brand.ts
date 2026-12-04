@@ -40,6 +40,11 @@ export const BRAND = {
   // the project's page, named in the User-Agent mod sites see (Thunderstore asks clients to
   // identify themselves). A placeholder until the repo is public
   projectUrl: 'https://github.com/OWNER/kestrels-nest',
+  // the website's join page (kestrel-site join/): https://.../join/#<code> is a link chat apps make
+  // clickable (they don't for <protocol>://), and the page hands it to the app. The code is in the
+  // fragment, so it never reaches the web server. null = the site isn't published yet: the app
+  // then only offers the app link. Display value, can change any time
+  joinPageUrl: null as null | string,
   // the prefix of the share codes people paste ("KN1.<data>.<check>"); the 1 is the format version
   shareCodePrefix: 'KN1',
   // in the names of files the app leaves next to a game's own (backups like

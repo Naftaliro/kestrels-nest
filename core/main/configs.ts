@@ -30,6 +30,9 @@ export interface ConfigDeps {
 // Why a file can't be saved right now, in plain words (null: it can). A writeWhen 'stopped'
 // file is rewritten by the game while its server runs, so an edit made now would be lost
 export async function lockedReason(deps: ConfigDeps, file: ConfigFileDescriptor, scope: string | null): Promise<string | null> {
+  // the game's own lock (GameMain.configs.locked), if it has one
+  const own = deps.provider.locked ? await deps.provider.locked(file.id, scope, deps.ctx).catch(() => null) : null
+  if (own) return own
   if (file.writeWhen !== 'stopped' || !scope || !deps.serverState) return null
   const st = await deps.serverState(scope).catch(() => 'stopped' as ServerState)
   if (st === 'stopped' || st === 'crashed') return null

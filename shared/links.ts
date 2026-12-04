@@ -21,6 +21,21 @@ export function joinLink(code: string): string {
   return `${BRAND.protocol}://join/${code}`
 }
 
+// The website's join page with the code in the fragment, or null while there's no site
+export function webJoinLink(code: string, page: string | null = BRAND.joinPageUrl): string | null {
+  return page ? `${page}#${code}` : null
+}
+
+// A pasted website join link (https://.../join/#<code>): the code, or null if it isn't one.
+// Only our own join page counts, compared without the scheme's and host's case
+function codeFromWebLink(t: string, page: string | null): string | null {
+  if (!page) return null
+  const head = t.slice(0, page.length)
+  if (head.toLowerCase() !== page.toLowerCase() || t[page.length] !== '#') return null
+  const code = t.slice(page.length + 1)
+  return isShareCodeShape(code) ? code : null
+}
+
 export function isShareCodeShape(code: string): boolean {
   return CODE.test(code)
 }
@@ -52,11 +67,14 @@ export function findJoinLink(argv: readonly string[]): string | null {
   return null
 }
 
-// What someone pasted into "Join a friend": a bare code, or a whole join link (from a chat app
-// that didn't make it clickable). A link that doesn't parse is passed on as typed, so the
+// What someone pasted into "Join a friend": a bare code, a whole join link (from a chat app
+// that didn't make it clickable), or the website's join link. A link that doesn't parse is passed on as typed, so the
 // share-code check can say what's wrong with it
-export function codeFromPaste(text: string): string {
+export function codeFromPaste(text: string, page: string | null = BRAND.joinPageUrl): string {
   const t = text.trim()
+  if (t.length > JOIN_LINK_MAX) return t
+  const web = codeFromWebLink(t, page)
+  if (web) return web
   if (t.slice(0, BRAND.protocol.length + 1).toLowerCase() === `${BRAND.protocol}:`) {
     const r = parseJoinLink(t)
     return r.ok ? r.code : t

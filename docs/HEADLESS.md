@@ -437,6 +437,41 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `game:valheim:servers:state` | allow | reads app or game state, no side effects outside the app |
 | `game:valheim:servers:stop` | allow | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
 | `game:valheim:servers:update` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:manager:set` | allow | picks who updates the suite mods: one of two fixed values |
+| `game:worldbox:manager:view` | allow | reads app or game state, no side effects outside the app |
+| `game:worldbox:mods:autoUpdate` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:worldbox:mods:getSuite` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:worldbox:mods:install` | allow | installs suite mods by folder name (checked against a strict pattern) from the suite pack |
+| `game:worldbox:mods:nmlInstall` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:worldbox:mods:nmlUndo` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:mods:openFolder` | deny | opens a folder in the host's file manager: desktop only |
+| `game:worldbox:mods:setEnabled` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:mods:uninstall` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:mods:update` | allow | mods from their official sources into the app's own mod sets (same checks as the desktop app) |
+| `game:worldbox:mods:view` | allow | reads app or game state, no side effects outside the app |
+| `game:worldbox:overview` | allow | reads app or game state, no side effects outside the app |
+| `game:worldbox:perf:get` | allow | reads app or game state, no side effects outside the app |
+| `game:worldbox:play:launch` | deny | starts the game client on the host: desktop only |
+| `game:worldbox:presets:apply` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:presets:list` | allow | reads app or game state, no side effects outside the app |
+| `game:worldbox:presets:preview` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:presets:undo` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:saves:check` | allow | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:deleteSnapshot` | allow | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:openFolder` | deny | opens a folder in the host's file manager: desktop only |
+| `game:worldbox:saves:preview` | allow | reads app or game state, no side effects outside the app |
+| `game:worldbox:saves:repair` | allow | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:restore` | allow | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:restoreAutosave` | allow | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:snapshot` | allow | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:verify` | allow | snapshots inside the app's own folders, named by id |
+| `game:worldbox:saves:view` | allow | reads app or game state, no side effects outside the app |
+| `game:worldbox:settings:get` | allow | reads app or game state, no side effects outside the app |
+| `game:worldbox:settings:set` | allow | keeps snapshots to keep; paths can only be reset to the detected ones (null), never set |
+| `game:worldbox:studio:dismiss` | allow | acts on things the app already has, named by id; the handler checks every argument |
+| `game:worldbox:studio:import` | allow | imports WorldBox Studio data from its own known folders on the host |
+| `game:worldbox:studio:scan` | allow | reads app or game state, no side effects outside the app |
+| `game:worldbox:studio:undo` | allow | acts on things the app already has, named by id; the handler checks every argument |
 | `hub:configs:files` | allow | config files the game declares, named by id; secrets stay masked |
 | `hub:configs:history` | allow | config files the game declares, named by id; secrets stay masked |
 | `hub:configs:read` | allow | config files the game declares, named by id; secrets stay masked |

@@ -505,3 +505,11 @@ Full design: docs/HEADLESS.md. What it adds to the core, all behind `--headless`
 - **Rule for every branch: a new `ipcMain.handle/on` channel needs a line in
   `core/main/remote/channels.ts`** (allow, deny or guard, with the reason).
   `channels.test.ts` fails until it has one, and browsers can't call it until then.
+
+## WorldBox (branch `worldbox`)
+Two small core additions. `ConfigProvider.locked?(fileId, scopeId, ctx)` lets a game refuse config
+saves with its own reason (WorldBox: while the game runs); `core/main/configs.ts` asks it before
+`writeWhen`. A second main-side vite entry, `worldboxSlots` -> `dist-electron/worldboxSlots.js`,
+is the slot reader worker (started with `new Worker(source, { eval: true })`, in-process when the
+file is missing, as in tests). The game's own design, Studio coexistence and the test hook
+(`KESTRELS_NEST_WORLDBOX_TEST_ROOT`): [WORLDBOX.md](WORLDBOX.md).
