@@ -135,6 +135,9 @@ export function readRunRecords(runDir: string): RunRecord[] {
 export class ProcessSupervisor {
   private running = new Map<string, Running>()
   private states = new Map<string, ServerState>()
+  // starts between the first check and the 'spawn' event: a second start in that window
+  // would make a second copy of the server
+  private pending = new Set<string>()
 
   constructor(private deps: SupervisorDeps) {}
 
@@ -149,6 +152,7 @@ export class ProcessSupervisor {
   }
 
   isRunning(profileId: string): boolean {
+    if (this.pending.has(profileId)) return true
     const s = this.state(profileId)
     return s === 'starting' || s === 'running' || s === 'stopping'
   }
@@ -236,6 +240,16 @@ export class ProcessSupervisor {
     if (this.isRunning(profileId)) throw new Error('That server is already running.')
     const problem = launchProblem(spec)
     if (problem) throw new Error(problem)
+    // taken before the first await, given back once the state says 'starting' (or it failed)
+    this.pending.add(profileId)
+    try {
+      return await this.spawnServer(profileId, spec, opts)
+    } finally {
+      this.pending.delete(profileId)
+    }
+  }
+
+  private async spawnServer(profileId: string, spec: LaunchSpec, opts: SuperviseOptions): Promise<ServerHandle> {
     const mode = runMode(spec, this.os, !!this.deps.runDir && safeId(profileId))
     const env = { ...process.env, ...(spec.env || {}) }
     const logFiles = [...(opts.logFiles || [])]
@@ -316,6 +330,16 @@ export class ProcessSupervisor {
   // the top, so the game's state (join code, players) comes back
   async adopt(rec: RunRecord, opts: SuperviseOptions): Promise<boolean> {
     if (this.isRunning(rec.profileId)) return true
+    // no start while the PID is being checked
+    this.pending.add(rec.profileId)
+    try {
+      return await this.adoptRecord(rec, opts)
+    } finally {
+      this.pending.delete(rec.profileId)
+    }
+  }
+
+  private async adoptRecord(rec: RunRecord, opts: SuperviseOptions): Promise<boolean> {
     const alive = (this.deps.isPidAlive || defaultAlive)(rec.pid)
     const path = alive && this.deps.processPath ? await this.deps.processPath(rec.pid).catch(() => null) : null
     const same = alive && (!this.deps.processPath || (!!path && samePathLoose(path, rec.exe, this.os)))

@@ -26,6 +26,8 @@ export type SupervisedServerController = ServerController & {
   supervisor: ProcessSupervisor
   adoptRunning: () => Promise<string[]>
   labelOf: (id: string) => string | undefined
+  // true while servers left running from before are still being looked for (starts wait)
+  checkingLeftRunning: () => boolean
 }
 
 export function supervisedController<P extends ServerProfileBase>(
@@ -39,6 +41,14 @@ export function supervisedController<P extends ServerProfileBase>(
   const pollers = new Map<string, PlayerPoller>()
   // what the last admin-api stop said, per server
   const stopReports = new Map<string, { saved: boolean; shutdownAccepted: boolean; message?: string }>()
+  // starts in flight (checks, beforeStart, spawn): a second Start of the same server in that
+  // time is refused instead of making a second copy
+  const starting = new Set<string>()
+  // the search for servers an earlier run left running; starts and states wait for it, so a
+  // server kept running from before is never started a second time
+  let adoption: Promise<unknown> | null = null
+  let adopting = false
+  const adopted = async () => { if (adoption) await adoption.catch(() => undefined) }
 
   const onEvent = (id: string, e: ServerEvent) => {
     const list = online.get(id) || new Map()
@@ -112,28 +122,42 @@ export function supervisedController<P extends ServerProfileBase>(
     return Array.isArray(list) ? list : []
   }
 
+  const startOne = async (id: string): Promise<Awaited<ReturnType<ServerController['start']>>> => {
+    const p = await profile(id)
+    if (!p) return { success: false, message: 'That server is no longer in your list.' }
+    // a server found still running from before counts as running
+    if (supervisor.isRunning(id)) return { success: false, message: 'That server is already running.' }
+    try {
+      const c = ctx()
+      const problems = await checks(p)
+      const blocking = problems.filter(x => x.level === 'error')
+      if (blocking.length) return { success: false, message: `${blocking[0].title}. ${blocking[0].message}`, problems }
+      const why = await provider.beforeStart?.(p, c)
+      if (why) return { success: false, message: why }
+      started.set(id, p)
+      await supervisor.start(id, provider.buildLaunch(p, c), optionsFor(p, c))
+      return { success: true }
+    } catch (e) {
+      started.delete(id)
+      return { success: false, message: e instanceof Error ? e.message : String(e) }
+    }
+  }
+
   return {
     supervisor,
     labelOf: (id) => started.get(id)?.name,
+    checkingLeftRunning: () => adopting,
     profiles: () => provider.profiles(ctx()),
-    state: async (id) => supervisor.state(id),
+    state: async (id) => { await adopted(); return supervisor.state(id) },
     start: async (id) => {
-      const p = await profile(id)
-      if (!p) return { success: false, message: 'That server is no longer in your list.' }
-      if (supervisor.isRunning(id)) return { success: false, message: 'That server is already running.' }
+      // taken before the first await: a double click (or Start in two places) can't race
+      if (starting.has(id) || supervisor.isRunning(id)) return { success: false, message: 'That server is already starting or running.' }
+      starting.add(id)
       try {
-        const c = ctx()
-        const problems = await checks(p)
-        const blocking = problems.filter(x => x.level === 'error')
-        if (blocking.length) return { success: false, message: `${blocking[0].title}. ${blocking[0].message}`, problems }
-        const why = await provider.beforeStart?.(p, c)
-        if (why) return { success: false, message: why }
-        started.set(id, p)
-        await supervisor.start(id, provider.buildLaunch(p, c), optionsFor(p, c))
-        return { success: true }
-      } catch (e) {
-        started.delete(id)
-        return { success: false, message: e instanceof Error ? e.message : String(e) }
+        await adopted()
+        return await startOne(id)
+      } finally {
+        starting.delete(id)
       }
     },
     stop: async (id) => {
@@ -185,18 +209,25 @@ export function supervisedController<P extends ServerProfileBase>(
     preStartUndos: async (id) => (deps.preStartDir ? listUndos(deps.preStartDir, id) : []),
     // servers an earlier run of the app left running (the user chose "keep running"):
     // followed again. Returns their profile ids
-    adoptRunning: async () => {
-      if (!deps.runDir) return []
-      const out: string[] = []
-      for (const rec of readRunRecords(deps.runDir)) {
-        const p = await profile(rec.profileId)
-        if (!p) continue
-        const c = ctx()
-        started.set(rec.profileId, p)
-        if (await supervisor.adopt(rec, optionsFor(p, c))) { out.push(rec.profileId); startPolling(rec.profileId, p) }
-        else started.delete(rec.profileId)
-      }
-      return out
+    adoptRunning: () => {
+      const run = adoptAll()
+      adopting = true
+      adoption = run.finally(() => { adopting = false })
+      return run
     },
+  }
+
+  async function adoptAll(): Promise<string[]> {
+    if (!deps.runDir) return []
+    const out: string[] = []
+    for (const rec of readRunRecords(deps.runDir)) {
+      const p = await profile(rec.profileId)
+      if (!p) continue
+      const c = ctx()
+      started.set(rec.profileId, p)
+      if (await supervisor.adopt(rec, optionsFor(p, c))) { out.push(rec.profileId); startPolling(rec.profileId, p) }
+      else started.delete(rec.profileId)
+    }
+    return out
   }
 }
