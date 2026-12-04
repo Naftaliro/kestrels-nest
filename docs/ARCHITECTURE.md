@@ -71,6 +71,8 @@ markers, shows its tabs as "coming soon" with its roadmap lines (Valheim today).
   headline from a small table (`core/ui/game/unsupportedLines.ts`, tune freely), then plainly
   what doesn't work, the workaround or plan (`note`), and any fix we offer.
 - `compatFixes?: CompatFix[]`: see below.
+- `server.listing: ServerListing`: whether a server can stay out of the game's public server
+  list. Required for a ready game with a server (registry test). See "Who can find this server?".
 - `configs.files[]`: `{ id, label, format, scope: 'client'|'server', schema? }`. With a schema and a
   form codec (ini, kv, json) the core's editor shows a form; otherwise the raw editor.
 
@@ -543,3 +545,32 @@ file is missing, as in tests). The game's own design, Studio coexistence and the
   the server is crashed with that part's reason. Parts are never detached or adopted.
 - `parseLine(line, profile, part)`, `ServerController.command(profileId, line, part)` and
   `ServerHandle.part` name the part. Used by Don't Starve Together (surface + caves).
+
+## Who can find this server? (branch `listing`)
+Every new server asks it, the same way for every game, and existing servers show and change it.
+- Descriptor `server.listing: ServerListing` (shared/games/types.ts):
+  `{ kind: 'choice' | 'always' | 'none'; setting?; friendsJoin; everyone?; caveat?; why? }`.
+  `choice`: the game has a public list and a way to stay off it, so the app asks; `always`: the
+  game lists every online server and can't hide one (said plainly, no question); `none`: no
+  public list (one line says so). `descriptorProblems` checks it (shared/games/listing.ts
+  `listingProblems`).
+- The answer is `ServerVisibility = 'friends' | 'everyone'`, default `'friends'`
+  (`DEFAULT_VISIBILITY`); anything that isn't exactly `'everyone'` reads as friends
+  (`asVisibility`), so a remote or old caller never makes a server public by accident.
+- UI: `core/ui/game/ServerListing.tsx`: `ServerListingChoice` (two big choices on `Segmented`,
+  "Just friends" first, then how friends get in or what "Everyone" means, the caveat, a problem
+  line), `ServerListingNote` (the always/none line), `ServerListingCard` (the question in a card
+  for a server that exists: shows the current value, saves only on a click).
+- Each game maps the answer to its own setting in `games/<id>/shared/listing.ts` and takes
+  `visibility` in its `servers:create` (no new IPC channels):
+
+| Game | Kind | Setting | Default before | Now |
+|---|---|---|---|---|
+| Valheim | choice | `-public 0/1` | 0 | 0 unless Everyone |
+| Palworld | choice | `-publiclobby` (stored as `consoleFriends`) | off | off unless Everyone |
+| 7 Days to Die | choice | `ServerVisibility` 0 / 2 in serverconfig.xml | **2 (the shipped file)** | 0 unless Everyone |
+| Project Zomboid | choice | `Public=` in the .ini | false | false unless Everyone (also for a copy of a friend's server) |
+| Don't Starve Together | always | none (online servers are always listed) | | note only |
+| Satisfactory, Terraria | none | no public list | | note only |
+| Lethal Company, R.E.P.O., WorldBox | (no dedicated server) | | | nothing shown |
+

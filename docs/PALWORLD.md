@@ -671,3 +671,6 @@ broken Level.sav, restore (same hash), the world loads again and stops with a sa
 Linux, still to check on a real box: safeStorage with and without a keyring (the fallback is
 a plain owner-only file and the UI says so), the steamclient.so copy before start, SIGINT/
 SIGTERM (we stop through REST anyway), the Proton client save path for co-op import.
+
+## Public listing (branch `listing`)
+"Who can find this server?" replaces the "Let console friends join" switch (same setting, `-publiclobby`, stored as `consoleFriends`): Just friends (default, PC friends join by address) or Everyone (a community server; Xbox/PS5 friends can only find those). See docs/GAMES.md, "Public listing".

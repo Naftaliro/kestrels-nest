@@ -256,3 +256,6 @@ under `C:\KNTest\dst\pkg-run`) opens on the DST page with the server listed:
 4. **One server install for all DST servers**, next to SteamCMD.
 5. The real test could not check an online server with a real token (none available here); it
    checks that a wrong token is caught and the hung server is closed.
+
+## Public listing (branch `listing`)
+No question: the game lists every online server in its browser (Klei: "An online server will appear in the server browser as long as it is not configured to be LAN only"). The create dialog and the Server tab say so and suggest a join password. See docs/GAMES.md, "Public listing".

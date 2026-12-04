@@ -788,3 +788,6 @@ Valheim keeps its file names as thin re-exports, and nothing it does changed:
   generic half of `main/profiles.ts`), `cfgShare.ts` (the .cfg part of share codes).
 - The index worker is `dist-electron/modIndex.js` (entry `core/main/mods/indexWorker.ts`).
 - The server installs through the core SteamServerTemplate (`shared/serverTemplate.ts`).
+
+## Public listing (branch `listing`)
+New servers ask "Who can find this server?": Just friends (`-public 0`, the default) or Everyone (`-public 1`, needs a password of 5+ characters). Changed on the Server tab. Real run 2026-12-04 (`main/__tests__/real.listing.windows.test.ts`, KN_REAL_LISTING + KN_VALHEIM_SERVER): a server made through IPC with no answer ran with `-public 0` (from the running process's command line), got its crossplay join code in 42 s and stopped cleanly; the log has no line about listing. See docs/GAMES.md, "Public listing".
