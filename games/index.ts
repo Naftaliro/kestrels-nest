@@ -9,8 +9,9 @@ import { palworldGame } from './palworld/module'
 import { lethalCompanyGame } from './lethalcompany/module'
 import { repoGame } from './repo/module'
 import { terrariaGame } from './terraria/module'
+import { dstGame } from './dst/module'
 
-export const GAMES: readonly GameDescriptor[] = [pzGame, valheimGame, palworldGame, lethalCompanyGame, repoGame, terrariaGame]
+export const GAMES: readonly GameDescriptor[] = [pzGame, valheimGame, palworldGame, lethalCompanyGame, repoGame, terrariaGame, dstGame]
 
 export function gameById(id: string): GameDescriptor | undefined {
   return GAMES.find(g => g.id === id)

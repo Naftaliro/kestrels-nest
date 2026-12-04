@@ -8,6 +8,7 @@ import { palworldPreload } from './palworld/preload'
 import { lethalCompanyPreload } from './lethalcompany/preload'
 import { repoPreload } from './repo/preload'
 import { terrariaPreload } from './terraria/preload'
+import { dstPreload } from './dst/preload'
 
 export const GAME_PRELOADS: Record<string, (ipc: GameIpcRenderer) => unknown> = {
   pz: pzPreload,
@@ -16,4 +17,5 @@ export const GAME_PRELOADS: Record<string, (ipc: GameIpcRenderer) => unknown> = 
   lethalcompany: lethalCompanyPreload,
   repo: repoPreload,
   terraria: terrariaPreload,
+  dst: dstPreload,
 }
