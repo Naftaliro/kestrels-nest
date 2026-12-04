@@ -72,7 +72,7 @@ export interface ModsView {
   gameDir: string | null
   running: boolean
   status: null | {
-    nml: { installed: boolean; version?: string; updateState: 'not-installed' | 'up-to-date' | 'update-available' | 'unknown'; latestVersion?: string; checkError?: string; ncmsPresent: boolean }
+    nml: { installed: boolean; version?: string; updateState: 'not-installed' | 'up-to-date' | 'update-available' | 'unknown'; latestVersion?: string; checkError?: string; ncmsPresent: boolean; hasBackup?: boolean }
     suite: SuiteRow[]
     coreInstalled: number
     coreTotal: number
@@ -83,7 +83,7 @@ export interface ModsView {
   rows: ModRow[]
   manager: ManagerView
   studio: { installed: boolean; autoUpdate: boolean | null }
-  pack: { dir: string; from: 'studio' | 'download'; version: string; tag?: string } | null
+  pack: { dir: string; from: 'studio' | 'download'; version: string; tag?: string; checked?: 'sha256' | 'contents' } | null
   packs: Array<{ from: 'studio' | 'download'; version: string }>
   lastAutoUpdate?: number
 }
@@ -130,4 +130,14 @@ export interface StudioScan {
   items: ImportItem[]
   studioInstalled: boolean
   imported: { at: string; lastAt: string; snapshots: number; profiles: number } | null
+}
+
+// the old WorldBox Suite install's clean-up (main/legacyLink.ts); null on Linux and when it's gone
+export interface LegacyView {
+  steps: string[]
+  hasCode: boolean
+  keptLocal: boolean
+  task: boolean
+  folder: string | null
+  last: { at: string; backupDir: string; removed: string[]; failed: string[] } | null
 }

@@ -598,6 +598,9 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `game:worldbox:coop:view` | allow | no | reads the co-op state (the invite code the host is already sharing, guests, choices); no side effects, but the invite code is a secret a view-only device must not get |
 | `game:worldbox:coop:watch` | deny | no | streams the live world map into the desktop window and follows the game on that PC: desktop only |
 | `game:worldbox:coop:world` | deny | no | the live world map for the desktop window (megabytes of pixels): desktop only |
+| `game:worldbox:legacy:cleanup` | deny | no | removes a Windows scheduled task and old program files on the host after a confirmation in front of its screen: desktop only |
+| `game:worldbox:legacy:openBackup` | deny | no | opens a folder in the host's file manager: desktop only |
+| `game:worldbox:legacy:view` | allow | yes | reads app or game state, no side effects outside the app |
 | `game:worldbox:manager:set` | allow | no | picks who updates the suite mods: one of two fixed values |
 | `game:worldbox:manager:view` | allow | yes | reads app or game state, no side effects outside the app |
 | `game:worldbox:mods:autoUpdate` | allow | no | mods from their official sources into the app's own mod sets (same checks as the desktop app) |

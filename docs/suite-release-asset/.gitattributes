@@ -1,0 +1,2 @@
+# keep the patch byte for byte (git apply needs its LF line ends)
+*.patch -text

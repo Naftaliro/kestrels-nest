@@ -12,6 +12,7 @@ import { WORLDBOX_APP_ID } from '../shared/constants'
 import { call, hub, HELP } from './api'
 import { useWb, resultToast } from './store'
 import ManagerCard from './ManagerCard'
+import LegacyCard from './LegacyCard'
 import type { ModRow, ModsView } from './types'
 
 function when(ms?: number) {
@@ -56,6 +57,7 @@ export default function ModsTab({ nav }: GameTabProps) {
         <ProfileSwitcher gameId="worldbox" gameName="WorldBox" onChange={() => void useWb.getState().refreshMods()}
           subtitle="Which mods are on. Switching turns exactly the profile's mods on and every other mod off (NeoModLoader stays). Vanilla turns them all off." />
         <ManagerCard view={view.manager} />
+        <LegacyCard where="mods" />
         <NmlCard view={view} busy={busy} running={running} run={run} />
         <SuiteCard view={view} busy={busy} running={running} run={run} />
         <ModList rows={view.rows} running={running} busy={busy} run={run} onRemove={setRemoving} openConfigs={() => nav.openTab('configs')} />
@@ -95,11 +97,11 @@ function NmlCard({ view, busy, running, run }: { view: ModsView; busy: string | 
             {nml.installed ? 'Update NeoModLoader' : 'Install NeoModLoader'}
           </Button>
         )}
-        {nml.installed && <Button variant="ghost" icon={<Undo2 size={16} />} disabled={running || !!busy} onClick={() => run('nml-undo', () => call('mods:nmlUndo'), 'The earlier NeoModLoader is back')}>Go back to the earlier version</Button>}
+        {nml.installed && nml.hasBackup && <Button variant="ghost" icon={<Undo2 size={16} />} disabled={running || !!busy} onClick={() => run('nml-undo', () => call('mods:nmlUndo'), 'The earlier NeoModLoader is back')}>Go back to the earlier version</Button>}
       </div>
       {nml.checkError && <p className={HELP}>Couldn't check for a newer version: {nml.checkError}</p>}
       {nml.ncmsPresent && <p className={HELP}>The old NCMS loader is also in the game. NeoModLoader's own instructions say to remove it.</p>}
-      <p className={HELP}>From NeoModLoader's GitHub releases (WorldBoxOpenMods/ModLoader), checked against the size and checksum the release lists. The old copy is kept so you can go back.</p>
+      <p className={HELP}>From NeoModLoader's GitHub releases (WorldBoxOpenMods/ModLoader), checked against the size and checksum the release lists. The copy it replaces is kept so you can go back once.</p>
     </Card>
   )
 }
@@ -113,7 +115,7 @@ function SuiteCard({ view, busy, running, run }: { view: ModsView; busy: string 
     <Card data-testid="wb-suite">
       <CardHeader icon={<Package size={18} />} title="WorldBox Suite"
         subtitle={st && st.coreTotal ? `${st.coreInstalled} of ${st.coreTotal} core mods installed${st.outdated ? `, ${st.outdated} with an update` : ''}.` : pack ? 'Installed suite mods show below.' : 'The suite mods come from WorldBox Studio when it is installed, or from the suite\'s releases on GitHub.'}
-        actions={pack ? <Badge tone="neutral" title={pack.from === 'studio' ? "WorldBox Studio's copy (read only)" : 'Downloaded from the suite\'s GitHub releases'}>Suite {pack.version}{pack.from === 'studio' ? ' (from WorldBox Studio)' : ''}</Badge> : undefined} />
+        actions={pack ? <Badge tone="neutral" title={pack.from === 'studio' ? "WorldBox Studio's copy (read only)" : pack.checked === 'sha256' ? 'Downloaded from the suite\'s GitHub release and checked against its sha256' : 'Downloaded from the suite\'s GitHub release (an older one without a checksum, so it was checked by what is in it)'}>Suite {pack.version}{pack.from === 'studio' ? ' (from WorldBox Studio)' : ''}</Badge> : undefined} />
       {!pack && (
         <div className="flex gap-2 flex-wrap">
           <Button variant="primary" icon={<DownloadCloud size={16} />} loading={busy === 'get'} disabled={!!busy} onClick={() => run('get', () => call('mods:getSuite'), 'Got the suite mods')}>Get the suite mods</Button>
