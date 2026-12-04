@@ -162,17 +162,61 @@ Order: what players use most first, and what is cheapest to port cleanly.
 Before phase 2 starts, diff the copied files against Studio's current `main` (copied from
 `f0ffd2a`, 1.2.3) and bring over what changed.
 
-## Needs a check in the game (with the user's OK)
-1. Switch a suite mod off here, start WorldBox: the mod is not loaded (NML's mod list); on again.
-2. Switch profiles (e.g. "Quiet sandbox"), start: only its mods load.
-3. Install and update the suite from a downloaded release with Kestrel's Nest in charge: the game
-   loads 1.2.x and the in-game updater stays off (SuiteHub's `AutoUpdateMods` is set to false).
-4. Install NeoModLoader fresh and "Go back to the earlier version": the game starts either way.
-5. Restore a snapshot into a slot, and restore an autosave: the world loads as it was.
-6. Repair the slot the check marks (Slot 6 in the test copy, ModernAge items missing): it loads.
-7. Edit a mod setting and Performance mode, start: the game uses the new values; settings
-   are refused while the game runs.
-8. Steam Cloud: after a restore, the slot isn't replaced by the cloud copy on the next start.
+## Checks in the game (Windows, 2026-12-04)
+WorldBox 0.51.2 through Steam, suite 1.2.3, NeoModLoader 1.2.1.1, the built app of branch
+`worldbox-checks` with a separate profile. Before anything: a full copy of the data folder, the
+game's `Mods`, `StreamingAssets/mods`, WorldBox's registry key and Steam's `remotecache.vdf`, with
+sha256 manifests checked against the live files (`C:\KNTest\worldbox-backup-20261204\state`).
+Each run: the game lock, a small test mod (`KNCheck`: blocks autosaves, writes the loaded mods
+from `NeoModLoader.WorldBoxMod.LoadedMods`, each suite mod's live `Main.Settings`, and the facts of
+each world it loads by folder, then quits the game), Player.log kept, the clean-exit block at its
+end checked. Worlds were only loaded by folder from copies; no save slot was written by the
+game. Evidence: `C:\KNTest\wb-checks\runs\<run>\` (`Player.log`, `mods-lines.txt`,
+`kncheck_result.json`, screenshots) and `runs\shots\` (app screenshots).
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | Suite mod off here, start: not loaded | Pass. WorldRelics off: not in NML's list (`Load Resources From Mod ...`) nor in `LoadedMods`; on again before R2 | R1 |
+| 2 | Profile, start: only its mods load | Pass. New profile "Quiet sandbox" (SuiteHub, CoreScale, VisualPolish), switched to My mods and back: exactly those three loaded | R2 |
+| 3 | Suite from a downloaded release, Kestrel's Nest in charge | Pass. Handoff from Studio ("Almost there" until Studio's auto-update was off), then: WorldRelics uninstalled, GrandWarfare made 1.2.0; "Get the suite mods" downloaded v1.2.3 (source zip: the release has no mods zip yet), install + update: every suite mod `Loaded v1.2.3`; `suitehub_config.json` has `AutoUpdateMods: false` (1.2.3 has no in-game updater any more; the key is ignored) | R3 |
+| 4 | NeoModLoader fresh install, and going back | Pass. Fresh (dll removed): 1.2.1.1 installed, game starts (commit `f6017bd`). 1.2.1.0 in place, install → 1.2.1.1 with `.bak`, "Go back" → 1.2.1.0, game starts (commit `0d87dc7`) | R2, R3 |
+| 5 | Snapshot and autosave restore load as they were | Pass (copy of the saves). Autosave → slot 3: the slot loads exactly like the autosave (576×576, year 2502, 3,426 units, 50 kingdoms, 73 cities); snapshot → slot 3: map.wbox byte-identical to the original (`b78f9e36…`), loads the same (year 2929, 2,687 units) | R4 |
+| 6 | Repair the marked slot | Pass (copy). Slot 6 flagged (1,198 ModernAge items); unrepaired it doesn't load (`NullReferenceException` in `Subspecies.recalcBaseStats`, the game makes a new world); repaired it loads (1536×1536, year 63, 3,562 units, 16 kingdoms) with no new errors | R4 |
+| 7 | Mod setting and Performance mode used; refused while running | Pass. ApexFactions mercy 15 → 33 (`Loaded v1.2.3 (mercy=33%...)`, live setting 33.0); Performance mode switched (TurboMode true → false, live false); while the game ran a settings save and a mod switch were both refused with the "close WorldBox first" message | R1 |
+| 8 | Steam Cloud after a restore | Not done: needs the user's OK (it writes a real, cloud-synced slot) | below |
+
+Check 8, planned (needs the user's OK first). Steam Cloud syncs `saves/**`, `worldboxData`,
+`worldboxProgress` and `stats.json` (not autosaves or `mods_config`); the baseline matched (76 of
+76 files, local sha1 against `remotecache.vdf`, `C:\KNTest\wb-checks\scripts\cloudcheck.py`).
+1. Close WorldBox and WorldBox Studio. Back up the data folder (or use the copy above) and note
+   the sha256 of `saves\save13\map.wbox`, and check that `cloudcheck.py` matches.
+2. In Kestrel's Nest, Overview: "Bring them over" (WorldBox Studio's snapshot of slot 13, "QA
+   Stitched", taken before thinning wild monsters). Saves tab: restore that snapshot into slot 13.
+   Note the new sha256 of `saves\save13\map.wbox`.
+3. Start WorldBox through Steam, wait for the main menu, close it.
+4. Pass when `saves\save13\map.wbox` still has the sha256 from step 2 (Steam didn't bring the old
+   cloud copy back), and `remotecache.vdf`'s entry for `saves/save13/map.wbox` now has its sha1
+   (the restore went up to the cloud). Load slot 13 in the game: it is the restored world.
+5. Put the original slot 13 back from the backup, start and close WorldBox once more so the
+   cloud gets it, and check that `cloudcheck.py` matches the backup again.
+
+The old updater was removed on this PC through the app the same day (record and copy in the
+test profile's `legacy-backup`, a second copy in `C:\KNTest\worldbox-backup-20261204\legacy`);
+`schtasks /Query /TN WorldBoxSuiteAutoUpdater` now answers "cannot find the file", and every
+run above loaded the suite.
+
+Afterwards everything was put back from the copy and checked against its manifests (data folder
+315 files, `Mods` 265, `StreamingAssets/mods` 70: all match; Studio's `settings.json` absent as
+before). Steam Cloud: all 75 save files match the cloud record; only `stats.json` (play counters,
+uploaded by Steam after the test starts) differs, and the restored one has the newer time, so it
+goes up on the next start.
+
+Found and fixed: "Go back to the earlier version" copied `NeoModLoader.dll.bak` instead of moving
+it, so afterwards the button stayed with nothing to go back to. It's moved now, and the button
+only shows while a backup is there.
+
+Not for this repo: in the game, SuiteHub's hub says updates come from "WorldBox Studio or by hand"
+also when Kestrel's Nest is in charge (`AutoUpdateSystem.StatusLabel`, suite side).
 
 ## Linux checks still needed
 - Detection of the native build (`worldbox.x86_64`) and data under
