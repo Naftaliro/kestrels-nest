@@ -489,6 +489,14 @@ What changed in the core contract and behaviour (details per finding: docs/REVIE
 - **Window bundle**: `core/ui/windowBundle.test.ts` fails if anything reachable from
   `core/ui/main.tsx` imports Node or Electron main modules.
 
+## WorldBox (branch `worldbox`)
+Two small core additions. `ConfigProvider.locked?(fileId, scopeId, ctx)` lets a game refuse config
+saves with its own reason (WorldBox: while the game runs); `core/main/configs.ts` asks it before
+`writeWhen`. A second main-side vite entry, `worldboxSlots` -> `dist-electron/worldboxSlots.js`,
+is the slot reader worker (started with `new Worker(source, { eval: true })`, in-process when the
+file is missing, as in tests). The game's own design, Studio coexistence and the test hook
+(`KESTRELS_NEST_WORLDBOX_TEST_ROOT`): [WORLDBOX.md](WORLDBOX.md).
+
 ## Satisfactory: a server run through its HTTPS API (branch `satisfactory`)
 
 - **Pinned HTTPS** (`core/main/net/pinnedHttps.ts`): `pinnedRequest(url, {method, headers, body,

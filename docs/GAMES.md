@@ -42,6 +42,14 @@ servers, backups and settings over?"). Servers keep their worlds and backups whe
 (nothing is copied), Knox keeps working, and it can be undone. Client mod profiles
 (mod-profiles.json) are the app's own; Knox had none, so nothing comes over for them.
 
+## WorldBox: WorldBox Studio ported in (branch `worldbox`)
+Library card, Play (Windows, Linux native and Proton), NeoModLoader, the suite mods and other NML
+mods (on/off through NML's compile records), mod profiles and share codes, slots with snapshots,
+restore and repair, suite mod settings, Performance mode and presets. Studio keeps working next to
+it: only one app updates the suite mods, with an explicit hand-over and a one-time, undoable
+import. Co-op, map and world editors, chronicles and slot copy/import are phase 2. Details and the
+phase-2 plan: [WORLDBOX.md](WORLDBOX.md).
+
 ## Satisfactory (branch `satisfactory`)
 - Dedicated server (SteamCMD 1690800, anonymous, Windows and Linux): created, claimed, given a
   world and stopped (save, then shutdown) through the server's HTTPS API, with the certificate

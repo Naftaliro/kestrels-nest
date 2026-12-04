@@ -1,0 +1,40 @@
+Game Version: 0.51.2 (719@build-719@5dec)
+Modded: True
+operatingSystemFamily: Windows
+deviceModel: Test Machine
+deviceName: TEST-PC
+deviceType: Desktop
+systemMemorySize: 64900
+graphicsDeviceID: 0
+graphicsActiveTier: Tier3
+GC.GetTotalMemory: 2197 mb
+graphicsMemorySize: 15977
+maxTextureSize: 16384
+operatingSystem: Windows 11  (10.0.26300) 64bit
+processorType: Test CPU
+installMode: Unknown
+sandboxType: Unknown
+FPS: 9
+-----------
+
+- error[0]: NullReferenceException: Object reference not set to an instance of an object
+- stack:
+DiplomacyHelpersRebellion.startRebellion (Actor pActor, Plot pPlot, System.Boolean pCheckForHappiness) (at /github/workspace/Assets/Scripts/base/kingdoms/DiplomacyHelpersRebellion.cs:41)
+PlotsLibrary+<>c.<addBasic>b__18_5 (Actor pActor) (at /github/workspace/Assets/Scripts/assets/plots/PlotsLibraryBasic.cs:169)
+Plot.updateProgressTarget (Actor pActor, System.Single pIntelligence) (at /github/workspace/Assets/Scripts/base/plots/Plot.cs:183)
+BehCheckPlotProgress.execute (Actor pActor) (at /github/workspace/Assets/Scripts/life/ai/behaviours/BehCheckPlotProgress.cs:14)
+BehaviourActionBase`1[T].startExecute (T pObject) (at /github/workspace/Assets/Scripts/life/ai/BehaviourActionBase.cs:45)
+AiSystem`5[TSimObject,TJob,TTask,TAction,TCondition].run () (at /github/workspace/Assets/Scripts/life/ai/AiSystem.cs:333)
+AiSystem`5[TSimObject,TJob,TTask,TAction,TCondition].update () (at /github/workspace/Assets/Scripts/life/ai/AiSystem.cs:284)
+Actor.b6_updateAI (System.Single pElapsed) (at /github/workspace/Assets/Scripts/base/actors/ActorUpdaters.cs:406)
+(wrapper dynamic-method) BatchActors.DMD<BatchActors::b6_updateAI>(BatchActors)
+Batch`1[T].runUpdater (Job`1[T] pObj) (at /github/workspace/Assets/Scripts/base/updaters/core/Batch.cs:120)
+Batch`1[T].updateJobsPost (System.Single pElapsed) (at /github/workspace/Assets/Scripts/base/updaters/core/Batch.cs:109)
+JobManagerBase`2[TBatch,T].updateBaseJobsPost (System.Single pElapsed) (at /github/workspace/Assets/Scripts/base/updaters/core/JobManagerBase.cs:114)
+JobManagerBase`2[TBatch,T].updateBase (System.Single pElapsed) (at /github/workspace/Assets/Scripts/base/updaters/core/JobManagerBase.cs:33)
+ActorManager.update (System.Single pElapsed) (at /github/workspace/Assets/Scripts/base/actors/ActorManager.cs:374)
+MapBox.updateActors (System.Single pElapsed) (at /github/workspace/Assets/Scripts/MapBox.cs:2682)
+MapBox.updateSimulation (System.Single pElapsed) (at /github/workspace/Assets/Scripts/MapBox.cs:2145)
+MapBox.checkMainSimulationUpdate () (at /github/workspace/Assets/Scripts/MapBox.cs:2058)
+MapBox.Update () (at /github/workspace/Assets/Scripts/MapBox.cs:1973)
+
