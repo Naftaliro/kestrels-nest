@@ -7,6 +7,7 @@
 // Events to the window: hub:mods:changed (gameId) when any of it changed.
 
 import { BrowserWindow, ipcMain, shell } from 'electron'
+import { forwardToRemote } from '../remote/bridge'
 import { spawn } from 'child_process'
 import { readFileSync } from 'fs'
 import type { GameInstall, GameMain } from '../../../shared/games/types'
@@ -54,6 +55,7 @@ async function installOf(m: GameMain): Promise<GameInstall | null> {
 
 function notify(gameId: string) {
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('hub:mods:changed', gameId)
+  forwardToRemote('hub:mods:changed', gameId)
 }
 
 export const updateWatcher = new UpdateWatcher({

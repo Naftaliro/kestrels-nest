@@ -9,7 +9,7 @@ import { checkUpnp } from './net/upnp'
 import { allowedFile, allowedFolder, localPath, rememberPickedFolder, pickedKey } from './security/allowedPaths'
 import { setUserDataFolder } from './paths'
 import { setupCoreSettingsHandlers } from './settings'
-import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised, holdsStoredSecret } from './games'
+import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised, holdsStoredSecret, gameKnownFolders } from './games'
 import { guardQuit } from './quitGuard'
 import { setupModHub, startModWatch } from './mods/hub'
 import { setupNotify, hideToTrayOnClose, notifyDiagnostics } from './notify/service'
@@ -23,6 +23,7 @@ import { steamClientUrl, steamStoreWebUrl, validAppId, STEAM_ACTIONS, type Steam
 import { GAMES } from '../../games/index'
 import { modRecoveryDone, modWorkRunning, modWorkIdle } from './mods/modWork'
 import { debugSwitchesIn } from './security/debugSwitches'
+import { earlyHeadless, runHeadlessCli, startHeadless, handleStopSignals } from './remote/headless'
 
 // vite-plugin-electron passes the dev server address when running `npm run dev`
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
@@ -42,12 +43,19 @@ if (blockedSwitches.length) {
 // before anything reads a path: the data folder is the brand's (see paths.ts)
 setUserDataFolder()
 
+// Headless mode (--headless, docs/HEADLESS.md): no window, the same app served to paired
+// browsers. --pair, --list-devices and --revoke do their one thing and exit here. Null: the
+// desktop app, which none of the headless code touches
+const headless = blockedSwitches.length ? null : earlyHeadless(process.argv)
+if (headless && headless.command !== 'serve') runHeadlessCli(headless)
+
 
 // One copy of the app at a time. A second one (another click on the shortcut, or the installed
 // copy next to a portable one, they share one data folder) would start the same servers, run
 // SteamCMD next to the first one's and post everything to Discord twice. Electron hands its
 // command line to the first copy, which comes to the front, and the second one quits
 const firstInstance = app.requestSingleInstanceLock()
+if (!firstInstance && headless) console.error(`${app.getName()} is already running on this computer (with a window or headless). Close that one first.`)
 if (!firstInstance) app.quit()
 app.on('second-instance', (_event, argv) => {
   // a join link clicked while the app is open: it comes to the front with the link
@@ -175,9 +183,9 @@ app.whenReady().then(() => {
   // the second copy only had to hand over its command line
   if (!firstInstance) return
   lockDownWorkshopSession()
-  createWindow()
+  if (!headless) createWindow()
   setupJoinLinks(() => mainWindow)
-  registerJoinProtocol()
+  if (!headless) registerJoinProtocol()
 
   // the core's own IPC (app settings, playit, Discord, updates, diagnostics), then each
   // game's on game:<id>:* channels
@@ -187,7 +195,7 @@ app.whenReady().then(() => {
   setupPlayitHandlers()
   setupUpdaterHandlers()
   // server alerts (bell, desktop, Discord, tray) before the games, so nothing they publish is missed
-  setupNotify(() => mainWindow, join(__dirname, '../build/icon.png'))
+  setupNotify(() => mainWindow, join(__dirname, '../build/icon.png'), { headless: !!headless })
   setupGames()
   setupModHub()
   setupGameFirewallHandlers()
@@ -319,6 +327,12 @@ app.whenReady().then(() => {
     })
     return result.canceled || !result.filePath ? null : pick(result.filePath)
   })
+
+  // headless: every handler is registered, now the browsers can come
+  if (headless) {
+    handleStopSignals(headless, runningSupervised)
+    void startHeadless(headless, { staticDir: join(__dirname, '../dist'), knownFolders: gameKnownFolders })
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

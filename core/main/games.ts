@@ -34,6 +34,8 @@ import { alerts } from './notify/bus'
 import { serverAlertTap } from './notify/serverAlerts'
 import { recoverInterrupted } from './mods/planExecutor'
 import { modRecoveryDone, setModRecovery } from './mods/modWork'
+import { forwardToRemote } from './remote/bridge'
+import { userDataDir } from './paths'
 
 const log = (id: string) => ({
   info: (msg: string) => console.log(`[${id}] ${msg}`),
@@ -124,13 +126,26 @@ function scopedIpc(id: string): GameIpcMain {
   return {
     handle: (channel, fn) => ipcMain.handle(gameChannel(id, channel), fn as (e: IpcMainInvokeEvent, ...a: any[]) => unknown),
     on: (channel, fn) => ipcMain.on(gameChannel(id, channel), fn as (e: Electron.IpcMainEvent, ...a: any[]) => void),
-    send: (channel, ...args) => { const w = windowOf(); if (w && !w.webContents.isDestroyed()) w.webContents.send(gameChannel(id, channel), ...args) },
+    send: (channel, ...args) => {
+      const w = windowOf(); if (w && !w.webContents.isDestroyed()) w.webContents.send(gameChannel(id, channel), ...args)
+      // headless mode: the paired browsers get it too (no-op otherwise)
+      forwardToRemote(gameChannel(id, channel), ...args)
+    },
   }
 }
 
 // every game's folders, for the core's allowed-path checks (fs:readFile, shell:openPath)
 export function allConfigFolders(): string[] {
   return GAME_MAINS.flatMap(g => { try { return g.allowedFolders?.(contextFor(g.id)).config || [] } catch { return [] } })
+}
+// one game's folders (servers' installs and data, its SteamCMD), never the app's own data
+// folder as a whole: the folders a browser on a headless host may name (remote/channels.ts)
+export function gameKnownFolders(gameId: string): string[] {
+  const g = GAME_MAINS.find(m => m.id === gameId)
+  if (!g?.allowedFolders) return []
+  const f = g.allowedFolders(contextFor(g.id))
+  const root = userDataDir()
+  return [...(f.config || []), ...(f.open || [])].filter(d => typeof d === 'string' && d && d !== root)
 }
 export function allOpenFolders(): string[] {
   return GAME_MAINS.flatMap(g => { try { return g.allowedFolders?.(contextFor(g.id)).open || [] } catch { return [] } })

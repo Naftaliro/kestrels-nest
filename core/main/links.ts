@@ -5,6 +5,7 @@
 import { app, ipcMain, type BrowserWindow } from 'electron'
 import { BRAND } from '../../shared/brand'
 import { findJoinLink } from '../../shared/links'
+import { forwardToRemote } from './remote/bridge'
 
 let pending: string | null = null
 let getWindow: () => BrowserWindow | null = () => null
@@ -31,6 +32,7 @@ function deliver(code: string) {
     w.focus()
     w.webContents.send('hub:link:join')
   }
+  forwardToRemote('hub:link:join')
 }
 
 // a link on this copy's own command line (it was started by clicking one)
