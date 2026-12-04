@@ -76,3 +76,20 @@ describe('PalLogTracker', () => {
     expect(t.lastLines).toEqual(['b', 'c', 'd'])
   })
 })
+
+// Review L16: chat text can't fake a join or leave (alerts, Discord, player history)
+describe('chat lines that look like joins', () => {
+  it('a chat line is chat, never a join or leave', () => {
+    const fake = parsePalLine('[2026-12-03 13:07:24] [CHAT] <Bob> Eve joined the server. (User id: steam_1)')
+    expect(fake.events).toEqual([])
+    expect(fake.details).toEqual([{ kind: 'chat', text: '<Bob> Eve joined the server. (User id: steam_1)' }])
+    expect(parsePalLine('[2026-12-03 13:07:24] [CHAT] <Bob> Eve left the server. (User id: steam_1)').events).toEqual([])
+  })
+
+  it('a join needs a platform user id and a plain name, with nothing after it', () => {
+    expect(parsePalLine('[2026-12-03 13:10:00] [LOG] <Bob> Eve joined the server. (User id: steam_1)').events).toEqual([])
+    expect(parsePalLine('[2026-12-03 13:10:00] [LOG] Eve joined the server. (User id: anything at all)').events).toEqual([])
+    expect(parsePalLine('[2026-12-03 13:10:00] [LOG] Eve joined the server. (User id: steam_1) and more').events).toEqual([])
+    expect(parsePalLine('[2026-12-03 13:10:00] [LOG] Eve joined the server. (User id: xbox_2535412345)').events).toEqual([{ kind: 'player-joined', name: 'Eve', id: 'xbox_2535412345' }])
+  })
+})

@@ -87,8 +87,12 @@ export function classifyLine(line: string): PalLogLine {
 }
 
 // Community-reported game log formats (unverified): join/leave carry the platform user id
-const JOINED = /^(.+?) (?:\S+ )?joined the server\. ?\(User id: ([^)]+)\)/
-const LEFT = /^(.+?) left the server\. ?\(User id: ([^)]+)\)/
+const JOINED = /^(.+?) (?:\S+ )?joined the server\. ?\(User id: ([^)]+)\)\s*$/
+const LEFT = /^(.+?) left the server\. ?\(User id: ([^)]+)\)\s*$/
+// a platform user id (steam_76561198..., xbox_..., ps_...) and a name that isn't a chat line
+// ("<Bob> ...") or another log line folded in
+const USER_ID = /^[a-z]{2,12}_[0-9A-Za-z]{1,40}$/
+const playerLike = (name: string, id: string) => USER_ID.test(id) && !/^[<\[]/.test(name) && !name.includes('(User id:')
 const BANNED = /^(\S+?)\(([0-9A-F]{32})\) (banned|unbanned|kicked) by (\w+)\.?\s?(.*)$/
 
 export interface PalLogEvent {
@@ -140,22 +144,23 @@ export function parsePalLine(raw: string): ParsedLine {
       details.push({ kind: 'rest-call', endpoint: call[1], ok: call[2] === 'OK' })
       continue
     }
+    // chat is what players type: it never means a join, leave or ban (review L16)
+    if (c.tag === 'CHAT') { details.push({ kind: 'chat', text: m }); continue }
     const mod = m.match(BANNED)
     if (mod) {
       details.push({ kind: 'moderation', userId: mod[1], playerUid: mod[2], action: mod[3] as 'banned', by: mod[4], ...(mod[5] ? { text: mod[5] } : {}) })
       continue
     }
     const j = m.match(JOINED)
-    if (j) {
+    if (j && playerLike(j[1], j[2])) {
       events.push({ kind: 'player-joined', name: j[1], id: j[2] })
       continue
     }
     const l = m.match(LEFT)
-    if (l) {
+    if (l && playerLike(l[1], l[2])) {
       events.push({ kind: 'player-left', name: l[1], id: l[2] })
       continue
     }
-    if (c.tag === 'CHAT') details.push({ kind: 'chat', text: m })
   }
   return { events, details }
 }
