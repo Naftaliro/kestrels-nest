@@ -219,7 +219,7 @@ export async function decodeShareCode(text: unknown): Promise<DecodeResult> {
   if (parts.length !== 3 || parts[0] !== BRAND.shareCodePrefix) return { ok: false, error: `Share codes start with ${BRAND.shareCodePrefix}. and have two dots in them.` }
   const [, payload, check] = parts
   if ((await sha256Hex(new TextEncoder().encode(payload))).slice(0, 12) !== check.toLowerCase()) {
-    return { ok: false, error: 'The code is damaged or incomplete. Ask for it again, and copy all of it.' }
+    return { ok: false, error: 'The code is damaged or incomplete.' }
   }
   const packed = fromBase64Url(payload)
   if (!packed) return { ok: false, error: 'The code is damaged.' }

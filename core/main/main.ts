@@ -1,4 +1,5 @@
-import { app, BrowserWindow, ipcMain, dialog, shell, session } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, shell, session, screen } from 'electron'
+import { firstWindowSize } from './windowSize'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { setupUpdaterHandlers } from './updater/updater'
@@ -94,11 +95,13 @@ function samePage(a: string, b: string): boolean {
 }
 
 function createWindow() {
+  // centred on the main screen and no bigger than its usable area (a 1366x768 laptop has less
+  // than 800 pixels of height once the taskbar is taken off)
+  let workArea: { width: number; height: number } | null = null
+  try { workArea = screen.getPrimaryDisplay().workAreaSize } catch { /* no screen info: the plain size */ }
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 1024,
-    minHeight: 600,
+    ...firstWindowSize(workArea),
+    center: true,
     frame: false,
     titleBarStyle: 'hidden',
     backgroundColor: '#1e1e2e', // Catppuccin Mocha Base
