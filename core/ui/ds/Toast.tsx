@@ -41,9 +41,17 @@ function ToastCard({ t }: { t: Toast }) {
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-hub-text">{t.title}</p>
         {t.body && <p className="text-sm text-hub-subtext mt-0.5">{t.body}</p>}
-        {t.action && (
-          <button className="mt-2 text-sm font-medium text-hub-accent hover:underline underline-offset-2"
-            onClick={() => { t.action!.onClick(); dismissToast(t.id) }}>{t.action.label}</button>
+        {(t.action || t.secondary) && (
+          <div className="mt-2 flex items-center gap-4 flex-wrap">
+            {t.action && (
+              <button className="text-sm font-medium text-hub-accent hover:underline underline-offset-2"
+                onClick={() => { t.action!.onClick(); dismissToast(t.id) }}>{t.action.label}</button>
+            )}
+            {t.secondary && (
+              <button className="text-sm text-hub-subtext hover:text-hub-text hover:underline underline-offset-2"
+                onClick={() => { t.secondary!.onClick(); dismissToast(t.id) }}>{t.secondary.label}</button>
+            )}
+          </div>
         )}
       </div>
       <IconButton label="Dismiss" size="sm" icon={<X size={16} />} onClick={() => dismissToast(t.id)} className="-mr-2 -mt-2" />

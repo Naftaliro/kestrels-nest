@@ -1,12 +1,15 @@
 import { Component } from 'react'
 import type { ReactNode } from 'react'
 import { AlertTriangle, RotateCcw } from 'lucide-react'
-import CopyDiagnosticsButton from './CopyDiagnosticsButton'
+import ReportProblemButton from '../report/ReportProblemButton'
+import ReportDialog from '../report/ReportDialog'
+import { useShell } from '../store'
 
 // If a screen crashes, show what happened instead of a blank window.
 // Servers keep running either way, they live outside the app.
-export default class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
-  state = { error: null as Error | null }
+// The report form opens right here (not through the shell), in case the shell is what broke.
+export default class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null; reporting: boolean }> {
+  state = { error: null as Error | null, reporting: false }
 
   static getDerivedStateFromError(error: Error) {
     return { error }
@@ -17,8 +20,10 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
   }
 
   render() {
-    const { error } = this.state
+    const { error, reporting } = this.state
     if (!error) return this.props.children
+    const shell = useShell.getState()
+    const gameId = shell.view === 'game' ? shell.gameId : null
     return (
       <div className="h-full flex items-center justify-center p-8">
         <div className="card p-6 max-w-lg w-full space-y-4">
@@ -26,12 +31,13 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
             <AlertTriangle size={22} className="text-pz-red" />
             <h2 className="text-lg font-semibold text-pz-text">Something broke on this screen</h2>
           </div>
-          <p className="text-sm text-pz-subtext">Your servers are fine, they keep running. Reloading usually fixes it. If it keeps happening, copy the diagnostics and paste them in a bug report.</p>
+          <p className="text-sm text-pz-subtext">Your servers are fine, they keep running. Reloading usually fixes it. If it keeps happening, report the problem: you see the report before it goes anywhere.</p>
           <pre className="text-xs text-pz-muted bg-pz-darker rounded-md p-3 overflow-auto max-h-40 select-text">{error.message}</pre>
           <div className="flex gap-2">
             <button onClick={() => location.reload()} className="btn-primary"><RotateCcw size={14} /> Reload</button>
-            <CopyDiagnosticsButton className="btn-outline" />
+            <ReportProblemButton onOpen={() => this.setState({ reporting: true })} />
           </div>
+          {reporting && <ReportDialog request={{ gameId }} onClose={() => this.setState({ reporting: false })} />}
         </div>
       </div>
     )

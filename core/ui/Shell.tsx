@@ -12,6 +12,7 @@ import GamePage from './game/GamePage'
 import SettingsPage from './settings/SettingsPage'
 import SetupWizard from './wizard/SetupWizard'
 import JoinDialog, { takeJoinLink } from './join/JoinDialog'
+import { ReportHost } from './report/ReportDialog'
 import { Toaster, toast } from './ds'
 import { isViewOnly, VIEW_ONLY_EVENT, VIEW_ONLY_TEXT } from './remote/viewOnly'
 import { useShell } from './store'
@@ -91,6 +92,7 @@ export default function Shell() {
       </div>
       {wizardOpen && <SetupWizard />}
       <JoinDialog />
+      <ReportHost />
       <Toaster />
     </div>
   )

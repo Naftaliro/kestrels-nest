@@ -37,6 +37,8 @@ export interface ToastInput {
   title: string
   body?: string
   action?: { label: string; onClick: () => void }
+  // a second, quieter button next to the action ("Report a problem" on a crash)
+  secondary?: { label: string; onClick: () => void }
   // ms before it goes by itself; errors stay until closed unless set. 0 = stays
   timeoutMs?: number
 }
@@ -45,6 +47,7 @@ export interface Toast extends Required<Pick<ToastInput, 'title'>> {
   tone: ToastTone
   body?: string
   action?: ToastInput['action']
+  secondary?: ToastInput['secondary']
   timeoutMs: number
 }
 
@@ -64,6 +67,7 @@ export function pushToast(list: Toast[], input: ToastInput, id: number, max = TO
     id, tone: input.tone || 'info', title: input.title,
     ...(input.body ? { body: input.body } : {}),
     ...(input.action ? { action: input.action } : {}),
+    ...(input.secondary ? { secondary: input.secondary } : {}),
     timeoutMs: toastTimeout(input),
   }
   const rest = list.filter(t => !(t.title === toast.title && t.body === toast.body && t.tone === toast.tone))
