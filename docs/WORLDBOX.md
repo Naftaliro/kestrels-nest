@@ -456,7 +456,7 @@ Suite branch `coop-app-name` (worldbox-suite, not released yet) and app branch `
   and SuiteHub compiled and loaded; this branch's host code plus one guest ("Ana") on "Only this
   PC"; at 3840x2160 the ring is about 68 px with a readable name (`game-cursor-crop.png`); the panel
   read "No co-op app connected" before the link and "Asked Kestrel's Nest to stop hosting." from
-  CoopHost's own action (`game-panel-*.png`). Clean exit. Evidence: `C:\KNTest\coop-checksuns\C4`.
+  CoopHost's own action (`game-panel-*.png`). Clean exit. Evidence: `C:\KNTest\coop-checks\runs\C4`.
 - Afterwards: restored from `state-c4` and checked (315 / 265 / 70 files match). Steam Cloud: 75 of
   76 match; `stats.json` differs (the run's copy went up on exit, the original is back locally with
   a fresh time, so the next start uploads it, as in check 8).
