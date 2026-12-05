@@ -35,7 +35,7 @@ export default function ThunderstoreModsTab({ game, nav }: GameTabProps) {
   if (!sets) return <div className="p-6 text-hub-subtext">Loading...</div>
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         {!sets.profiles.length ? (
           <EmptyState icon={<Package size={28} />} title="No mods yet"
             body={`A mod profile is a set of mods you play with. Make one and add mods from Thunderstore; everything they need comes along, and your normal ${game.name} stays untouched. Everyone in a lobby needs the same mods: a friend's code gives you theirs.`}

@@ -45,7 +45,7 @@ export const ADVANCED_SETTINGS: ApiField[] = [
   { key: 'FG.PlayerRules.FlightMode', label: 'Players can fly', type: 'bool', default: 'False' },
 ]
 
-export const CREATIVE_WARNING = 'Turning on any of these makes the world a creative-mode world for good: achievements stay off for it, even if you turn them off again. The app takes a snapshot of the world first.'
+export const CREATIVE_WARNING = 'Turning on any of these makes the world a creative-mode world for good: achievements stay off for it, even if you turn them off again. The app makes a backup of the world first.'
 
 const isBool = (v: string) => /^(true|false)$/i.test(v)
 

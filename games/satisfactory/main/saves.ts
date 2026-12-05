@@ -98,16 +98,16 @@ export function snapshotList(ctx: CoreContext, id: string): SnapshotView[] {
 
 export function restore(ctx: CoreContext, id: string, snapshotId: string): Promise<{ success: boolean; message?: string; undoId?: string; removed?: number }> {
   if (running(id)) return Promise.resolve({ success: false, message: 'Stop the server first: a running server would save over the restored world.' })
-  if (!isSnapshotId(snapshotId)) return Promise.resolve({ success: false, message: 'Unknown snapshot.' })
+  if (!isSnapshotId(snapshotId)) return Promise.resolve({ success: false, message: 'Unknown backup.' })
   return serial(id, async () => {
     const s = getServer(ctx, id)
     const root = saveRootOf(ctx)
     if (!root) return { success: false, message: "The app can't find the saves folder on this PC." }
     const snaps = snapshotsRoot(ctx, id)
     const snap = listSnapshots(snaps).find(m => m.id === snapshotId)
-    if (!snap) return { success: false, message: 'That snapshot is gone.' }
+    if (!snap) return { success: false, message: 'That backup is gone.' }
     const session = typeof snap.extra?.session === 'string' ? snap.extra.session : s.sessionName
-    if (session.toLowerCase() !== s.sessionName.toLowerCase()) return { success: false, message: `That snapshot is of another world ("${session}"), not this server's.` }
+    if (session.toLowerCase() !== s.sessionName.toLowerCase()) return { success: false, message: `That backup is of another world ("${session}"), not this server's.` }
     // the world as it is now, so going back can be undone
     const before = worldOfServer(ctx, s)
     const undo = before

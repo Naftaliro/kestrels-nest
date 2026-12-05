@@ -35,7 +35,7 @@ export default function ImportCoopDialog({ open, onClose, id, running, onDone }:
     setBusy(true); setErr(null)
     const r = await call('coop:import', id, pick)
     setBusy(false)
-    if (r.success) { toast({ tone: 'success', title: 'The co-op world is now this server\'s world', body: 'The server loads it the next time it starts. The world it had before is kept as a snapshot.' }); onDone() } else setErr(r.message || "The world wasn't copied.")
+    if (r.success) { toast({ tone: 'success', title: 'The co-op world is now this server\'s world', body: 'The server loads it the next time it starts. The world it had before is kept as a backup.' }); onDone() } else setErr(r.message || "The world wasn't copied.")
   }
 
   const footer = step === 0
@@ -55,7 +55,7 @@ export default function ImportCoopDialog({ open, onClose, id, running, onDone }:
               <option value="">Pick a world</option>
               {worlds.map(w => <option key={w.dir} value={w.dir}>{w.worldId.slice(0, 8)}... · {w.players} player{w.players === 1 ? '' : 's'}{w.modifiedAtMs ? ` · played ${ago(w.modifiedAtMs)}` : ''}</option>)}
             </select>
-            <p className={HELP}>The world is copied: your own game keeps its copy. The server's world as it is now is kept as a snapshot first.</p>
+            <p className={HELP}>The world is copied: your own game keeps its copy. The server's world as it is now is kept as a backup first.</p>
           </>
         ))}
       {step === 1 && plan && (

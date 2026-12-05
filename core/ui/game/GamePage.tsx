@@ -86,8 +86,9 @@ export default function GamePage({ gameId }: { gameId: string }) {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <div className="px-6 max-[1279px]:px-4 pt-4 border-b border-hub-border relative overflow-hidden" style={{ background: `linear-gradient(90deg, ${hex}1f, transparent 70%)` }}>
-        {/* the art fades out before the buttons, so they stay readable */}
-        {art.header && <img src={art.header} alt="" className="absolute right-0 top-0 h-full w-1/2 object-cover opacity-20 pointer-events-none fade-in"
+        {/* the art fades out before the buttons, so they stay readable. Capped in width: Steam's
+            header (460x215) cropped into a strip much wider than 3:1 loses the game's logo */}
+        {art.header && <img src={art.header} alt="" className="absolute right-0 top-0 h-full w-1/2 max-w-[320px] object-cover object-center opacity-20 pointer-events-none fade-in"
           style={{ maskImage: 'linear-gradient(90deg, transparent, black 50%, transparent 92%)' }} />}
         <div className="relative flex items-center gap-3">
           <GameIcon game={game} size={44} installed={summary?.installed} />

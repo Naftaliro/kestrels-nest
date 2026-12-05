@@ -39,7 +39,7 @@ export default function ModsTab({ nav }: GameTabProps) {
   if (!view) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!view.found) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Boxes size={28} />} title="WorldBox wasn't found" body="Install it from Steam, start it once, then come back here."
           action={{ label: 'Get it on Steam', onClick: () => hub().steam.open('install', WORLDBOX_APP_ID), icon: <Download size={16} /> }} />
       </div>
@@ -48,7 +48,7 @@ export default function ModsTab({ nav }: GameTabProps) {
   const running = view.running
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         {running && (
           <Card tone="warn">
             <CardHeader icon={<AlertTriangle size={18} />} title="WorldBox is running" subtitle="Mods can't be switched, installed or updated while it runs: NeoModLoader reads them when the game starts. Close WorldBox first." />

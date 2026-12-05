@@ -216,7 +216,7 @@ export default function CreateServer() {
 
   return (
     <div className="h-full overflow-y-auto px-6 py-8 max-[1279px]:px-4 fade-in">
-      <div className="max-w-xl mx-auto">
+      <div className="max-w-xl">
         <Stepper steps={steps} current={String(step)} onStep={id => setStep(Number(id) as Step)} className="mb-8" />
 
         {step === 0 && (

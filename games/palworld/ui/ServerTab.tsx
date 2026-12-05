@@ -28,9 +28,9 @@ export default function ServerTab(_props: GameTabProps) {
   if (!loaded) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!servers.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Server size={28} />} title="No Palworld server yet"
-          body={`Host your own Palworld world for friends. The app downloads the free Palworld server (about ${serverGb()} GB), starts it, saves it safely when it stops, and tells you when friends can join.`}
+          body={`Host one for your friends. It takes about a minute to set up. The app downloads the free Palworld server (about ${serverGb()} GB), starts it, backs up the world and tells you when friends can join.`}
           action={{ label: 'Create a server', onClick: openCreate, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
         <CreateServerDialog />
       </div>
@@ -39,7 +39,7 @@ export default function ServerTab(_props: GameTabProps) {
   const s = servers.find(x => x.id === selected) || servers[0]
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Your servers">
           {servers.map(x => {
             const st = serverStatus(stateOf(x, states), x.live)
@@ -78,7 +78,7 @@ function ServerPage({ s }: { s: ServerView }) {
       if (r.problems?.length) setChecksKey(k => k + 1)
       setError({ title: what === 'stop' ? "The server didn't stop cleanly" : "The server didn't start", body: r.message || 'Something went wrong.' })
     } else if (what !== 'start') {
-      if (r.saved === false || r.killed) toast({ tone: 'danger', title: 'The server was closed without a confirmed save', body: r.message || 'The last few minutes of play may be lost. The game\'s own backups and the app\'s snapshots are on the Saves tab.' })
+      if (r.saved === false || r.killed) toast({ tone: 'danger', title: 'The server was closed without a confirmed save', body: r.message || 'The last few minutes of play may be lost. Palworld\'s own backups and the app\'s are on the Saves tab.' })
       else if (what === 'stop') toast({ tone: 'success', title: 'Saved and stopped' })
     }
     refresh()
@@ -146,7 +146,7 @@ function ServerPage({ s }: { s: ServerView }) {
         <Details label="Command line"><CommandLine id={s.id} /></Details>
       </Card>
       <ConfirmDialog isOpen={deleting} title={`Remove "${s.name}" from the app?`}
-        message="The app forgets this server and its admin password. The server folder (with its world) and the world snapshots stay on disk, so nothing you built is lost."
+        message="The app forgets this server and its admin password. The server folder (with its world) and the world backups stay on disk, so nothing you built is lost."
         confirmLabel="Remove server" danger onConfirm={async () => { setDeleting(false); await call('servers:delete', s.id, false); refresh() }} onCancel={() => setDeleting(false)} />
     </div>
   )
@@ -381,14 +381,14 @@ function AdvancedCard({ s, running }: { s: ServerView; running: boolean }) {
   )
   return (
     <Card>
-      <CardHeader icon={<SlidersHorizontal size={18} />} title="Players, ports and snapshots" />
+      <CardHeader icon={<SlidersHorizontal size={18} />} title="Players, ports and backups" />
       <Details label="Change them">
         <div className="grid gap-4 md:grid-cols-3 mt-2">
           {num('pw-players', 'Max players', playersN, setPlayersN, '1 to 32. Eight is comfortable for most PCs.')}
           {num('pw-port', 'Game port (UDP)', port, setPort, 'What friends type after the address.')}
           {num('pw-rest', 'Admin API port (TCP)', restPort, setRestPort, 'Local only. Change it only if something else uses it.')}
           {num('pw-wait', 'Warning before stopping (seconds)', wait, setWait, '1 to 30.')}
-          {num('pw-every', 'Snapshot every (minutes)', every, setEvery, 'While people play. 0: only when it stops.')}
+          {num('pw-every', 'Back up every (minutes)', every, setEvery, 'While people play. 0: only when it stops.')}
         </div>
         <Button className="mt-3" loading={busy} onClick={save}>Save</Button>
         {running && <p className={HELP}>The server uses changes here after a restart.</p>}

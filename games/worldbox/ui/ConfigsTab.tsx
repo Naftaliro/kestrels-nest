@@ -52,7 +52,7 @@ export default function ConfigsTab({ nav }: GameTabProps) {
   const own = files.filter(f => f.id !== STATIC_ID)
   if (!own.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Settings2 size={28} />} title="No suite mod settings yet" body="Each WorldBox Suite mod you install has its settings here, in plain words. Install the suite on the Mods tab."
           action={{ label: 'Go to Mods', onClick: () => nav.openTab('mods'), icon: <Package size={16} /> }} />
       </div>
@@ -62,7 +62,7 @@ export default function ConfigsTab({ nav }: GameTabProps) {
   const turbo = own.find(f => f.id.startsWith('CoreScale.') && f.schema?.fields.some(x => x.key === 'TurboMode'))
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         {turbo && <PerformanceCard fileId={turbo.id} running={running} nonce={nonce} onChanged={() => setNonce(n => n + 1)} />}
         <PresetsCard running={running} onChanged={() => setNonce(n => n + 1)} />
         <Card padding="none">

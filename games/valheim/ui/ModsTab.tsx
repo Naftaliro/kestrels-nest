@@ -36,7 +36,7 @@ export default function ModsTab({ nav }: GameTabProps) {
   const empty = !sets.profiles.length && !sets.servers.length
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         {empty ? (
           <EmptyState icon={<Package size={28} />} title="No mods yet"
             body="A mod profile is a set of mods you play with. Make one and add mods from Thunderstore; everything they need comes along, and your normal game stays untouched."

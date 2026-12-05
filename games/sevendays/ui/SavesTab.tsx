@@ -22,8 +22,8 @@ export default function SavesTab({ nav }: GameTabProps) {
   if (!loaded) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!servers.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
-        <EmptyState icon={<Archive size={28} />} title="No server worlds yet" body="Snapshots of a server's world are made while people play and every time it stops. Make a server to start."
+      <div className="p-6 max-w-5xl">
+        <EmptyState icon={<Archive size={28} />} title="No server worlds yet" body="Backups of a server's world are made while people play and every time it stops. Make a server to start."
           action={{ label: 'Create a server', onClick: () => { openCreate(); nav.openTab('server') }, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
       </div>
     )
@@ -31,7 +31,7 @@ export default function SavesTab({ nav }: GameTabProps) {
   const s = servers.find(x => x.id === selected) || servers[0]
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         {servers.length > 1 && (
           <div className="w-72">
             <label className={LABEL} htmlFor="sd-saves-server">Server</label>
@@ -61,7 +61,7 @@ function ServerSaves({ id, name, everyMinutes }: { id: string; name: string; eve
     setBusy('snap'); setErr(null)
     const r = await call('saves:snapshot', id)
     setBusy(null)
-    if (r.success) toast({ tone: 'success', title: 'Snapshot made' }); else setErr(r.message || "The snapshot wasn't made.")
+    if (r.success) toast({ tone: 'success', title: 'Backup made' }); else setErr(r.message || "The backup wasn't made.")
     load()
   }
   const doRestore = async (s: Snap) => {
@@ -72,7 +72,7 @@ function ServerSaves({ id, name, everyMinutes }: { id: string; name: string; eve
     }
     const r = await call<{ undoId?: string }>('saves:restore', id, s.id)
     setBusy(null)
-    if (r.success) toast({ tone: 'success', title: 'World restored', body: 'The world as it was just before is kept as a snapshot ("Before a restore"), in case you want it back.' })
+    if (r.success) toast({ tone: 'success', title: 'World restored', body: 'The world as it was just before is kept as a backup ("Before a restore"), in case you want it back.' })
     else setErr(r.message || "The restore didn't work.")
     load(); refresh()
   }
@@ -87,11 +87,11 @@ function ServerSaves({ id, name, everyMinutes }: { id: string; name: string; eve
   return (
     <>
       <Card>
-        <CardHeader level={2} icon={<Archive size={20} />} title={`${name}: world snapshots`}
+        <CardHeader level={2} icon={<Archive size={20} />} title={`${name}: world backups`}
           subtitle={everyMinutes ? `Made every ${everyMinutes} minutes while people play, and each time the server stops.` : 'Made each time the server stops.'}
-          actions={<Button variant="primary" icon={<Camera size={16} />} loading={busy === 'snap'} onClick={snap} disabled={!info.world}>Snapshot now</Button>} />
+          actions={<Button variant="primary" icon={<Camera size={16} />} loading={busy === 'snap'} onClick={snap} disabled={!info.world}>Back up now</Button>} />
         <p className="text-sm text-hub-subtext">{worldLine(info.world)}{info.world?.sizeBytes ? ` ${humanBytes(info.world.sizeBytes)}.` : ''}</p>
-        {info.running && <p className="text-xs text-hub-subtext mt-1">The server is asked to save first, so a snapshot of a running world is a finished save.</p>}
+        {info.running && <p className="text-xs text-hub-subtext mt-1">The server is asked to save first, so a backup of a running world is a finished save.</p>}
         {others.length > 0 && <p className="text-xs text-hub-subtext mt-2">Other saves in this server's folder: {others.map(o => `${worldName(o.world)} "${o.game}"`).join(', ')}. Pick one on the Configs tab (World, Save name).</p>}
         <div className="flex gap-2 mt-3">
           <Button size="sm" icon={<FolderOpen size={14} />} onClick={() => call('servers:openFolder', id, info.world ? 'world' : 'data')}>Open the world folder</Button>
@@ -101,7 +101,7 @@ function ServerSaves({ id, name, everyMinutes }: { id: string; name: string; eve
 
       <Card padding="none">
         {info.snapshots.length === 0
-          ? <div className="p-5"><EmptyState compact icon={<History size={22} />} title="No snapshots yet" body="The first one is made when the server stops, once it has made its world." /></div>
+          ? <div className="p-5"><EmptyState compact icon={<History size={22} />} title="No backups yet" body="The first one is made when the server stops, once it has made its world." /></div>
           : (
             <ul className="divide-y divide-hub-border">
               {info.snapshots.map(s => (
@@ -113,16 +113,16 @@ function ServerSaves({ id, name, everyMinutes }: { id: string; name: string; eve
                   {s.undo && <Badge tone="info">Undo point</Badge>}
                   {s.manual && <Badge tone="accent">Kept</Badge>}
                   <Button size="sm" icon={<History size={14} />} loading={busy === s.id} onClick={() => setRestoring(s)}>Go back to this</Button>
-                  <IconButton size="sm" label="Remove this snapshot" icon={<Trash2 size={14} />} onClick={() => setRemoving(s)} />
+                  <IconButton size="sm" label="Remove this backup" icon={<Trash2 size={14} />} onClick={() => setRemoving(s)} />
                 </li>
               ))}
             </ul>
           )}
       </Card>
-      <ConfirmDialog isOpen={!!restoring} title="Go back to this snapshot?"
-        message={`${info.running ? 'The server is running: it will be saved and stopped first. ' : ''}The world goes back to how it was ${restoring ? new Date(restoring.createdAt).toLocaleString() : ''}. The world as it is now is kept as a snapshot first, so you can undo this.`}
+      <ConfirmDialog isOpen={!!restoring} title="Go back to this backup?"
+        message={`${info.running ? 'The server is running: it will be saved and stopped first. ' : ''}The world goes back to how it was ${restoring ? new Date(restoring.createdAt).toLocaleString() : ''}. The world as it is now is kept as a backup first, so you can undo this.`}
         confirmLabel={info.running ? 'Stop server and go back' : 'Go back'} onCancel={() => setRestoring(null)} onConfirm={() => restoring && doRestore(restoring)} />
-      <ConfirmDialog isOpen={!!removing} title="Remove this snapshot?" message="Only this copy goes. The world itself and the other snapshots stay."
+      <ConfirmDialog isOpen={!!removing} title="Remove this backup?" message="Only this copy goes. The world itself and the other backups stay."
         confirmLabel="Remove" danger onCancel={() => setRemoving(null)} onConfirm={() => removing && doRemove(removing)} />
     </>
   )

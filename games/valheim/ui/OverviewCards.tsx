@@ -33,7 +33,7 @@ export default function OverviewCards({ nav }: GameTabProps) {
               {profiles.slice(0, 4).map(p => <li key={p.id} className="flex justify-between"><span>{p.name}</span><span className="text-hub-subtext">{p.mods} mod{p.mods === 1 ? '' : 's'}</span></li>)}
             </ul>
           )}
-          <Button variant={profiles.length ? 'secondary' : 'primary'} icon={<Package size={16} />} onClick={() => nav.openTab('mods')}>{profiles.length ? 'Open Mods' : 'Make a mod profile'}</Button>
+          <Button icon={<Package size={16} />} onClick={() => nav.openTab('mods')}>{profiles.length ? 'Open Mods' : 'Make a mod profile'}</Button>
         </Card>
       )}
     </>

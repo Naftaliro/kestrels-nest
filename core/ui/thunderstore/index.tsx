@@ -28,7 +28,7 @@ function OverviewCards({ game, nav }: GameTabProps) {
         </ul>
       )}
       <div className="flex gap-2 flex-wrap">
-        <Button variant={v.profiles.length ? 'secondary' : 'primary'} icon={<Package size={16} />} onClick={() => nav.openTab('mods')}>{v.profiles.length ? 'Open Mods' : 'Make a mod profile'}</Button>
+        <Button icon={<Package size={16} />} onClick={() => nav.openTab('mods')}>{v.profiles.length ? 'Open Mods' : 'Make a mod profile'}</Button>
         <Button variant="ghost" icon={<Link2 size={16} />} onClick={() => nav.openJoin?.()}>Use the host's code</Button>
         {!v.profiles.length && <span className="text-xs text-hub-subtext self-center flex items-center gap-1"><Share2 size={12} aria-hidden /> Share works once you have a profile.</span>}
       </div>

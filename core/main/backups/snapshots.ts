@@ -177,9 +177,9 @@ export async function createSnapshot(root: string, src: SnapshotSource, o: Creat
 // Puts a snapshot's files back into the save folder (everything it holds replaces what's
 // there now; what it doesn't hold stays). The server must be stopped
 export async function restoreSnapshot(root: string, id: string, src: Pick<SnapshotSource, 'base'>): Promise<void> {
-  if (!isSnapshotId(id)) throw new Error('Unknown snapshot.')
+  if (!isSnapshotId(id)) throw new Error('Unknown backup.')
   const meta = listSnapshots(root).find(m => m.id === id)
-  if (!meta) throw new Error('That snapshot is gone.')
+  if (!meta) throw new Error('That backup is gone.')
   const stage = join(src.base, '.gh-restore')
   const old = join(src.base, '.gh-old')
   rmSync(stage, { recursive: true, force: true })
@@ -216,7 +216,7 @@ export async function restoreSnapshot(root: string, id: string, src: Pick<Snapsh
 }
 
 export function deleteSnapshot(root: string, id: string) {
-  if (!isSnapshotId(id)) throw new Error('Unknown snapshot.')
+  if (!isSnapshotId(id)) throw new Error('Unknown backup.')
   rmSync(join(root, id), { recursive: true, force: true })
 }
 

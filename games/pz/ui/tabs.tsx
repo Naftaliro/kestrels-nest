@@ -81,7 +81,8 @@ function ServerPicker({ label, pick, compact }: { label: string; pick: ReturnTyp
       <EmptyState compact={compact} icon={t?.icon} title="No server yet" body={t?.body}
         action={{ label: 'Create a server', icon: <Plus size={compact ? 16 : 18} />, spotlight: 'create-server', onClick: () => setActiveView(needsServerSetup(settings, 0) ? 'setup' : 'create') }} />
     )
-    return compact ? <Card padding="none">{empty}</Card> : empty
+    // a whole tab's empty state sits at the top of the page, like every other game's
+    return compact ? <Card padding="none">{empty}</Card> : <div className="h-full overflow-y-auto"><div className="p-6 max-w-5xl">{empty}</div></div>
   }
   return (
     <label className="flex items-center gap-3 text-sm text-hub-subtext">
@@ -99,15 +100,17 @@ export function ModsTab() {
   const pick = useServerPick()
   const [refresh, setRefresh] = useState(0)
   return (
-    <div className="h-full overflow-y-auto p-6 space-y-4">
-      <h2 className="text-lg font-semibold text-hub-text">Your game</h2>
-      <ProfileSwitcher gameId="pz" gameName="Project Zomboid" onChange={() => setRefresh(n => n + 1)}
-        subtitle="The mods your own game loads: single-player, and the main menu before you join a server. Switching never deletes anything." />
-      <ClientModsPanel refresh={refresh} />
-      <h2 className="text-lg font-semibold text-hub-text pt-2">Your servers</h2>
-      <p className="text-sm text-hub-subtext -mt-2">Every server keeps its own mod list. Players get a server's mods from Steam when they join.</p>
-      <ServerPicker label="Mods" pick={pick} compact />
-      {pick.profile && <ModsPanel key={pick.profile.id} profile={pick.profile} />}
+    <div className="h-full overflow-y-auto p-6">
+      <div className="max-w-5xl space-y-4">
+        <h2 className="text-lg font-semibold text-hub-text">Your game</h2>
+        <ProfileSwitcher gameId="pz" gameName="Project Zomboid" onChange={() => setRefresh(n => n + 1)}
+          subtitle="The mods your own game loads: single-player, and the main menu before you join a server. Switching never deletes anything." />
+        <ClientModsPanel refresh={refresh} />
+        <h2 className="text-lg font-semibold text-hub-text pt-2">Your servers</h2>
+        <p className="text-sm text-hub-subtext -mt-2">Every server keeps its own mod list. Players get a server's mods from Steam when they join.</p>
+        <ServerPicker label="Mods" pick={pick} compact />
+        {pick.profile && <ModsPanel key={pick.profile.id} profile={pick.profile} />}
+      </div>
     </div>
   )
 }
@@ -141,7 +144,7 @@ export function SavesTab(_props: GameTabProps) {
   const empty = backups?.length === 0
   return (
     <div className="h-full overflow-y-auto px-6 py-6 max-[1279px]:px-4 fade-in">
-      <div className="max-w-5xl mx-auto space-y-4">
+      <div className="max-w-5xl space-y-4">
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
             <h1 className="text-2xl font-semibold text-hub-text">Backups</h1>

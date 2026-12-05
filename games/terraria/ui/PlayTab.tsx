@@ -29,7 +29,7 @@ export default function PlayTab({ nav }: GameTabProps) {
   }
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         <div className="grid gap-4 md:grid-cols-2">
           <Card>
             <CardHeader level={2} icon={<Play size={20} />} title="Terraria" subtitle={info.terraria ? 'Starts through Steam.' : "Terraria isn't installed on this computer yet."} />

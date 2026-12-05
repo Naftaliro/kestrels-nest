@@ -46,7 +46,7 @@ export const valheimGame: GameDescriptor = {
     server: 'Host your own world for friends: name, password, crossplay, public or friends only.',
     mods: 'Mods from Thunderstore with everything they need, the same list for the server and every player.',
     configs: 'Server and mod settings in simple forms instead of text files.',
-    saves: 'Snapshots of your worlds you can go back to.',
+    saves: 'Backups of your worlds you can go back to.',
     share: 'One code that gives friends the same mods and the server address.',
   },
   // The example of a labeled fix. Nothing applies it automatically: the app never edits Steam's

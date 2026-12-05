@@ -24,7 +24,7 @@ export default function ModsTab({ nav }: GameTabProps) {
   const modded = servers.filter(s => s.variant === 'tmodloader')
   if (!modded.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Puzzle size={28} />} title="No modded server yet"
           body={servers.length ? 'Your servers are vanilla, which runs without mods. Make a "Modded (tModLoader)" server to add Workshop mods.' : 'tModLoader mods come from the Steam Workshop. Make a "Modded (tModLoader)" server, then add mods to it here.'}
           action={{ label: 'Create a modded server', onClick: () => { openCreate(); nav.openTab('server') }, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
@@ -34,7 +34,7 @@ export default function ModsTab({ nav }: GameTabProps) {
   const s = modded.find(x => x.id === selected) || modded[0]
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         {modded.length > 1 && (
           <div className="w-72">
             <label className={LABEL} htmlFor="tr-mods-server">Server</label>

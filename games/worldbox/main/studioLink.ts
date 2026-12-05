@@ -138,7 +138,7 @@ export function planImport(info: StudioInfo, ctx: CoreContext): ImportPlan {
   const ours = snapshotsRootOf(ctx.dataDir)
   const snaps = studioSnapshots(info.dataDir)
   const newSnaps = snaps.filter(id => !existsSync(path.join(ours, id)))
-  if (snaps.length) items.push({ key: 'snapshots', kind: 'snapshots', title: `${snaps.length} world snapshot${snaps.length === 1 ? '' : 's'}`, detail: newSnaps.length ? `${newSnaps.length} new` : 'Already here.', status: newSnaps.length ? 'add' : 'already' })
+  if (snaps.length) items.push({ key: 'snapshots', kind: 'snapshots', title: `${snaps.length} world backup${snaps.length === 1 ? '' : 's'}`, detail: newSnaps.length ? `${newSnaps.length} new` : 'Already here.', status: newSnaps.length ? 'add' : 'already' })
   const { profiles, worlds } = studioProfiles(info.dataDir)
   const store = readProfileStore(ctx.dataDir)
   const names = new Set((store?.profiles || []).map(p => p.name.toLowerCase()))
@@ -150,7 +150,7 @@ export function planImport(info: StudioInfo, ctx: CoreContext): ImportPlan {
   const mine = loadSettings(ctx.dataDir)
   const fills = (['gameDir', 'userDataDir'] as const).filter(k => st[k] && !mine[k])
   const settingsNew = fills.length || (st.uninstalledSuite?.some(u => !mine.uninstalledSuite.includes(u)) ?? false) || (st.snapshotKeep !== undefined && !rec)
-  if (Object.keys(st).length) items.push({ key: 'settings', kind: 'settings', title: 'Settings', detail: [st.gameDir && 'the game folder', st.userDataDir && 'the game data folder', st.snapshotKeep !== undefined && `snapshots kept per world (${st.snapshotKeep})`, st.uninstalledSuite?.length && 'suite mods you removed'].filter(Boolean).join(', '), status: settingsNew ? 'add' : 'already' })
+  if (Object.keys(st).length) items.push({ key: 'settings', kind: 'settings', title: 'Settings', detail: [st.gameDir && 'the game folder', st.userDataDir && 'the game data folder', st.snapshotKeep !== undefined && `backups kept per world (${st.snapshotKeep})`, st.uninstalledSuite?.length && 'suite mods you removed'].filter(Boolean).join(', '), status: settingsNew ? 'add' : 'already' })
   const offer = !rec?.dismissed && items.some(i => i.status === 'add')
   return { found: true, items, offer }
 }
@@ -173,7 +173,7 @@ export async function runImport(info: StudioInfo, ctx: CoreContext, deps: { inst
     rec.snapshots.push(id)
     copied++
   }
-  if (copied) items.push({ key: 'snapshots', kind: 'snapshots', title: `${copied} world snapshot${copied === 1 ? '' : 's'}`, status: 'add' })
+  if (copied) items.push({ key: 'snapshots', kind: 'snapshots', title: `${copied} world backup${copied === 1 ? '' : 's'}`, status: 'add' })
 
   // profiles and which world uses which
   const { profiles, worlds } = studioProfiles(info.dataDir)
@@ -236,7 +236,7 @@ export function undoImport(ctx: CoreContext): { removed: string[]; kept: string[
     const dir = path.join(ours, id)
     if (existsSync(dir) && statSync(dir).isDirectory()) { rmSync(dir, { recursive: true, force: true }); snaps++ }
   }
-  if (snaps) removed.push(`${snaps} copied snapshot${snaps === 1 ? '' : 's'}`)
+  if (snaps) removed.push(`${snaps} copied backup${snaps === 1 ? '' : 's'}`)
   const store = readProfileStore(ctx.dataDir)
   if (store && rec.profiles.length) {
     const gone = store.profiles.filter(p => rec.profiles.includes(p.id))

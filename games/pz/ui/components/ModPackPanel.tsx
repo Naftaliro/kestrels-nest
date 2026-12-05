@@ -112,7 +112,7 @@ export default function ModPackPanel({ profile, onDone }: { profile: ServerProfi
 
   return (
     <div className="flex-1 overflow-y-auto p-5">
-      <div className="max-w-2xl mx-auto space-y-5">
+      <div className="max-w-2xl space-y-5">
         <div className="card p-5 space-y-3">
           <h3 className="text-sm font-semibold text-pz-text flex items-center gap-1.5"><Layers size={14} /> Install or check a modpack</h3>
           <p className="text-xs text-pz-subtext">

@@ -22,7 +22,7 @@ export default function ConfigsTab({ nav, game }: GameTabProps) {
   if (!loaded) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!s || !file) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Settings2 size={28} />} title="Nothing to set up yet" body="Make a server to change its rules here: world, difficulty, land claims, zombies, players."
           action={{ label: 'Create a server', onClick: () => { openCreate(); nav.openTab('server') }, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
       </div>

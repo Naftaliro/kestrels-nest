@@ -67,7 +67,7 @@ export const SERVER_SCHEMA: ConfigSchema = {
     },
 
     { key: 'saveIntervalSec', label: 'Autosave every (seconds)', type: 'int', range: { min: 60, max: 86400, step: 60 }, default: SERVER_DEFAULTS.saveIntervalSec, side: 'server', category: 'saves' },
-    { key: 'backups', label: 'Automatic backups kept', help: 'The game\'s own world backups, written next to the world. The app\'s snapshots are separate.', type: 'int', range: { min: 0, max: 100 }, default: SERVER_DEFAULTS.backups, side: 'server', category: 'saves' },
+    { key: 'backups', label: 'Automatic backups kept', help: 'The game\'s own world backups, written next to the world. The app\'s backups are separate.', type: 'int', range: { min: 0, max: 100 }, default: SERVER_DEFAULTS.backups, side: 'server', category: 'saves' },
     { key: 'backupShortSec', label: 'First backup after (seconds)', type: 'int', range: { min: 60, max: 604800, step: 60 }, default: SERVER_DEFAULTS.backupShortSec, side: 'server', category: 'saves', advanced: true },
     { key: 'backupLongSec', label: 'Later backups every (seconds)', type: 'int', range: { min: 60, max: 2592000, step: 60 }, default: SERVER_DEFAULTS.backupLongSec, side: 'server', category: 'saves', advanced: true },
 

@@ -43,7 +43,7 @@ export const sevenDaysGame: GameDescriptor = {
     server: 'Host your own 7 Days to Die world for friends.',
     mods: 'Modlets from a zip or folder, with who needs them.',
     configs: 'All the server settings in simple forms.',
-    saves: 'Snapshots of your world you can go back to.',
+    saves: 'Backups of your world you can go back to.',
     share: 'One code with the address and the mods your friends need.',
   },
 }

@@ -173,7 +173,7 @@ function onServerState(id: string, state: ServerState, ctx: CoreContext) {
       removeTokenFile(ctx, s)
       if (worldExists(ctx, s)) {
         void takeSnapshot(ctx, id, state === 'crashed' ? 'crash' : 'stop')
-          .catch(e => ctx.log.warn(`Snapshot after stop failed: ${e instanceof Error ? e.message : e}`))
+          .catch(e => ctx.log.warn(`Backup after stop failed: ${e instanceof Error ? e.message : e}`))
       }
     }
     const l = live.get(id)
@@ -195,7 +195,7 @@ export async function maybeSnapshot(ctx: CoreContext, id: string, now = Date.now
   try {
     await takeSnapshot(ctx, id, 'auto', { extra: { players: live.get(id)?.players.size || 0 } })
   } catch (e) {
-    ctx.log.warn(`Automatic snapshot failed: ${e instanceof Error ? e.message : e}`)
+    ctx.log.warn(`Automatic backup failed: ${e instanceof Error ? e.message : e}`)
   }
 }
 

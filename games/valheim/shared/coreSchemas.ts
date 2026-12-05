@@ -18,7 +18,7 @@ const modifier = (key: WorldModifierKey, help: string): ConfigField => ({
 });
 
 export const SERVER_FORM: ConfigSchema = {
-  categories: ['Basics', 'World modifiers', 'Saving', 'Snapshots', 'Advanced'],
+  categories: ['Basics', 'World modifiers', 'Saving', 'Backups', 'Advanced'],
   fields: [
     { key: 'name', label: 'Server name', help: 'What friends see in the server list.', type: 'string', default: 'My Valheim server', side: 'server', category: 'Basics' },
     { key: 'world', label: 'World', help: 'The world this server loads. A new name makes a new world on the next start.', type: 'string', default: 'MyWorld', side: 'server', category: 'Basics' },
@@ -41,13 +41,13 @@ export const SERVER_FORM: ConfigSchema = {
       help: `Any of: ${WORLD_SETKEYS.map((k) => `${k} (${SETKEY_LABELS[k].label})`).join(', ')}.` },
 
     { key: 'saveIntervalSec', label: 'Save the world every (seconds)', type: 'int', min: 60, max: 86400, step: 60, default: SERVER_DEFAULTS.saveIntervalSec, side: 'server', category: 'Saving' },
-    { key: 'backups', label: "Valheim's own backups to keep", help: 'Written next to the world by the game. The app\'s snapshots (below) are separate.', type: 'int', min: 0, max: 100, default: SERVER_DEFAULTS.backups, side: 'server', category: 'Saving' },
+    { key: 'backups', label: "Valheim's own backups to keep", help: 'Written next to the world by the game. The app\'s backups (below) are separate.', type: 'int', min: 0, max: 100, default: SERVER_DEFAULTS.backups, side: 'server', category: 'Saving' },
     { key: 'backupShortSec', label: 'First backup after (seconds)', type: 'int', min: 60, max: 604800, step: 60, default: SERVER_DEFAULTS.backupShortSec, side: 'server', category: 'Saving', advanced: true },
     { key: 'backupLongSec', label: 'Later backups every (seconds)', type: 'int', min: 60, max: 2592000, step: 60, default: SERVER_DEFAULTS.backupLongSec, side: 'server', category: 'Saving', advanced: true },
 
-    { key: 'snapshots.everyMinutes', label: 'Snapshot every (minutes) while people play', help: 'A snapshot is also made every time the server stops. 0: only then.', type: 'int', min: 0, max: 1440, default: SNAPSHOT_DEFAULTS.everyMinutes, side: 'server', category: 'Snapshots' },
-    { key: 'snapshots.keepLast', label: 'Snapshots to keep', type: 'int', min: 1, max: 500, default: SNAPSHOT_DEFAULTS.keepLast, side: 'server', category: 'Snapshots' },
-    { key: 'snapshots.dailyDays', label: 'Also keep one a day for (days)', type: 'int', min: 0, max: 365, default: SNAPSHOT_DEFAULTS.dailyDays, side: 'server', category: 'Snapshots' },
+    { key: 'snapshots.everyMinutes', label: 'Back up every (minutes) while people play', help: 'A backup is also made every time the server stops. 0: only then.', type: 'int', min: 0, max: 1440, default: SNAPSHOT_DEFAULTS.everyMinutes, side: 'server', category: 'Backups' },
+    { key: 'snapshots.keepLast', label: 'Backups to keep', type: 'int', min: 1, max: 500, default: SNAPSHOT_DEFAULTS.keepLast, side: 'server', category: 'Backups' },
+    { key: 'snapshots.dailyDays', label: 'Also keep one a day for (days)', type: 'int', min: 0, max: 365, default: SNAPSHOT_DEFAULTS.dailyDays, side: 'server', category: 'Backups' },
 
     { key: 'instanceId', label: 'Crossplay instance id', help: 'Only for several crossplay servers on one PC and port.', type: 'string', default: '', side: 'server', category: 'Advanced', advanced: true },
     { key: 'extraArgs', label: 'Extra arguments', help: 'Added to the end of the command line, separated by commas.', type: 'list', separator: ',', default: [], side: 'server', category: 'Advanced', advanced: true },

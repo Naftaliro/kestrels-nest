@@ -53,7 +53,7 @@ export default function Overview(props: OverviewProps) {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="max-w-5xl mx-auto p-6 max-[1279px]:p-4 space-y-4">
+      <div className="max-w-5xl p-6 max-[1279px]:p-4 space-y-4">
         <Hero game={game} summary={summary} info={info} openTab={openTab} createServer={createServer} />
         <div className="grid gap-4 grid-cols-1 lg:grid-cols-2 items-start">
           {Offer && <ErrorBoundary><Offer where="overview" onChanged={() => setRev(r => r + 1)} /></ErrorBoundary>}
@@ -135,7 +135,7 @@ function ServersCard({ game, openTab, createServer, ui }: { game: GameDescriptor
       {servers === null && <p className="text-sm text-hub-muted">Looking...</p>}
       {servers?.length === 0 && (
         <EmptyState compact title="No server yet" body="Host one for your friends. It takes about a minute."
-          action={{ label: 'Create a server', icon: <Plus size={16} />, onClick: createServer, spotlight: SPOTLIGHT.createServer }} />
+          action={{ label: 'Create a server', icon: <Plus size={16} />, onClick: createServer, spotlight: SPOTLIGHT.createServer, variant: 'secondary' }} />
       )}
       {!!servers?.length && (
         <ul className="divide-y divide-hub-border -mx-1">

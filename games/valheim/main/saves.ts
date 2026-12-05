@@ -46,11 +46,11 @@ export function snapshotList(ctx: CoreContext, id: string): Array<SnapshotInfo &
 
 export function restore(ctx: CoreContext, id: string, snapshotId: string): Promise<{ success: boolean; message?: string; undoId?: string }> {
   if (running(id)) return Promise.resolve({ success: false, message: 'Stop the server first: a running server would save over the restored world.' })
-  if (!isSnapshotId(snapshotId)) return Promise.resolve({ success: false, message: 'Unknown snapshot.' })
+  if (!isSnapshotId(snapshotId)) return Promise.resolve({ success: false, message: 'Unknown backup.' })
   return serial(id, async () => {
     const s = getServer(ctx, id)
     const root = snapshotsRoot(ctx, id)
-    if (!listSnapshots(root).some(m => m.id === snapshotId)) return { success: false, message: 'That snapshot is gone.' }
+    if (!listSnapshots(root).some(m => m.id === snapshotId)) return { success: false, message: 'That backup is gone.' }
     const base = saveDirOf(ctx, s)
     const plat = ctx.os === 'win32' ? 'win32' : 'linux'
     // what's there now, so the restore can be undone
@@ -115,7 +115,7 @@ export const valheimSaves: SaveProvider = {
   snapshots: async (saveId, ctx) => snapshotList(ctx, saveId),
   snapshot: async (saveId, ctx) => {
     const m = await takeSnapshot(ctx, saveId, 'manual', { manual: true })
-    return m ? { success: true } : { success: false, message: "There's nothing to snapshot yet: the server hasn't saved a world." }
+    return m ? { success: true } : { success: false, message: "There's nothing to back up yet: the server hasn't saved a world." }
   },
   restore: async (saveId, snapshotId, ctx) => restore(ctx, saveId, snapshotId),
   import: async (source, ctx, saveId) => {

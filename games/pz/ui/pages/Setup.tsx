@@ -76,7 +76,7 @@ export default function Setup() {
 
   return (
     <div className="h-full overflow-y-auto px-6 py-8 max-[1279px]:px-4 fade-in">
-      <div className="max-w-xl mx-auto space-y-6">
+      <div className="max-w-xl space-y-6">
         <Stepper steps={STEPS} current={step} onStep={id => { if (id === 'install') setStep('install') }} />
 
         {step === 'install' && (

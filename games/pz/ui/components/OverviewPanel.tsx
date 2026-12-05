@@ -81,7 +81,7 @@ export default function OverviewPanel({ profile }: { profile: ServerProfile }) {
 
   return (
     <div className="h-full overflow-y-auto p-6">
-      <div className="max-w-4xl mx-auto space-y-4">
+      <div className="max-w-4xl space-y-4">
         {/* Status + main button */}
         <div className={`bg-hub-card border rounded-xl p-6 flex items-center gap-5 ${status === 'running' ? 'border-hub-success/40' : 'border-hub-border'}`}>
           <div className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 ${

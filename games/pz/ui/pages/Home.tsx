@@ -14,8 +14,13 @@ export default function Home() {
 
   if (profiles.length === 0) {
     return (
-      <EmptyState icon={<Server size={30} />} title="No servers yet" body="Make your first one, it takes about a minute."
-        action={{ label: 'Create a server', icon: <Plus size={18} />, spotlight: 'create-server', onClick: () => setActiveView('create') }} />
+      <div className="h-full overflow-y-auto fade-in">
+        <div className="p-6 max-w-5xl">
+          <EmptyState icon={<Server size={28} />} title="No Project Zomboid server yet"
+            body="Host one for your friends. It takes about a minute to set up. The app downloads the free dedicated server, starts it, backs up the world every time it starts and tells you when friends can join."
+            action={{ label: 'Create a server', icon: <Plus size={16} />, spotlight: 'create-server', onClick: () => setActiveView('create') }} />
+        </div>
+      </div>
     )
   }
 
@@ -23,7 +28,7 @@ export default function Home() {
 
   return (
     <div className="h-full overflow-y-auto px-6 py-6 max-[1279px]:px-4 fade-in">
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-5xl">
         <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
           <div>
             <h1 className="text-2xl font-semibold text-hub-text">Your servers</h1>

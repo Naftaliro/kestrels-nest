@@ -17,7 +17,7 @@ export const worldboxGame: GameDescriptor = {
   name: 'WorldBox',
   shortName: 'WorldBox',
   status: 'ready',
-  art: { accent: 'teal', initials: 'WB', tagline: 'Play god: build worlds, watch kingdoms rise. Mods, settings and world snapshots.' },
+  art: { accent: 'teal', initials: 'WB', tagline: 'Play god: build worlds, watch kingdoms rise. Mods, settings and world backups.' },
   steamAppId: WORLDBOX_APP_ID,
   platforms: {
     win32: { client: 'native', server: 'unsupported', mods: 'native', note: 'WorldBox has no dedicated server.' },
@@ -41,7 +41,7 @@ export const worldboxGame: GameDescriptor = {
     launch: 'Start WorldBox through Steam.',
     mods: 'NeoModLoader, the WorldBox Suite and other mods, with profiles and share codes.',
     configs: 'Suite mod settings in plain forms, Performance mode and presets.',
-    saves: 'Your worlds with snapshots you can go back to, and Check & repair.',
+    saves: 'Your worlds with backups you can go back to, and Check & repair.',
     share: 'One code with your mod list.',
   },
 }

@@ -41,9 +41,9 @@ export default function SavesTab({ nav }: GameTabProps) {
   if (!view) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!view.found || !view.slots.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Globe2 size={28} />} title={view.found ? 'No worlds saved yet' : "WorldBox's saves weren't found"}
-          body={view.found ? 'Save a world in WorldBox (it has 30 slots), and it shows up here with its snapshots.' : 'Start WorldBox once so it makes its save folder, then come back.'}
+          body={view.found ? 'Save a world in WorldBox (it has 30 slots), and it shows up here with its backups.' : 'Start WorldBox once so it makes its save folder, then come back.'}
           action={{ label: 'Go to Play', onClick: () => nav.openTab('launch') }} />
       </div>
     )
@@ -58,7 +58,7 @@ export default function SavesTab({ nav }: GameTabProps) {
     if (!r.success && r.code === 'game-running') { setRunningAsk(r.message || ''); return }
     setPending(null)
     setRunningAsk(null)
-    toast(resultToast(r, p.kind === 'repair' ? `Slot ${p.check.slot} repaired. A snapshot from before is kept.` : `Slot ${p.slot} restored. A snapshot from before is kept, so this can be undone.`, p.kind === 'repair' ? "It wasn't repaired" : "It wasn't restored"))
+    toast(resultToast(r, p.kind === 'repair' ? `Slot ${p.check.slot} repaired. A backup from before is kept.` : `Slot ${p.slot} restored. A backup from before is kept, so this can be undone.`, p.kind === 'repair' ? "It wasn't repaired" : "It wasn't restored"))
     if (p.kind === 'repair' && r.success) setChecks(c => c?.filter(x => x.slot !== p.check.slot) ?? null)
     await useWb.getState().refreshSlots()
   }
@@ -67,12 +67,12 @@ export default function SavesTab({ nav }: GameTabProps) {
     setBusy(`snap-${s.slot}`)
     const r = await call('saves:snapshot', s.slot)
     setBusy(null)
-    toast(resultToast(r, `Snapshot of slot ${s.slot} taken`))
+    toast(resultToast(r, `Backup of slot ${s.slot} taken`))
     await useWb.getState().refreshSlots()
   }
   const remove = async (snap: SnapshotEntry) => {
     const r = await call('saves:deleteSnapshot', snap.id)
-    toast(resultToast(r, 'Snapshot deleted'))
+    toast(resultToast(r, 'Backup deleted'))
     await useWb.getState().refreshSlots()
   }
   const checkAll = async () => {
@@ -87,7 +87,7 @@ export default function SavesTab({ nav }: GameTabProps) {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-6xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-6xl space-y-4">
         {view.running && (
           <Card tone="warn">
             <CardHeader icon={<AlertTriangle size={18} />} title="WorldBox is running"
@@ -96,7 +96,7 @@ export default function SavesTab({ nav }: GameTabProps) {
         )}
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr),minmax(0,1.1fr)]">
           <Card padding="sm" data-testid="wb-slots">
-            <div className="px-1 pb-2"><CardHeader icon={<Globe2 size={18} />} title="Your worlds" subtitle={`${view.slots.length} saved · snapshots use ${humanBytes(view.usage.bytes)} (${keep} kept per world)`} /></div>
+            <div className="px-1 pb-2"><CardHeader icon={<Globe2 size={18} />} title="Your worlds" subtitle={`${view.slots.length} saved · backups use ${humanBytes(view.usage.bytes)} (${keep} kept per world)`} /></div>
             <ul className="space-y-1">
               {view.slots.map(s => <SlotItem key={s.slot} s={s} active={s.slot === selected} open={view.likelyOpen === s.slot} onClick={() => setSelected(s.slot)} />)}
             </ul>
@@ -105,8 +105,8 @@ export default function SavesTab({ nav }: GameTabProps) {
             <div className="space-y-4">
               <SlotDetails s={slot} />
               <Card data-testid="wb-snapshots">
-                <CardHeader icon={<History size={18} />} title="Snapshots" subtitle="Taken before every restore and repair, and when you ask. The oldest go first."
-                  actions={<Button size="sm" icon={<Camera size={14} />} loading={busy === `snap-${slot.slot}`} onClick={() => snapshotNow(slot)}>Snapshot now</Button>} />
+                <CardHeader icon={<History size={18} />} title="Backups" subtitle="Made before every restore and repair, and when you ask. The oldest go first."
+                  actions={<Button size="sm" icon={<Camera size={14} />} loading={busy === `snap-${slot.slot}`} onClick={() => snapshotNow(slot)}>Back up now</Button>} />
                 {!snaps.length ? <p className="text-sm text-hub-subtext">None yet for this world.</p> : (
                   <ul className="divide-y divide-hub-border">
                     {snaps.map(sn => (
@@ -116,7 +116,7 @@ export default function SavesTab({ nav }: GameTabProps) {
                           <p className="text-xs text-hub-muted">{sn.reason || 'snapshot'} · {humanBytes(sn.bytes)}</p>
                         </div>
                         <Button size="sm" icon={<RotateCcw size={14} />} disabled={view.likelyOpen === slot.slot || !!busy} onClick={() => setPending({ kind: 'snapshot', snap: sn, slot: slot.slot })}>Restore</Button>
-                        <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} aria-label="Delete snapshot" onClick={() => remove(sn)} />
+                        <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} aria-label="Delete backup" onClick={() => remove(sn)} />
                       </li>
                     ))}
                   </ul>
@@ -127,7 +127,7 @@ export default function SavesTab({ nav }: GameTabProps) {
         </div>
 
         <Card data-testid="wb-autosaves">
-          <CardHeader icon={<Clock size={18} />} title="Autosaves" subtitle="WorldBox saves the world you're playing every few minutes. Put one back into a slot that holds a world (that slot is snapshotted first)." />
+          <CardHeader icon={<Clock size={18} />} title="Autosaves" subtitle="WorldBox saves the world you're playing every few minutes. Put one back into a slot that holds a world (that slot is backed up first)." />
           {!view.autosaves.length ? <p className="text-sm text-hub-subtext">No autosaves yet.</p> : (
             <ul className="divide-y divide-hub-border">
               {view.autosaves.slice(0, 12).map(a => (
@@ -144,7 +144,7 @@ export default function SavesTab({ nav }: GameTabProps) {
         </Card>
 
         <Card data-testid="wb-check">
-          <CardHeader icon={<ShieldCheck size={18} />} title="Check & repair" subtitle="Finds creatures, items and buildings a world uses that no installed mod has anymore (a world like that may not load). Repair takes them out; the slot is snapshotted first."
+          <CardHeader icon={<ShieldCheck size={18} />} title="Check & repair" subtitle="Finds creatures, items and buildings a world uses that no installed mod has anymore (a world like that may not load). Repair takes them out; the slot is backed up first."
             actions={<Button size="sm" icon={<ShieldCheck size={14} />} loading={busy === 'check'} disabled={!!busy} onClick={checkAll}>Check all worlds</Button>} />
           {checks && (checks.length === 0 ? <p className="text-sm text-hub-subtext">No worlds to check.</p> : (
             <ul className="divide-y divide-hub-border">
@@ -170,13 +170,13 @@ export default function SavesTab({ nav }: GameTabProps) {
         </Card>
         <div className="flex gap-2">
           <Button size="sm" variant="ghost" icon={<FolderOpen size={14} />} onClick={() => void call('saves:openFolder', 'saves')}>Open the saves folder</Button>
-          <Button size="sm" variant="ghost" icon={<FolderOpen size={14} />} onClick={() => void call('saves:openFolder', 'snapshots')}>Open the snapshots folder</Button>
+          <Button size="sm" variant="ghost" icon={<FolderOpen size={14} />} onClick={() => void call('saves:openFolder', 'snapshots')}>Open the backups folder</Button>
         </div>
       </div>
 
       <Dialog open={!!pending} onClose={() => !busy && (setPending(null), setRunningAsk(null))} size="sm" icon={pending?.kind === 'repair' ? <Wrench size={20} /> : <RotateCcw size={20} />}
         title={pending?.kind === 'repair' ? `Repair slot ${pending.check.slot}?` : pending ? `Restore into slot ${pending.slot}?` : ''}
-        description={runningAsk || (pending?.kind === 'repair' ? 'What the world uses that no installed mod has is taken out. The slot is snapshotted first, so this can be undone.' : 'The world in that slot is replaced. It is snapshotted first, so this can be undone from its snapshots.')}
+        description={runningAsk || (pending?.kind === 'repair' ? 'What the world uses that no installed mod has is taken out. The slot is backed up first, so this can be undone.' : 'The world in that slot is replaced. It is backed up first, so this can be undone from its backups.')}
         footer={<>
           <Button variant="ghost" onClick={() => { setPending(null); setRunningAsk(null) }} disabled={!!busy}>Cancel</Button>
           <Button variant={runningAsk ? 'danger' : 'primary'} loading={busy === 'go'} onClick={() => pending && go(pending, !!runningAsk)}>{runningAsk ? 'Go ahead anyway' : pending?.kind === 'repair' ? 'Repair' : 'Restore'}</Button>

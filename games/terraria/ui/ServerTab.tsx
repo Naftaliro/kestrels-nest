@@ -21,9 +21,9 @@ export default function ServerTab(_props: GameTabProps) {
   if (!loaded) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!servers.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Server size={28} />} title="No Terraria server yet"
-          body="Host a world for your friends, vanilla or modded with tModLoader. The app downloads the official server (about 60 MB, plus the .NET runtime for tModLoader), makes your world, saves it safely when it stops, and tells you when friends can join."
+          body="Host one for your friends. It takes about a minute to set up. Vanilla or modded with tModLoader: the app downloads the official server (about 60 MB, plus the .NET runtime for tModLoader), makes your world, backs it up and tells you when friends can join."
           action={{ label: 'Create a server', onClick: openCreate, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
         <CreateServerDialog />
       </div>
@@ -32,7 +32,7 @@ export default function ServerTab(_props: GameTabProps) {
   const s = servers.find(x => x.id === selected) || servers[0]
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Your servers">
           {servers.map(x => {
             const st = serverStatus(stateOf(x, states), x.live, !!x.newWorld)
@@ -71,7 +71,7 @@ function ServerPage({ s }: { s: ServerView }) {
       if (r.problems?.length) setChecksKey(k => k + 1)
       setError({ title: what === 'stop' ? "The server didn't stop cleanly" : "The server didn't start", body: r.message || 'Something went wrong.' })
     } else if (what !== 'start') {
-      if (r.killed) toast({ tone: 'danger', title: 'The server was closed by force', body: r.message || "It didn't stop in time; the last few minutes of play may be lost. Snapshots are on the Saves tab." })
+      if (r.killed) toast({ tone: 'danger', title: 'The server was closed by force', body: r.message || "It didn't stop in time; the last few minutes of play may be lost. Backups are on the Saves tab." })
       else if (what === 'stop') toast({ tone: 'success', title: 'Saved and stopped' })
     }
     refresh()
@@ -137,7 +137,7 @@ function ServerPage({ s }: { s: ServerView }) {
         <Details label="Command line"><CommandLine id={s.id} /></Details>
       </Card>
       <ConfirmDialog isOpen={deleting} title={`Remove "${s.name}" from the app?`}
-        message="The app forgets this server. Its folder (with the world) and the world snapshots stay on disk, so nothing you built is lost."
+        message="The app forgets this server. Its folder (with the world) and the world backups stay on disk, so nothing you built is lost."
         confirmLabel="Remove server" danger onConfirm={async () => { setDeleting(false); await call('servers:delete', s.id, false); refresh() }} onCancel={() => setDeleting(false)} />
     </div>
   )
@@ -234,7 +234,7 @@ function WorldCard({ s, running }: { s: ServerView; running: boolean }) {
       <Dialog open={open} onClose={() => setOpen(false)} title="Change the world" icon={<MapIcon size={18} />} size="lg"
         footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" loading={busy} disabled={mode === 'new' ? Object.keys(problems).length > 0 : pick.source === null} onClick={apply}>{mode === 'new' ? 'Make it on the next start' : 'Bring it in'}</Button></>}>
         <div className="space-y-4">
-          <p className="text-sm text-hub-subtext">The current world stays in the server's folder (and in its snapshots): you can switch back any time.</p>
+          <p className="text-sm text-hub-subtext">The current world stays in the server's folder (and in its backups): you can switch back any time.</p>
           <Segmented<'new' | 'existing'> label="World" size="sm" value={mode} onChange={setMode} options={[{ id: 'new', label: 'Make a new world' }, { id: 'existing', label: 'Use a world I have' }]} />
           {mode === 'new'
             ? <NewWorldFields idPrefix={`tr-w-${s.id}`} world={world} onChange={setWorld} errors={{ worldName: problems.worldName, seed: problems.seed }} />

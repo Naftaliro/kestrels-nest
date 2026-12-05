@@ -561,7 +561,7 @@ function ImportExport({ profile }: { profile: ServerProfile }) {
 
   return (
     <div className="flex-1 overflow-y-auto p-5">
-      <div className="max-w-2xl mx-auto space-y-5">
+      <div className="max-w-2xl space-y-5">
         <SharePack profile={profile} />
 
         <div className="card p-5 space-y-3">

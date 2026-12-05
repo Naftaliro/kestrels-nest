@@ -100,7 +100,7 @@ export default function LegacyCard({ where }: { where: 'overview' | 'mods' }) {
       )}
       <p className="text-sm text-hub-subtext mt-2">A full copy is kept first, so it can be put back.</p>
       <div className="flex gap-2 mt-3 flex-wrap">
-        <Button variant="primary" icon={<Trash2 size={16} />} onClick={() => setAsking(true)}>Remove the old updater</Button>
+        <Button variant={where === 'overview' ? 'secondary' : 'primary'} icon={<Trash2 size={16} />} onClick={() => setAsking(true)}>Remove the old updater</Button>
       </div>
       <Dialog open={asking} onClose={() => !busy && setAsking(false)} size="sm" icon={<Trash2 size={20} />}
         title="Remove the old WorldBox Suite updater?"

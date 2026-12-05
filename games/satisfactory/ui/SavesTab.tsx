@@ -26,8 +26,8 @@ export default function SavesTab({ nav }: GameTabProps) {
   if (!loaded) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!servers.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
-        <EmptyState icon={<Archive size={28} />} title="No server worlds yet" body="Snapshots of a server's world are made while people play and every time it stops. Make a server to start."
+      <div className="p-6 max-w-5xl">
+        <EmptyState icon={<Archive size={28} />} title="No server worlds yet" body="Backups of a server's world are made while people play and every time it stops. Make a server to start."
           action={{ label: 'Create a server', onClick: () => { openCreate(); nav.openTab('server') }, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
       </div>
     )
@@ -35,7 +35,7 @@ export default function SavesTab({ nav }: GameTabProps) {
   const s = servers.find(x => x.id === selected) || servers[0]
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         {servers.length > 1 && (
           <div className="w-72">
             <label className={LABEL} htmlFor="sf-saves-server">Server</label>
@@ -75,7 +75,7 @@ function ServerSaves({ id, name, session, everyMinutes }: { id: string; name: st
     }
     const r = await call<{ undoId?: string }>('saves:restore', id, s.id)
     setBusy(null)
-    if (r.success) toast({ tone: 'success', title: 'World restored', body: 'The world as it was just before is kept as a snapshot ("Before a restore"), in case you want it back.' })
+    if (r.success) toast({ tone: 'success', title: 'World restored', body: 'The world as it was just before is kept as a backup ("Before a restore"), in case you want it back.' })
     else setErr(r.message || "The restore didn't work.")
     load(); refresh()
   }
@@ -83,15 +83,15 @@ function ServerSaves({ id, name, session, everyMinutes }: { id: string; name: st
   return (
     <>
       <Card>
-        <CardHeader level={2} icon={<Archive size={20} />} title={`${name}: world snapshots`}
+        <CardHeader level={2} icon={<Archive size={20} />} title={`${name}: world backups`}
           subtitle={everyMinutes ? `Made every ${everyMinutes} minutes while people play, and each time the server stops.` : 'Made each time the server stops.'}
-          actions={<Button variant="primary" icon={<Camera size={16} />} loading={busy === 'snap'} disabled={!info.world} onClick={() => run('snap', 'saves:snapshot', () => 'Snapshot made')}>Snapshot now</Button>} />
+          actions={<Button variant="primary" icon={<Camera size={16} />} loading={busy === 'snap'} disabled={!info.world} onClick={() => run('snap', 'saves:snapshot', () => 'Backup made')}>Back up now</Button>} />
         <p className="text-sm text-hub-subtext">{worldLine(info.world, session)}</p>
         <div className="flex gap-2 mt-3 flex-wrap">
           <Button icon={<Save size={16} />} disabled={!info.ready} loading={busy === 'save'} onClick={() => run('save', 'saves:saveNow', () => 'Saved')}>Save now</Button>
           <Button icon={<Upload size={16} />} disabled={!info.ready} loading={busy === 'up'} onClick={() => run('up', 'saves:upload', (r) => r.canceled ? null : `Loaded "${r.saveName}" (world "${r.session}")`)}>Upload a save and play it</Button>
         </div>
-        <p className={HELP}>{info.ready ? 'Upload: pick a .sav from this PC (your own single-player world works too). The server loads it right away; what it played before is kept as a snapshot.' : 'Saving now and uploading go through the running server: start it first.'}</p>
+        <p className={HELP}>{info.ready ? 'Upload: pick a .sav from this PC (your own single-player world works too). The server loads it right away; what it played before is kept as a backup.' : 'Saving now and uploading go through the running server: start it first.'}</p>
         {err && <div className="mt-3"><ErrorPanel compact title="That didn't work" body={err} /></div>}
       </Card>
 
@@ -113,7 +113,7 @@ function ServerSaves({ id, name, session, everyMinutes }: { id: string; name: st
 
       <Card padding="none">
         {info.snapshots.length === 0
-          ? <div className="p-5"><EmptyState compact icon={<History size={22} />} title="No snapshots yet" body="The first one is made when the server stops after its world has been saved." /></div>
+          ? <div className="p-5"><EmptyState compact icon={<History size={22} />} title="No backups yet" body="The first one is made when the server stops after its world has been saved." /></div>
           : (
             <ul className="divide-y divide-hub-border">
               {info.snapshots.map(s => (
@@ -140,8 +140,8 @@ function ServerSaves({ id, name, session, everyMinutes }: { id: string; name: st
         </Details>
       )}
 
-      <ConfirmDialog isOpen={!!restoring} title="Go back to this snapshot?"
-        message={`${info.running ? 'The server is running: it will be saved and stopped first. ' : ''}The world goes back to how it was ${restoring ? new Date(restoring.createdAt).toLocaleString() : ''}; this world's newer saves are put aside. The world as it is now is kept as a snapshot first, so you can undo this.`}
+      <ConfirmDialog isOpen={!!restoring} title="Go back to this backup?"
+        message={`${info.running ? 'The server is running: it will be saved and stopped first. ' : ''}The world goes back to how it was ${restoring ? new Date(restoring.createdAt).toLocaleString() : ''}; this world's newer saves are put aside. The world as it is now is kept as a backup first, so you can undo this.`}
         confirmLabel={info.running ? 'Stop server and go back' : 'Go back'} onCancel={() => setRestoring(null)} onConfirm={() => restoring && doRestore(restoring)} />
     </>
   )

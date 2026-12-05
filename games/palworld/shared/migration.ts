@@ -78,7 +78,7 @@ export function planCoopMigration(i: MigrationInput): MigrationPlan {
   const sp = serverPaths(i.platform, i.serverDir)
   const target = joinPath(i.platform, sp.saveRoot, worldId)
   const exists = i.fs.exists(target)
-  if (exists && !i.overwrite) blockers.push('The server already has a world with this id. Choose "Replace it" (a snapshot is taken first) or cancel.')
+  if (exists && !i.overwrite) blockers.push('The server already has a world with this id. Choose "Replace it" (a backup is made first) or cancel.')
 
   const ops: ModFileOp[] = [{ op: 'mkdir', path: target }]
   const src = (...p: string[]) => joinPath(i.source.platform, i.source.worldDir, ...p)
@@ -113,7 +113,7 @@ export function planCoopMigration(i: MigrationInput): MigrationPlan {
           {
             id: 'community-tool',
             label: 'Move the host\'s character with a community tool (advanced)',
-            detail: `Not built into the app: it rewrites the save files. With the server stopped, run a tool that supports Palworld 1.0 saves on the server's copy of the world, moving player ${COOP_HOST_UID} to ${newUid ?? 'the host\'s new id (join once to see it)'}. Keep the snapshot the app takes.`,
+            detail: `Not built into the app: it rewrites the save files. With the server stopped, run a tool that supports Palworld 1.0 saves on the server's copy of the world, moving player ${COOP_HOST_UID} to ${newUid ?? 'the host\'s new id (join once to see it)'}. Keep the backup the app makes.`,
           },
         ]
       : [],

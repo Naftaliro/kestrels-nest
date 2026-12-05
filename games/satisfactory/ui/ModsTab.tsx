@@ -23,7 +23,7 @@ export default function ModsTab({ nav }: GameTabProps) {
   const s = servers.find(x => x.id === selected) || servers[0]
   if (!s) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Puzzle size={28} />} title="No server yet" body="Server mods from ficsit.app go on a server you host. Make one first."
           action={{ label: 'Create a server', onClick: () => { openCreate(); nav.openTab('server') }, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
       </div>
@@ -31,7 +31,7 @@ export default function ModsTab({ nav }: GameTabProps) {
   }
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         {servers.length > 1 && (
           <div className="w-72">
             <label className={LABEL} htmlFor="sf-mods-server">Server</label>

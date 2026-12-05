@@ -379,7 +379,7 @@ export const worldboxMain: GameMain = {
       lines.push(`NeoModLoader: ${o.nmlInstalled ? 'installed' : 'not installed'}; mods ${o.mods.on}/${o.mods.total} on (${o.mods.suite} suite)`)
       lines.push(`Suite updates: ${o.manager.manager}${o.manager.weAutoUpdate ? ' (Kestrel\'s Nest updates)' : ''}; WorldBox Studio ${o.studio.installed ? `installed, its updating ${o.studio.autoUpdate === false ? 'off' : 'on'}` : 'not installed'}`)
       const v = await slotsView(wb, await slotDirs(ctx), {})
-      lines.push(`Worlds: ${v.slots.length}; snapshots ${v.usage.count}`)
+      lines.push(`Worlds: ${v.slots.length}; backups ${v.usage.count}`)
       lines.push(coopDiagnostics())
       if (o.test) lines.push('Test tree in use (KESTRELS_NEST_WORLDBOX_TEST_ROOT)')
     } catch (e) { lines.push(`Couldn't read WorldBox's state: ${e instanceof Error ? e.message : e}`) }

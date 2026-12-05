@@ -220,7 +220,7 @@ export default function KnoxImport({ where, onDone, onChanged }: { where: 'guide
           )}
           <p className="text-sm text-hub-subtext">Worlds and backups stay where they are (nothing is copied), and Knox keeps working. You can undo this.</p>
           <div className="flex gap-2 flex-wrap">
-            <Button variant="primary" icon={<ArrowRightLeft size={16} />} onClick={bring}>Bring them over</Button>
+            <Button variant={where === 'overview' ? 'secondary' : 'primary'} icon={<ArrowRightLeft size={16} />} onClick={bring}>Bring them over</Button>
             <Button variant="ghost" onClick={notNow}>Not now</Button>
           </div>
         </div>

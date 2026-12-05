@@ -75,12 +75,12 @@ export function snapshotList(ctx: CoreContext, id: string): SnapshotView[] {
 
 export function restore(ctx: CoreContext, id: string, snapshotId: string): Promise<{ success: boolean; message?: string; undoId?: string }> {
   if (running(id)) return Promise.resolve({ success: false, message: 'Stop the server first: a running server would save over the restored world.' })
-  if (!isSnapshotId(snapshotId)) return Promise.resolve({ success: false, message: 'Unknown snapshot.' })
+  if (!isSnapshotId(snapshotId)) return Promise.resolve({ success: false, message: 'Unknown backup.' })
   return serial(id, async () => {
     const s = getServer(ctx, id)
     const root = snapshotsRoot(ctx, id)
     const snap = listSnapshots(root).find(m => m.id === snapshotId)
-    if (!snap) return { success: false, message: 'That snapshot is gone.' }
+    if (!snap) return { success: false, message: 'That backup is gone.' }
     // what's there now (the save the snapshot is of, and the one the server would load), so the restore can be undone
     const now = activeSave(s)
     const paths = new Set([...snapshotEntries(now), ...snap.entries])
