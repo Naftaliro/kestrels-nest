@@ -16,6 +16,7 @@ import {
   DEFAULT_HOST_PORT, type MapLayer, type MapUpdate, type SecureChannel,
 } from './wire'
 import { GameBridge } from './bridge'
+import { BRAND } from '../../../../shared/brand'
 import {
   activityWords, cleanCatalog, cleanChat, cleanName, cleanSeq, GUEST_COLORS, LIMITS, mayUse, RateLimit, RATES,
   type Catalog, type GuestLevel, type PowerInfo,
@@ -118,7 +119,8 @@ export class CoopHost extends EventEmitter {
     }
     this.bridge.on('up', () => {
       this.status.game = 'linked'; this.status.gameVersion = this.bridge.version
-      this.bridge.send({ t: 'hello' }); this.syncGame(); this.changed()
+      // app: the mod names us in its panel (CoopHost 1.2.4+; older ones ignore it)
+      this.bridge.send({ t: 'hello', app: BRAND.name }); this.syncGame(); this.changed()
       if (this.status.hosting) this.system("The host's game is back.")
     })
     this.bridge.on('down', () => {

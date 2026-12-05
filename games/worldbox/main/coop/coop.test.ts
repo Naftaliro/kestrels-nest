@@ -14,6 +14,7 @@ import {
 } from './wire'
 import { CoopHost, type ChatLine } from './host'
 import { CoopGuest } from './guest'
+import { BRAND } from '../../../../shared/brand'
 import { bridgeFile, readBridgeInfo } from './bridge'
 import { fakeGame, mapUpdate } from './fakeGame'
 import { cleanCoopSettings } from './settings'
@@ -433,6 +434,8 @@ describe('the link to the game', () => {
     await h.bridge.connect({ port: game.port, token: game.token })
     await until(() => game.got.some(m => m.t === 'hello'))
     expect(h.getStatus().game).toBe('linked')
+    // the mod shows the app's name in its panel
+    expect(game.got.find(m => m.t === 'hello')!.app).toBe(BRAND.name)
   })
 })
 
