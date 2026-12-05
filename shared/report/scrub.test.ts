@@ -2,20 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { scrubText, SECRET, type ScrubContext } from './scrub'
 
 const WIN: ScrubContext = {
-  homes: ['C:\\Users\\mitchb'],
-  users: ['mitchb'],
-  computerNames: ['MITCH-GAMING-PC'],
-  steamNames: ['mitchb_steam', 'KestrelFan'],
+  homes: ['C:\\Users\\alexk'],
+  users: ['alexk'],
+  computerNames: ['ALEX-GAMING-PC'],
+  steamNames: ['alexk_steam', 'KestrelFan'],
 }
 const LINUX: ScrubContext = {
-  homes: ['/home/mitchb'],
-  users: ['mitchb'],
-  computerNames: ['mitch-deck'],
-  steamNames: ['mitchb_steam'],
+  homes: ['/home/alexk'],
+  users: ['alexk'],
+  computerNames: ['alex-deck'],
+  steamNames: ['alexk_steam'],
 }
 
 // nothing of these may survive in any output below
-const PERSONAL = ['mitchb', 'MITCH-GAMING-PC', 'mitch-deck', 'KestrelFan', '76561198012345678', '203.0.113.45', '198.51.100.7', '192.168.1.20', '10.0.0.5',
+const PERSONAL = ['alexk', 'ALEX-GAMING-PC', 'alex-deck', 'KestrelFan', '76561198012345678', '203.0.113.45', '198.51.100.7', '192.168.1.20', '10.0.0.5',
   '2001:db8:85a3::8a2e:370:7334', 'friend@example.com']
 
 function clean(out: string) {
@@ -31,7 +31,7 @@ describe('scrubText: known secrets', () => {
     expect(scrubText('port 1 of 2, abc', { secrets: ['1', 'abc', ''] })).toBe('port 1 of 2, abc')
   })
   it('is idempotent', () => {
-    const text = 'Session "x" with join code 123456 and IP 203.0.113.45:2456, C:\\Users\\mitchb\\x, password=abc, KN1.abcdefghij.abcd'
+    const text = 'Session "x" with join code 123456 and IP 203.0.113.45:2456, C:\\Users\\alexk\\x, password=abc, KN1.abcdefghij.abcd'
     const once = scrubText(text, WIN)
     expect(scrubText(once, WIN)).toBe(once)
   })
@@ -40,12 +40,12 @@ describe('scrubText: known secrets', () => {
 describe('scrubText: Valheim', () => {
   it('a server log and its command line', () => {
     const log = [
-      '12/04/2026 18:22:10: Session "Mitch World" with join code 482913 and IP 203.0.113.45:2456 is active with 1 player(s)',
+      '12/04/2026 18:22:10: Session "Alex World" with join code 482913 and IP 203.0.113.45:2456 is active with 1 player(s)',
       '12/04/2026 18:22:11: Got connection SteamID 76561198012345678',
       '12/04/2026 18:22:11: Got handshake from client 76561198012345678',
-      'Start: C:\\Users\\mitchb\\AppData\\Roaming\\kestrels-nest\\games\\valheim\\servers\\s-1\\valheim_server.exe -nographics -batchmode -name "Mitch World" -port 2456 -world "Dedicated" -password "hunter22" -public 0',
+      'Start: C:\\Users\\alexk\\AppData\\Roaming\\kestrels-nest\\games\\valheim\\servers\\s-1\\valheim_server.exe -nographics -batchmode -name "Alex World" -port 2456 -world "Dedicated" -password "hunter22" -public 0',
       'Valheim version: 0.219.16.1 (network version 34)',
-      'Loading config C:/Users/mitchb/AppData/Roaming/kestrels-nest/games/valheim/settings.json',
+      'Loading config C:/Users/alexk/AppData/Roaming/kestrels-nest/games/valheim/settings.json',
     ].join('\n')
     const out = scrubText(log, { ...WIN, secrets: ['hunter22'] })
     clean(out)
@@ -67,7 +67,7 @@ describe('scrubText: Valheim', () => {
 describe('scrubText: WorldBox', () => {
   it('Player.log, co-op and the bridge file', () => {
     const text = [
-      'Player.log: /home/mitchb/.config/unity3d/mkarpenko/WorldBox/Player.log',
+      'Player.log: /home/alexk/.config/unity3d/mkarpenko/WorldBox/Player.log',
       'Co-op: game link up (CoopHost 1.2.0); hosting yes, 1 guest(s), reach internet, internet upnp/open',
       'invite KN1.eJyrVkrLz1eyUkpKLFKqBQAxcQVb.3f9a1c2b',
       'join link kestrelsnest://join/KN1.eJyrVkrLz1eyUkpKLFKqBQAxcQVb.3f9a1c2b',
@@ -75,7 +75,7 @@ describe('scrubText: WorldBox', () => {
       '{"port":27777,"token":"9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08","pid":4242}',
       '[coop] guest "Bob" connected from 192.168.1.20:51515',
       '[coop] guest connected from [2001:db8:85a3::8a2e:370:7334]:51515',
-      'NML: loaded mod KestrelTools 1.4.2 from /home/mitchb/.local/share/Steam/steamapps/common/worldbox/Mods',
+      'NML: loaded mod KestrelTools 1.4.2 from /home/alexk/.local/share/Steam/steamapps/common/worldbox/Mods',
     ].join('\n')
     const out = scrubText(text, { ...LINUX, secrets: ['q7Ue0yXq0nQm8b3oKk2Vw6v1sXl0hY2cFQm8b3oKk2V'] })
     clean(out)
@@ -96,12 +96,12 @@ describe('scrubText: Project Zomboid', () => {
       'Password=letmein',
       'RCONPassword=rc0npw!',
       'Public=false',
-      'PublicName=Mitch\'s Zomboid',
+      'PublicName=Alex\'s Zomboid',
       'ServerPassword=',
       'DiscordToken=',
-      'java ... -Dzomboid.steam=1 -servername kn -adminpassword "adm1n pw" -cachedir=C:\\Users\\mitchb\\Zomboid',
-      'Logging in user \'mitchb_steam\' [U:1:52079950] to Steam Public...OK',
-      'steamcmd +login mitchb_steam hunter2pw +app_update 380870 +quit',
+      'java ... -Dzomboid.steam=1 -servername kn -adminpassword "adm1n pw" -cachedir=C:\\Users\\alexk\\Zomboid',
+      'Logging in user \'alexk_steam\' [U:1:52079950] to Steam Public...OK',
+      'steamcmd +login alexk_steam hunter2pw +app_update 380870 +quit',
       'steamcmd +login anonymous +app_update 380870 validate +quit',
       'user KestrelFan joined (steam id 76561198012345678) from 198.51.100.7',
     ].join('\n')
@@ -123,7 +123,7 @@ describe('scrubText: Project Zomboid', () => {
 
 describe('scrubText: Palworld, 7 Days to Die, Satisfactory, Terraria, Don\'t Starve Together', () => {
   it('Palworld OptionSettings', () => {
-    const out = scrubText('OptionSettings=(ServerName="Mitch",AdminPassword="adm pw",ServerPassword="pal",PublicIP="203.0.113.45",PublicPort=8211,RCONEnabled=False)')
+    const out = scrubText('OptionSettings=(ServerName="Alex",AdminPassword="adm pw",ServerPassword="pal",PublicIP="203.0.113.45",PublicPort=8211,RCONEnabled=False)')
     expect(out).toContain(`AdminPassword="${SECRET}"`)
     expect(out).toContain(`ServerPassword="${SECRET}"`)
     expect(out).toContain('PublicIP="<ip>"')
@@ -163,7 +163,7 @@ describe('scrubText: Palworld, 7 Days to Die, Satisfactory, Terraria, Don\'t Sta
     expect(out).toContain(`<AdminPassword>${SECRET}</AdminPassword>`)
   })
   it('Lethal Company / R.E.P.O. BepInEx log paths', () => {
-    const out = scrubText('[Info   : BepInEx] Loading [LethalLib 0.16.1]\nC:\\Users\\mitchb\\AppData\\Roaming\\r2modmanPlus-local\\LethalCompany\\profiles\\Default\\BepInEx\\LogOutput.log', WIN)
+    const out = scrubText('[Info   : BepInEx] Loading [LethalLib 0.16.1]\nC:\\Users\\alexk\\AppData\\Roaming\\r2modmanPlus-local\\LethalCompany\\profiles\\Default\\BepInEx\\LogOutput.log', WIN)
     clean(out)
     expect(out).toContain('LethalLib 0.16.1')
     expect(out).toContain('~\\AppData\\Roaming\\r2modmanPlus-local')
@@ -174,13 +174,13 @@ describe('scrubText: headless and the remote client', () => {
   it('pairing, cookies, addresses, the certificate', () => {
     const text = [
       'Pairing code: K7QM-3XRT  (one device, full access, valid until 18:40:00)',
-      'Also in /home/mitchb/.config/kestrels-nest/remote/pairing-code.txt',
+      'Also in /home/alexk/.config/kestrels-nest/remote/pairing-code.txt',
       'Listening on https://0.0.0.0:7979 (LAN: https://192.168.1.20:7979, https://[fe80::1c2b:3a4d:5e6f:7a8b%eth0]:7979)',
-      "[remote] paired 'Mitch phone' (full access) from 192.168.1.20",
+      "[remote] paired 'Alex phone' (full access) from 192.168.1.20",
       'GET /api/state Cookie: __Host-kn_device=Zk9wLTFhcmFuZG9tLXRva2VuLXZhbHVl; theme=dark',
       'certificate SHA-256 AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89',
       'loopback http://127.0.0.1:7979 and http://[::1]:7979, any [::]:7979',
-      'host mitch-deck (SteamOS)',
+      'host alex-deck (SteamOS)',
     ].join('\n')
     const out = scrubText(text, { ...LINUX, secrets: ['K7QM3XRT', 'K7QM-3XRT'] })
     clean(out)
@@ -210,7 +210,7 @@ describe('scrubText: people, links and places', () => {
     expect(out).toContain('<steamid> <steamid> steam_<steamid>')
   })
   it('home and user folders in every spelling, other users\' folders left alone', () => {
-    const out = scrubText('a C:\\Users\\mitchb\\x b c:/users/MITCHB/y c "C:\\\\Users\\\\mitchb\\\\z" d \\\\wsl$\\Ubuntu\\home\\mitchb\\w e /mnt/c/Users/mitchb/v f C:\\Users\\Public\\g', WIN)
+    const out = scrubText('a C:\\Users\\alexk\\x b c:/users/ALEXK/y c "C:\\\\Users\\\\alexk\\\\z" d \\\\wsl$\\Ubuntu\\home\\alexk\\w e /mnt/c/Users/alexk/v f C:\\Users\\Public\\g', WIN)
     expect(out).toBe('a ~\\x b ~/y c "~\\\\z" d \\\\wsl$\\Ubuntu\\home\\<user>\\w e /mnt/c/Users/<user>/v f C:\\Users\\Public\\g')
   })
   it('a common user name is only cut from paths', () => {

@@ -93,17 +93,17 @@ describe('headless rules', () => {
 describe('a whole report, scrubbed', () => {
   it('nothing personal survives from any part', () => {
     const text = composeReport({
-      what: 'My server at 203.0.113.45 stopped, password hunter22. Mail me at mitch@example.com',
-      game: { id: 'valheim', name: 'Valheim' }, server: { id: 's-1', name: 'Mitch World', state: 'crashed' }, includeDiagnostics: true,
+      what: 'My server at 203.0.113.45 stopped, password hunter22. Mail me at alex@example.com',
+      game: { id: 'valheim', name: 'Valheim' }, server: { id: 's-1', name: 'Alex World', state: 'crashed' }, includeDiagnostics: true,
       facts: { appVersion: '0.1.0', system: 'Windows 11 (10.0.26100), x64', mode: 'desktop app', steam: 'found (1 library)', games: [] },
-      gameSection: ['- Mitch World (s-1): world Dedicated, port 2456', 'Game: Steam at C:\\Users\\mitchb\\Steam\\steamapps\\common\\Valheim'],
-      serverLog: ['Session "Mitch World" with join code 482913 and IP 203.0.113.45:2456 is active', 'Got connection SteamID 76561198012345678'],
+      gameSection: ['- Alex World (s-1): world Dedicated, port 2456', 'Game: Steam at C:\\Users\\alexk\\Steam\\steamapps\\common\\Valheim'],
+      serverLog: ['Session "Alex World" with join code 482913 and IP 203.0.113.45:2456 is active', 'Got connection SteamID 76561198012345678'],
       appLog: ['20:00:01 info [valheim] start -password "hunter22"', '20:00:02 info alerts to https://discord.com/api/webhooks/123456789012345678/AbCdEfGhIjKlMnOpQrStUv'],
-      errors: ['[2026-12-04 20:00:03] screen: TypeError at C:\\Users\\mitchb\\AppData\\Local\\x.js'],
+      errors: ['[2026-12-04 20:00:03] screen: TypeError at C:\\Users\\alexk\\AppData\\Local\\x.js'],
       generatedAt: Date.UTC(2026, 11, 4),
     })
-    const out = scrubText(text, { secrets: ['hunter22'], homes: ['C:\\Users\\mitchb'], users: ['mitchb'] })
-    for (const p of ['203.0.113.45', 'hunter22', 'mitch@example.com', 'mitchb', '76561198012345678', '482913', 'AbCdEfGhIjKlMnOpQrStUv']) expect(out, p).not.toContain(p)
+    const out = scrubText(text, { secrets: ['hunter22'], homes: ['C:\\Users\\alexk'], users: ['alexk'] })
+    for (const p of ['203.0.113.45', 'hunter22', 'alex@example.com', 'alexk', '76561198012345678', '482913', 'AbCdEfGhIjKlMnOpQrStUv']) expect(out, p).not.toContain(p)
     expect(out).toContain('My server at <ip> stopped, password <secret>.')
     expect(out).toContain('Game: Steam at ~\\Steam\\steamapps\\common\\Valheim')
   })

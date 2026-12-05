@@ -31,3 +31,17 @@ Thumbs.db
 .qa/
 !**/fixtures/*.log
 !games/worldbox/shared/mods/__fixtures__/*.log
+
+# Build outputs under other names (dist-linux/, dist-win/...) and test output
+dist-*/
+coverage/
+test-results/
+*.lcov
+
+# Local secrets and signing material: never committed
+*.pem
+*.pfx
+*.p12
+*.key
+.env.*
+!.env.example

@@ -302,7 +302,7 @@ export function parseJoinAddress(input: string | undefined, serverPort: number):
   const text = (input || '').trim().replace(/^[a-z]+:\/\//i, '').replace(/\/+$/, '')
   if (!text) return { port: serverPort }
   const m = text.match(/^([A-Za-z0-9.-]{1,253})(?::(\d{1,5}))?$/)
-  if (!m) return { port: serverPort, error: `"${input}" doesn't look like an address. Use something like 73.9.243.225 or hoc-gz.tun.ply.gg:41371.` }
+  if (!m) return { port: serverPort, error: `"${input}" doesn't look like an address. Use something like 203.0.113.25 or abc-de.tun.ply.gg:41371.` }
   const port = m[2] ? Number(m[2]) : serverPort
   if (port < 1 || port > 65535) return { port: serverPort, error: `${m[2]} isn't a valid port.` }
   return { address: m[1], port }
