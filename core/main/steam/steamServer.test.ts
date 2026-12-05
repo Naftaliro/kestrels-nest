@@ -6,7 +6,7 @@ import type { SteamServerTemplate } from '../../../shared/steam/serverTemplate'
 
 const T: SteamServerTemplate = {
   appId: 2394010, anonymous: true, label: 'the Palworld server', platforms: ['win32', 'linux'],
-  requiredFiles: { win32: ['PalServer.exe'], linux: ['PalServer.sh'] }, downloadGb: 6,
+  requiredFiles: { win32: ['PalServer.exe'], linux: ['PalServer.sh'] }, downloadGb: { win32: 6, linux: 5 },
   ports: [], stop: { method: 'admin-api', stopTimeoutMs: 1000 }, readyPattern: /x/,
 }
 const dir = process.platform === 'win32' ? 'C:\\GHTest\\pal' : '/tmp/pal'

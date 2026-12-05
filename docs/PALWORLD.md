@@ -69,7 +69,8 @@ section 11.
   `ERROR! Failed to install app '2394010' (Missing configuration)` (the core's `worthRetrying`
   already covers this). The second run printed `Success! App '2394010' fully installed.` in about 87 s
   (13:02:50 -> 13:04:17) **[verified]**.
-- Linux depot (`+@sSteamCmdForcePlatformType linux`): 4.6 GB. It has `PalServer.sh`,
+- Linux depot (`+@sSteamCmdForcePlatformType linux`): 4.6 GB (the template says about 6 GB on
+  Windows, 5 on Linux: `downloadGb` is per OS). It has `PalServer.sh`,
   `linux64/steamclient.so`, `steamclient.so`, `libsteamwebrtc.so` and `Pal/Binaries/Linux/PalServer-Linux-Shipping`.
   It ships the same `DefaultPalWorldSettings.ini`, with CRLF line endings **[verified]**.
 - `steamapps/appmanifest_2394010.acf` has `buildid` 25247047, which the app can show as the server version **[verified]**.

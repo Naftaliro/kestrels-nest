@@ -99,7 +99,7 @@ export function matchSummary(list: ModMatch[]): { tone: Tone; text: string } {
 
 export const SATISFACTORY_ONBOARDING: Record<SetupGoal, GuideStep> = {
   play: { tab: 'launch', target: SPOTLIGHT.play, title: 'Start Satisfactory', body: 'The app starts Satisfactory through Steam. Join a friend\'s server from Server Manager in the main menu.' },
-  host: { tab: 'server', target: SPOTLIGHT.createServer, title: 'Create your server', body: 'Name it, and the app downloads the free Satisfactory server (about 16 GB), sets it up and makes your world. No Server Manager steps needed.' },
+  host: { tab: 'server', target: SPOTLIGHT.createServer, title: 'Create your server', body: 'Name it, and the app downloads the free Satisfactory server, sets it up and makes your world. No Server Manager steps needed.' },
   join: { tab: 'launch', target: SPOTLIGHT.joinCode, title: "Use your friend's code", body: 'Paste the code they sent: you get their address and see which mods you need before you join.' },
 }
 

@@ -12,8 +12,8 @@ export const DST_SERVER_TEMPLATE: SteamServerTemplate = {
   label: "the Don't Starve Together server",
   platforms: ['win32', 'linux'],
   requiredFiles: SERVER_REQUIRED_FILES,
-  // measured: 4.6 GB on Windows (build 27075230)
-  downloadGb: 5,
+  // measured (build 27075230): 4.6 GB on Windows, 4.4 GB on Linux (Workshop mods come on top)
+  downloadGb: { win32: 5, linux: 5 },
   ports: [
     { port: DEFAULT_PORTS.master, protocol: 'udp', purpose: 'Players join the surface on this port', public: true },
     { port: DEFAULT_PORTS.caves, protocol: 'udp', purpose: 'Players go down to the caves on this port', public: true },

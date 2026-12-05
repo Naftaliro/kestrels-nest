@@ -20,8 +20,9 @@ export interface SteamServerTemplate {
   platforms: ServerOs[]
   /** Relative to the install folder (forward slashes); all must exist after a good install. */
   requiredFiles: Partial<Record<ServerOs, string[]>>
-  /** Rough download size in GB, for the "needs X GB free" check. */
-  downloadGb: number
+  /** Rough size in GB per OS (the depots differ: Satisfactory is 16 GB on Windows, 3 on Linux),
+   *  for "about X GB" and the "needs X GB free" check. Rounded up from a measured install. */
+  downloadGb: Record<ServerOs, number>
   ports: PortSpec[]
   /** How a graceful stop works, then how long until it's killed. */
   stop: { method: StopMethod['method']; stopTimeoutMs: number }
@@ -81,13 +82,18 @@ export function installOutcome(t: Pick<SteamServerTemplate, 'appId' | 'label'>, 
   return { ok: false, message: `The download tool stopped without finishing (code ${code ?? 'none'}).` }
 }
 
+/** The size on this OS, in GB. Takes the window's 'windows' too (hub.platform.os). */
+export function downloadGbFor(t: Pick<SteamServerTemplate, 'downloadGb'>, os: ServerOs | 'windows'): number {
+  return t.downloadGb[os === 'windows' ? 'win32' : os]
+}
+
 /** Free space problem in words, or null when there's room (bytes free on the target drive). */
-export function spaceProblem(t: Pick<SteamServerTemplate, 'downloadGb' | 'label'>, freeBytes: number | null, alreadyInstalled: boolean): string | null {
+export function spaceProblem(t: Pick<SteamServerTemplate, 'downloadGb' | 'label'>, os: ServerOs, freeBytes: number | null, alreadyInstalled: boolean): string | null {
   if (freeBytes === null || alreadyInstalled) return null
-  const need = t.downloadGb * 1024 ** 3
-  if (freeBytes >= need) return null
+  const size = downloadGbFor(t, os)
+  if (freeBytes >= size * 1024 ** 3) return null
   const gb = (n: number) => (n / 1024 ** 3).toFixed(1)
-  return `${cap(t.label)} needs about ${t.downloadGb} GB, and that drive has ${gb(freeBytes)} GB free. Free up some space or pick another folder.`
+  return `${cap(t.label)} needs about ${size} GB, and that drive has ${gb(freeBytes)} GB free. Free up some space or pick another folder.`
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

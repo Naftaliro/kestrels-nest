@@ -12,8 +12,8 @@ export const VALHEIM_SERVER_TEMPLATE: SteamServerTemplate = {
   label: 'the Valheim server',
   platforms: ['win32', 'linux'],
   requiredFiles: SERVER_REQUIRED_FILES,
-  // about 1 GB on either OS
-  downloadGb: 1,
+  // measured (build 27032955): 2.11 GB on Windows, 2.19 GB on Linux
+  downloadGb: { win32: 2, linux: 2 },
   ports: [
     { port: 2456, protocol: 'udp', purpose: 'Game', public: true },
     { port: 2457, protocol: 'udp', purpose: 'Steam query', public: true },

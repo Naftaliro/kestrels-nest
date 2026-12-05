@@ -1,4 +1,4 @@
-// The real thing on Windows, run by hand (it downloads SteamCMD, the ~1 GB Valheim server and
+// The real thing on Windows, run by hand (it downloads SteamCMD, the ~2 GB Valheim server and
 // mods from Thunderstore, and runs the server for a few minutes):
 //
 //   set GH_REAL_VALHEIM=C:\GHTest\valheim-app && npx vitest run games/valheim/main/__tests__/real.windows.test.ts

@@ -41,7 +41,9 @@ under C:\KNTest\satisfactory.
 `steamcmd +force_install_dir <dir> +login anonymous +app_update 1690800 validate +quit`
 **[verified]**: a fresh SteamCMD's first run updates itself and exits with code 7, the log still
 says `Success! App '1690800' fully installed.`; the core's template already reads it that way.
-Size on disk **15.6 GB** (SizeOnDisk 15596901634), so the template asks for 16 GB.
+Size on disk **15.6 GB** (SizeOnDisk 15596901634), so the template says 16 GB on Windows. The
+Linux depot is 2.8 GB (section "Linux results"), so it says 3 GB there: `downloadGb` is per OS
+(`{ win32: 16, linux: 3 }`), and the Server tab and the install line show the one for the OS.
 appmanifest buildid 27064768. No API docs ship in this build (`CommunityResources` missing).
 
 ## 3. Launch **[verified Windows]**
@@ -243,7 +245,7 @@ C:\KNTest\satisfactory\manifest-*.txt.
 app's own modules, a throwaway `$HOME`, everything on 127.0.0.1. Passed in full (56 s), with the
 test inside a user scope.
 - **Install**: the Linux depot is only **2.8 GB** (build 27064768, 92 s); the template's "about
-  16 GB" is the Windows size. Same game version as Windows (Changelist 523335, 1.2.5.2).
+  16 GB" was the Windows size (fixed since: the size is per OS, Linux says about 3 GB). Same game version as Windows (Changelist 523335, 1.2.5.2).
   `FactoryServer.sh` only chmods and runs `Engine/Binaries/Linux/FactoryServer-Linux-Shipping
   FactoryGame`; the app runs that program directly (mode 755), `-log -unattended
   -multihome=127.0.0.1`, ports 7777/8888.
