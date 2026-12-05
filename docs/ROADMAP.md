@@ -32,8 +32,9 @@ What stands between today and a download button.
 
 1. **Public repo and identity:** repo name (`kestrels-nest`), `BRAND.projectUrl`, the
    website's source link. The identity values in `shared/brand.ts` freeze at this release.
-2. **Signing and updates:** decide whose name signs the Windows builds (the updater still uses
-   Knox's settings), turn on the in-app updater for the new repo, release notes.
+2. **Signing and updates:** same signer as Knox Launcher (decided 2026-12-05). The release
+   workflow (`.github/workflows/release.yml`) is ready; left: the Azure setup (docs/SIGNING.md,
+   the user's part), then `BRAND.releases` for the public repo.
 3. **Linux checks** for WorldBox, 7 Days to Die, Satisfactory and Don't Starve Together.
 4. **WorldBox checks**: 1-11, 13 and 16 passed in the game (docs/WORLDBOX.md); left: 12 by
    hand in the game's own window, 14 (router, playit.gg) and 15 (firewall) with a second PC or

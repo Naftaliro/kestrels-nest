@@ -27,7 +27,7 @@ const GITHUB_REPO = BRAND.releases?.repo ?? 'no-releases'
 const RELEASE_ZIP_URL = new RegExp(`^https://github\\.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/[^/]+/[^/\\\\]+\\.zip$`, 'i')
 const RELEASE_EXE_URL = new RegExp(`^https://github\\.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/[^/]+/[^/\\\\]+\\.exe$`, 'i')
 const RELEASE_APPIMAGE_URL = new RegExp(`^https://github\\.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/[^/]+/[^/\\\\]+\\.AppImage$`)
-// the checksums the release build wrote for every file in the release (.github/workflows/build.yml)
+// the checksums the release build wrote for every file in the release (.github/workflows/release.yml)
 export const CHECKSUMS_ASSET = 'SHA256SUMS.txt'
 
 // Installed with the setup exe (so Windows "Apps & features" knows the version) or the

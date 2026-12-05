@@ -2,7 +2,9 @@
 // No Node, Electron or DOM in here, both processes and the tests import it.
 //
 // Two kinds of values:
-// - Display (name, shortName, projectUrl, releaseSigner): change any time, nothing breaks.
+// - Display (name, shortName, projectUrl): change any time, nothing breaks.
+// - releaseSigner: installed copies only take Windows updates signed with this name, so after
+//   the first release a new name needs one last release signed with the old one (docs/SIGNING.md).
 // - Identity (appId, dataFolderName, protocol, exeName, desktopFile, runKeyValue, fileTag,
 //   shareCodePrefix, windowsToolsFolder): where people's settings live, what join links and
 //   share codes look like, the names of files the app leaves in game folders. Free to change
@@ -32,8 +34,8 @@ export const BRAND = {
   // says there's nothing to check instead of asking GitHub
   releases: null as null | { owner: string; repo: string },
   // the publisher name on the code-signing certificate Windows updates must carry (CN and O;
-  // core/main/platform/winScripts.ts signedByUs). Inherited from Knox Launcher: confirm it is
-  // the signer for this product before turning releases on
+  // core/main/platform/winScripts.ts signedByUs). The same signer as Knox Launcher (decided
+  // 2026-12-05; docs/SIGNING.md). It must equal the name Azure puts on the certificate, exactly
   releaseSigner: 'Mitchell Berg',
   // sent as the User-Agent on the app's own https requests
   userAgent: 'kestrels-nest-app',
