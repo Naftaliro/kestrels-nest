@@ -410,3 +410,62 @@ separately, 1 test each, PASS).
 Needs the user's Linux PC (CachyOS), with the games: the 7DTD and DST clients (native) and the
 Satisfactory client through Proton, joining the local servers, WorldBox launch through Steam and
 its real process name under Proton, a real Studio install, a keyring. Steps in each game's doc.
+
+
+Round: Terraria, vanilla and tModLoader (branch `terraria-linux`, 2026-12-05)
+=============================================================================
+
+Same machine (WSL2, Ubuntu 26.04.1, systemd user manager present). The sources were copied into
+~/kn-terraria-linux/repo, with node_modules hard-linked from ~/kn-linux-checks (same lock file).
+Node 22.23.5. Everything is under ~/kn-terraria-linux, with HOME pointed there for the run.
+Localhost only, ports 7777-7779. Terraria has no public list (and tModLoader runs with -nosteam).
+New test: games/terraria/main/__tests__/real.linux.test.ts (GH_REAL_TERRARIA). It ran through the
+app's own modules (install, store, supervisor with systemd scopes, pre-start checks and fixes,
+console, saves, Workshop) and passed in 103 s. Details are in docs/TERRARIA.md, sections 2, 3 and 6.
+
+- Vanilla 1.4.6.2.
+  - Install: the zip's Linux folder from terraria.org; the binary and the script are 755; ldd is
+    clean (Mono and lib64/ are bundled).
+  - Start: TerrariaServer.bin.x86_64 directly, with MONO_IOMAP=all, in its own scope. The world
+    was made unattended and the server was ready in 15-17 s (2.3 s when loading it).
+  - Ports: TCP 127.0.0.1:7777, and UDP *:7777 from GNS (-ip doesn't cover it).
+  - Join without a client: a real ConnectRequest packet got a player slot (packet 3); an old
+    version got a kick (packet 2). The "is connecting" line showed in the log.
+  - Console: say and playing were answered; save ran before a snapshot; exit saved in 0.3 s;
+    restore gave the same bytes back.
+  - Without MONO_IOMAP it runs and exits just the same.
+  - SIGTERM and SIGINT: it dies at once, NO save.
+  - The portable fix stays Windows-only: no XNA check, no portable/ folder and no -nogns on Linux.
+- tModLoader v2026.10.3.1.
+  - Install: GitHub zip plus .NET 8.0.0 linux-x64 tar.gz, unpacked with the system tar;
+    dotnet is 755. The zip's own .sh files come out 644 (the zip has no modes); they aren't used.
+  - Workshop: Auto Trash came through the app's SteamCMD and was loaded.
+  - Start: ready in 4 s in its scope, on TCP 127.0.0.1:7778.
+  - Console: say and playing were answered; exit saved and stopped it in 0.6 s with no kill.
+  - SIGTERM and SIGINT: it saves and quits within 1 s.
+  - Stdin closed (EOF): it saves, then hangs (its input thread stays blocked) until SIGTERM.
+
+Found and fixed (each with unit tests):
+- tModLoader reads its console as UTF-8 on Linux, not UTF-16 like on Windows. UTF-16 lines are
+  "Invalid command.", seen with and without ICU. The app sent UTF-16 everywhere, so every Linux
+  stop would have waited 120 s and then killed the server without a save. stdinEncodingOf now
+  gives UTF-8 on Linux (StoredServer.stdinEncoding can still override it).
+- .NET stops at once without libicu ("Couldn't find a valid ICU package"), and this WSL Ubuntu
+  has none. Added the Linux pre-start check needs-icu: it looks for libicuuc.so.* in the system
+  library folders and LD_LIBRARY_PATH, and never claims ICU is missing unless libc is visible
+  there. The check gives the distro's install command and offers Our fix "Run without ICU"
+  (per server, undoable; CompatFix no-icu for all modded servers). The fix sets
+  DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 plus DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY=0.
+  Invariant mode alone crashes in Terraria's GameCulture with CultureNotFoundException for "en-US".
+  The crash line is also read as a fatal problem. Checked both ways: with the fix, and (no fix)
+  with Ubuntu's libicu78 unpacked by hand onto LD_LIBRARY_PATH (no root, no apt install).
+
+Counts: Windows tsc clean, vitest 2069 passed / 81 skipped. Linux (WSL): tsc clean, the Terraria
+unit tests 62 passed / 4 skipped (the two real tests are skipped there and run separately).
+Downloads left in ~/kn-terraria-linux: 650 MB (server installs, worlds and the Workshop item
+386 MB, SteamCMD 213 MB, unpacked libicu78 49 MB). The repo copy there is 567 MB, mostly the
+hard-linked node_modules.
+
+Needs the user's Linux PC: the Terraria and tModLoader clients joining these servers, the
+player's own folders (XDG_DATA_HOME, Flatpak Steam's Workshop folder) for "Match my tModLoader",
+and whether Steam/crossplay joins to a Linux vanilla server need UDP 7777 open.

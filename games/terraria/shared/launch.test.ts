@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildLaunch, programOf, stdinEncodingOf, redactArgs } from './launch'
 import { layoutOf, normalizeServer, newServer, applyEdit, portClash, parseInstallRecord, requiredProgramFiles, serverPorts } from './storedServer'
-import { preStartProblems, PROBLEM } from './preStart'
+import { preStartProblems, PROBLEM, icuCommand } from './preStart'
 
 const W = 'C:\\GH\\servers\\terraria\\s-abc123'
 
@@ -46,11 +46,24 @@ describe('command lines (what the real runs used)', () => {
     expect(spec.stdinEncoding).toBe('utf16le')
     expect(programOf({ platform: 'linux', variant: 'tmodloader', programDir: '/s/server' })).toBe('/s/server/dotnet/dotnet')
   })
-  it('the console encoding: plain for vanilla, UTF-16 for tModLoader unless a Linux server proved otherwise', () => {
+  it('tModLoader on Linux without ICU (our fix): .NET invariant mode, only there', () => {
+    const base = { variant: 'tmodloader' as const, programDir: '/s/server', dataDir: '/s/data', configFile: '/s/c.txt', worldFile: '/s/data/Worlds/A.wld', port: 7778, players: 4 }
+    expect(buildLaunch({ ...base, platform: 'linux', noIcu: true }).spec.env).toEqual({ DOTNET_ROLL_FORWARD: 'Disable', DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1', DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY: '0' })
+    expect(buildLaunch({ ...base, platform: 'linux' }).spec.env).toEqual({ DOTNET_ROLL_FORWARD: 'Disable' })
+    expect(buildLaunch({ ...base, platform: 'win32', programDir: 'C:\\s', dataDir: 'C:\\d', configFile: 'C:\\c', worldFile: 'C:\\w.wld', noIcu: true }).spec.env).toEqual({ DOTNET_ROLL_FORWARD: 'Disable' })
+    expect(buildLaunch({ ...base, variant: 'vanilla', platform: 'linux', noIcu: true }).spec.env).toEqual({ MONO_IOMAP: 'all' })
+    expect(normalizeServer({ id: 's-abc123', noIcu: true } as never).noIcu).toBe(true)
+    expect(normalizeServer({ id: 's-abc123', noIcu: 'yes' } as never).noIcu).toBeUndefined()
+  })
+  it('the console encoding: plain for vanilla; tModLoader UTF-16 on Windows, UTF-8 on Linux (both seen)', () => {
     expect(stdinEncodingOf({ platform: 'win32', variant: 'vanilla' })).toBe('utf8')
-    expect(stdinEncodingOf({ platform: 'linux', variant: 'tmodloader' })).toBe('utf16le')
-    expect(stdinEncodingOf({ platform: 'linux', variant: 'tmodloader', stdinEncoding: 'utf8' })).toBe('utf8')
+    expect(stdinEncodingOf({ platform: 'linux', variant: 'vanilla' })).toBe('utf8')
+    expect(stdinEncodingOf({ platform: 'win32', variant: 'tmodloader' })).toBe('utf16le')
+    expect(stdinEncodingOf({ platform: 'linux', variant: 'tmodloader' })).toBe('utf8')
+    expect(stdinEncodingOf({ platform: 'linux', variant: 'tmodloader', stdinEncoding: 'utf16le' })).toBe('utf16le')
     expect(stdinEncodingOf({ platform: 'win32', variant: 'tmodloader', stdinEncoding: 'utf8' })).toBe('utf16le')
+    const linux = buildLaunch({ platform: 'linux', variant: 'tmodloader', programDir: '/s/server', dataDir: '/s/data', configFile: '/s/c.txt', worldFile: '/s/data/Worlds/A.wld', port: 7778, players: 4 })
+    expect(linux.spec.stdinEncoding).toBeUndefined()
   })
   it('refuses what it cannot pass safely', () => {
     const base = { platform: 'win32' as const, variant: 'vanilla' as const, programDir: 'C:\\s', dataDir: 'C:\\s\\d', configFile: 'C:\\s\\c', worldFile: 'C:\\s\\w.wld', port: 7777, players: 8 }
@@ -94,6 +107,18 @@ describe('checks before a start', () => {
     expect(p.map(x => x.id)).toEqual([PROBLEM.notInstalled, PROBLEM.noWorld, PROBLEM.portClash, PROBLEM.needsXna])
     expect(p.find(x => x.id === PROBLEM.needsXna)!.fix).toBeTruthy()
     expect(preStartProblems({ installed: true, worldExists: false, newWorldPending: true, clash: null })).toEqual([])
+  })
+  it('no ICU on Linux: the install command for the distro, and our fix', () => {
+    const ubuntu = { id: 'ubuntu', like: ['debian'], name: 'Ubuntu 26.04.1 LTS' }
+    const p = preStartProblems({ installed: true, worldExists: true, newWorldPending: false, clash: null, needsIcu: ubuntu })
+    expect(p.map(x => x.id)).toEqual([PROBLEM.needsIcu])
+    expect(p[0].command).toBe('sudo apt install libicu-dev')
+    expect(p[0].fix?.label).toMatch(/our fix/)
+    expect(icuCommand({ id: 'fedora', like: [] })).toBe('sudo dnf install libicu')
+    expect(icuCommand({ id: 'cachyos', like: ['arch'] })).toBe('sudo pacman -S icu')
+    const other = preStartProblems({ installed: true, worldExists: true, newWorldPending: false, clash: null, needsIcu: { id: 'steamos', like: ['arch'] } })
+    expect(other[0].command).toBeUndefined()
+    expect(other[0].message).toMatch(/usually called icu or libicu/)
   })
   it('a 1.4.5+ world on the tModLoader server', () => {
     const p = preStartProblems({ installed: true, worldExists: true, newWorldPending: false, worldVersion: 329, serverWorldVersion: 279, clash: null })

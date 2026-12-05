@@ -5,7 +5,7 @@
 // "kick", "exit"). Stopped with "exit", which saves first; the core kills it only after a
 // timeout. Not detachable: the console is the only way to talk to it.
 
-import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync } from 'fs'
+import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import type { CoreContext, LaunchSpec, PlayerInfo, PreStartProblem, ServerEvent, ServerProfileBase, ServerState, SupervisedServer } from '../../../shared/games/types'
 import { buildLaunch } from '../shared/launch'
@@ -16,6 +16,7 @@ import { planAutocreate, SIZE_CODE } from '../shared/worldGen'
 import { readWorldHeader, type WorldHeader } from '../shared/worldFile'
 import { initialServerConfig, MANAGED_KEYS, readServerConfig, upnpOn } from '../shared/configSchema'
 import { WORLD_VERSION, type ServerPlatform } from '../shared/constants'
+import { parseOsRelease } from '../../../shared/platform'
 import { getServer, listServers, patchServer } from './store'
 import { logFileOf } from './paths'
 import { installState } from './install'
@@ -83,6 +84,7 @@ export function launchFor(ctx: CoreContext, s: StoredServer): LaunchSpec {
     ...(plan ? { autocreate: { size: plan.autocreate || SIZE_CODE.small, name: plan.worldName, seed: plan.seed } } : {}),
     ...(s.variant === 'tmodloader' ? { workshopDir: l.workshopDir } : {}),
     ...(s.portable && platform === 'win32' ? { portable: true } : {}),
+    ...(s.noIcu && platform === 'linux' ? { noIcu: true } : {}),
     ...(s.stdinEncoding ? { stdinEncoding: s.stdinEncoding } : {}),
     upnp: upnpOn(values),
     language: 'en-US',
@@ -97,6 +99,25 @@ export function hasXna(env: NodeJS.ProcessEnv = process.env): boolean {
   const win = env.WINDIR || env.windir || env.SystemRoot || 'C:\\Windows'
   return ['GAC_32', 'GAC_MSIL'].some(g => existsSync(join(win, 'Microsoft.NET', 'assembly', g, 'Microsoft.Xna.Framework')))
 }
+
+// Linux: .NET (tModLoader) stops at once without ICU (seen on a minimal Ubuntu: "Couldn't
+// find a valid ICU package"). It loads libicuuc.so.<version> from the system's library
+// folders. Only said to be missing when those folders were readable (libc is there) and no
+// ICU is in them, so an unusual layout (NixOS) never blocks a start
+const LIB_DIRS = ['/usr/lib/x86_64-linux-gnu', '/lib/x86_64-linux-gnu', '/usr/lib64', '/lib64', '/usr/lib', '/lib', '/usr/local/lib']
+export function hasIcu(env: NodeJS.ProcessEnv = process.env, list: (dir: string) => string[] = d => { try { return readdirSync(d) } catch { return [] } }): boolean {
+  if (/^(1|true)$/i.test(env.DOTNET_SYSTEM_GLOBALIZATION_INVARIANT || '')) return true
+  const dirs = [...(env.LD_LIBRARY_PATH || '').split(':').filter(d => d.startsWith('/')), ...LIB_DIRS]
+  let sawLibc = false
+  for (const d of dirs) {
+    const names = list(d)
+    if (names.some(n => /^libicuuc\.so\.\d+/.test(n))) return true
+    if (names.includes('libc.so.6')) sawLibc = true
+  }
+  return !sawLibc
+}
+
+function distro() { try { return parseOsRelease(readFileSync('/etc/os-release', 'utf-8')) } catch { return parseOsRelease('') } }
 
 export function checksFor(ctx: CoreContext, s: StoredServer, isRunning: (id: string) => boolean): PreStartProblem[] {
   if (ctx.os === 'darwin') return [{ id: PROBLEM.notInstalled, level: 'error', title: 'Not on this system', message: 'Terraria servers run on Windows and Linux here.' }]
@@ -114,6 +135,7 @@ export function checksFor(ctx: CoreContext, s: StoredServer, isRunning: (id: str
     ...(s.variant === 'tmodloader' ? { serverWorldVersion: WORLD_VERSION.tml144 } : {}),
     clash: portClash(s, others),
     needsXna: platform === 'win32' && s.variant === 'vanilla' && !s.portable && inst.installed && !hasXna(),
+    ...(platform === 'linux' && s.variant === 'tmodloader' && !s.noIcu && inst.installed && !icuCheck() ? { needsIcu: distro() } : {}),
   })
 }
 
@@ -190,6 +212,10 @@ export function terrariaServer(isRunning: (id: string) => boolean, ctxOf: () => 
     preStart: {
       check: async (p, ctx) => checksFor(ctx, getServer(ctx, p.id), isRunning),
       fix: async (p, problemId, ctx) => {
+        if (problemId === PROBLEM.needsIcu) {
+          patchServer(ctx, p.id, { noIcu: true })
+          return { success: true, undo: { problemId, label: 'Run with ICU again', data: {} } }
+        }
         if (problemId !== PROBLEM.needsXna) return { success: false, message: "There's no one-click fix for that." }
         const s = getServer(ctx, p.id)
         const portable = layoutOf('win32', s).programDir
@@ -197,7 +223,7 @@ export function terrariaServer(isRunning: (id: string) => boolean, ctxOf: () => 
         patchServer(ctx, s.id, { portable: true })
         return { success: true, undo: { problemId, label: 'Use the normal Windows server again', data: {} } }
       },
-      undo: async (p, _u, ctx) => { patchServer(ctx, p.id, { portable: undefined }); return { success: true } },
+      undo: async (p, u, ctx) => { patchServer(ctx, p.id, u.problemId === PROBLEM.needsIcu ? { noIcu: undefined } : { portable: undefined }); return { success: true } },
     },
     beforeStart: async (p, ctx) => {
       const s = getServer(ctx, p.id)
@@ -256,6 +282,10 @@ export async function maybeSnapshot(ctx: CoreContext, id: string, now = Date.now
     ctx.log.warn(`Automatic snapshot failed: ${e instanceof Error ? e.message : e}`)
   }
 }
+
+// the ICU check the pre-start checks use (tests swap it)
+let icuCheck: () => boolean = () => hasIcu()
+export function setIcuCheck(f: (() => boolean) | null) { icuCheck = f || (() => hasIcu()) }
 
 // for tests
 export const _internals = { trackers, playedSince, lastSnap }

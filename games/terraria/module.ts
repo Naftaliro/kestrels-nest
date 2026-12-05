@@ -52,6 +52,15 @@ export const terrariaGame: GameDescriptor = {
     status: 'experimental',
     changes: ['Starts portable\\TerrariaServer.exe (from the official download) instead of TerrariaServer.exe, with -nogns (the older networking: players join by IP as usual; Steam and crossplay joining are not available)'],
     undo: 'Turning it off starts the normal Windows server again. Nothing else is changed.',
+  }, {
+    id: 'no-icu',
+    capability: 'server',
+    platforms: ['linux'],
+    title: 'Run modded servers without the ICU library',
+    explanation: "tModLoader runs on .NET, which stops right away on a Linux system without ICU (libicu), a common library some minimal systems leave out. Installing ICU is the normal way. Our fix starts tModLoader in .NET's invariant mode instead, which doesn't need it.",
+    status: 'tested',
+    changes: ['Starts modded servers with DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 and DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY=0 (dates and numbers in the server\'s own messages use one neutral format; the game works the same)'],
+    undo: 'Turning it off starts modded servers the normal way again (they need ICU then). Nothing else is changed.',
   }],
   roadmap: {
     launch: 'Start Terraria or tModLoader and join your friends.',

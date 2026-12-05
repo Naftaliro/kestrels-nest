@@ -38,6 +38,8 @@ export interface StoredServer {
   newWorld?: NewWorldOptions & { seedCode?: string }
   /** Windows vanilla: run the portable build (our fix for PCs without XNA) */
   portable?: boolean
+  /** tModLoader on Linux without the ICU library: .NET's invariant mode (our fix) */
+  noIcu?: boolean
   /** tModLoader on Linux: the console encoding that worked (see docs/TERRARIA.md) */
   stdinEncoding?: 'utf8' | 'utf16le'
   /** tModLoader: stay on this release instead of the newest ("v2026.10.3.1") */
@@ -84,6 +86,7 @@ export function normalizeServer(raw: Partial<StoredServer> & { id: string }): St
       },
     } : {}),
     ...(r.portable === true ? { portable: true } : {}),
+    ...(r.noIcu === true ? { noIcu: true } : {}),
     ...(r.stdinEncoding === 'utf8' || r.stdinEncoding === 'utf16le' ? { stdinEncoding: r.stdinEncoding } : {}),
     ...(typeof r.pinnedVersion === 'string' && /^v\d{4}\.\d{1,2}\.\d{1,3}\.\d{1,3}$/.test(r.pinnedVersion) ? { pinnedVersion: r.pinnedVersion } : {}),
     extraArgs: Array.isArray(r.extraArgs) ? r.extraArgs.filter((a): a is string => typeof a === 'string' && !!a.trim() && !/["\r\n\0]/.test(a)).slice(0, 20) : [],

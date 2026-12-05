@@ -2,6 +2,7 @@
 // there is one. Pure: the main side gathers the facts.
 
 import type { PreStartProblem } from '../../../shared/games/types'
+import { distroFamily, type DistroInfo } from '../../../shared/platform'
 import { versionLabel } from './worldFile'
 
 export const PROBLEM = {
@@ -10,6 +11,7 @@ export const PROBLEM = {
   worldTooNew: 'world-too-new',
   portClash: 'port-clash',
   needsXna: 'needs-xna',
+  needsIcu: 'needs-icu',
 } as const
 
 export interface PreStartFacts {
@@ -24,6 +26,18 @@ export interface PreStartFacts {
   clash: string | null
   /** Windows vanilla: XNA isn't installed and the portable build isn't on */
   needsXna?: boolean
+  /** Linux tModLoader: the system has no ICU library and our fix isn't on (with the distro, for the command) */
+  needsIcu?: DistroInfo
+}
+
+/** The install command for ICU on this distro (none where there's no simple one). */
+export function icuCommand(d: DistroInfo): string | undefined {
+  switch (distroFamily(d)) {
+    case 'debian': return 'sudo apt install libicu-dev'
+    case 'fedora': return 'sudo dnf install libicu'
+    case 'arch': return 'sudo pacman -S icu'
+    default: return undefined
+  }
 }
 
 export function preStartProblems(f: PreStartFacts): PreStartProblem[] {
@@ -49,6 +63,19 @@ export function preStartProblems(f: PreStartFacts): PreStartProblem[] {
         label: 'Use the portable server (our fix)',
         explain: 'Runs the server build Re-Logic ships for Linux, which doesn\'t need XNA, on Windows. It comes in the same official download. Experimental: it uses the older networking (players still join by IP), and Steam/crossplay joining isn\'t available.',
         undoExplain: 'Goes back to the normal Windows server.',
+      },
+    })
+  }
+  if (f.needsIcu) {
+    const command = icuCommand(f.needsIcu)
+    out.push({
+      id: PROBLEM.needsIcu, level: 'error', title: 'This computer is missing the ICU library',
+      message: `tModLoader runs on .NET, which stops right away without ICU (libicu, a common system library). ${command ? 'Run this in a terminal, then start again, or use our fix:' : "Install it with your distro's package manager (it's usually called icu or libicu), or use our fix."}`,
+      ...(command ? { command } : {}),
+      fix: {
+        label: 'Run without ICU (our fix)',
+        explain: "Starts tModLoader with .NET's invariant mode (DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1, with any language name allowed), which needs no ICU. The game and the server work the same; dates and numbers in the server's own messages use one neutral format, and a mod that depends on the system's language settings could act differently.",
+        undoExplain: 'Starts tModLoader the normal way again (it needs ICU then).',
       },
     })
   }

@@ -42,6 +42,7 @@ export interface ServerView {
   worldFile: string
   newWorld: (NewWorldOptions & { seedCode?: string }) | null
   portable: boolean
+  noIcu?: boolean
   pinnedVersion: string | null
   extraArgs: string[]
   snapshots: { everyMinutes: number; keepLast: number; dailyDays: number }

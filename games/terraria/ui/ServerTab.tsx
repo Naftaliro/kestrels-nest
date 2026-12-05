@@ -81,7 +81,7 @@ function ServerPage({ s }: { s: ServerView }) {
     <div className="space-y-4">
       <Card tone={status.tone === 'neutral' ? 'neutral' : status.tone === 'accent' ? 'accent' : status.tone}>
         <CardHeader level={2} icon={<Server size={20} />} title={s.name}
-          subtitle={<>{VARIANT_LABEL[s.variant]}{s.version ? ` ${s.version}` : ''} · Port <b className="text-hub-text">{s.port}</b> · up to {s.players} players{s.portable ? ' · portable build (our fix)' : ''}</>}
+          subtitle={<>{VARIANT_LABEL[s.variant]}{s.version ? ` ${s.version}` : ''} · Port <b className="text-hub-text">{s.port}</b> · up to {s.players} players{s.portable ? ' · portable build (our fix)' : ''}{s.noIcu ? ' · without ICU (our fix)' : ''}</>}
           actions={<Badge tone={status.tone} dot pulse={status.pulse}>{status.label}</Badge>} />
         <p className="text-sm text-hub-subtext">{status.detail}</p>
         <ol className="flex gap-4 mt-3 flex-wrap" aria-label="Progress">
