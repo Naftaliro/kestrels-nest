@@ -113,7 +113,7 @@ export default function SavesTab({ nav }: GameTabProps) {
                       <li key={sn.id} className="py-2 flex items-center gap-2 flex-wrap text-sm">
                         <div className="flex-1 min-w-0">
                           <p className="text-hub-text">{new Date(sn.created).toLocaleString()} {sn.name && <span className="text-hub-subtext">· {sn.name}</span>}</p>
-                          <p className="text-xs text-hub-muted">{sn.reason || 'snapshot'} · {humanBytes(sn.bytes)}</p>
+                          <p className="text-xs text-hub-muted">{sn.reason || 'backup'} · {humanBytes(sn.bytes)}</p>
                         </div>
                         <Button size="sm" icon={<RotateCcw size={14} />} disabled={view.likelyOpen === slot.slot || !!busy} onClick={() => setPending({ kind: 'snapshot', snap: sn, slot: slot.slot })}>Restore</Button>
                         <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} aria-label="Delete backup" onClick={() => remove(sn)} />
