@@ -6,7 +6,7 @@ import {
   coopBundle, describeInvite, fromB64Url, inviteCode, inviteFromBundle, inviteFromCode, isCoopBundle, parseAddress, toB64Url, validHost,
   type CoopInvite,
 } from './invite'
-import { cleanCatalog, cleanChat, cleanName, cleanSeq, isHarmful, mayUse, RateLimit, type PowerInfo } from './rules'
+import { activityWords, cleanCatalog, cleanChat, cleanName, cleanSeq, isHarmful, mayUse, RateLimit, type PowerInfo } from './rules'
 import { listenPlan, localAddresses, type Ifaces } from './reach'
 
 const key = () => { const k = new Uint8Array(32); globalThis.crypto.getRandomValues(k); return k }
@@ -169,6 +169,12 @@ describe('what a guest may do', () => {
     expect(cleanChat(42)).toBe('')
     expect(cleanSeq(7)).toBe(7)
     for (const bad of [-1, 1.5, 2 ** 40, '7', { a: 1 }, null]) expect(cleanSeq(bad)).toBe(0)
+  })
+
+  it('activity lines read the same on the host and guest screens', () => {
+    expect(activityWords({ text: 'Rain' })).toBe('used Rain')
+    expect(activityWords({ text: 'paused the world', pause: true })).toBe('paused the world')
+    expect(activityWords({ text: 'anything a host sent', pause: false })).toBe('resumed the world')
   })
 
   it('a host\'s power list is cut down to what the screens use', () => {

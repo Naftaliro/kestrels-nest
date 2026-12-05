@@ -10,8 +10,8 @@ export const SEVENDAYS_SERVER_TEMPLATE: SteamServerTemplate = {
   label: 'the 7 Days to Die server',
   platforms: ['win32', 'linux'],
   requiredFiles: SERVER_REQUIRED_FILES,
-  // measured: 17.9 GB on Windows (V3.4.0, build 26310339)
-  downloadGb: 18,
+  // measured (V3.4.0, build 26310339): 17.9 GB on Windows, about 17 GB on Linux
+  downloadGb: { win32: 18, linux: 18 },
   ports: [
     { port: DEFAULT_PORTS.game, protocol: 'tcp', purpose: 'Players join on this port (TCP and UDP)', public: true },
     { port: DEFAULT_PORTS.game, protocol: 'udp', purpose: 'Players join on this port (TCP and UDP)', public: true },

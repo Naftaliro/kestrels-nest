@@ -266,7 +266,29 @@ Still for the user's Linux PC (CachyOS): the client (`~/.klei/DoNotStarveTogethe
 detection), joining from the game, and the keyring for secrets. Steps: install the game in Steam,
 open Kestrel's Nest (Library shows it native, no Proton); start a "home network" server and find
 it under Browse Games with the LAN filter; check that `pacman -Q libcurl-gnutls` is installed
-(the server needs it).
+(the server needs it; the app now checks it before a start, see below).
+
+### Missing libcurl-gnutls: checked before the start (branch `small-fixes`)
+Without `libcurl-gnutls.so.4` the server exits at once ("error while loading shared libraries").
+The server needs the `CURL_GNUTLS_3` symbol version (`readelf -V` on the real binary), so the
+plain `libcurl.so.4` of an OpenSSL build (Fedora's) can't stand in for it. On Linux the
+pre-start checks run `ldd` on `bin64/dontstarve_dedicated_server_nullrenderer_x64` with
+`LD_LIBRARY_PATH=bin64/lib64` (`main/linuxLibs.ts`) and, when something is "not found", block the
+start with "A library the server needs is missing" and the command for the distro
+(`shared/linuxLibs.ts`, `/etc/os-release` through the core's `distroFamily`), shown with a Copy
+button (`PreStartProblem.command`, new, optional):
+- Debian/Ubuntu: `sudo apt install libcurl3-gnutls` (on Ubuntu 24.04+ apt picks
+  `libcurl3t64-gnutls` for that name: checked with `apt-get install -s` on 26.04).
+- Arch, CachyOS and other Arch-based: `sudo pacman -S libcurl-gnutls`.
+- Fedora: no official package; the message says so and points to community builds (COPR) without
+  a command, since we haven't checked one.
+- Others: the file name and the usual package names.
+Other missing libraries get a plain list. When `ldd` can't run, nothing is reported.
+Tests: `main/__tests__/linuxLibs.test.ts` (fake ldd output shaped like the real one, each distro).
+Dev seam (only with `VITE_DEV_SERVER_URL`, i.e. `npm run dev`): `KN_DST_FAKE_LDD=<file>` and
+`KN_DST_FAKE_OS_RELEASE=<file>` run the check on Windows. Screenshots (CachyOS, Windows dev run,
+no renderer errors): `C:\KNTest\smallfixes\shots\01-dst-libs-card.png`, `02-dst-start-refused.png`.
+Not yet seen on a real Linux PC without the library.
 
 ## 12. Decisions for the user
 

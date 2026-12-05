@@ -45,6 +45,8 @@ used here to check the Linux file layout.
   The first SteamCMD run self-updated and exited with code 7; running it again worked.
   Core should retry once on exit 7.
 - Linux depot: 2.19 GB (`SizeOnDisk 2187879577`), "Success! App '896660' fully installed." **[verified]**.
+  Windows depot: 2.11 GB (`SizeOnDisk 2112876241`, same build). The template said "about 1 GB"
+  until 2026-12-04; it says about 2 GB on both now.
   Files: `valheim_server.x86_64`, `UnityPlayer.so`, `steamclient.so`, `linux64/steamclient.so`,
   `linux64/libsteamwebrtc.so`, `libdecor-0.so.0`, `libdecor-cairo.so`, `start_server.sh`,
   `start_server_xterm.sh`, `docker_start_server.sh`, `docker/Dockerfile`, `valheim_server_Data/`.

@@ -15,8 +15,8 @@ export const PALWORLD_SERVER_TEMPLATE: SteamServerTemplate = {
   label: 'the Palworld server',
   platforms: ['win32', 'linux'],
   requiredFiles: SERVER_REQUIRED_FILES,
-  // measured: 5.5 GB on Windows, 4.6 GB on Linux (v1.0.5)
-  downloadGb: 6,
+  // measured: 5.5 GB on Windows, 4.6 GB on Linux (v1.0.5, build 25247047)
+  downloadGb: { win32: 6, linux: 5 },
   ports: [
     { port: DEFAULT_PORTS.game, protocol: 'udp', purpose: 'Players join on this port', public: true },
     { port: DEFAULT_PORTS.query, protocol: 'udp', purpose: 'Steam server list (community servers only)', public: true },

@@ -13,6 +13,8 @@ import { useVh, stateOf } from './store'
 import { serverStatus, milestones, players, ago } from './logic'
 import type { ServerView } from './types'
 import CreateServerDialog from './CreateServerDialog'
+import { downloadGbFor } from '../../../shared/steam/serverTemplate'
+import { VALHEIM_SERVER_TEMPLATE } from '../shared/serverTemplate'
 import { ServerListingCard } from '../../../core/ui/game/ServerListing'
 import type { ServerVisibility } from '../../../shared/games/types'
 import { valheimGame } from '../module'
@@ -138,7 +140,7 @@ function InstallServer({ s }: { s: ServerView }) {
   const { installing, installLines } = useVh()
   return (
     <div className="mt-4 rounded-lg border border-hub-border p-4 space-y-3">
-      <p className="text-sm text-hub-text">The Valheim server isn't on this computer yet. It's free, about 1 GB, and comes from Steam (no Steam login needed).</p>
+      <p className="text-sm text-hub-text">The Valheim server isn't on this computer yet. It's free, about {downloadGbFor(VALHEIM_SERVER_TEMPLATE, hub().platform.os)} GB, and comes from Steam (no Steam login needed).</p>
       <Button variant="primary" icon={<Download size={16} />} loading={installing} onClick={() => installNow(s.installDir)}>Install the server</Button>
       {installLines.length > 0 && <p className="text-sm text-hub-subtext" aria-live="polite">{installLines[installLines.length - 1]}</p>}
       <Details label="Where it goes"><p className="text-sm text-hub-subtext break-all">{s.installDir}</p></Details>

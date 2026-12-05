@@ -12,13 +12,13 @@ import {
   sharedSecret, PROTOCOL, type Keys, type Transcript,
   KIND_JSON, KIND_ZJSON, type MapLayer,
 } from './wire'
-import { CoopHost } from './host'
+import { CoopHost, type ChatLine } from './host'
 import { CoopGuest } from './guest'
 import { bridgeFile, readBridgeInfo } from './bridge'
 import { fakeGame, mapUpdate } from './fakeGame'
 import { cleanCoopSettings } from './settings'
 import { inviteCode, inviteFromCode, type CoopInvite } from '../../shared/coop/invite'
-import { LIMITS } from '../../shared/coop/rules'
+import { activityWords, LIMITS } from '../../shared/coop/rules'
 import { isRouterUrl } from '../../../../core/main/net/upnp'
 
 const until = async (fn: () => boolean, ms = 4000) => {
@@ -341,6 +341,30 @@ describe('what a guest can send', () => {
     await sleep(50)
     ch.send(KIND_JSON, Buffer.from(JSON.stringify({ t: 'pause', on: true })))
     await until(() => game.got.some(m => m.t === 'pause'))
+  })
+
+  it("a guest's pause and resume show in the app's chat, host and guests (the game's feed has its own line)", async () => {
+    const { host, game, invite, g } = await joined()
+    const other = new CoopGuest()
+    cleanups.push(() => other.leave())
+    expect((await other.join(invite, 'Bo')).state).toBe('joined')
+    const hostLines: ChatLine[] = [], otherLines: ChatLine[] = [], ownLines: ChatLine[] = []
+    host.on('chat', l => hostLines.push(l))
+    other.on('chat', l => otherLines.push(l))
+    g.on('chat', l => ownLines.push(l))
+    host.setLevel(host.getStatus().guests.find(r => r.name === 'Mallory')!.id, 'all')
+    await sleep(50)
+    g.pause(true)
+    await until(() => otherLines.some(l => l.pause === true) && ownLines.some(l => l.pause === true))
+    g.pause(false)
+    await until(() => hostLines.some(l => l.pause === false) && otherLines.some(l => l.pause === false))
+    const paused = hostLines.find(l => l.pause === true)!
+    expect(paused).toMatchObject({ from: 'Mallory', activity: true, text: 'paused the world' })
+    expect(otherLines.find(l => l.pause === false)).toMatchObject({ from: 'Mallory', activity: true, text: 'resumed the world' })
+    expect(activityWords(paused)).toBe('paused the world')
+    expect(game.got.filter(m => m.t === 'pause').map(m => m.on)).toEqual([true, false])
+    // not echoed into the game's feed a second time
+    expect(game.got.some(m => m.t === 'log' && /paused|resumed/.test(String(m.text)))).toBe(false)
   })
 
   it('asking for the whole world again is limited', async () => {

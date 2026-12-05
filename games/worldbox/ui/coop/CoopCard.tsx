@@ -14,7 +14,7 @@ import { BRAND } from '../../../../shared/brand'
 import { Badge, Button, Card, CardHeader, Details, ErrorPanel, Field, Segmented, Tabs, inputClass, toast } from '../../../../core/ui/ds'
 import { OurFixBadge } from '../../../../core/ui/components/OurFix'
 import { CopyRow, LinkRows } from '../../../../core/ui/game/ShareDialog'
-import { LEVELS, type GuestLevel, type PowerInfo } from '../../shared/coop/rules'
+import { LEVELS, activityWords, type GuestLevel, type PowerInfo } from '../../shared/coop/rules'
 import type { Reach } from '../../shared/coop/reach'
 import type { InviteAddr } from '../../shared/coop/invite'
 import type { HostStatus, ChatLine, InternetMode } from '../../main/coop/host'
@@ -461,7 +461,7 @@ function ChatBox({ lines, onSend, disabled, placeholder }: { lines: Line[]; onSe
         {lines.map((l, i) => (
           <div key={i} className={l.system || l.activity ? 'text-hub-subtext' : 'text-hub-text'}>
             {l.from && <span className="font-semibold" style={{ color: l.color }}>{l.from}{l.activity ? '' : ':'} </span>}
-            {l.activity ? <span>used {l.text}</span> : l.text}
+            {l.activity ? <span>{activityWords(l)}</span> : l.text}
           </div>
         ))}
         <div ref={end} />

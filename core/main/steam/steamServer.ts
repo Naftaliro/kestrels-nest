@@ -5,7 +5,7 @@
 
 import { existsSync, readFileSync, statfsSync, mkdirSync } from 'fs'
 import { dirname } from 'path'
-import { checkServerInstall, installOutcome, spaceProblem, type InstallCheck, type ServerOs, type SteamServerTemplate } from '../../../shared/steam/serverTemplate'
+import { checkServerInstall, downloadGbFor, installOutcome, spaceProblem, type InstallCheck, type ServerOs, type SteamServerTemplate } from '../../../shared/steam/serverTemplate'
 import { ensureSteamCmd, installAppWith, runSteamCmd, exclusive, steamProgress, type SteamCmdRun } from './steamcmd'
 
 export interface SteamServerDeps {
@@ -53,13 +53,13 @@ export async function installSteamServer(t: SteamServerTemplate, os: ServerOs, d
   const say = o.onLine || (() => undefined)
   if (!t.platforms.includes(os)) return { success: false, message: `${t.label.replace(/^./, c => c.toUpperCase())} doesn't run on this system.` }
   const before = serverInstallState(t, os, dir, deps)
-  const space = spaceProblem(t, deps.freeBytes(dir), before.ok)
+  const space = spaceProblem(t, os, deps.freeBytes(dir), before.ok)
   if (space) return { success: false, message: space }
   try {
     deps.mkdir(dir)
     say('Getting the download tool ready...')
     const exe = await deps.steamcmd()
-    say(before.ok ? `Checking ${t.label} for updates...` : `Downloading ${t.label} (about ${t.downloadGb} GB the first time)...`)
+    say(before.ok ? `Checking ${t.label} for updates...` : `Downloading ${t.label} (about ${downloadGbFor(t, os)} GB the first time)...`)
     const lines: string[] = []
     const r = await exclusive(() => installAppWith(deps.run(exe), t.appId, dir, l => { lines.push(l); say(steamProgress(l, t.label.replace(/^the /, '').replace(/^./, c => c.toUpperCase()))) }, { validate: o.validate ?? !before.ok, ...(o.branchArgs?.length ? { branchArgs: o.branchArgs } : {}) }))
     if (!r.success) return { success: false, message: installOutcome(t, r.code, lines).message, ...(before.buildId ? { previousBuildId: before.buildId } : {}) }

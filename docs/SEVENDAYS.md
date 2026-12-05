@@ -53,7 +53,8 @@ Legend: **[verified]** = seen on the real V3.4.0 server or in its shipped files 
 ## 2. Install (SteamCMD) **[verified]**
 
 - `steamcmd +force_install_dir <dir> +login anonymous +app_update 294420 [validate] +quit` (the
-  core's `installSteamServer`). Windows install: **17.9 GB on disk**. Download ~18 GB.
+  core's `installSteamServer`). Windows install: **17.9 GB on disk**. Download ~18 GB. Linux: about
+  17 GB (section 11), so the template keeps "about 18 GB" on both.
 - Branches (`app_info_print 294420`, 2026-12-04): `public` = V3.4.0 (build 26310339),
   `latest_experimental` (27073400), `v3.3.0`, `v3.2.0`, `v2.6`, `v1.4`, `alpha21.2`, `alpha20.7` and
   older alphas. Players need the same version as the server. The app passes a branch as

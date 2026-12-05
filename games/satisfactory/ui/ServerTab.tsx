@@ -14,6 +14,11 @@ import { useSf, stateOf, installServer } from './store'
 import { serverStatus, milestones, players, worldLine } from './logic'
 import type { PreStartProblem, ServerView } from './types'
 import CreateServerDialog from './CreateServerDialog'
+import { downloadGbFor } from '../../../shared/steam/serverTemplate'
+import { SATISFACTORY_SERVER_TEMPLATE } from '../shared/serverTemplate'
+
+// the Windows server is about 16 GB, the Linux one about 3
+const serverGb = () => downloadGbFor(SATISFACTORY_SERVER_TEMPLATE, hub().platform.os)
 
 export default function ServerTab(_props: GameTabProps) {
   const { servers, loaded, selected, select, openCreate, states } = useSf()
@@ -22,7 +27,7 @@ export default function ServerTab(_props: GameTabProps) {
     return (
       <div className="p-6 max-w-5xl mx-auto">
         <EmptyState icon={<Server size={28} />} title="No Satisfactory server yet"
-          body="Host your own factory for friends. The app downloads the free Satisfactory server (about 16 GB), sets it up and makes your world (no Server Manager steps), saves it safely when it stops, and tells you when friends can join."
+          body={`Host your own factory for friends. The app downloads the free Satisfactory server (about ${serverGb()} GB), sets it up and makes your world (no Server Manager steps), saves it safely when it stops, and tells you when friends can join.`}
           action={{ label: 'Create a server', onClick: openCreate, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
         <CreateServerDialog />
       </div>
@@ -91,7 +96,7 @@ function ServerPage({ s }: { s: ServerView }) {
         {s.live?.phase === 'problem' && <LiveProblem s={s} />}
         {!s.installed && !on && (
           <div className="mt-4 rounded-lg border border-hub-border p-4 space-y-3">
-            <p className="text-sm text-hub-text">The Satisfactory server isn't on this computer yet. It's free, about 16 GB, and comes from Steam (no Steam login needed).</p>
+            <p className="text-sm text-hub-text">The Satisfactory server isn't on this computer yet. It's free, about {serverGb()} GB, and comes from Steam (no Steam login needed).</p>
             <Button variant="primary" icon={<Download size={16} />} loading={installing === s.id} disabled={!!installing && installing !== s.id} onClick={() => installServer(s.id, toast)}>Install the server</Button>
             {installing === s.id && installLines.length > 0 && <p className="text-sm text-hub-subtext" aria-live="polite">{installLines[installLines.length - 1]}</p>}
             <Details label="Where it goes"><p className="text-sm text-hub-subtext break-all">{s.installDir}</p></Details>

@@ -16,6 +16,7 @@ import { serverStatus, milestones, players, ACCESS_CHOICES } from './logic'
 import type { Access, PreStartProblem, ServerView } from './types'
 import CreateServerDialog from './CreateServerDialog'
 import { ServerListingNote } from '../../../core/ui/game/ServerListing'
+import { CopyRow } from '../../../core/ui/game/ShareDialog'
 import { dstGame } from '../module'
 
 export default function ServerTab(_props: GameTabProps) {
@@ -161,6 +162,8 @@ function ChecksCard({ s }: { s: ServerView }) {
           <div key={p.id} data-level={p.level}>
             <p className="text-sm font-semibold text-hub-text flex items-center gap-2">{p.level === 'error' ? <XCircle size={16} className="text-hub-danger" aria-hidden /> : <AlertTriangle size={16} className="text-hub-warn" aria-hidden />}{p.title}</p>
             <p className="text-sm text-hub-subtext mt-1">{p.message}</p>
+            {p.command && <div className="mt-2"><CopyRow label="Command" value={p.command} /></div>}
+            {p.details?.length ? <ul className="text-sm text-hub-subtext list-disc pl-5 mt-1">{p.details.map(d => <li key={d}>{d}</li>)}</ul> : null}
           </div>
         ))}
       </div>

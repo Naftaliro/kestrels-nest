@@ -15,8 +15,8 @@ export const SATISFACTORY_SERVER_TEMPLATE: SteamServerTemplate = {
   label: 'the Satisfactory server',
   platforms: ['win32', 'linux'],
   requiredFiles: SERVER_REQUIRED_FILES,
-  // measured: 15.6 GB on Windows (build 27064768, game 1.2.5.2)
-  downloadGb: 16,
+  // measured (build 27064768, game 1.2.5.2): 15.6 GB on Windows, 2.8 GB on Linux (WSL2 Ubuntu)
+  downloadGb: { win32: 16, linux: 3 },
   ports: serverPorts({ port: DEFAULT_PORTS.game, reliablePort: DEFAULT_PORTS.reliable }),
   // the app saves through the API first, then asks it to shut down (about 5 s on a new world)
   stop: { method: 'admin-api', stopTimeoutMs: 90_000 },
