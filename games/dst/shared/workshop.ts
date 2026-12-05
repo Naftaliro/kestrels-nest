@@ -100,3 +100,11 @@ export function parseCollection(json: unknown, id: string): string[] | null {
     .filter(x => WORKSHOP_ID.test(x))
     .slice(0, 300)
 }
+
+// Which of SteamCMD's lines during a Workshop download are worth showing on the Server tab: the
+// item lines and real errors. Not SteamCMD's locale warning on Linux ("WARNING: setlocale(...)
+// failed, using locale: 'C'"), which says "failed" but changes nothing for the download
+export function steamcmdNote(line: string): string | null {
+  if (/setlocale/i.test(line)) return null
+  return /Downloading item|Success\. Downloaded item|ERROR|Failed/i.test(line) ? line : null
+}

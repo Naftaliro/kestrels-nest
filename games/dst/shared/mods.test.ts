@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readModInfo, choiceIndex } from './modinfo'
 import { readModOverrides, writeModOverrides, readModsSetup, writeModsSetup, modKeyOf, workshopIdOfKey } from './modFiles'
-import { parseWorkshopRefs, parseDetails, parseCollection, detailsBody, sideFromTags } from './workshop'
+import { parseWorkshopRefs, parseDetails, parseCollection, detailsBody, sideFromTags, steamcmdNote } from './workshop'
 import { readLua } from './luaData'
 
 // written the way DST mods write theirs (not copied from any mod)
@@ -205,5 +205,14 @@ describe('Workshop links and Steam answers', () => {
     expect(sideFromTags(['all_clients_require_mod'])).toBe('all')
     expect(sideFromTags(['server_only_mod'])).toBe('server')
     expect(sideFromTags(['utility'])).toBeUndefined()
+  })
+})
+
+describe('SteamCMD lines on the Server tab', () => {
+  it('shows item lines and errors, not the Linux locale warning', () => {
+    expect(steamcmdNote("WARNING: setlocale('en_US.UTF-8') failed, using locale: 'C'. International characters may not work.")).toBeNull()
+    expect(steamcmdNote('Downloading item 356930882 ...')).toBe('Downloading item 356930882 ...')
+    expect(steamcmdNote('ERROR! Download item 1 failed (Access Denied).')).toBe('ERROR! Download item 1 failed (Access Denied).')
+    expect(steamcmdNote('Loading Steam API...OK')).toBeNull()
   })
 })
