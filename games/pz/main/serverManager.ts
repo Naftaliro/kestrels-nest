@@ -1212,11 +1212,8 @@ export function setupServerHandlers() {
   // pick up servers that were left running when the app was closed, then start the ones
   // set to start with the app
   setTimeout(() => { reattachRunning().catch(() => undefined).then(startWithApp) }, 3000)
-  // look up the latest server build in the background so the first Start doesn't wait on it
-  setTimeout(() => {
-    const dir = loadSettings().serverInstallPath
-    if (isServerInstalled(dir)) checkServerUpdate(dir).catch(() => undefined)
-  }, 8000)
+  // the background look-up of the latest server build is in index.ts onReady (hosts only, and
+  // only when SteamCMD is already there: starting the app never downloads it)
 }
 
 function emitConsoleOutput(profileId: string, line: string) {

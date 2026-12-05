@@ -30,6 +30,9 @@ export interface ProfileSummary {
   createdAt: string
   mods: number
   enabledMods: number
+  // mods the profile has on that aren't on this PC (a profile brought over from another app or
+  // PC); left out when the game can't tell
+  missingMods?: number
   // a working copy made by "find the broken mod" (hidden from the normal list)
   temporary?: boolean
 }

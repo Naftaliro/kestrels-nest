@@ -11,6 +11,8 @@ export interface ProfileRow {
   name: string
   mods: number
   enabledMods: number
+  // on in the profile but not on this PC (shared/mods/types.ts ProfileSummary)
+  missingMods?: number
   vanilla?: boolean
   lastGood?: { buildId?: string; at: string; reason: string }
 }

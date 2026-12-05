@@ -31,11 +31,15 @@ export default function AppSettings() {
     setMode(ok ? 'update' : 'install')
   })
 
-  useEffect(() => { refreshInstalled() }, [serverDir])
+  // wait for the saved settings: before they load, serverDir is only the default folder, which
+  // may be someone else's server
+  const loaded = settings != null
+  useEffect(() => { if (loaded) refreshInstalled() }, [serverDir, loaded])
   const refreshFirewall = () => pzApi.network.firewallStatus().then(setFirewall).catch(() => setFirewall(null))
   useEffect(() => { void refreshFirewall() }, [])
   const refreshUpdate = () => pzApi.steamcmd.checkUpdate(serverDir).then(setServerUpdate).catch(() => undefined)
-  useEffect(() => { void refreshUpdate() }, [serverDir, installed])
+  // asks Steam (through SteamCMD) only for a server that's installed
+  useEffect(() => { if (loaded && installed) void refreshUpdate() }, [serverDir, installed, loaded])
   // Steam's list of game versions, only once someone opens the advanced options
   useEffect(() => {
     if (!advanced || branches) return

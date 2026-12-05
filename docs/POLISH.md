@@ -108,5 +108,11 @@ Needs a running game or server (not looked at)
    and the effects at lines 34 and 37-38 run `checkInstalled` / `checkUpdate` with it at once. If
    the PZ page hasn't been opened since start, the store is empty, so Settings checks
    `C:\PZServer` and runs SteamCMD (seen at 10:53). Main is fixing this one.
+Fixed on main (2026-12-05): (1) the unguarded 8 s check in serverManager.ts is gone; the one in
+`games/pz/main/index.ts` onReady stays (hosts with setup done, and only when SteamCMD is already
+there, so starting the app never downloads it). Adopting an existing server folder at first run
+is kept on purpose (people coming from Knox Launcher). (2) Settings waits for PZ's settings and
+asks Steam only for a server that's installed. The WorldBox profile count: profiles now carry
+`missingMods` (on in the profile, not on this PC) and the card says "not on this PC yet".
 For the rest of the sweep, the profile's PZ `serverInstallPath` was set to a folder that doesn't
 exist, and the driver opened the PZ page before anything else. SteamCMD didn't run again.

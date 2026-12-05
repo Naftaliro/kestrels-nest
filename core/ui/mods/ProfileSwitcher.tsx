@@ -96,6 +96,7 @@ export default function ProfileSwitcher({ gameId, gameName, onChange, onEdit, su
               </span>
               <span className="block text-xs text-hub-subtext mt-1 ml-6">
                 {p.vanilla ? 'No mods: the game as it comes' : `${modsText(p.enabledMods)} on${p.mods > p.enabledMods ? `, ${p.mods - p.enabledMods} off` : ''}`}
+                {!p.vanilla && !!p.missingMods && <> · <span title="This profile came from another app or PC. Switching to it adds the ones the app can get (the WorldBox Suite); the rest you add from where they came from.">{p.missingMods === p.enabledMods ? 'not on this PC yet' : `${p.missingMods} not on this PC yet`}</span></>}
                 {p.lastGood && <> · <span title={p.lastGood.reason}>worked {whenText(p.lastGood.at)}</span></>}
               </span>
             </button>

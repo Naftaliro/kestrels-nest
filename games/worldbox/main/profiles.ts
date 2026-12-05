@@ -147,9 +147,17 @@ export function wbProfiles(d: WbProfileDeps) {
     load(ctx: CoreContext): Promise<Store>
     sync(ctx: CoreContext): Promise<void>
   } = {
-    list: async (ctx) => (await load(ctx)).profiles.map(p => ({
-      id: p.id, name: p.name, createdAt: p.createdAt, mods: p.mods.length, enabledMods: p.mods.filter(m => m.enabled).length, ...(p.temporary ? { temporary: true } : {}),
-    })),
+    list: async (ctx) => {
+      const installed = await d.installed().catch(() => null)
+      const have = installed ? new Set(installed.map(m => m.uid)) : null
+      return (await load(ctx)).profiles.map(p => {
+        const missing = have ? p.mods.filter(m => m.enabled && !have.has(m.id)).length : 0
+        return {
+          id: p.id, name: p.name, createdAt: p.createdAt, mods: p.mods.length, enabledMods: p.mods.filter(m => m.enabled).length,
+          ...(missing ? { missingMods: missing } : {}), ...(p.temporary ? { temporary: true } : {}),
+        }
+      })
+    },
     active: async (ctx) => (await load(ctx)).active,
     activate: async (id, ctx) => {
       const s = await syncFromGame(ctx, await load(ctx))

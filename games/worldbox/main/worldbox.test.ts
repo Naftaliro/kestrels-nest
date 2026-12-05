@@ -116,6 +116,7 @@ describe('mods and profiles', () => {
     const list = await p.list(t.ctx)
     expect(list).toHaveLength(1)
     expect(list[0]).toMatchObject({ name: 'My mods', mods: 3, enabledMods: 3 })
+    expect(list[0].missingMods).toBeUndefined()
     const mine = list[0].id
     await p.activate(null, t.ctx)
     expect((await installedMods(sc, t.ctx))!.some(m => m.enabled)).toBe(false)
@@ -127,6 +128,15 @@ describe('mods and profiles', () => {
     expect(mods.find(m => m.id === 'DEV_3HZ_WORLDBOX_LIVINGWORLD')?.enabled).toBe(false)
     const spec = await p.exportSpec(mine, t.ctx)
     expect(spec.mods.every(m => m.source === 'local')).toBe(true)
+    // a profile's mods that aren't on this PC (one brought over from another app) are counted
+    const gone = wbProfiles({
+      installed: async () => ((await installedMods(sc, t.ctx)) || []).filter(m => m.uid !== 'DEV_3HZ_WORLDBOX_CORESCALE'),
+      applyEnabled: async () => undefined,
+      installSuite: async () => ({ installed: [], failed: [] }),
+      suiteUids: async () => new Set(),
+      playerLog: async () => null,
+    })
+    expect((await gone.list(t.ctx)).find(x => x.id === mine)).toMatchObject({ missingMods: 1 })
   })
 })
 
