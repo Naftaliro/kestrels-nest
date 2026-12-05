@@ -3,12 +3,13 @@
 // one thing mods need there (our fix, or the launch option to paste yourself).
 
 import { useEffect, useState, useCallback } from 'react'
-import { Play, Link2, Copy, FolderSearch, Gamepad2, Terminal, Share2, Users } from 'lucide-react'
+import { Play, Link2, Copy, FolderSearch, Gamepad2, Terminal, Share2, Users, Download } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
 import { Button, Card, CardHeader, Details, ErrorPanel, toast } from '../ds'
 import { FixCard } from '../components/OurFix'
 import ProfileSwitcher from '../mods/ProfileSwitcher'
+import { openOnSteam } from '../library/LibraryHome'
 import { call, copyText, hub, HELP, type ProfileView } from './api'
 
 interface PlayInfo {
@@ -62,12 +63,16 @@ export default function ThunderstorePlayTab({ game, nav }: GameTabProps) {
             subtitle={info.install ? `Found ${game.name} on this computer${info.install.runtime === 'proton' ? ' (the Windows version, through Proton)' : ''}.` : `${game.name} wasn't found. If it's installed somewhere unusual, show where.`} />
           {prof ? <p className="text-sm text-hub-subtext">Play starts {game.name} with the mod profile <span className="text-hub-text font-medium">{prof.name}</span> ({prof.enabledMods} mod{prof.enabledMods === 1 ? '' : 's'} on).</p>
             : <p className="text-sm text-hub-subtext">Play starts the normal game, without mods. Pick a mod profile below to play with mods.</p>}
+          {/* not found: getting the game comes first (like the other games' Play tabs), then
+              showing where an unusual install is; a greyed-out Play leads nowhere */}
           <div className="flex gap-2 mt-4 flex-wrap">
-            <Button variant="primary" size="lg" icon={<Play size={18} />} spotlight={SPOTLIGHT.play} loading={busy} disabled={!info.install} onClick={play}>Play</Button>
+            {info.install
+              ? <Button variant="primary" size="lg" icon={<Play size={18} />} spotlight={SPOTLIGHT.play} loading={busy} onClick={play}>Play</Button>
+              : <Button variant="primary" size="lg" icon={<Download size={18} />} spotlight={SPOTLIGHT.play} onClick={() => openOnSteam(game)}>Get it on Steam</Button>}
+            {!info.install && <Button size="lg" icon={<FolderSearch size={18} />} onClick={pickFolder}>Show where {game.name} is</Button>}
             <Button size="lg" variant="ghost" icon={<Link2 size={18} />} spotlight={SPOTLIGHT.joinCode} onClick={() => nav.openJoin?.()}>I have a code</Button>
           </div>
           {err && <div className="mt-3"><ErrorPanel compact title="The game didn't start" body={err} /></div>}
-          {!info.install && <Button className="mt-3" icon={<FolderSearch size={16} />} onClick={pickFolder}>Show where {game.name} is</Button>}
           {info.install && <Details label="Wrong folder?"><p className="text-sm text-hub-subtext break-all">{info.install.gameDir}</p><Button size="sm" className="mt-2" icon={<FolderSearch size={14} />} onClick={pickFolder}>Pick another folder</Button></Details>}
         </Card>
 

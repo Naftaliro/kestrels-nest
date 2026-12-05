@@ -2,7 +2,7 @@
 // shared with a code (how to join, the mods to subscribe to first, the password copied).
 
 import { useCallback, useEffect, useState } from 'react'
-import { Play, Copy, Users, Link2, ExternalLink } from 'lucide-react'
+import { Play, Download, Copy, Users, Link2, ExternalLink } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
 import { Button, Card, CardHeader, EmptyState, toast } from '../../../core/ui/ds'
@@ -30,7 +30,7 @@ export default function PlayTab({ nav }: GameTabProps) {
       <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
         <Card>
           <CardHeader level={2} icon={<Play size={20} />} title="Play Don't Starve Together" subtitle={info.installed ? 'Starts through Steam.' : "Don't Starve Together isn't installed on this computer yet."} />
-          <Button variant="primary" size="lg" icon={<Play size={18} />} spotlight={SPOTLIGHT.play} onClick={play}>{info.installed ? 'Play' : 'Get it on Steam'}</Button>
+          <Button variant="primary" size="lg" icon={info.installed ? <Play size={18} /> : <Download size={18} />} spotlight={SPOTLIGHT.play} onClick={play}>{info.installed ? 'Play' : 'Get it on Steam'}</Button>
           <p className={HELP}>To join a server: Browse Games and search for its name (LAN for a home-network server). With an address, press ~ in the main menu and type c_connect("address", port).</p>
         </Card>
         <Card>

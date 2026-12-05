@@ -4,7 +4,7 @@
 // need (or need to turn off) to join. Installing those mods from here is planned.
 
 import { useCallback, useEffect, useState } from 'react'
-import { Play, Copy, Users, Link2, Puzzle, ExternalLink, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { Play, Download, Copy, Users, Link2, Puzzle, ExternalLink, CheckCircle2, AlertTriangle } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
 import { Badge, Button, Card, CardHeader, Details, EmptyState, toast } from '../../../core/ui/ds'
@@ -34,7 +34,7 @@ export default function PlayTab({ nav }: GameTabProps) {
       <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
         <Card>
           <CardHeader level={2} icon={<Play size={20} />} title="Play Satisfactory" subtitle={info.installed ? (info.proton ? 'Runs through Steam (Proton).' : 'Starts through Steam.') : "Satisfactory (Steam) isn't installed on this computer yet."} />
-          <Button variant="primary" size="lg" icon={<Play size={18} />} spotlight={SPOTLIGHT.play} onClick={play}>{info.installed ? 'Play' : 'Get it on Steam'}</Button>
+          <Button variant="primary" size="lg" icon={info.installed ? <Play size={18} /> : <Download size={18} />} spotlight={SPOTLIGHT.play} onClick={play}>{info.installed ? 'Play' : 'Get it on Steam'}</Button>
           <p className={HELP}>To join a server: Server Manager in the main menu, Add Server, then the address and port. The Epic Games version isn't supported by the app (it can still join the same servers).</p>
         </Card>
         <Card>

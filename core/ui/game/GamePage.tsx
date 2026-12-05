@@ -129,7 +129,7 @@ export default function GamePage({ gameId }: { gameId: string }) {
         </div>
       </div>
       {Root ? <Root nav={nav}>{body}</Root> : body}
-      {sharing && <ShareDialog game={game} onClose={() => setSharing(false)} onCreateServer={() => { setSharing(false); createServer() }} />}
+      {sharing && <ShareDialog game={game} onClose={() => setSharing(false)} onCreateServer={() => { setSharing(false); createServer() }} onOpenMods={() => { setSharing(false); setTab(gameId, 'mods') }} />}
     </div>
   )
 }

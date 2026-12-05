@@ -91,9 +91,9 @@ function PairDialog({ open, onClose, repair }: { open: boolean; onClose: () => v
 
   return (
     <Dialog open={open} onClose={onClose} size="md" dismissable={!busy}
-      icon={<Server size={22} className="text-hub-accent" />}
+      icon={<div className="w-10 h-10 rounded-full bg-hub-accent/15 text-hub-accent flex items-center justify-center"><Server size={20} /></div>}
       title={target ? `Pair again with ${target.name}` : 'Add a remote host'}
-      description={step === 'address' ? `A ${BRAND.shortName} running without a window on another computer (kestrels-nest --headless).` : undefined}
+      description={step === 'address' ? `A ${BRAND.shortName} running without a window on another computer (${BRAND.exeName} --headless).` : undefined}
       footer={step === 'address' ? (
         <>
           <Button onClick={onClose} disabled={busy}>Cancel</Button>
@@ -251,7 +251,7 @@ export default function RemoteHostsSettings() {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-hub-subtext">Start it on the other computer with <span className="font-mono">kestrels-nest --headless</span> (add <span className="font-mono">--lan</span> to reach it over the network), then add it here with the address and pairing code it shows.</p>
+        <p className="text-sm text-hub-subtext">Start it on the other computer with <span className="font-mono">{BRAND.exeName} --headless</span> (add <span className="font-mono">--lan</span> to reach it over the network), then add it here with the address and pairing code it shows.</p>
       )}
       <div className="mt-3">
         <Details label="How it stays safe">

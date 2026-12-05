@@ -90,7 +90,7 @@ export default function Play({ onPasteCode }: { onPasteCode?: () => void } = {})
               <p className="text-sm text-hub-success flex items-center gap-2"><CheckCircle size={16} aria-hidden /> Found Project Zomboid on this computer.</p>
               {game && (
                 <p className="text-xs text-hub-subtext">
-                  Version: {game.branch === 'public' ? 'the normal one' : <>the "{game.branch}" branch</>}
+                  Game version: {game.branch === 'public' ? 'the normal one, not a beta' : <>the "{game.branch}" beta</>}
                   {game.pendingBranch && <span className="text-hub-warn"> (Steam is switching it to {game.pendingBranch === 'public' ? 'the normal one' : `"${game.pendingBranch}"`}, let it finish downloading)</span>}
                 </p>
               )}

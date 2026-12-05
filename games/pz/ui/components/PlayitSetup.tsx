@@ -3,7 +3,7 @@ import { Download, Link2, ExternalLink, CheckCircle, Loader, AlertTriangle, Refr
 import { useAppStore } from '../store/useAppStore'
 import { PLAYIT_INTEGRATION } from '../lib/features'
 import { pzApi } from '../api'
-import { buttonClass } from '../../../../core/ui/ds'
+import { Switch, buttonClass } from '../../../../core/ui/ds'
 
 export default function PlayitSetup({ compact = false }: { compact?: boolean }) {
   return PLAYIT_INTEGRATION ? <PlayitIntegrated compact={compact} /> : <PlayitGuide compact={compact} />
@@ -45,10 +45,8 @@ function PlayitGuide({ compact }: { compact: boolean }) {
         <li>Keep playit running while you play.</li>
       </ol>
 
-      <label className="flex items-center gap-3 cursor-pointer pt-1">
-        <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} className="accent-hub-accent w-4 h-4" />
-        <span className="text-sm text-hub-text">I use playit (show my playit address in the invite instead of my home IP)</span>
-      </label>
+      <Switch checked={enabled} onChange={setEnabled} label="I use playit"
+        description="Show my playit address in the invite instead of my home IP." />
 
       <p className="text-[11px] text-hub-muted">
         playit.gg is a separate service by Developed Methods LLC and isn't affiliated with this app. It has its own{' '}

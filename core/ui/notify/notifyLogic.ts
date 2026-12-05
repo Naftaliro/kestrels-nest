@@ -34,5 +34,5 @@ export function unreadLabel(n: number): string {
 
 // the bell's aria-label
 export function bellLabel(n: number): string {
-  return n === 0 ? 'Notifications' : `Notifications, ${n} new`
+  return n === 0 ? 'Alerts' : `Alerts, ${n} new`
 }

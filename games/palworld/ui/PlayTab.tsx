@@ -2,7 +2,7 @@
 // code (address to type in Join Multiplayer Game, password copied for you).
 
 import { useCallback, useEffect, useState } from 'react'
-import { Play, Copy, Users, Link2 } from 'lucide-react'
+import { Play, Download, Copy, Users, Link2 } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
 import { Button, Card, CardHeader, EmptyState, toast } from '../../../core/ui/ds'
@@ -30,7 +30,7 @@ export default function PlayTab({ nav }: GameTabProps) {
       <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
         <Card>
           <CardHeader level={2} icon={<Play size={20} />} title="Play Palworld" subtitle={info.installed ? (info.proton ? 'Runs through Steam (Proton).' : 'Starts through Steam.') : "Palworld isn't installed on this computer yet."} />
-          <Button variant="primary" size="lg" icon={<Play size={18} />} spotlight={SPOTLIGHT.play} onClick={play}>{info.installed ? 'Play' : 'Get it on Steam'}</Button>
+          <Button variant="primary" size="lg" icon={info.installed ? <Play size={18} /> : <Download size={18} />} spotlight={SPOTLIGHT.play} onClick={play}>{info.installed ? 'Play' : 'Get it on Steam'}</Button>
           <p className={HELP}>To join a server: Join Multiplayer Game, then type the address at the bottom.</p>
         </Card>
         <Card>

@@ -15,6 +15,13 @@
     overflow: hidden;
   }
 
+  /* Dark only: the browser's own controls (checkboxes, the lists a <select> opens, time and
+     number pickers) are drawn dark too, ticked boxes in Mauve, instead of light grey */
+  html {
+    color-scheme: dark;
+    accent-color: #cba6f7;
+  }
+
   body {
     /* Catppuccin Mocha — Base */
     background-color: #1e1e2e;

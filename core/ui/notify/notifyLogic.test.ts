@@ -16,8 +16,8 @@ describe('the bell', () => {
     expect(unreadLabel(0)).toBe('')
     expect(unreadLabel(3)).toBe('3')
     expect(unreadLabel(12)).toBe('9+')
-    expect(bellLabel(0)).toBe('Notifications')
-    expect(bellLabel(2)).toBe('Notifications, 2 new')
+    expect(bellLabel(0)).toBe('Alerts')
+    expect(bellLabel(2)).toBe('Alerts, 2 new')
   })
   it('maps alert tones to toast tones', () => {
     expect(toastTone('neutral')).toBe('info')

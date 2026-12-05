@@ -3,19 +3,19 @@
 // dialog's job; this one links there.
 
 import { useEffect, useState } from 'react'
-import { Copy, Check, Share2, Plus, Link2, Eye, EyeOff } from 'lucide-react'
+import { Copy, Check, Share2, Plus, Link2, Eye, EyeOff, Package } from 'lucide-react'
 import type { GameDescriptor } from '../../../shared/games/types'
 import { joinLink, webJoinLink } from '../../../shared/links'
 import { useShell } from '../store'
 import { Button, Dialog, EmptyState, ErrorPanel } from '../ds'
 
-export default function ShareDialog({ game, onClose, onCreateServer }: { game: GameDescriptor; onClose: () => void; onCreateServer?: () => void }) {
+export default function ShareDialog({ game, onClose, onCreateServer, onOpenMods }: { game: GameDescriptor; onClose: () => void; onCreateServer?: () => void; onOpenMods?: () => void }) {
   const { openJoin } = useShell()
   return (
     <Dialog open onClose={onClose} size="md" title="Share my setup"
       icon={<div className="w-10 h-10 rounded-full bg-hub-accent/15 text-hub-accent flex items-center justify-center"><Share2 size={20} /></div>}
       description={game.capabilities.includes('server') ? "Friends paste the code (or click the link) and get the same mods and your server's address." : "Friends paste the code (or click the link) and get exactly the same mods as you."}>
-      <MakeCode game={game} onCreateServer={onCreateServer} />
+      <MakeCode game={game} onCreateServer={onCreateServer} onOpenMods={onOpenMods} />
       <p className="text-sm text-hub-subtext mt-5 pt-4 border-t border-hub-border">
         Got a code from a friend instead?{' '}
         <button className="text-hub-accent hover:underline underline-offset-2 font-medium" onClick={() => { onClose(); openJoin() }}>Join a friend</button>
@@ -60,9 +60,9 @@ export function CopyRow({ label, value, mono = true, masked = false, onReveal }:
   )
 }
 
-function MakeCode({ game, onCreateServer }: { game: GameDescriptor; onCreateServer?: () => void }) {
+function MakeCode({ game, onCreateServer, onOpenMods }: { game: GameDescriptor; onCreateServer?: () => void; onOpenMods?: () => void }) {
   // games hosted from inside the game (a lobby): the code is a mod profile
-  if (!game.capabilities.includes('server')) return <MakeProfileCode game={game} />
+  if (!game.capabilities.includes('server')) return <MakeProfileCode game={game} onOpenMods={onOpenMods} />
   return <MakeServerCode game={game} onCreateServer={onCreateServer} />
 }
 
@@ -79,7 +79,7 @@ function CodeResult({ result }: { result: { code: string; summary: string[] } })
   )
 }
 
-function MakeProfileCode({ game }: { game: GameDescriptor }) {
+function MakeProfileCode({ game, onOpenMods }: { game: GameDescriptor; onOpenMods?: () => void }) {
   const [profiles, setProfiles] = useState<Array<{ id: string; name: string; mods: number }> | null>(null)
   const [profileId, setProfileId] = useState('')
   const [result, setResult] = useState<{ code: string; summary: string[] } | null>(null)
@@ -104,7 +104,8 @@ function MakeProfileCode({ game }: { game: GameDescriptor }) {
 
   if (profiles && !profiles.length) {
     return <EmptyState compact icon={<Share2 size={22} />} title="Make a mod profile first"
-      body={`A code shares the mods everyone in your ${game.shortName || game.name} lobby needs. Add some on the Mods tab, then come back.`} />
+      body={`A code shares the mods everyone in your ${game.shortName || game.name} lobby needs. Add some on the Mods tab, then come back.`}
+      action={onOpenMods ? { label: 'Open Mods', icon: <Package size={16} />, onClick: onOpenMods } : undefined} />
   }
   return (
     <div className="space-y-4">

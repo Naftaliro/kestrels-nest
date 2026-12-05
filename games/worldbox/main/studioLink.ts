@@ -138,7 +138,7 @@ export function planImport(info: StudioInfo, ctx: CoreContext): ImportPlan {
   const ours = snapshotsRootOf(ctx.dataDir)
   const snaps = studioSnapshots(info.dataDir)
   const newSnaps = snaps.filter(id => !existsSync(path.join(ours, id)))
-  if (snaps.length) items.push({ key: 'snapshots', kind: 'snapshots', title: `${snaps.length} world snapshot${snaps.length === 1 ? '' : 's'}`, detail: newSnaps.length ? `${newSnaps.length} new. Copied, so WorldBox Studio keeps its own.` : 'Already here.', status: newSnaps.length ? 'add' : 'already' })
+  if (snaps.length) items.push({ key: 'snapshots', kind: 'snapshots', title: `${snaps.length} world snapshot${snaps.length === 1 ? '' : 's'}`, detail: newSnaps.length ? `${newSnaps.length} new` : 'Already here.', status: newSnaps.length ? 'add' : 'already' })
   const { profiles, worlds } = studioProfiles(info.dataDir)
   const store = readProfileStore(ctx.dataDir)
   const names = new Set((store?.profiles || []).map(p => p.name.toLowerCase()))

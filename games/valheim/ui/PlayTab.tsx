@@ -2,13 +2,14 @@
 // the server a friend's code was for, and on Linux the one launch option to paste into Steam.
 
 import { useEffect, useState, useCallback } from 'react'
-import { Play, Link2, Copy, FolderSearch, Gamepad2, KeyRound, Terminal } from 'lucide-react'
+import { Play, Link2, Copy, FolderSearch, Gamepad2, KeyRound, Terminal, Download } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
 import { Button, Card, CardHeader, Details, ErrorPanel, toast } from '../../../core/ui/ds'
 import { call, copyText, hub, HELP } from './api'
 import type { ProfileView } from './types'
 import ProfileSwitcher from '../../../core/ui/mods/ProfileSwitcher'
+import { openOnSteam } from '../../../core/ui/library/LibraryHome'
 
 interface PlayInfo {
   install: { gameDir: string; runtime: 'windows' | 'linux-native' | 'proton'; flavor: string } | null
@@ -19,7 +20,7 @@ interface PlayInfo {
   join: { address?: string; port?: number; password?: string; joinCode?: string; title?: string } | null
 }
 
-export default function PlayTab({ nav }: GameTabProps) {
+export default function PlayTab({ game, nav }: GameTabProps) {
   const [profiles, setProfiles] = useState<ProfileView[]>([])
   const [active, setActive] = useState<string | null>(null)
   const [info, setInfo] = useState<PlayInfo | null>(null)
@@ -59,12 +60,15 @@ export default function PlayTab({ nav }: GameTabProps) {
           {prof ? <p className="text-sm text-hub-subtext">Play starts Valheim with the mod profile <span className="text-hub-text font-medium">{prof.name}</span>. Pick another below.</p>
             : <p className="text-sm text-hub-subtext">Play starts the normal game, without mods. Pick a mod profile below to play with mods.</p>}
           <div className="flex gap-2 mt-4 flex-wrap">
-            <Button variant="primary" size="lg" icon={<Play size={18} />} spotlight={SPOTLIGHT.play} loading={busy} disabled={!info.install} onClick={() => play()}>Play</Button>
+            {/* not found: getting the game comes first, then showing where an unusual install is */}
+            {info.install
+              ? <Button variant="primary" size="lg" icon={<Play size={18} />} spotlight={SPOTLIGHT.play} loading={busy} onClick={() => play()}>Play</Button>
+              : <Button variant="primary" size="lg" icon={<Download size={18} />} spotlight={SPOTLIGHT.play} onClick={() => openOnSteam(game)}>Get it on Steam</Button>}
+            {!info.install && <Button size="lg" icon={<FolderSearch size={18} />} onClick={pickFolder}>Show where Valheim is</Button>}
             {join?.address && <Button size="lg" icon={<Link2 size={18} />} onClick={() => play(join)}>Play and join {join.title || 'the server'}</Button>}
             <Button size="lg" variant="ghost" icon={<Link2 size={18} />} spotlight={SPOTLIGHT.joinCode} onClick={() => nav.openJoin?.()}>I have a code</Button>
           </div>
           {err && <div className="mt-3"><ErrorPanel compact title="The game didn't start" body={err} /></div>}
-          {!info.install && <Button className="mt-3" icon={<FolderSearch size={16} />} onClick={pickFolder}>Show where Valheim is</Button>}
           {info.install && <Details label="Wrong folder?"><p className="text-sm text-hub-subtext break-all">{info.install.gameDir}</p><Button size="sm" className="mt-2" icon={<FolderSearch size={14} />} onClick={pickFolder}>Pick another folder</Button></Details>}
         </Card>
 
