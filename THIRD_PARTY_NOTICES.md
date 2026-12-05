@@ -44,7 +44,7 @@ are not listed here.
 These are downloaded or loaded while the app runs, from their own sites, under their own
 licenses. They are not part of this repository or of the app's downloads.
 
-- **JetBrains Mono** font, loaded from Google Fonts. SIL Open Font License 1.1.
+- **JetBrains Mono** font (bundled through @fontsource/jetbrains-mono). SIL Open Font License 1.1.
 - **SteamCMD**, downloaded from Valve on first use, under Valve's terms.
 - **Game servers**, mods and mod loaders (BepInEx, NeoModLoader, tModLoader, SML and others),
   downloaded from where their makers publish them, under each one's own terms.

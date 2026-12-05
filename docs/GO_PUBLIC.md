@@ -19,11 +19,8 @@ What has to happen before the repo goes public on GitHub, and what was checked. 
    checked against it, and it's printed in every signed file's signature anyway (Knox Launcher
    already ships it publicly). Just be aware it's public once the repo is.
 4. **Internal test notes** (table below): keep, generalise or move out.
-5. **Google Fonts.** The window loads JetBrains Mono from fonts.googleapis.com at every start, so
-   Google sees each user's IP address. Either bundle the font with the app (it's under the SIL
-   Open Font License; drop the `<link>` in `index.html` and the CSP entries in
-   `vite.config.mts`), or drop it and fall back to Consolas / the system monospace font. Until
-   then the README lists it.
+5. ~~Google Fonts.~~ Done 2026-12-05: JetBrains Mono is bundled (`@fontsource/jetbrains-mono`,
+   OFL), the CSP's font-src is `'self'` only, and the window makes no font requests.
 6. **AppImage updates** trust `SHA256SUMS.txt` from the same release (integrity, not
    authenticity; docs/REVIEW.txt L12). Signing the checksums (minisign or GPG, key pinned in the
    app) closes that before Linux users rely on self-updates.
@@ -103,8 +100,7 @@ GitHub settings:
 - [ ] Settings > Actions > General: "Require approval for all outside collaborators" for fork
       pull requests; default workflow permissions "Read repository contents".
 - [ ] Branch protection on `main`: pull requests only, CI must pass.
-- [ ] Azure signing secrets (docs/SIGNING.md). Pin `ci.yml`'s actions to commit hashes the way
-      `release.yml` does.
+- [ ] Azure signing secrets (docs/SIGNING.md). (`ci.yml`'s actions are pinned to commits, like `release.yml`'s.)
 - [ ] Description, topics (game-server, mod-manager, electron...), and the website link.
 
 First release: docs/SIGNING.md "Before the first Kestrel's Nest release", then

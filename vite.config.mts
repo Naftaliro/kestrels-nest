@@ -15,8 +15,9 @@ function contentSecurityPolicy(dev: boolean): string {
   return [
     "default-src 'none'",
     `script-src 'self'${dev ? " 'unsafe-inline'" : ''}`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    // JetBrains Mono is bundled (@fontsource, OFL): no font requests leave the PC
+    "font-src 'self'",
     `img-src 'self' data: ${STEAM_IMAGE_HOSTS.map(h => `https://${h}`).join(' ')} ${THUNDERSTORE_ICON_SOURCE}`,
     `connect-src 'self'${dev ? ' ws://localhost:* http://localhost:*' : ''}`,
     'frame-src https://steamcommunity.com https://store.steampowered.com',
@@ -92,5 +93,7 @@ export default defineConfig({
   ],
   build: {
     outDir: 'dist',
+    // fonts stay files (never data: URLs), so the content policy's font-src can be 'self' only
+    assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/i.test(file) ? false : undefined),
   },
 })

@@ -129,7 +129,6 @@ and only to these places:
   downloads published there (tModLoader, NeoModLoader, the WorldBox Suite mods).
 - **Game-specific downloads**, only for the game you're using: ficsit.app (Satisfactory mods),
   terraria.org (the Terraria server), Microsoft's .NET download (tModLoader needs it).
-- **Google Fonts** (fonts.googleapis.com): the window loads the JetBrains Mono font from there.
 - **api.ipify.org**: Project Zomboid's "invite friends" box asks it for your public address.
 - **Things you set up yourself:** Discord (only the webhook links you add, for server alerts),
   playit.gg (only if you install their app), your router (UPnP port opening, only when you ask).

@@ -4,6 +4,9 @@ import './remote/install'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import Shell from './Shell'
+import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/jetbrains-mono/500.css'
+import '@fontsource/jetbrains-mono/600.css'
 import './index.css'
 
 // keep window errors around for the diagnostics report
