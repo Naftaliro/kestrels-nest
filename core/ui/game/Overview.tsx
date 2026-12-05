@@ -294,7 +294,7 @@ function groupTitle(game: GameDescriptor, key: LimitGroup['key']): string {
 function LimitList({ game, group, openTab, bare = false }: { game: GameDescriptor; group: LimitGroup; openTab: (t: GameTab) => void; bare?: boolean }) {
   return (
     <div>
-      {!bare && <p className="text-xs font-medium uppercase tracking-wide text-hub-muted mb-1.5">{groupTitle(game, group.key)}</p>}
+      {!bare && <p className="text-sm font-medium text-hub-text mb-1.5">{groupTitle(game, group.key)}</p>}
       <ul className="space-y-2">
         {group.limits.map(l => <LimitItem key={l.id} game={game} limit={l} openTab={openTab} />)}
       </ul>

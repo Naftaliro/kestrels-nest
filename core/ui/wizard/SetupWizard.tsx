@@ -197,7 +197,7 @@ export default function SetupWizard() {
                           <GameIcon game={c.game} size={44} installed={c.installed} />
                           <span className="min-w-0 flex-1">
                             <span className="block text-base font-semibold text-hub-text">{c.game.name}</span>
-                            <span className="block text-sm text-hub-subtext">{c.reason || (c.serverOnly ? (goal === 'host' ? 'The server is already on this computer' : "Only the server is on this computer: we'll show you where to get the game") : c.installed ? 'Found on this computer' : "Not installed yet: we'll show you where to get it")}</span>
+                            <span className="block text-sm text-hub-subtext">{c.reason || (c.serverOnly ? (goal === 'host' ? 'The server is already on this computer' : "Only the server is here: we'll show you where to get the game") : c.installed ? 'Found on this computer' : "Not installed yet: we'll show you where to get it")}</span>
                           </span>
                           {!c.reason && <StatusBadges info={info} className="justify-end" />}
                         </>

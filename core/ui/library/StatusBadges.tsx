@@ -8,11 +8,22 @@ import { Badge } from '../ds'
 export function StatusBadges({ info, className = '' }: { info: CardInfo; className?: string }) {
   return (
     <span className={`inline-flex items-center gap-1.5 flex-wrap ${className}`}>
-      <Badge tone={info.tone} dot={info.state === 'installed'}
-        title={info.serverOnly ? "Only the game's dedicated server is on this PC, not the game itself" : undefined}>
-        {info.label}
-      </Badge>
-      {info.server && <Badge tone={info.server.tone} dot={info.server.dot} title={info.server.title}>{info.server.label}</Badge>}
+      <MainBadge info={info} />
+      <ServerBadgeView info={info} />
     </span>
   )
+}
+
+// the two on their own, for a layout that puts them apart (the library card)
+export function MainBadge({ info }: { info: CardInfo }) {
+  return (
+    <Badge tone={info.tone} dot={info.state === 'installed'}
+      title={info.serverOnly ? "Only the game's dedicated server is on this PC, not the game itself" : undefined}>
+      {info.label}
+    </Badge>
+  )
+}
+
+export function ServerBadgeView({ info }: { info: CardInfo }) {
+  return info.server ? <Badge tone={info.server.tone} dot={info.server.dot} title={info.server.title}>{info.server.label}</Badge> : null
 }

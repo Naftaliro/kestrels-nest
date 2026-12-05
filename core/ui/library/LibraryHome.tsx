@@ -12,7 +12,7 @@ import { hostPlatform } from '../art'
 import { cardInfo, librarySummary } from './libraryState'
 import { GameBanner } from './GameArt'
 import { Button, EmptyState } from '../ds'
-import { StatusBadges } from './StatusBadges'
+import { MainBadge, ServerBadgeView } from './StatusBadges'
 import { listIndex } from '../ds/logic'
 
 export function openOnSteam(game: GameDescriptor, web = false) {
@@ -35,13 +35,14 @@ function GameCard({ game }: { game: GameDescriptor }) {
             onClick={() => openGame(game.id, 'home')}>
             {game.name}
           </button>
-          <StatusBadges info={info} className="justify-end" />
+          <MainBadge info={info} />
         </div>
         <div className="relative z-10 flex items-center gap-2">
           {info.action === 'get-on-steam'
             ? <Button variant="primary" size="sm" onClick={() => openOnSteam(game)}>Get it on Steam</Button>
             : <Button variant={info.action === 'open' ? 'primary' : 'secondary'} size="sm" onClick={() => openGame(game.id, 'home')}>{info.actionLabel}</Button>}
           {info.action === 'get-on-steam' && <Button variant="ghost" size="sm" onClick={() => openGame(game.id, 'home')}>Details</Button>}
+          {info.server && <span className="ml-auto"><ServerBadgeView info={info} /></span>}
         </div>
       </div>
     </article>
