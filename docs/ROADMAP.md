@@ -36,8 +36,11 @@ What stands between today and a download button.
    Knox's settings), turn on the in-app updater for the new repo, release notes.
 3. **Linux checks** for WorldBox, 7 Days to Die, Satisfactory and Don't Starve Together.
 4. **WorldBox check 8** (Steam Cloud) and the co-op in-game checks 9-16.
-5. **"Report a problem":** one button that bundles the diagnostics, with secrets removed, for
-   a GitHub issue.
+5. **"Report a problem":** done (branch `report-problem`). Settings > Help, error screens and
+   crash pop-ups open a short form; the report (versions, system, games found, the game's
+   diagnostics, recent app and server log lines) passes through one scrubber and is copied,
+   saved, or opened as a prefilled GitHub issue once `BRAND.projectUrl` is real (hidden until
+   then). Nothing is sent by itself.
 6. **Website live:** set `releasesUrl`, publish, set `BRAND.joinPageUrl`, so chat apps get
    clickable join links.
 7. **Cleanup** of test leftovers on the dev PC (firewall rules, test folders).

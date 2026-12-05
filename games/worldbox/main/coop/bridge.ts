@@ -49,6 +49,8 @@ export class GameBridge extends EventEmitter {
   private connecting = false
   connected = false
   version: string | null = null
+  // the token of the last link (kept so a problem report can scrub it)
+  token: string | null = null
 
   async connect(info: BridgeInfo): Promise<boolean> {
     if (this.connected || this.connecting) return this.connected
@@ -82,6 +84,7 @@ export class GameBridge extends EventEmitter {
       this.socket = s
       this.connected = true
       this.version = info.version ?? null
+      this.token = info.token
       this.send({ t: 'auth', token: info.token })
       this.emit('up')
       return true

@@ -125,7 +125,7 @@ describe('remote channel rules', () => {
 
   it('lets a view-only device look but not act', () => {
     for (const c of ['hub:servers:start', 'hub:servers:stop', 'game:valheim:servers:start', 'game:valheim:mods:install', 'hub:configs:writeValues', 'fs:readFile', 'fs:writeFile',
-      'hub:notify:webhook:add', 'hub:share:export', 'game:pz:server:sendCommand', 'hub:settings:set', 'game:pz:world:wipe', 'diagnostics:copy']) {
+      'hub:notify:webhook:add', 'hub:share:export', 'game:pz:server:sendCommand', 'hub:settings:set', 'game:pz:world:wipe', 'hub:report:build']) {
       const d = remoteDecision(c, [], g, 'view')
       expect(d.ok, c).toBe(false)
       if (!d.ok) { expect(d.why).toBe(VIEW_ONLY_WHY); expect(d.viewOnly).toBe(true) }

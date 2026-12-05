@@ -111,6 +111,16 @@ export function makeHub(ipcRenderer: HubIpcRenderer, os: HostOS, remote: RemoteI
       reportError: (where: string, message: string) => ipcRenderer.send('diagnostics:reportError', where, message),
     },
 
+    // "Report a problem": the report's text, already scrubbed (shared/report/scrub.ts), then
+    // copy it or save it on this PC. Nothing is sent anywhere. A browser on a headless host
+    // only builds it (with full access): it copies and downloads with the browser itself
+    report: {
+      build: (opts: { gameId?: string | null; serverId?: string | null; what: string; includeDiagnostics: boolean }): Promise<{ success: true; text: string; title: string; fileName: string } | { success: false; message: string }> =>
+        ipcRenderer.invoke('hub:report:build', opts),
+      copy: (text: string): Promise<{ success: boolean; message?: string }> => ipcRenderer.invoke('hub:report:copy', text),
+      save: (text: string, fileName?: string): Promise<{ success: true; saved: boolean; name?: string } | { success: false; message: string }> => ipcRenderer.invoke('hub:report:save', text, fileName),
+    },
+
     // "Works with playit.gg"
     playit: {
       state: () => ipcRenderer.invoke('playit:state'),

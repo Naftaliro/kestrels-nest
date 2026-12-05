@@ -7,7 +7,7 @@ import { GAMES, gameById } from '../../../games/index'
 import { GAME_UIS } from '../../../games/ui'
 import { BRAND } from '../../../shared/brand'
 import { triggerManualUpdateCheck } from '../components/UpdateBanner'
-import CopyDiagnosticsButton from '../components/CopyDiagnosticsButton'
+import ReportProblemButton from '../report/ReportProblemButton'
 import { Details } from '../ds/Details'
 import { Button, Card, CardHeader, Switch } from '../ds'
 import { controllerOn, setControllerSupport } from '../gamepad'
@@ -89,9 +89,9 @@ export default function SettingsPage() {
         </Section>
 
         <Section icon={<LifeBuoy size={18} />} title="Help">
-          <p className="text-sm text-hub-subtext">Something not working? Copy the diagnostics and paste them into your message. Passwords, addresses and Steam IDs are left out.</p>
+          <p className="text-sm text-hub-subtext">Something not working? Make a report for whoever helps you, or for us. Passwords, addresses and names are taken out, and you see all of it before it goes anywhere.</p>
           <div className="flex gap-2 flex-wrap">
-            <CopyDiagnosticsButton className="btn-outline" />
+            <ReportProblemButton variant="primary" />
             <Button icon={<FolderOpen size={16} />} onClick={() => window.hub.shell.openAppData()}>Open the app's data folder</Button>
           </div>
         </Section>

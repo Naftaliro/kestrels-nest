@@ -12,6 +12,9 @@ export type ShellView = 'library' | 'game' | 'settings'
 // a "Next step" for one game: shown on its page above the tab it names
 export interface ActiveGuide extends GuideStep { gameId: string }
 
+// "Report a problem", opened from somewhere: the game and server it's about, when known
+export interface ReportRequest { gameId?: string | null; serverId?: string | null }
+
 interface ShellState {
   view: ShellView
   gameId: string
@@ -42,6 +45,10 @@ interface ShellState {
   clearGuide: () => void
   openJoin: (code?: string, fromLink?: boolean) => void
   closeJoin: () => void
+  // the "Report a problem" dialog: null = closed
+  report: ReportRequest | null
+  openReport: (r?: ReportRequest) => void
+  closeReport: () => void
 }
 
 export const useShell = create<ShellState>((set) => ({
@@ -77,4 +84,7 @@ export const useShell = create<ShellState>((set) => ({
   clearGuide: () => set({ guide: null }),
   openJoin: (code = '', fromLink = false) => set({ join: code, joinFromLink: fromLink }),
   closeJoin: () => set({ join: null, joinFromLink: false }),
+  report: null,
+  openReport: (r = {}) => set({ report: { gameId: r.gameId ?? null, serverId: r.serverId ?? null } }),
+  closeReport: () => set({ report: null }),
 }))

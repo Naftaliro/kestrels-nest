@@ -30,7 +30,7 @@ import {
 } from './slots'
 import { snapshotEntries } from './studio/slotsCore'
 import { dismissImport, planImport, readImportRecord, runImport, snapshotsRootOf, studioInfo, undoImport } from './studioLink'
-import { coopDiagnostics, coopPort, inviteFromCode, registerCoopIpc, setPendingInvite } from './coop'
+import { coopDiagnostics, coopPort, coopSecrets, inviteFromCode, registerCoopIpc, setPendingInvite } from './coop'
 import { COOPHOST_UID } from './coop/bridge'
 import { describeInvite, inviteFromBundle, isCoopBundle } from '../shared/coop/invite'
 import { describeBundle, encodeShareCode } from '../../../shared/share/shareCode'
@@ -383,8 +383,11 @@ export const worldboxMain: GameMain = {
       lines.push(coopDiagnostics())
       if (o.test) lines.push('Test tree in use (KESTRELS_NEST_WORLDBOX_TEST_ROOT)')
     } catch (e) { lines.push(`Couldn't read WorldBox's state: ${e instanceof Error ? e.message : e}`) }
-    return { lines, secrets: [] }
+    // co-op invite secrets and the game link's token are scrubbed from the whole report
+    return { lines, secrets: coopSecrets() }
   },
+  // co-op invite keys and the game link's token (WorldBox keeps no passwords)
+  secretValues: () => coopSecrets({ codes: false }),
   onReady: (ctx) => {
     ctxRef = ctxRef || ctx
     setSlotsWorkerFile(path.join(__dirname, 'worldboxSlots.js'))

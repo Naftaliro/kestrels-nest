@@ -215,7 +215,7 @@ in the app on the host (...)"), and the server log says who asked for what.
 |---|---|---|---|
 | `app:startupProblem` | allow | yes | reads app or game state, no side effects outside the app |
 | `app:startWithWindows` | deny | no | changes how the host's desktop starts the app; headless runs from systemd (docs/HEADLESS.md) |
-| `diagnostics:copy` | allow | no | the scrubbed diagnostics report comes back as text (a copy also lands on the host's clipboard) |
+| `diagnostics:copy` | deny | no | puts the diagnostics on the host's clipboard; a browser gets the same facts through hub:report:build (Report a problem) |
 | `diagnostics:reportError` | allow | no | the window's own errors, for the diagnostics report (length-limited) |
 | `dialog:openFile` | deny | no | file picker on the host's screen: desktop only, and a browser must never name its own paths |
 | `dialog:openFolder` | deny | no | file picker on the host's screen: desktop only, and a browser must never name its own paths |
@@ -682,6 +682,9 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `hub:profiles:switch` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
 | `hub:profiles:turnOff` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
 | `hub:profiles:turnOn` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `hub:report:build` | allow | no | the scrubbed problem report; it quotes recent app and server logs, so a view-only device never gets it |
+| `hub:report:copy` | deny | no | puts the report on the host's clipboard; a browser copies it to its own clipboard instead |
+| `hub:report:save` | deny | no | a save dialog on the host's screen; a browser downloads the report itself |
 | `hub:saves:list` | allow | yes | reads app or game state, no side effects outside the app |
 | `hub:saves:snapshots` | allow | yes | reads app or game state, no side effects outside the app |
 | `hub:secrets:copy` | deny | no | puts a password on the host's clipboard; the window never gets a secret |

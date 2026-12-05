@@ -98,6 +98,10 @@ export function startNotifyBridge(): () => void {
         title: d.item.title,
         ...(d.item.body ? { body: d.item.body } : {}),
         ...(gameById(e.gameId) ? { action: { label: e.profileId ? 'Open server' : 'Open', onClick: () => openAlertTarget(e.gameId, e.profileId) } } : {}),
+        // a crash: the report form, about this server, one click away
+        ...(e.kind === 'server-crashed' && gameById(e.gameId) && !isViewOnly()
+          ? { secondary: { label: 'Report a problem', onClick: () => useShell.getState().openReport({ gameId: e.gameId, serverId: e.profileId ?? null }) } }
+          : {}),
       })
     }
   })

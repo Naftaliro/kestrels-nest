@@ -4,6 +4,7 @@
 // per-world snapshots and save upload/download, ficsit.app server mods and share codes. The
 // Satisfactory screens talk to it on game:satisfactory:* (registerIpc below).
 
+import { secretSet, storeValues } from '../../../shared/games/secrets'
 import { BrowserWindow, dialog, shell } from 'electron'
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs'
 import { basename, join } from 'path'
@@ -361,6 +362,12 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
   }))
 }
 
+// every password the game keeps, all in its secret store: admin and join passwords, the
+// server's API token, friends' passwords
+function satisfactorySecrets(ctx: CoreContext): string[] {
+  return secretSet([...listServers(ctx).map(s => joinPasswordOf(ctx, s.id)), ...storeValues(ctx.secrets)])
+}
+
 export const satisfactoryMain: GameMain = {
   id: 'satisfactory',
   detect,
@@ -393,16 +400,17 @@ export const satisfactoryMain: GameMain = {
   diagnostics: async (ctx) => {
     const servers = listServers(ctx)
     const lines = [`Servers: ${servers.length}`, `Passwords protected by the OS: ${ctx.secrets?.protectedByOs() ? 'yes' : 'no'}`, `Saves folder: ${saveRootOf(ctx) || 'none'}`]
-    const secrets: string[] = []
+    const secrets = satisfactorySecrets(ctx)
     for (const s of servers) {
-      const j = joinPasswordOf(ctx, s.id)
-      if (j) secrets.push(j)
       const w = installedAt(ctx, s.installDir) ? worldOfServer(ctx, s) : undefined
       lines.push(`- ${s.name} (${s.id}): port ${s.port}, reliable ${s.reliablePort}, max players ${s.maxPlayers}, world "${s.sessionName}" ${w ? `(${w.saves.length} saves)` : '(none yet)'}, claimed ${s.claimed ? 'yes' : 'no'}, cert pinned ${s.certPin ? 'yes' : 'no'}, installed ${installedAt(ctx, s.installDir) ? 'yes' : 'no'}, running ${isRunning(s.id) ? 'yes' : 'no'}, mods ${modState(ctx, s).installed.map(m => `${m.reference} ${m.version || '?'}`).join(', ') || 'none'}`)
       const live = liveInfo(s.id)
       if (live) lines.push(`  ${live.phase}, players ${live.players}/${live.playerLimit ?? '?'}${live.apiProblem ? `, API: ${live.apiProblem}` : ''}${live.problems.length ? `, problems: ${live.problems.join('; ')}` : ''}`)
     }
     return { lines, secrets }
+  },
+  secretValues: (ctx) => {
+    try { return satisfactorySecrets(ctx) } catch { return [] }
   },
 }
 

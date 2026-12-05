@@ -3,6 +3,7 @@
 // for every DST server), cluster and world settings, Workshop mods, snapshots and share
 // codes. The DST screens talk to it on game:dst:* (registerIpc below).
 
+import { secretSet, storeValues } from '../../../shared/games/secrets'
 import { shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'fs'
 import { join } from 'path'
@@ -282,6 +283,16 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
   }))
 }
 
+// every secret the game keeps: the cluster token and cluster key (secret store, and the
+// files they are written to), each server's join password (cluster.ini), the store's values
+function dstSecrets(ctx: CoreContext): string[] {
+  const fromFiles = listServers(ctx).flatMap(s => {
+    const ini = parseIni(readClusterIni(ctx, s)).values
+    return [ini['NETWORK.cluster_password'], ini['SHARD.cluster_key'], storedToken(ctx, s).token]
+  })
+  return secretSet([...fromFiles.map(v => v?.trim()), ...storeValues(ctx.secrets)])
+}
+
 export const dstMain: GameMain = {
   id: 'dst',
   detect,
@@ -313,18 +324,17 @@ export const dstMain: GameMain = {
   diagnostics: async (ctx) => {
     const servers = listServers(ctx)
     const lines = [`Servers: ${servers.length}`, `Server install: ${installCheck(ctx, defaultInstallDir(ctx)).ok ? 'yes' : 'no'}`, `Secrets protected by the OS: ${ctx.secrets?.protectedByOs() ? 'yes' : 'no'}`]
-    const secrets: string[] = []
+    const secrets = dstSecrets(ctx)
     for (const s of servers) {
       const t = storedToken(ctx, s).token
-      if (t) secrets.push(t)
-      try { const k = ctx.secrets?.get(clusterKeyKey(s.id)); if (k) secrets.push(k) } catch { /* locked */ }
-      const pw = (parseIni(readClusterIni(ctx, s)).values['NETWORK.cluster_password'] || '').trim()
-      if (pw) secrets.push(pw)
       lines.push(`- ${s.name} (${s.id}): ${s.access === 'home' ? 'home network' : 'internet'}, caves ${s.caves ? 'on' : 'off'}, ports ${s.ports.master}/${s.ports.caves} shard ${s.ports.shard}, token ${s.access === 'internet' ? (t ? 'set' : 'missing') : 'not needed'}, mods ${s.mods.length}, world ${worldExists(ctx, s) ? 'made' : 'not yet'}, running ${isRunning(s.id) ? 'yes' : 'no'}, shards ${shardsOf(s).join('+')}`)
       const l = liveInfo(s.id)
       if (l) lines.push(`  ready surface ${l.ready.master}, caves ${l.ready.caves}, players ${l.players.length}${l.problems.length ? `, problems: ${l.problems.join('; ')}` : ''}`)
     }
     return { lines, secrets }
+  },
+  secretValues: (ctx) => {
+    try { return dstSecrets(ctx) } catch { return [] }
   },
 }
 

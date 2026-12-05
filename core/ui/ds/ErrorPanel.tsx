@@ -1,13 +1,13 @@
 // When something fails: what happened (title), what it means for you (body), what to click
 // (actions, the first one primary). The raw error text goes behind "Details" for whoever helps,
-// with "Copy diagnostics" next to it.
+// with "Report a problem" next to it.
 
 import type { ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Button } from './Button'
 import { Details } from './Details'
 import type { ActionSpec } from './EmptyState'
-import CopyDiagnosticsButton from '../components/CopyDiagnosticsButton'
+import ReportProblemButton from '../report/ReportProblemButton'
 
 export interface ErrorPanelProps {
   title: string
@@ -17,8 +17,8 @@ export interface ErrorPanelProps {
   actions?: ActionSpec[]
   // "Try again": added as the primary action when given
   onRetry?: () => void
-  // a "Copy diagnostics" button in the details
-  diagnostics?: boolean
+  // a "Report a problem" button in the details (true, or the game it's about)
+  diagnostics?: boolean | { gameId?: string; serverId?: string }
   compact?: boolean
 }
 
@@ -42,7 +42,7 @@ export function ErrorPanel({ title, body, detail, actions = [], onRetry, diagnos
         <div className="pl-8">
           <Details label="Details for whoever helps you">
             {detail && <pre className="text-xs text-hub-subtext bg-hub-crust rounded-lg p-3 overflow-auto max-h-40 select-text whitespace-pre-wrap">{detail}</pre>}
-            {diagnostics && <CopyDiagnosticsButton className="btn-outline text-xs mt-2" />}
+            {diagnostics && <ReportProblemButton size="sm" className="mt-2" {...(typeof diagnostics === 'object' ? diagnostics : {})} />}
           </Details>
         </div>
       )}

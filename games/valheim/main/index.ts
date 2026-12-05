@@ -42,6 +42,7 @@ import { installDirProblem, insidePickedFolder } from '../../../core/main/securi
 import { ProfileService } from '../../../core/main/mods/profileService'
 import { DiagnoseService } from '../../../core/main/mods/diagnose'
 import { valheimProfiles } from './profiles'
+import { secretFieldValues, secretSet, storeValues } from '../../../shared/games/secrets'
 
 // where SteamCMD may put the server: the default folder, one a server already uses, or one the
 // user picked in a folder dialog; never a system folder (installDirProblem)
@@ -211,6 +212,14 @@ function tail(path: string, n: number): string[] {
   if (!existsSync(path)) return []
   const text = readFileSync(path, 'utf-8')
   return text.split(/\r?\n/).filter(Boolean).slice(-n)
+}
+
+// every password the game keeps: its servers' join passwords (server.json), friends' server
+// passwords saved with a mod profile (join.json), and its secret store
+function valheimSecrets(ctx: CoreContext): string[] {
+  const dir = profilesDir(ctx)
+  const joins = existsSync(dir) ? readdirSync(dir).filter(isProfileId).flatMap(id => secretFieldValues(joinInfo(ctx, id))) : []
+  return secretSet([...listServers(ctx).map(s => s.password), ...joins, ...storeValues(ctx.secrets)])
 }
 
 function profilesList(ctx: CoreContext) {
@@ -528,6 +537,9 @@ export const valheimMain: GameMain = {
     const client = findClient(ctx)
     lines.push(`Game: ${client ? `${client.runtime} at ${client.gameDir}` : 'not found'}`)
     lines.push(`Mod profiles: ${profilesList(ctx).length}`)
-    return { lines, secrets: servers.map(s => s.password).filter(Boolean) }
+    return { lines, secrets: valheimSecrets(ctx) }
+  },
+  secretValues: (ctx) => {
+    try { return valheimSecrets(ctx) } catch { return [] }
   }
 }
