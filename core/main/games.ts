@@ -37,6 +37,7 @@ import { modRecoveryDone, setModRecovery } from './mods/modWork'
 import { forwardToRemote } from './remote/bridge'
 import { userDataDir } from './paths'
 import { serverScopeLaunch } from './process/systemdScope'
+import { rememberServerLine } from './report/recentLines'
 
 const log = (id: string) => ({
   info: (msg: string) => console.log(`[${id}] ${msg}`),
@@ -91,7 +92,7 @@ export function controllerOf(main: GameMain): ServerController | null {
       killTree: pid => platform.killTree(pid),
       // Linux under a systemd user manager: each server in a systemd scope of its own (review O3)
       wrapLaunch: (name, launch) => serverScopeLaunch(main.id, name, launch),
-      onLine: (id, line) => ipc.send('server:line', id, line),
+      onLine: (id, line) => { rememberServerLine(main.id, id, line); ipc.send('server:line', id, line) },
       onState: (id, state, detail) => {
         ipc.send('server:state', id, state, detail)
         tap.onState(id, state, detail)
@@ -165,16 +166,21 @@ export function knownSecretValues(): string[] {
   })
 }
 
+// one game's diagnostics section and the values to scrub (null: the game has none)
+export async function diagnosticsOf(id: string): Promise<{ lines: string[]; secrets: string[] } | null> {
+  const g = GAME_MAINS.find(m => m.id === id)
+  if (!g?.diagnostics) return null
+  const r = await g.diagnostics(contextFor(g.id))
+  // every secret the app keeps for the game is scrubbed too, whatever the game listed
+  let kept: string[] = []
+  try { kept = allSecretValues(secretsOf(g.id)) } catch { /* no store */ }
+  return { lines: r.lines, secrets: [...r.secrets, ...kept] }
+}
+
 export function diagnosticSections(): GameSection[] {
   return GAME_MAINS.filter(g => g.diagnostics).map(g => ({
     title: gameById(g.id)?.name || g.id,
-    run: async () => {
-      const r = await g.diagnostics!(contextFor(g.id))
-      // every secret the app keeps for the game is scrubbed too, whatever the game listed
-      let kept: string[] = []
-      try { kept = allSecretValues(secretsOf(g.id)) } catch { /* no store */ }
-      return { lines: r.lines, secrets: [...r.secrets, ...kept] }
-    },
+    run: async () => (await diagnosticsOf(g.id)) || { lines: [], secrets: [] },
   }))
 }
 
@@ -191,6 +197,13 @@ function configDeps(id: unknown): ConfigDeps {
 }
 
 const detected = new Map<string, GameSummary>()
+
+// what detection found for every game (cached from the library's last look, else looked up
+// now), for the problem report
+export async function gameDetections(): Promise<GameSummary[]> {
+  if (detected.size) return GAMES.map(g => detected.get(g.id) || { id: g.id, installed: false })
+  return Promise.all(GAMES.map(g => detectOne(g.id)))
+}
 
 async function detectOne(id: string): Promise<GameSummary> {
   const desc = gameById(id)!

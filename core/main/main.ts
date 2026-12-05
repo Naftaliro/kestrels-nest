@@ -9,7 +9,7 @@ import { checkUpnp } from './net/upnp'
 import { allowedFile, allowedFolder, localPath, rememberPickedFolder, pickedKey } from './security/allowedPaths'
 import { setUserDataFolder } from './paths'
 import { setupCoreSettingsHandlers } from './settings'
-import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised, holdsStoredSecret, gameKnownFolders, knownSecretValues } from './games'
+import { setupGames, gamesReady, allConfigFolders, allOpenFolders, diagnosticSections, runningSupervised, holdsStoredSecret, gameKnownFolders, knownSecretValues, gameDetections, diagnosticsOf, controllerOf, mainOf } from './games'
 import { guardQuit, stopOnSignals } from './quitGuard'
 import { setupModHub, startModWatch } from './mods/hub'
 import { setupNotify, hideToTrayOnClose, notifyDiagnostics } from './notify/service'
@@ -27,6 +27,12 @@ import { debugSwitchesIn } from './security/debugSwitches'
 import { earlyHeadless, runHeadlessCli, startHeadless, handleStopSignals } from './remote/headless'
 import { setupRemoteClient, closeRemoteWindows } from './remote/clientElectron'
 import { enableServerScopes } from './process/systemdScope'
+import { captureConsole } from './report/recentLines'
+import { setupReportHandlers, scrubForReport } from './report/index'
+import { GAME_MAINS } from '../../games/main'
+
+// the app's recent log lines, kept in memory for "Report a problem" (scrubbed before shown)
+captureConsole()
 
 // vite-plugin-electron passes the dev server address when running `npm run dev`
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
@@ -199,7 +205,21 @@ app.whenReady().then(() => {
   // the core's own IPC (app settings, playit, Discord, updates, diagnostics), then each
   // game's on game:<id>:* channels
   setupCoreSettingsHandlers()
-  setupDiagnosticsHandlers(() => [...diagnosticSections(), notifyDiagnostics])
+  setupDiagnosticsHandlers(() => [...diagnosticSections(), notifyDiagnostics], scrubForReport)
+  // "Report a problem": the report's text (scrubbed), copy, save
+  setupReportHandlers({
+    knownSecrets: () => [...knownSecretValues(), ...notifyStore().allWebhookUrls()],
+    detections: gameDetections,
+    diagnosticsOf,
+    gameIds: () => GAME_MAINS.map(g => g.id),
+    servers: async (gameId) => {
+      const c = controllerOf(mainOf(gameId))
+      if (!c) return []
+      const list = await c.profiles()
+      return Promise.all(list.map(async p => ({ id: p.id, name: p.name, state: await c.state(p.id).catch(() => undefined) })))
+    },
+    window: () => mainWindow,
+  })
   setupDiscordHandlers()
   setupPlayitHandlers()
   setupUpdaterHandlers()

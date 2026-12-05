@@ -98,6 +98,10 @@ export const CORE_RULES: Record<string, ChannelRule> = {
   'diagnostics:reportError': act('the window\'s own errors, for the diagnostics report (length-limited)'),
   'diagnostics:copy': act('the scrubbed diagnostics report comes back as text (a copy also lands on the host\'s clipboard)'),
 
+  'hub:report:build': act('the scrubbed problem report; it quotes recent app and server logs, so a view-only device never gets it'),
+  'hub:report:copy': deny('puts the report on the host\'s clipboard; a browser copies it to its own clipboard instead'),
+  'hub:report:save': deny('a save dialog on the host\'s screen; a browser downloads the report itself'),
+
   'hub:games:detect': READ,
   'hub:games:cached': READ,
   'hub:games:art': look('Steam\'s pictures of a registry game, as data: URLs'),

@@ -1,8 +1,9 @@
 // "Copy diagnostics": one paste-able report so a friend saying "it doesn't work" turns into
 // something fixable. The core writes the app part (versions, OS, playit, errors); each game
 // adds a section of its own (GameMain.diagnostics) and the values to hide. The whole report
-// is scrubbed before it's copied: it gets pasted into public issues, so passwords, public
-// IPs, Steam IDs and the user's name come out.
+// is scrubbed before it's copied: it gets pasted into public issues, so passwords, IPs,
+// Steam IDs and the user's name come out (the same scrubber as "Report a problem",
+// core/main/report).
 
 import { app, clipboard, ipcMain } from 'electron'
 import os from 'os'
@@ -11,6 +12,7 @@ import { IS_WINDOWS, platform } from './platform/index'
 import { getPlayitState } from './net/playit'
 import { parseOsRelease } from '../../shared/platform'
 import { BRAND } from '../../shared/brand'
+import { scrubText } from '../../shared/report/scrub'
 
 const appErrors: Array<{ at: number; where: string; message: string }> = []
 
@@ -20,23 +22,19 @@ export function recordAppError(where: string, err: unknown) {
   if (appErrors.length > 10) appErrors.shift()
 }
 
-const isPrivateIp = (ip: string) =>
-  /^(10\.|127\.|192\.168\.|169\.254\.|0\.)/.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip)
+// the app's last errors, one line each with the time, for the problem report
+export function recentAppErrors(): string[] {
+  return appErrors.map(e => `[${time(e.at)}] ${e.where}: ${e.message}`)
+}
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-export function scrub(text: string, hidden: string[], user = os.userInfo().username): string {
-  let out = text
-  // short values like "1" would scrub half the report; longest first so a password that
-  // contains another one goes as a whole
-  const values = [...new Set(hidden)].filter(s => s && s.length >= 4).sort((a, b) => b.length - a.length)
-  for (const s of values) out = out.split(s).join('<password>')
-  if (user) out = out.replace(new RegExp(`(\\\\Users\\\\|/Users/|/home/)${escapeRe(user)}`, 'gi'), '$1<user>')
-  out = out.replace(/\b7656119\d{10}\b/g, '<steamid>')
-  // game versions look like IPs too (42.12.3.1), keep anything labelled as a version
-  out = out.replace(/\b(\d{1,3}\.){3}\d{1,3}\b/g, (ip, _octet, offset: number, all: string) =>
-    isPrivateIp(ip) || /(version|build|v)[\s:=]*$/i.test(all.slice(Math.max(0, offset - 12), offset)) ? ip : '<public ip>')
-  return out
+// Scrubbing goes through the one scrubber of "Report a problem" (shared/report/scrub.ts);
+// main.ts hands in the version with every secret the app knows. Until then (and in tests):
+// the values the games listed, the user's name and home folder
+export type ReportScrub = (text: string, extraSecrets: string[]) => Promise<string>
+const basicScrub: ReportScrub = async (text, extra) => {
+  let user = ''
+  try { user = os.userInfo().username } catch { /* no passwd entry */ }
+  return scrubText(text, { secrets: extra, homes: [os.homedir()], users: [user] })
 }
 
 // "Ubuntu 24.04.1 LTS", from /etc/os-release
@@ -51,7 +49,7 @@ export interface GameSection {
   run: () => Promise<{ lines: string[]; secrets: string[] }>
 }
 
-export async function buildDiagnostics(games: GameSection[]): Promise<string> {
+export async function buildDiagnostics(games: GameSection[], scrubWith: ReportScrub = basicScrub): Promise<string> {
   const lines: string[] = []
   const hidden: string[] = []
   const section = (title: string) => lines.push('', `## ${title}`)
@@ -96,16 +94,16 @@ export async function buildDiagnostics(games: GameSection[]): Promise<string> {
   if (appErrors.length === 0) lines.push('none')
   for (const e of appErrors) lines.push(`[${time(e.at)}] ${e.where}: ${e.message}`)
 
-  return scrub(lines.join('\n'), hidden)
+  return scrubWith(lines.join('\n'), hidden)
 }
 
-export function setupDiagnosticsHandlers(games: () => GameSection[]) {
+export function setupDiagnosticsHandlers(games: () => GameSection[], scrubWith: ReportScrub = basicScrub) {
   process.on('uncaughtExceptionMonitor', err => recordAppError('main', err))
   process.on('unhandledRejection', err => recordAppError('main (promise)', err))
 
   ipcMain.on('diagnostics:reportError', (_event, where: unknown, message: unknown) => recordAppError(String(where).slice(0, 200), String(message)))
   ipcMain.handle('diagnostics:copy', async () => {
-    const text = await buildDiagnostics(games())
+    const text = await buildDiagnostics(games(), scrubWith)
     // returns a promise since Electron 44, a failed copy would otherwise go unnoticed
     await clipboard.writeText(text)
     return text

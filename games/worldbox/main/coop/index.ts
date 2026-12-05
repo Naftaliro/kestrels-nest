@@ -31,6 +31,8 @@ export interface CoopDeps {
 let host: CoopHost | null = null
 const guest = new CoopGuest()
 let pending: PendingInvite | null = null
+// the invite of the friend we last joined (its secret, for scrubbing problem reports)
+let joinedInvite: { code: string; key: Uint8Array } | null = null
 let ipcOut: GameIpcMain | null = null
 let ctxRef: CoreContext | null = null
 let watching = false
@@ -231,6 +233,7 @@ export function registerCoopIpc(ipc: GameIpcMain, ctx: CoreContext, deps: CoopDe
     // remembered for next time; not while hosting, where the same name is the host's own
     if (n && !h.getStatus().hosting) saveCoopSettings(ctx.dataDir, { name: n })
     if (pending?.code === r.code) { pending = null; send('coop:pending', null) }
+    joinedInvite = { code: r.code, key: r.invite.key }
     const st = await guest.join(r.invite, n || settings().name || 'Guest')
     if (st.state !== 'joined') throw new Error(st.message || "Couldn't join.")
     return { guest: st }
@@ -252,6 +255,20 @@ export function coopDiagnostics(): string {
   const st = host?.getStatus()
   if (!st) return 'Co-op: not started'
   return `Co-op: game link ${st.game}${st.gameVersion ? ` (CoopHost ${st.gameVersion})` : ''}; hosting ${st.hosting ? `yes, ${st.guests.length} guest(s), reach ${st.reach}, internet ${st.internet.mode}/${st.internet.state}` : 'no'}; joined ${guest.joined ? 'yes' : 'no'}`
+}
+
+/** Every co-op secret this run knows (invite keys and codes, the game link's token): never in a report. */
+export function coopSecrets(): string[] {
+  const out: string[] = []
+  const key = (k: Uint8Array) => { const b = Buffer.from(k); out.push(b.toString('base64url'), b.toString('base64'), b.toString('hex')) }
+  const inv = host?.invite()
+  if (inv) key(inv.key)
+  const code = host?.getStatus().code
+  if (code) out.push(code)
+  if (pending?.code) out.push(pending.code)
+  if (joinedInvite) { out.push(joinedInvite.code); key(joinedInvite.key) }
+  if (host?.bridge.token) out.push(host.bridge.token)
+  return out
 }
 
 /** The port co-op listens on (the firewall rule). */
