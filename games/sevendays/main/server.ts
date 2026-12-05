@@ -42,6 +42,8 @@ export interface LiveInfo {
 }
 
 const trackers = new Map<string, SevenDaysLogTracker>()
+// started by this app and the world not loaded yet (no "StartGame done" in the log)
+const loading = new Set<string>()
 const live = new Map<string, { consoleProblem?: string; sandbox?: LiveInfo['sandbox'] }>()
 const lastPlayers = new Map<string, TelnetPlayer[]>()
 const timers = new Map<string, ReturnType<typeof setInterval>>()
@@ -107,10 +109,12 @@ function rotateLog(file: string) {
 export function eventsOf(id: string, line: string) {
   let t = trackers.get(id)
   if (!t) { t = new SevenDaysLogTracker(); trackers.set(id, t) }
-  return t.feed(line)
+  const events = t.feed(line)
+  if (t.ready) loading.delete(id)
+  return events
 }
 
-/** How long a stop waits for a console that isn't up yet (under the 120 s stop timeout); tests shorten it. */
+/** How long a stop waits for a world that still loads (under the 120 s stop timeout); tests shorten it. */
 export const stopWaits = { consoleMs: 100_000 }
 
 /** Save, then stop: warning in game, saveworld, shutdown. */
@@ -119,15 +123,20 @@ export async function gracefulStop(ctx: CoreContext, s: StoredServer, o: { waitS
   const wait = o.waitSeconds ?? s.shutdownWaitS
   let saved = false
   try {
+    // Stop pressed while the world still loads (half a minute or more): the console is up after a
+    // few seconds but runs no commands until the world is there; a saveworld sent earlier is never
+    // answered. So the stop waits for the world, then saves and shuts down as usual (it used to
+    // give up, and the server was closed by force when the stop timed out)
+    const end = Date.now() + stopWaits.consoleMs
+    while (loading.has(s.id) && Date.now() < end) await new Promise(r => setTimeout(r, 250))
     if (wait > 0 && (lastPlayers.get(s.id)?.length ?? 1) > 0) {
       await say(t, o.message || `The server is stopping in ${wait} seconds. The world is saved first.`).catch(() => undefined)
       await new Promise(r => setTimeout(r, wait * 1000))
     }
     saved = await saveWorld(t).catch(async (e: unknown) => {
       if (!(e instanceof TelnetError) || e.kind !== 'unreachable') return false
-      // the console only comes up with the world: a stop pressed while the world still loads
-      // waits for it, then saves and shuts down as usual (it used to give up at once, and the
-      // server was closed by force two minutes later, long after its console was up)
+      // the console isn't up yet (pressed in the first seconds, or a server the app didn't
+      // start): wait for it, then save
       await waitForConsole(t, { timeoutMs: stopWaits.consoleMs })
       return saveWorld(t).catch(() => false)
     })
@@ -200,6 +209,7 @@ export function sevenDaysServer(isRunning: (id: string) => boolean): SupervisedS
       }
       rotateLog(logFileOf(ctx, s.id))
       trackers.set(s.id, new SevenDaysLogTracker())
+      loading.add(s.id)
       live.set(s.id, {})
       lastPlayers.delete(s.id)
       playedSince.set(s.id, false)
@@ -218,6 +228,7 @@ function onServerState(id: string, state: ServerState, ctx: CoreContext) {
     timers.set(id, timer)
     void checkConsole(ctx, id)
   }
+  if (state === 'running' || state === 'stopped' || state === 'crashed') loading.delete(id)
   if (state === 'stopped' || state === 'crashed') {
     clearInterval(timers.get(id))
     timers.delete(id)
@@ -265,4 +276,4 @@ export function worldOf(ctx: CoreContext, s: StoredServer) {
 }
 
 // for tests
-export const _internals = { trackers, live, lastPlayers, playedSince, lastSnap }
+export const _internals = { trackers, loading, live, lastPlayers, playedSince, lastSnap }
