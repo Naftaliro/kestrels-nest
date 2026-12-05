@@ -169,6 +169,7 @@ export async function buildReport(o: ReportOptions): Promise<BuiltReport> {
     server = list.find(s => s.id === o.serverId) || null
   }
   const what = cleanWhat(o.what)
+  console.log(`[report] putting a report together${game ? ` about ${game.name}` : ''}${include ? '' : ' (no diagnostics)'}`)
   const extra: string[] = []
   let gameSection: string[] = []
   if (include && game && d) {

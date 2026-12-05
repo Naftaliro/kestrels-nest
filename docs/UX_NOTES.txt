@@ -142,15 +142,19 @@ Dialog({ open, onClose, title, description, icon, children, footer, size: 'sm'|'
          dismissable = true, initialFocus?: css selector })
   useFocusTrap(ref, active, initialFocus) for full-screen overlays of your own.
   ConfirmDialog (core/ui/components) keeps its old props, built on Dialog.
-toast({ tone, title, body?, action?: { label, onClick } }) -> id; dismissToast(id).
+toast({ tone, title, body?, action?: { label, onClick }, secondary?: { label, onClick } }) -> id;
+  dismissToast(id). `secondary` is a quieter second button (a crash's "Report a problem").
   At most 3, duplicates merge; danger stays until closed, with an action 8 s, else 5 s.
   <Toaster/> is mounted by the shell; games just call toast().
 Stepper({ steps: string[], current, onStep? })
 ProgressRow({ title, state, pct, bytesDone, bytesTotal, startedAt, message, onCancel, onRetry })
   Writes the human line ("12.4 MB of 80 MB, about 2 min left") via progressText().
 ErrorPanel({ title, body, detail?, actions?, onRetry?, diagnostics?, compact })
-  role=alert; raw error text only behind "Details", with Copy diagnostics.
-Details({ label = 'Details', defaultOpen, children })
+  role=alert; raw error text only behind "Details", with "Report a problem" (diagnostics: true,
+  or { gameId, serverId } to prefill the form).
+Details({ label = 'Details', defaultOpen, onToggle?, children })
+ReportProblemButton({ gameId?, serverId?, ...ButtonProps }) (core/ui/report): the one way into
+  "Report a problem"; greyed out on a view-only device. Settings > Help, error screens, crash toasts.
 Pure helpers (core/ui/ds/logic.ts, tested): trapIndex, listIndex, pushToast, toastTimeout,
   stepStates, humanBytes, humanDuration, progressText.
 

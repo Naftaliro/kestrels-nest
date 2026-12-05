@@ -236,3 +236,16 @@ WorldBox co-op (branch `worldbox-coop`, 2026-12-04)
   masked/onReveal) and LinkRows. New channels game:worldbox:coop:* classified in channels.ts.
 - Everything else in games/worldbox/{shared,main,ui}/coop. Design and the listener's security
   review: docs/WORLDBOX.md "Co-op".
+
+Report a problem (branch `report-problem`, 2026-12-04)
+- shared/report (scrubber + report text + GitHub link helpers), core/main/report (log rings,
+  system facts, scrub context, hub:report:build/copy/save), core/ui/report (form, button,
+  destinations). Design: docs/ARCHITECTURE.md "Report a problem".
+- Core changes (additive): Toast `secondary` button, Details `onToggle`, useShell `report` /
+  openReport / closeReport, games.ts diagnosticsOf + gameDetections + the server line ring,
+  diagnostics.ts uses the shared scrubber (recentAppErrors exported). CopyDiagnosticsButton is
+  gone (ErrorPanel/ErrorBoundary/Settings use ReportProblemButton); diagnostics:copy stays.
+- WorldBox: diagnostics lists the co-op secrets for scrubbing (coopSecrets); the game bridge
+  remembers its token.
+- Checked: tsc, full vitest, npm run dev (no renderer errors), screenshots of the form, the
+  expander and the Valheim / WorldBox report text in C:\KNTest\report\shots.

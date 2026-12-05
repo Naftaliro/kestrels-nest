@@ -57,6 +57,7 @@ setUserDataFolder()
 // desktop app, which none of the headless code touches
 const headless = blockedSwitches.length ? null : earlyHeadless(process.argv)
 if (headless && headless.command !== 'serve') runHeadlessCli(headless)
+if (!blockedSwitches.length) console.log(`[app] ${app.getName()} ${app.getVersion()} starting${headless ? ' (headless)' : ''} on ${process.platform} ${process.arch}`)
 
 
 // One copy of the app at a time. A second one (another click on the shortcut, or the installed

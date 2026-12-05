@@ -24,6 +24,7 @@ core/main/              Electron main, shared by every game
   configs.ts            the config editor's main side (read, write changed keys, history + undo)
   fixes.ts              which compatibility fixes are on (opt-in, per game)
   diagnostics.ts        "Copy diagnostics": app section + each game's section, scrubbed
+  report/               "Report a problem": recent log lines, system facts, the scrub context, build/copy/save
   paths.ts, settings.ts userData layout, the app-wide settings
   steam/                SteamCMD (install/update/Workshop, one at a time), detection from descriptors,
                         Linux/Flatpak/Snap roots, libraries, Proton prefixes, library art
@@ -622,3 +623,56 @@ Every new server asks it, the same way for every game, and existing servers show
 | Satisfactory, Terraria | none | no public list | | note only |
 | Lethal Company, R.E.P.O., WorldBox | (no dedicated server) | | | nothing shown |
 
+## Report a problem (branch `report-problem`, roadmap phase 1 item 5)
+One way to tell us (or whoever helps) what went wrong, with everything personal taken out.
+Nothing is ever sent anywhere by the app: the person copies, saves or opens a prefilled issue.
+
+- **Way in**: `ReportProblemButton` (core/ui/report) in Settings > Help, the error screens
+  (`ErrorBoundary`, which opens the form itself in case the shell is what broke; `ErrorPanel`
+  with `diagnostics`) and a crash toast's second button (`server-crashed`, prefilled with the game
+  and server). The form (`ReportDialog`, mounted by the shell through `useShell().report`): what
+  happened, which game (prefilled), which server (when the game has some), "Include diagnostics"
+  (on), and "See what's included" with the exact text, rebuilt a moment after typing stops.
+- **The report** (`shared/report/report.ts`, markdown): what happened; app version and Electron,
+  desktop or headless; Windows version, or Linux distro, desktop (session type, Game Mode) and how
+  the app was installed (AppImage, Flatpak, Snap, .deb, pacman); Steam found and its libraries;
+  a line per game from detection; the chosen game's `GameMain.diagnostics`; the chosen server's
+  last 60 output lines; the app's last 80 log lines; the last app errors. Without diagnostics:
+  only what was written, the version and the system.
+- **Log lines** (`core/main/report/recentLines.ts`): `captureConsole()` (first thing in main.ts)
+  copies the main process's console output into a 400-line ring; `games.ts` keeps each supervised
+  server's last 200 lines. Memory only. Project Zomboid's server (custom, not supervised) is
+  covered by its own diagnostics section.
+- **One scrubber** (`shared/report/scrub.ts`, `scrubText(text, ctx)`, pure, idempotent): every
+  known secret value (and its JSON and URL forms) -> `<secret>`; whatever looks secret without
+  being known: Discord webhook links, share codes and join links (also the join page's
+  `#fragment`), `password=` / `"token": "..."` / `-password x` / `+login name pw` / XML
+  `name="ServerPassword" value=` / `Bearer ...` / the device cookie / a pairing code / Valheim's
+  join code; e-mail addresses; the home folder -> `~` (every slash spelling, JSON-escaped too),
+  `\Users\<name>` and `/home/<name>` -> `<user>`, the bare user and computer names (unless a
+  common word like "deck"); Steam IDs (64-bit, `[U:1:n]`, `STEAM_x:y:z`) and the Steam account
+  and profile names from `loginusers.vdf`; IPv4/IPv6 addresses except loopback and 0.0.0.0 / ::
+  (four numbers labelled as a version stay). "Copy diagnostics" uses it too.
+- **What it knows** (`core/main/report/index.ts`, `scrubContext`, kept 20 s): every game's secret
+  store and `secretValues`, the secrets every game's `diagnostics` lists (some only know a
+  password by reading their own config file, so all games are asked, not just the chosen one),
+  webhook links, the core and remote-hosts secret stores (remote host keys), the Steam Web API
+  key, a waiting headless pairing code, and WorldBox's co-op secrets (invite keys in base64url,
+  base64 and hex, invite codes, the game link's token: `coopSecrets()` in its diagnostics).
+- **Where it goes** (`core/ui/report/destinations.ts`): "Copy report" (main writes the clipboard,
+  scrubbing the text once more), "Save as file" (save dialog, .md or .txt), "Open a GitHub issue"
+  (`newIssueLink`: `BRAND.projectUrl/issues/new?title=&body=`; a report that would make the link
+  longer than 7000 characters goes on the clipboard and the body asks to paste it). The GitHub
+  option is hidden while `projectIsPublic()` says no (the `OWNER` placeholder): the one helper
+  that decides it.
+- **Headless**: `hub:report:build` is `act` (it quotes logs: a view-only device never gets it,
+  and the button is greyed out there); `hub:report:copy` and `hub:report:save` are denied (the
+  host's clipboard and dialogs). In a browser the form copies with the browser's clipboard
+  (`navigator.clipboard`, or the old way on plain http), downloads the file, and opens the issue
+  in a new tab.
+- **Tests**: `shared/report/scrub.test.ts` (realistic lines from Valheim, WorldBox, Project
+  Zomboid, Palworld, 7 Days to Die, Satisfactory, Terraria, DST, Lethal Company and headless),
+  `shared/report/report.test.ts` (text, title, issue links, the placeholder check),
+  `core/main/report/report.test.ts` (log rings, console capture, system facts, headless rules,
+  a whole report scrubbed). Checked in the running app (`npm run dev`, a throwaway profile, a
+  fake Valheim server and the WorldBox test tree): screenshots in C:\KNTest\report\shots.
