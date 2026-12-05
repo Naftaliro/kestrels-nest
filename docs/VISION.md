@@ -15,5 +15,5 @@ One desktop app for every game you play with friends: **servers, mods and config
 - Name is undecided: everything brand-related goes through `shared/brand.ts` so the rename before shipping is a one-file change plus repo/appId. See NAMING.md.
 
 ## Sources
-- Knox Launcher (Project Zomboid), `C:\Users\root\dev\pz-server-manager`, branch `linux-support` (has the platform layer). Frozen: Knox itself gets no updates unless something changes; the hub copies its code.
-- WorldBox Studio, `C:\Users\root\dev\worldbox-suite\app`. Still under active development in another session; port it after the PZ module proves the module interface, then re-sync before shipping.
+- Knox Launcher (Project Zomboid), github.com/Naftaliro/pz-server-manager, branch `linux-support` (has the platform layer). Frozen: Knox itself gets no updates unless something changes; the hub copies its code.
+- WorldBox Studio, github.com/Naftaliro/worldbox-suite (`app/`). Still under active development; port it after the PZ module proves the module interface, then re-sync before shipping.

@@ -19,7 +19,7 @@ profile so nothing of a real install is touched. The scripts and shots of the la
    folder, uninstall entry, shortcuts and the link handler are gone. The normal data folder is
    unchanged (hashes match). Put back the exported link-handler key if a dev build had it.
 
-Screenshots: on a scaled screen (this PC: 3840x2160 at 150%), PowerShell screen captures are not
+Screenshots: on a scaled screen (for example 3840x2160 at 150%), PowerShell screen captures are not
 DPI-aware and show only part of the screen; measure window positions with a DPI-aware call or
 from Electron itself, not from those captures.
 

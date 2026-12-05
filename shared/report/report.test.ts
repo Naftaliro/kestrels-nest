@@ -11,15 +11,15 @@ const AT = Date.UTC(2026, 11, 4, 18, 30)
 describe('composeReport', () => {
   it('has every part in order, with the game section and logs fenced', () => {
     const text = composeReport({
-      what: 'The server stops after a minute.', game: { id: 'valheim', name: 'Valheim' }, server: { id: 's-1', name: 'Mitch World', state: 'crashed' },
+      what: 'The server stops after a minute.', game: { id: 'valheim', name: 'Valheim' }, server: { id: 's-1', name: 'Alex World', state: 'crashed' },
       includeDiagnostics: true, facts, gameSection: ['Servers: 1'], serverLog: ['line ```with fence```'], appLog: ['[valheim] started'], errors: [], generatedAt: AT,
     })
-    const order = ['## What happened', '## About this report', '## App and system', '## Games found', '## Valheim', '## Server log: Mitch World', '## Recent app log', '## Recent errors']
+    const order = ['## What happened', '## About this report', '## App and system', '## Games found', '## Valheim', '## Server log: Alex World', '## Recent app log', '## Recent errors']
     const at = order.map(h => text.indexOf(h))
     expect(at.every(i => i >= 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     expect(text).toContain(`Made by ${BRAND.name} 0.1.0 on 2026-12-04 18:30 UTC`)
-    expect(text).toContain('- Server: Mitch World (crashed)')
+    expect(text).toContain('- Server: Alex World (crashed)')
     // a fence longer than the backticks inside
     expect(text).toContain('````text\nline ```with fence```\n````')
     expect(text).toContain('## Recent errors\n\nnone')

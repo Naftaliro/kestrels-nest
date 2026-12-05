@@ -45,8 +45,8 @@ In a clean checkout of worldbox-suite, on a new branch (not main):
 
 ```
 git switch -c release-mods-asset
-git apply --check C:/Users/root/dev/gh-wt-worldbox-checks/docs/suite-release-asset/suite-release-asset.patch
-git apply C:/Users/root/dev/gh-wt-worldbox-checks/docs/suite-release-asset/suite-release-asset.patch
+git apply --check <kestrels-nest checkout>/docs/suite-release-asset/suite-release-asset.patch
+git apply <kestrels-nest checkout>/docs/suite-release-asset/suite-release-asset.patch
 python -m unittest tests.test_build_mods_zip
 python scripts/build_mods_zip.py --out dist      # try it: dist/WorldBoxSuite-mods-<version>.zip(.sha256)
 ```

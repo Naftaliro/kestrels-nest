@@ -46,7 +46,7 @@ describe('validatePack', () => {
   it('rejects server details that could add launch options', () => {
     const base = pack().server
     expect(validatePack(pack({ server: { ...base, address: '1.2.3.4 +exec evil' } }))[0]).toMatch(/address/)
-    expect(validatePack(pack({ server: { ...base, address: 'hoc-gz.tun.ply.gg' } }))).toEqual([])
+    expect(validatePack(pack({ server: { ...base, address: 'abc-de.tun.ply.gg' } }))).toEqual([])
     expect(validatePack(pack({ server: { ...base, port: 70000 } }))[0]).toMatch(/port/)
     expect(validatePack(pack({ server: { ...base, password: 'pw -debug' } }))[0]).toMatch(/password/)
     expect(validatePack(pack({ server: { ...base, password: 'Abc123!' } }))).toEqual([])
@@ -104,7 +104,7 @@ describe('launchUrl', () => {
 describe('accounts', () => {
   it('accepts normal usernames and refuses ones that break save names', async () => {
     const { accountProblem } = await import('./serverPack')
-    expect(accountProblem({ username: 'Mitchell_7', password: 'abcd' })).toBeNull()
+    expect(accountProblem({ username: 'Alex_7', password: 'abcd' })).toBeNull()
     expect(accountProblem({ username: 'a', password: 'abcd' })).toMatch(/between/)
     expect(accountProblem({ username: 'bad/name', password: 'abcd' })).toMatch(/letters/)
     expect(accountProblem({ username: 'okname', password: '12' })).toMatch(/password/)
@@ -121,8 +121,8 @@ describe('accounts', () => {
 describe('parseJoinAddress', () => {
   it('keeps a playit port and falls back to the server port', async () => {
     const { parseJoinAddress } = await import('./serverPack')
-    expect(parseJoinAddress('hoc-gz.tun.ply.gg:41371', 16261)).toEqual({ address: 'hoc-gz.tun.ply.gg', port: 41371 })
-    expect(parseJoinAddress(' 73.9.243.225 ', 16261)).toEqual({ address: '73.9.243.225', port: 16261 })
+    expect(parseJoinAddress('abc-de.tun.ply.gg:41371', 16261)).toEqual({ address: 'abc-de.tun.ply.gg', port: 41371 })
+    expect(parseJoinAddress(' 203.0.113.25 ', 16261)).toEqual({ address: '203.0.113.25', port: 16261 })
     expect(parseJoinAddress('', 16261)).toEqual({ port: 16261 })
     expect(parseJoinAddress('1.2.3.4 +exec', 16261).error).toMatch(/doesn't look like/)
     expect(parseJoinAddress('x.y:99999', 16261).error).toMatch(/valid port/)
