@@ -6,7 +6,7 @@ import { createHash } from 'crypto'
 import { deflateRawSync } from 'zlib'
 import type { CoreContext } from '../../../../shared/games/types'
 import { createServer, getServer, listServers, patchServer } from '../store'
-import { launchFor, prepare, checksFor, worldHeaderOf } from '../server'
+import { launchFor, prepare, checksFor, worldHeaderOf, terrariaServer, setIcuCheck, hasIcu } from '../server'
 import { planNewWorld, snapshotPaths, worldsIn, importWorld, takeSnapshot, snapshotList, restore, type WorldSource } from '../saves'
 import { installVanilla, installTml, installState, type InstallDeps } from '../install'
 import { readWorkshopItem, serverModState, addWorkshopMods, setModEnabled, removeMod, workshopIdsFrom, setClientEnabled, restoreClientEnabled, listClientBackups } from '../mods'
@@ -89,6 +89,44 @@ describe('a new server and its first start', () => {
     writeFileSync(l.worldPath, bytesOf(VANILLA_1462_WLD))
     expect(checksFor(ctx, s, () => false).map(p => p.id)).toEqual([PROBLEM.notInstalled, PROBLEM.worldTooNew])
     expect(worldHeaderOf(l.worldPath)?.version).toBe(329)
+  })
+  it('Linux tModLoader without ICU: the check, our fix (invariant mode) and its undo', async () => {
+    const ctx = ctxFor('linux')
+    const s = createServer(ctx, { variant: 'tmodloader', installDir: join(tmp, 'srv-icu'), worldFile: 'A.wld' })
+    const l = layoutOf('linux', s)
+    for (const f of ['tModLoader.dll', 'tModLoader.runtimeconfig.json', 'dotnet/dotnet']) { mkdirSync(join(l.programDir, f, '..'), { recursive: true }); writeFileSync(join(l.programDir, f), 'x') }
+    mkdirSync(l.worldsDir, { recursive: true })
+    writeFileSync(l.worldPath, bytesOf(TML_1449_WLD))
+    const provider = terrariaServer(() => false, () => ctx)
+    const p = { id: s.id, name: s.name, installDir: s.installDir, port: s.port, variant: s.variant, ports: [] }
+    try {
+      setIcuCheck(() => false)
+      const probs = await provider.preStart!.check(p, ctx)
+      expect(probs.map(x => x.id)).toEqual([PROBLEM.needsIcu])
+      expect(launchFor(ctx, s).env?.DOTNET_SYSTEM_GLOBALIZATION_INVARIANT).toBeUndefined()
+      const fx = await provider.preStart!.fix(p, PROBLEM.needsIcu, ctx)
+      expect(fx).toMatchObject({ success: true, undo: { problemId: PROBLEM.needsIcu } })
+      expect(getServer(ctx, s.id).noIcu).toBe(true)
+      expect(launchFor(ctx, getServer(ctx, s.id)).env).toMatchObject({ DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1', DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY: '0' })
+      expect(await provider.preStart!.check(p, ctx)).toEqual([])
+      await provider.preStart!.undo(p, { id: 'u1', at: '', ...fx.undo! }, ctx)
+      expect(getServer(ctx, s.id).noIcu).toBeUndefined()
+      // a vanilla server never needs it, and with ICU there the check stays quiet
+      setIcuCheck(() => true)
+      expect(await provider.preStart!.check(p, ctx)).toEqual([])
+    } finally {
+      setIcuCheck(null)
+    }
+  })
+  it('finds ICU in the library folders; never claims it missing when it cannot see them', () => {
+    const fs = (tree: Record<string, string[]>) => (d: string) => tree[d] || []
+    expect(hasIcu({}, fs({ '/usr/lib/x86_64-linux-gnu': ['libc.so.6', 'libicuuc.so.78', 'libicuuc.so.78.1'] }))).toBe(true)
+    expect(hasIcu({}, fs({ '/usr/lib64': ['libc.so.6', 'libicuuc.so.74.2'] }))).toBe(true)
+    expect(hasIcu({}, fs({ '/usr/lib/x86_64-linux-gnu': ['libc.so.6', 'libm.so.6'] }))).toBe(false)
+    expect(hasIcu({ LD_LIBRARY_PATH: '/opt/icu/lib' }, fs({ '/usr/lib/x86_64-linux-gnu': ['libc.so.6'], '/opt/icu/lib': ['libicuuc.so.72'] }))).toBe(true)
+    expect(hasIcu({ DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: '1' }, fs({ '/usr/lib/x86_64-linux-gnu': ['libc.so.6'] }))).toBe(true)
+    // NixOS and the like: no libc in the usual places, so no claim
+    expect(hasIcu({}, fs({}))).toBe(true)
   })
   it('gives each new server a free port', () => {
     const ctx = ctxFor()

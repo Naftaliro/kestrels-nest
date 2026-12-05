@@ -15,7 +15,8 @@
 //
 // Stopping: "exit" on its console saves and quits (checked on both). tModLoader reads its
 // console as UTF-16 on Windows (it sets Console.InputEncoding to Unicode; plain UTF-8 lines
-// never arrive), vanilla reads plain text.
+// never arrive) and as UTF-8 on Linux (checked 2026-12-05: UTF-16 lines are "Invalid
+// command."); vanilla reads plain text on both.
 
 import type { LaunchSpec } from '../../../shared/games/types'
 import type { ServerPlatform, Variant } from './constants'
@@ -37,7 +38,9 @@ export interface LaunchInput {
   workshopDir?: string
   /** Windows vanilla without XNA: the portable build (our fix) */
   portable?: boolean
-  /** tModLoader on Linux: which encoding its console reads (see docs/TERRARIA.md) */
+  /** tModLoader on Linux without the ICU library: .NET's invariant mode (our fix) */
+  noIcu?: boolean
+  /** tModLoader on Linux: which encoding its console reads (UTF-8 unless set; see docs/TERRARIA.md) */
   stdinEncoding?: 'utf8' | 'utf16le'
   banlist?: string
   /** UPnP port forwarding on the router (off unless the host turns it on: -noupnp) */
@@ -94,6 +97,13 @@ export function buildLaunch(i: LaunchInput): { spec: LaunchSpec; args: string[] 
   for (const a of i.extraArgs || []) if (SAFE_ARG.test(a) && a.trim()) args.push(a)
   const env: Record<string, string> = {}
   if (i.variant === 'tmodloader') env.DOTNET_ROLL_FORWARD = 'Disable'
+  // .NET stops at once without ICU (libicu) unless it runs in invariant mode (our fix). Terraria
+  // makes CultureInfo("en-US") and the other game languages, which invariant mode refuses
+  // unless any culture name is allowed (seen on Linux, tModLoader v2026.10.3.1)
+  if (i.variant === 'tmodloader' && i.platform === 'linux' && i.noIcu) {
+    env.DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = '1'
+    env.DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY = '0'
+  }
   if (i.variant === 'vanilla' && i.platform === 'linux') env.MONO_IOMAP = 'all'
   const spec: LaunchSpec = {
     exe: programOf(i),
@@ -106,11 +116,11 @@ export function buildLaunch(i: LaunchInput): { spec: LaunchSpec; args: string[] 
   return { spec, args }
 }
 
-/** How the server reads its console. tModLoader on Windows: UTF-16 (checked); Linux: see docs. */
+/** How the server reads its console. tModLoader: UTF-16 on Windows, UTF-8 on Linux (both checked); a server can override Linux's. */
 export function stdinEncodingOf(i: Pick<LaunchInput, 'platform' | 'variant' | 'stdinEncoding'>): 'utf8' | 'utf16le' {
   if (i.variant !== 'tmodloader') return 'utf8'
   if (i.platform === 'win32') return 'utf16le'
-  return i.stdinEncoding || 'utf16le'
+  return i.stdinEncoding || 'utf8'
 }
 
 /** The command line with the password-ish parts hidden, for "Show command line". */

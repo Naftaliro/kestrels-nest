@@ -129,7 +129,7 @@ function serverView(ctx: CoreContext, id: string) {
   const active = worlds.find(w => w.active)
   return {
     id: s.id, name: s.name, variant: s.variant, installDir: s.installDir, createdAt: s.createdAt, port: s.port, players: s.players,
-    worldFile: s.worldFile, newWorld: s.newWorld || null, portable: !!s.portable, pinnedVersion: s.pinnedVersion || null, extraArgs: s.extraArgs, snapshots: s.snapshots,
+    worldFile: s.worldFile, newWorld: s.newWorld || null, portable: !!s.portable, noIcu: !!s.noIcu, pinnedVersion: s.pinnedVersion || null, extraArgs: s.extraArgs, snapshots: s.snapshots,
     running: isRunning(id), installed: inst.installed, missing: inst.missing, version: inst.record?.version || null, dotnet: inst.record?.dotnet || null,
     installing: installing === id, ports: serverPorts(s), live: liveInfo(id),
     world: active || null, worlds,
@@ -336,6 +336,14 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
   }))
 }
 
+async function setNoIcuAll(ctx: CoreContext, on: boolean) {
+  if (ctx.os !== 'linux') return { success: false, message: 'This fix is for Linux only.' }
+  const modded = listServers(ctx).filter(s => s.variant === 'tmodloader')
+  if (!modded.length) return { success: false, message: 'Make a modded (tModLoader) server first.' }
+  for (const s of modded) patchServer(ctx, s.id, { noIcu: on ? true : undefined })
+  return { success: true, message: on ? 'Modded servers start without ICU from their next start.' : 'Modded servers start the normal way (with ICU) from their next start.' }
+}
+
 async function setPortableAll(ctx: CoreContext, on: boolean) {
   if (ctx.os !== 'win32') return { success: false, message: 'This fix is for Windows only.' }
   const vanilla = listServers(ctx).filter(s => s.variant === 'vanilla')
@@ -377,8 +385,8 @@ export const terrariaMain: GameMain = {
   },
   registerIpc,
   compatFixes: {
-    apply: async (fixId, ctx) => (fixId === 'portable-server' ? setPortableAll(ctx, true) : { success: false, message: 'Unknown fix.' }),
-    undo: async (fixId, ctx) => (fixId === 'portable-server' ? setPortableAll(ctx, false) : { success: false, message: 'Unknown fix.' }),
+    apply: async (fixId, ctx) => (fixId === 'portable-server' ? setPortableAll(ctx, true) : fixId === 'no-icu' ? setNoIcuAll(ctx, true) : { success: false, message: 'Unknown fix.' }),
+    undo: async (fixId, ctx) => (fixId === 'portable-server' ? setPortableAll(ctx, false) : fixId === 'no-icu' ? setNoIcuAll(ctx, false) : { success: false, message: 'Unknown fix.' }),
   },
   allowedFolders: (ctx) => {
     const installs = [...new Set(listServers(ctx).map(s => s.installDir).filter(Boolean))]
@@ -393,7 +401,7 @@ export const terrariaMain: GameMain = {
     const secrets = terrariaSecrets(ctx)
     for (const s of servers) {
       const inst = installState(ctx.os, s)
-      lines.push(`- ${s.name} (${s.id}): ${s.variant}, port ${s.port}, players ${s.players}, installed ${inst.installed ? `yes (${inst.record?.version || '?'}${inst.record?.dotnet ? `, .NET ${inst.record.dotnet}` : ''})` : `no${inst.missing.length ? ` (missing ${inst.missing.join(', ')})` : ''}`}, running ${isRunning(s.id) ? 'yes' : 'no'}, world ${s.worldFile}${s.newWorld ? ' (to be made)' : ''}${s.portable ? ', portable build' : ''}`)
+      lines.push(`- ${s.name} (${s.id}): ${s.variant}, port ${s.port}, players ${s.players}, installed ${inst.installed ? `yes (${inst.record?.version || '?'}${inst.record?.dotnet ? `, .NET ${inst.record.dotnet}` : ''})` : `no${inst.missing.length ? ` (missing ${inst.missing.join(', ')})` : ''}`}, running ${isRunning(s.id) ? 'yes' : 'no'}, world ${s.worldFile}${s.newWorld ? ' (to be made)' : ''}${s.portable ? ', portable build' : ''}${s.noIcu ? ', without ICU (our fix)' : ''}`)
       const live = liveInfo(s.id)
       if (live) lines.push(`  ready ${live.ready}, version ${live.version || '?'}, players ${live.players.length}${live.problems.length ? `, problems: ${live.problems.join('; ')}` : ''}`)
     }

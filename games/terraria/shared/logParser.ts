@@ -28,6 +28,7 @@ export const CRASH_PATTERNS: RegExp[] = [
   /^Server crash: /,
   /Unhandled Exception: /,
   /Please send crashlog\.txt to support@terraria\.org/,
+  /Couldn't find a valid ICU package/,
 ]
 
 const TML_PREFIX = /^\[\d{2}:\d{2}:\d{2}(?:\.\d+)?\] \[[^\]]*\] \[[^\]]*\]: /
@@ -72,6 +73,8 @@ export function parseLine(raw: string): TerrariaEvent[] {
   if (g) return [{ kind: 'world-generated', summary: g[1] }]
   for (const [re, message] of QUESTIONS) if (re.test(s)) return [{ kind: 'problem', message, fatal: true }]
   if (/^Server crash: /.test(s) || /^Unhandled Exception: /.test(s)) return [{ kind: 'problem', message: s.slice(0, 300), fatal: true }]
+  // .NET (tModLoader) on Linux without libicu: it stops before anything else
+  if (/Couldn't find a valid ICU package/.test(s)) return [{ kind: 'problem', message: 'tModLoader stopped: this computer is missing the ICU library (libicu) that .NET needs. Install it with your package manager, then start again.', fatal: true }]
   const dll = s.match(/^System\.DllNotFoundException: Unable to load DLL '([^']+)'/)
   if (dll) return [{ kind: 'problem', message: `The server is missing a part (${dll[1]}).`, fatal: true }]
   const xna = s.match(/Could not load file or assembly 'Microsoft\.Xna\.Framework/)

@@ -70,6 +70,10 @@ describe('players and problems (the game\'s own text)', () => {
     expect(parseLine("System.DllNotFoundException: Unable to load DLL 'GNS_Wrapper': The specified module could not be found.")[0]).toMatchObject({ kind: 'problem', message: expect.stringMatching(/GNS_Wrapper/) })
     expect(parseLine('System.Net.Sockets.SocketException (10048): Only one usage of each socket address (protocol/network address/port) is normally permitted.')[0]).toMatchObject({ kind: 'problem', fatal: true })
     expect(parseLine('Console input not connected, ignoring...')[0]).toMatchObject({ kind: 'problem' })
+    // .NET on Linux without libicu (seen on a minimal Ubuntu 26.04, tModLoader v2026.10.3.1)
+    const icu = "Process terminated. Couldn't find a valid ICU package installed on the system. Please install libicu (or icu-libs) using your package manager and try again."
+    expect(parseLine(icu)).toEqual([expect.objectContaining({ kind: 'problem', fatal: true, message: expect.stringMatching(/ICU library/) })])
+    expect(CRASH_PATTERNS.some(p => p.test(icu))).toBe(true)
   })
   it('kicks, playing counts, world generation', () => {
     expect(parseLine('Sam was booted: Kicked from server.')).toEqual([{ kind: 'booted', who: 'Sam', reason: 'Kicked from server.' }])

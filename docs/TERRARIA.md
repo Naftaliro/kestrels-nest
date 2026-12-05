@@ -3,7 +3,8 @@
 Research checked on 2026-12-03 against the official downloads, tModLoader's GitHub releases and
 source, and real runs of both servers on Windows 11 (under C:\GHTest\terraria). Sections marked
 **(seen)** were seen on this PC. **(source)** means it comes from the program's own files or code.
-**(docs)** means official pages or the wiki. **(Linux: to check)** has not been run on Linux.
+**(docs)** means official pages or the wiki. **[verified]** marks the Linux points run for real on
+2026-12-05 (WSL2, Ubuntu 26.04.1, both servers through the app's own modules; section 6).
 
 ## 1. Two separate games
 
@@ -41,7 +42,12 @@ them.
   - With the Windows GNS dll copied in: `BadImageFormatException`.
   - `-nogns` turns off the 1.4.6 Steam-networking transport. Joining by IP works as before; Steam/crossplay joining doesn't.
   - The app installs these files into `server/portable/` on Windows and offers them as a pre-start fix and a CompatFix ('portable-server', experimental).
-- **Linux.** Start `TerrariaServer.bin.x86_64` (the script `TerrariaServer` only sets `MONO_IOMAP=all` and execs it). **(Linux: to check)**
+- **Linux [verified].** The app starts `TerrariaServer.bin.x86_64` directly, with `MONO_IOMAP=all` and the program folder as the working folder.
+  - The script `TerrariaServer` does `cd` to its folder, sets `MONO_IOMAP=all` and runs `./TerrariaServer.bin.x86_64 $@`. It doesn't `exec` (the PID would be bash's), and the unquoted `$@` splits arguments with spaces (`-worldname KN Vanilla`). So starting the binary directly is right.
+  - Both files are 755 after the install. `ldd` finds nothing missing: Mono is bundled, and the zip's `lib64/` has FNA3D, FAudio, SDL3, libGNS_Wrapper.so, protobuf and OpenSSL 1.1.
+  - `MONO_IOMAP`: the bundled Mono still has the name in it. Started without it, the server got ready in 2 s and `exit` saved and quit with code 0, the same as with it, and no IOMAP line is printed either way. The app keeps setting it, like the official script. It's harmless.
+  - The portable server (Our fix above) is for Windows only, and that is right. On Linux there's no XNA check, no `portable/` folder and no `-nogns`. The Linux build loads its own GNS library, so it keeps Steam/crossplay networking.
+  - `-ip 127.0.0.1` binds only TCP (`127.0.0.1:7777`). The GNS side still binds UDP `*:7777` on every address.
 - **Command line (source: strings in the exe).** `-config -port -players/-maxplayers -pass/-password -motd -world -worldname -autocreate -seed -banlist -secure -noupnp -ip -forcepriority -lang/-language -logfile -savedirectory -worldrollbackstokeep -steam -lobby -friendsoffriends -cloudworld -nogns -announcementboxrange -disableannouncementbox -autoshutdown`.
 - **serverconfig.txt keys (source).**
   - world, port, maxplayers, password, motd, worldpath, worldname, autocreate, seed, difficulty (0 classic … 3 journey), banlist, secure, upnp, gns, npcstream, priority, lang/language, worldrollbackstokeep, slowliquids;
@@ -59,6 +65,8 @@ them.
   time, port, maxplayers, say, motd, dawn/noon/dusk/midnight, settle, seed.
   - `exit` saves (`Saving before exit...`) and quits with code 0.
   - `save` prints `Backing up world file`, and the game keeps `.wld.bak` and `.bak2`.
+  - **Linux [verified].** Plain UTF-8 lines work there too: `say` and `playing` answer, the save before a snapshot works, and `exit` saves and quits in 0.3 s.
+  - **Signals on Linux [verified].** SIGTERM and SIGINT end it at once with **no save**: the world file isn't rewritten and there's no save line. The app never sends them and always stops with `exit`.
 - **Output lines (seen and source).**
   - Startup: `Terraria Server v1.4.6.2`, then `Creating world - Seed: …, Width, Height, Evil, Difficulty`, then `Listening on port N`, then `Type 'help'…`, then `Server started` (ready).
   - Players: `X has joined.`, `X has left.`, `IP:port is connecting...`, `X was booted: …`.
@@ -86,6 +94,15 @@ them.
   roll-forward is off. The app downloads that runtime from Microsoft's own list
   (`builds.dotnet.microsoft.com/dotnet/release-metadata/8.0/releases.json`) and checks its sha512.
   The archives are `dotnet-runtime-8.0.0-win-x64.zip` and `-linux-x64.tar.gz` (the Linux one is unpacked with the system `tar`). The runtime goes into `server/dotnet/`, as tModLoader's own script would do.
+  - **Linux [verified].** The system `tar` unpacked it, and `dotnet` is 755. `dotnet --list-runtimes` shows `Microsoft.NETCore.App 8.0.0` in `server/dotnet/shared`, and the scratch tar.gz is removed. Install with both downloads took 8 s.
+  - The zip's own `.sh` scripts come out 644, because the zip has no Unix modes. The app never runs them.
+  - **ICU (found on Linux) [verified].** .NET needs the system's ICU library (libicu). Without it, tModLoader stops before anything else: `Process terminated. Couldn't find a valid ICU package installed on the system.`
+    - This happened on this Ubuntu 26.04 WSL install, which has no libicu. Desktop distros usually have it, but minimal and server installs often don't.
+    - On Linux, the pre-start check `needs-icu` now looks for `libicuuc.so.*` in the system library folders and LD_LIBRARY_PATH. It only reports it missing when it can see libc there, so an unusual layout like NixOS never blocks a start.
+    - The check gives the install command for the distro (`sudo apt install libicu-dev`, `sudo dnf install libicu`, `sudo pacman -S icu`) and offers **Our fix "Run without ICU"** (`StoredServer.noIcu`, CompatFix `no-icu`).
+    - The fix starts tModLoader with `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` **and** `DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY=0`. Invariant mode alone isn't enough: Terraria creates `CultureInfo("en-US")` and the other game languages, and that throws `CultureNotFoundException: Only the invariant culture is supported`. With both variables, the server, the mod, the console and `exit` all worked.
+    - The crash line itself is also read as a problem, in case the check missed it.
+    - With Ubuntu's libicu78 put on LD_LIBRARY_PATH instead (no fix), tModLoader started normally as well.
 - **Start (seen).** `server/dotnet/dotnet(.exe) tModLoader.dll -server -config … -tmlsavedirectory <data> -world <file> [-autocreate …] -port … -players … -noupnp -nosteam -steamworkshopfolder <workshop>`, with cwd set to the program folder. Seed codes work as in vanilla.
   - The log is `<program>/tModLoader-Logs/server.log`, with lines like `[hh:mm:ss.fff] [Thread/LEVEL] [source]: text`.
   - stdout prints the same text without that prefix.
@@ -94,7 +111,13 @@ them.
   (help, playing, save → `Saving modded world data`, exit → `Saving before exit...`, code 0).
   - On EOF it logs `Console input not connected, ignoring...`.
   - The core now writes UTF-16 for such servers (`LaunchSpec.stdinEncoding`).
-  - **(Linux: to check)** whether Linux does the same. The app defaults to UTF-16 for tModLoader everywhere, and `StoredServer.stdinEncoding` can override it.
+  - **Linux reads UTF-8 [verified].** On Linux it's the other way round.
+    - In a plain spawn of the app's command line, `playing` in UTF-8 answered `No players connected.`, and the same line in UTF-16LE + CRLF gave only `Invalid command.`
+    - The same happened with real ICU instead of our fix: a UTF-8 `exit` quit in 1 s, and a UTF-16 `exit` was `Invalid command.` (twice). That server had to be killed.
+    - So the old default (UTF-16 everywhere) would have made every Linux stop wait 120 s and then kill the server **without a save**. Fixed: `stdinEncodingOf` now gives UTF-16 on Windows and UTF-8 on Linux, and `StoredServer.stdinEncoding` can still override Linux.
+    - Through the app: `say` and `playing` answered, the save before a snapshot worked, and `exit` saved and stopped in 0.6 s with no kill.
+  - **Signals on Linux [verified].** SIGTERM and SIGINT each make tModLoader print `Saving before exit...`, rewrite the world and quit within 1 s. Unlike vanilla, it saves. The app still stops with `exit`.
+  - **Stdin closed on Linux (seen).** When its stdin ends (EOF), tModLoader saves (`Saving before exit...`) but then doesn't quit. Its input thread stays blocked, and it was still running 40 s later; SIGTERM ended it. This only matters if the app vanished without stopping the server.
 - **Worlds.** `<data>/Worlds/X.wld` plus `X.twld`. **Mods:** `<data>/Mods/enabled.json` (a JSON
   list of internal names), local `.tmod` files, and `install.txt` (Workshop ids, one per line).
   ModConfigs are in `<data>/ModConfigs/<Mod>_<Config>.json`.
@@ -129,7 +152,7 @@ them.
   - Any interactive question is treated as a fatal problem.
 - **Stop.** `exit` (saves first). The core kills the process only after 120 s.
 - **Console actions.** Message to everyone (`say`), kick, ban, save now. Only a fixed list of commands is accepted.
-- **Pre-start checks.** Not installed; no world; a world too new for tModLoader; a port clash; XNA missing (Windows vanilla), whose one-click fix is the portable build (undoable).
+- **Pre-start checks.** Not installed; no world; a world too new for tModLoader; a port clash; XNA missing (Windows vanilla), whose one-click fix is the portable build (undoable); ICU missing (Linux tModLoader), with the install command for the distro and the one-click fix "Run without ICU" (undoable).
 - **Configs.** serverconfig.txt in the form editor: password, motd, secure, UPnP, Journey powers, npcstream, priority, and the vanilla-only rollbacks, slow liquids and secret seeds.
 - **Saves.**
   - Snapshots of the world (`.wld`, `.twld`, `.bak`, `.bak2`) plus serverconfig.txt and banlist.txt. They are made when the server stops, every N minutes while people play, and by hand.
@@ -154,8 +177,7 @@ them.
 
 `set GH_REAL_TERRARIA=C:\GHTest\terraria && npx vitest run games/terraria/main/__tests__/real.windows.test.ts`
 
-The test passes in about 50 s. It uses the app's own code throughout. The servers listen on 127.0.0.1 only (`-ip`), on ports 17777 and 17778. The log is at C:\GHTest\terraria
-eal-test.log.
+The test passes in about 50 s. It uses the app's own code throughout. The servers listen on 127.0.0.1 only (`-ip`), on ports 17777 and 17778. The log is at C:\GHTest\terraria\real-test.log.
 
 - **Vanilla install.** 1.4.6.2 from terraria.org, including the portable build, in 1.1 s.
 - **XNA check.** XNA isn't on this PC, so the start was refused. The one-click fix switched to the portable build.
@@ -185,12 +207,59 @@ eal-test.log.
   - There were no page errors and no error lines in its log.
   - Screenshots: C:\GHTest\terraria\shots.
 
-## 6. Linux checks still needed
+## 6. Real-test evidence on Linux (WSL2, Ubuntu 26.04.1, 2026-12-05)
 
-- How tModLoader reads its console on Linux (UTF-16 or UTF-8). If it's UTF-8, set the server's `stdinEncoding`.
-- The vanilla `TerrariaServer.bin.x86_64` started directly with `MONO_IOMAP=all`, and its output lines.
-- Unpacking the dotnet tar.gz with the system tar, and the executable bit on `dotnet`.
-- The client folders under XDG_DATA_HOME and Flatpak Steam's Workshop folder for "Match my tModLoader".
+`GH_REAL_TERRARIA=~/kn-terraria-linux HOME=~/kn-terraria-linux/home npx vitest run games/terraria/main/__tests__/real.linux.test.ts`
+
+This is the Linux twin of the Windows test, run with the app's own modules and `ctx.os` 'linux'. It passes in 103 s.
+
+**Setup.**
+- Each server runs in a systemd user scope of its own (`kestrels-nest-terraria-<id>-….scope`), started as a piped child of the app, as the app does it.
+- The servers listen on 127.0.0.1 (`-ip`), on ports 7777 and 7778. Two hand probes used 7779.
+- HOME was the test folder, so SteamCMD's `~/Steam` went there too.
+- The log is at ~/kn-terraria-linux/real-test.log.
+
+**Vanilla 1.4.6.2.**
+- **Install.** It took 1-2 s from terraria.org, using the zip's `1462/Linux/` folder. The binary and the script are 755, `ldd` is clean, and there's no `portable/` folder.
+- **Pre-start checks.** None came up: there's no XNA question on Linux.
+- **Launch.** It runs `TerrariaServer.bin.x86_64 …` with `MONO_IOMAP=all` and no `-nogns`.
+- **First start.** It made the world unattended and was ready in 15-17 s.
+  - The PID's exe is the binary itself, in its scope, and its parent is the app.
+  - It bound TCP `127.0.0.1:7777` and UDP `*:7777`.
+  - The world is small, Expert, "KN Vanilla", version 329, with seed "555".
+- **Join without a client.** A real ConnectRequest packet (`Terraria329`) got a packet 163 back (server info: the world name and the host PC's name), then packet 3 (a player slot). The log showed `127.0.0.1:… is connecting...`. An old version (`Terraria1`) got packet 2 (kick, `LegacyMultiplayer.4`).
+- **Console.** `say` and `playing` were answered. A snapshot while it ran saved first.
+- **Stop.** `exit` saved (`Saving before exit...`) and stopped it in 0.3 s with no kill, and the world file was rewritten. Its scope was inactive afterwards.
+- **Second start and restore.** The second start loaded the world (no `Creating world`) and was ready in 2.3 s. Restoring the stop snapshot gave back the exact bytes and kept an undo point.
+- **Without `MONO_IOMAP`.** A plain spawn was ready in 2 s, and `exit` gave code 0 with a save.
+- **Signals.** SIGTERM and SIGINT killed it at once with no save.
+
+**tModLoader v2026.10.3.1.**
+- **Install.** GitHub zip (sha256) plus .NET 8.0.0 linux-x64 (sha512, system `tar`), in 8-9 s. `dotnet` is 755.
+- **Workshop.** Auto Trash came through the app's SteamCMD in 9 s; the first run, which also bootstrapped SteamCMD, took 42 s.
+- **ICU.** This system has no libicu.
+  - The `needs-icu` check came up with `sudo apt install libicu-dev`, and the start was refused.
+  - Started anyway, .NET stopped with `Couldn't find a valid ICU package`, and the app reads that line as a fatal problem.
+  - Our fix made both .NET variables part of the launch.
+- **Console encoding.** The probe answered as `{"utf8":true,"utf16le":false}`, and the app's default for Linux is UTF-8 now.
+- **Start through the app.** It was ready in 4 s, with the `dotnet` PID in its scope on TCP `127.0.0.1:7778`.
+  - The world is version 279, with its `.twld`, and `Adding Content: Auto Trash v0.8.1.1` shows in the log.
+  - A vanilla client's packet (`Terraria279`) got a kick: "You are not using the same version as this server… (You cannot connect to a tModLoader server…)".
+- **Console and stop.** `say` and `playing` were answered, and a snapshot saved first. `exit` saved and stopped it in 0.6 s with no kill.
+- **Signals.** SIGTERM and SIGINT both saved and quit within 1 s.
+- **Afterwards.** There were no stray processes. The scopes were inactive, and ports 7777-7779 were free.
+
+**Side effects.** Nothing appeared under `~/.local/share/Terraria` or `~/.config` (both servers were given their save folder). SteamCMD made `~/Steam` (3.7 MB). tModLoader writes `tModLoader-Logs/` in its program folder.
+
+**Disk.** The test folder holds 650 MB of downloads:
+- the two server installs with their worlds and the Workshop item: 386 MB;
+- SteamCMD: 213 MB;
+- an unpacked Ubuntu libicu78, used only for the hand check with ICU: 49 MB.
+
+**Still needs a real Linux desktop** (the user's CachyOS, with Steam and the games):
+- the client folders under XDG_DATA_HOME, and Flatpak Steam's Workshop folder, for "Match my tModLoader" and "use a world from my game". No Steam client is allowed in WSL, so these weren't run.
+- a real client joining the Linux servers.
+- whether Steam/crossplay joins to a Linux vanilla server need UDP 7777 open. The firewall entry lists the TCP port only; IP joins use TCP.
 
 ## Public listing (branch `listing`)
 Terraria has no public server list (vanilla, and tModLoader started with `-nosteam`), so the create dialog only says that in one line. See docs/GAMES.md, "Public listing".
