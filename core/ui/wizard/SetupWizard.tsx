@@ -12,9 +12,10 @@ import { BRAND } from '../../../shared/brand'
 import { useShell } from '../store'
 import { hostPlatform } from '../art'
 import { cardInfo } from '../library/libraryState'
+import { StatusBadges } from '../library/StatusBadges'
 import { GameIcon } from '../library/GameArt'
 import { openOnSteam } from '../library/LibraryHome'
-import { Badge, Button, Stepper, ProgressRow } from '../ds'
+import { Button, Stepper, ProgressRow } from '../ds'
 import { listIndex } from '../ds/logic'
 import { useFocusTrap } from '../ds/Dialog'
 import { JoinFlow } from '../join/JoinFlow'
@@ -63,7 +64,7 @@ function ChoiceGroup<T extends string>({ label, items, value, onPick, render }: 
 }
 
 export default function SetupWizard() {
-  const { summaries, detecting, closeWizard, showGuide, openGame } = useShell()
+  const { summaries, servers, detecting, closeWizard, showGuide, openGame } = useShell()
   const os = hostPlatform()
   const [step, setStep] = useState<WizardStep>('welcome')
   const [goal, setGoal] = useState<SetupGoal | null>(null)
@@ -129,13 +130,13 @@ export default function SetupWizard() {
                 : (
                   <ul className="grid gap-2 sm:grid-cols-2">
                     {GAMES.map(g => {
-                      const info = cardInfo(g, summaries[g.id], os)
+                      const info = cardInfo(g, summaries[g.id], os, servers[g.id])
                       return (
                         <li key={g.id} className="flex items-center gap-3 rounded-xl border border-hub-border bg-hub-card p-3">
                           <GameIcon game={g} size={40} installed={info.installed} />
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-medium text-hub-text truncate">{g.name}</p>
-                            <Badge tone={info.tone} dot={info.state === 'installed'} className="mt-1">{info.label}</Badge>
+                            <StatusBadges info={info} className="mt-1" />
                           </div>
                         </li>
                       )
@@ -190,15 +191,15 @@ export default function SetupWizard() {
                   <ChoiceGroup label="Which game?" items={choices.map(c => ({ id: c.game.id, disabled: !c.available }))} value={gameId} onPick={setGameId}
                     render={id => {
                       const c = choices.find(x => x.game.id === id)!
-                      const info = cardInfo(c.game, summaries[id], os)
+                      const info = cardInfo(c.game, summaries[id], os, servers[id])
                       return (
                         <>
                           <GameIcon game={c.game} size={44} installed={c.installed} />
                           <span className="min-w-0 flex-1">
                             <span className="block text-base font-semibold text-hub-text">{c.game.name}</span>
-                            <span className="block text-sm text-hub-subtext">{c.reason || (c.installed ? 'Found on this computer' : "Not installed yet: we'll show you where to get it")}</span>
+                            <span className="block text-sm text-hub-subtext">{c.reason || (c.serverOnly ? (goal === 'host' ? 'The server is already on this computer' : "Only the server is on this computer: we'll show you where to get the game") : c.installed ? 'Found on this computer' : "Not installed yet: we'll show you where to get it")}</span>
                           </span>
-                          {!c.reason && <Badge tone={info.tone}>{info.label}</Badge>}
+                          {!c.reason && <StatusBadges info={info} className="justify-end" />}
                         </>
                       )
                     }} />
@@ -206,7 +207,7 @@ export default function SetupWizard() {
               <div className="flex justify-between gap-3 flex-wrap">
                 <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={() => setStep('goal')}>Back</Button>
                 <div className="flex gap-3">
-                  {gameId && !summaries[gameId]?.installed && (
+                  {gameId && !choices.find(c => c.game.id === gameId)?.installed && (
                     <Button onClick={() => { const g = GAMES.find(x => x.id === gameId); if (g) openOnSteam(g) }}>Get it on Steam</Button>
                   )}
                   <Button variant="primary" size="lg" disabled={!gameId} icon={<Check size={18} />}

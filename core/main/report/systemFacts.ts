@@ -48,7 +48,7 @@ export function gameLines(list: GameSummary[], nameOf: (id: string) => string): 
     if (g.error) return { name: nameOf(g.id), state: `couldn't check (${g.error.slice(0, 200)})` }
     if (!g.installed) return { name: nameOf(g.id), state: 'not installed' }
     const i = g.install
-    const bits = [i?.library ? 'Steam' : 'found', i?.proton ? 'Proton' : '', i?.buildId ? `build ${i.buildId}` : '', i?.version ? `version ${i.version}` : '', i?.serverDir ? 'server found' : '']
+    const bits = [i?.library ? 'Steam' : 'found', i?.proton ? 'Proton' : '', i?.buildId ? `build ${i.buildId}` : '', i?.version ? `version ${i.version}` : '', i?.serverOnly ? 'only the server' : i?.serverDir ? 'server found' : '']
     return { name: nameOf(g.id), state: `installed (${bits.filter(Boolean).join(', ')})` }
   })
 }

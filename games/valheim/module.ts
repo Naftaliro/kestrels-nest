@@ -64,4 +64,23 @@ export const valheimGame: GameDescriptor = {
       undo: 'Turning it off removes that launch option again; nothing else is changed.',
     },
   ],
+  // what doesn't work or needs care (shown on the Overview and the website). From docs/VALHEIM.md sections 2.3, 11 and 14
+  knownLimits: [
+    { id: 'crossplay-no-lan', platforms: ['win32', 'linux'],
+      text: "With crossplay on, friends join with the join code or your public address. A home-network address (like 192.168.x.x) doesn't work with crossplay.",
+    },
+    { id: 'no-rollback', platforms: ['win32', 'linux'],
+      text: 'Steam has no older Valheim to go back to. When an update breaks mods, roll the mods back to a setup that worked, or play without them until the mod authors catch up.',
+    },
+    { id: 'crossplay-linux-libraries', platforms: ['linux'],
+      text: "A crossplay server on Linux needs two sound libraries, libpulse0 and libpulse-mainloop-glib0. The app tells you when they're missing.",
+    },
+    { id: 'proton-mods', platforms: ['linux'],
+      text: "If you play the Windows version through Proton, mods don't load by themselves.",
+      fixId: 'proton-mod-loader',
+    },
+    { id: 'flatpak-profiles', platforms: ['linux'],
+      text: "Steam installed as a Flatpak has to be able to see the mod profile's folder. The Play tab warns you when it can't.",
+    },
+  ],
 }

@@ -46,4 +46,19 @@ export const sevenDaysGame: GameDescriptor = {
     saves: 'Backups of your world you can go back to.',
     share: 'One code with the address and the mods your friends need.',
   },
+  // what doesn't work or needs care (shown on the Overview and the website). From docs/SEVENDAYS.md sections 0, 2, 5 and 8
+  knownLimits: [
+    { id: 'code-mods-need-eac-off', platforms: ['win32', 'linux'],
+      text: "Mods with program code (.dll files) only load with EasyAntiCheat off on the server. Players then start the game with \"Launch game without EAC\", and console players and crossplay can't join.",
+    },
+    { id: 'crossplay-rules', platforms: ['win32', 'linux'],
+      text: 'Crossplay needs EasyAntiCheat on, no mods, and at most 8 players.',
+    },
+    { id: 'same-version', platforms: ['win32', 'linux'],
+      text: 'Players need the same game version (Steam branch) as the server.',
+    },
+    { id: 'who-needs-mods', platforms: ['win32', 'linux'],
+      text: 'Only mods that change game rules (XML) reach players by themselves. Anything with pictures, sounds, models or code has to be installed by every player. The Mods tab says which is which.',
+    },
+  ],
 }

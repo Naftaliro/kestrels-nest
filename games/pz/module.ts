@@ -60,4 +60,16 @@ export const pzGame: GameDescriptor = {
       },
     ],
   },
+  // what doesn't work or needs care (shown on the Overview and the website). From docs/GAMES.md (client mod profiles, public listing); docs/LINUX_TEST.txt section 5
+  knownLimits: [
+    { id: 'workshop-no-versions', platforms: ['win32', 'linux'],
+      text: "Workshop mods have no versions: Steam always gives you the newest. So a \"last working setup\" is which mods were on and in what order, not older copies of them.",
+    },
+    { id: 'steam-server-list', platforms: ['win32', 'linux'],
+      text: "A \"Just friends\" server can still show up in Steam's own server list (in the Steam app, not the game), hosting guides say. A password keeps strangers out.",
+    },
+    { id: 'linux-server-untested', platforms: ['linux'],
+      text: "Hosting a server on Linux hasn't been tried on a real Linux PC yet. Tell us how it goes.",
+    },
+  ],
 }

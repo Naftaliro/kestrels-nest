@@ -9,11 +9,14 @@ import { Badge } from '../ds/Badge'
 import { Button } from '../ds/Button'
 
 // the one "Our fix" badge (peach, the `fix` tone). Same props as before
-export function OurFixBadge({ fix }: { fix: CompatFix }) {
+// Without a fix: something the app works around by itself, always on (a known limit's `ourFix`)
+export function OurFixBadge({ fix }: { fix?: CompatFix }) {
   return (
     <Badge tone="fix" icon={<Wrench size={12} aria-hidden />}
-      title={`${fix.title} (${fix.status}). This is a fix we made, not something the game supports by itself.`}>
-      Our fix{fix.status === 'experimental' ? ' · experimental' : ''}
+      title={fix
+        ? `${fix.title} (${fix.status}). This is a fix we made, not something the game supports by itself.`
+        : 'Something the app works around for you. The game doesn\'t do this by itself.'}>
+      Our fix{fix?.status === 'experimental' ? ' · experimental' : ''}
     </Badge>
   )
 }

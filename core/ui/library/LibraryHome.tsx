@@ -1,6 +1,7 @@
 // The library page: every game as a card with its art, what state it's in here (installed, not
-// installed, coming soon, not on your OS) and the one thing to do about it. Plus the two things
-// people come for without a game in mind: joining a friend, and the setup guide.
+// installed, only its server, coming soon, not on your OS; a server here or running) and the one
+// thing to do about it. Plus the two things people come for without a game in mind: joining a
+// friend, and the setup guide.
 
 import { useRef } from 'react'
 import { Link2, Sparkles, Search } from 'lucide-react'
@@ -10,7 +11,8 @@ import { useShell } from '../store'
 import { hostPlatform } from '../art'
 import { cardInfo, librarySummary } from './libraryState'
 import { GameBanner } from './GameArt'
-import { Badge, Button, EmptyState } from '../ds'
+import { Button, EmptyState } from '../ds'
+import { StatusBadges } from './StatusBadges'
 import { listIndex } from '../ds/logic'
 
 export function openOnSteam(game: GameDescriptor, web = false) {
@@ -18,8 +20,8 @@ export function openOnSteam(game: GameDescriptor, web = false) {
 }
 
 function GameCard({ game }: { game: GameDescriptor }) {
-  const { summaries, openGame } = useShell()
-  const info = cardInfo(game, summaries[game.id], hostPlatform())
+  const { summaries, servers, openGame } = useShell()
+  const info = cardInfo(game, summaries[game.id], hostPlatform(), servers[game.id])
   const dim = info.state === 'unsupported'
   return (
     <article className={`group relative rounded-xl overflow-hidden border border-hub-border bg-hub-card hover:border-hub-surface2 transition-colors focus-within:ring-2 focus-within:ring-hub-accent ${dim ? 'opacity-75' : ''}`}>
@@ -33,7 +35,7 @@ function GameCard({ game }: { game: GameDescriptor }) {
             onClick={() => openGame(game.id, 'home')}>
             {game.name}
           </button>
-          <Badge tone={info.tone} dot={info.state === 'installed'}>{info.label}</Badge>
+          <StatusBadges info={info} className="justify-end" />
         </div>
         <div className="relative z-10 flex items-center gap-2">
           {info.action === 'get-on-steam'
@@ -47,7 +49,7 @@ function GameCard({ game }: { game: GameDescriptor }) {
 }
 
 export default function LibraryHome() {
-  const { summaries, query, setQuery, installedOnly, setInstalledOnly, openJoin, openWizard } = useShell()
+  const { summaries, servers, query, setQuery, installedOnly, setInstalledOnly, openJoin, openWizard } = useShell()
   const os = hostPlatform()
   const grid = useRef<HTMLDivElement>(null)
   const q = query.trim().toLowerCase()
@@ -69,7 +71,7 @@ export default function LibraryHome() {
         <header className="flex items-end gap-4 flex-wrap">
           <div className="flex-1 min-w-0">
             <h1 className="text-2xl font-semibold text-hub-text">Your games</h1>
-            <p className="text-sm text-hub-subtext mt-1">{librarySummary(GAMES, summaries, os)}</p>
+            <p className="text-sm text-hub-subtext mt-1">{librarySummary(GAMES, summaries, os, servers)}</p>
           </div>
           <Button icon={<Link2 size={16} />} onClick={() => openJoin()}>Join a friend</Button>
           <Button variant="ghost" icon={<Sparkles size={16} />} onClick={openWizard}>Setup guide</Button>

@@ -40,4 +40,20 @@ export const lethalCompanyGame: GameDescriptor = {
     share: 'One code that gives everyone in your lobby exactly the same mods.',
   },
   compatFixes: [protonFixFor('Lethal Company', LC_APP_ID)],
+  // what doesn't work or needs care (shown on the Overview and the website). From games/lethalcompany (module, updateAdvice), core/main/mods/thunderstore/clientGame.ts, the Proton fix
+  knownLimits: [
+    { id: 'proton-mods', platforms: ['linux'],
+      text: "Through Proton, mods don't load by themselves. The fix can only go in while the game is closed, after it has run through Proton once.",
+      fixId: 'proton-mod-loader',
+    },
+    { id: 'same-mods', platforms: ['win32', 'linux'],
+      text: "There's no dedicated server: one player hosts from the game. Everyone in the lobby needs the same mods at the same versions, so send a new share code after a change.",
+    },
+    { id: 'no-rollback', platforms: ['win32', 'linux'],
+      text: 'Steam only offers the newest Lethal Company. When an update breaks mods, roll the mods back to a setup that worked, or play without them for a while.',
+    },
+    { id: 'restore-closed', platforms: ['win32', 'linux'],
+      text: 'Putting a save back needs the game closed: it would write over the save when it quits.',
+    },
+  ],
 }

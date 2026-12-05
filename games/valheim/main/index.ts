@@ -196,7 +196,7 @@ async function detect(ctx: CoreContext): Promise<GameInstall | null> {
   const serverDir = ours || fromSteam?.serverDir
   if (!client && !fromSteam && !serverDir) return null
   const dir = client?.gameDir || fromSteam?.dir || serverDir!
-  return { dir, ...(client?.library || fromSteam?.library ? { library: client?.library || fromSteam?.library } : {}), ...(client?.buildId ? { buildId: client.buildId } : {}), ...(serverDir ? { serverDir } : {}) }
+  return { dir, ...(client?.library || fromSteam?.library ? { library: client?.library || fromSteam?.library } : {}), ...(client?.buildId ? { buildId: client.buildId } : {}), ...(serverDir ? { serverDir } : {}), ...(!client && (!fromSteam || fromSteam.serverOnly) ? { serverOnly: true } : {}) }
 }
 
 function serverView(ctx: CoreContext, id: string) {
