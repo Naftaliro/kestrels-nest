@@ -172,7 +172,7 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     const s = getServer(ctx(), id)
     return { state: await controller().state(s.id), live: liveInfo(s.id), players: isRunning(s.id) ? await controller().players?.(s.id).catch(() => []) ?? [] : [] }
   }))
-  ipc.handle('servers:checks', wrap(async (id: unknown) => ({ problems: checksFor(ctx(), getServer(ctx(), id), isRunning) })))
+  ipc.handle('servers:checks', wrap(async (id: unknown) => ({ problems: await checksFor(ctx(), getServer(ctx(), id), isRunning) })))
   ipc.handle('servers:log', wrap(async (id: unknown, shard: unknown, n: unknown) => {
     const s = getServer(ctx(), id)
     return { lines: tailLog(logFileOf(ctx(), s.id, shard === 'caves' ? 'caves' : 'master'), Math.min(2000, Number(n) || 300)) }

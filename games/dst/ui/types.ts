@@ -47,7 +47,7 @@ export interface WorldSettingView { key: string; label: string; help?: string; k
 
 export interface InstallView { dir: string; installed: boolean; buildId: string | null; installing: boolean }
 
-export interface PreStartProblem { id: string; level: 'error' | 'warning'; title: string; message: string; details?: string[] }
+export interface PreStartProblem { id: string; level: 'error' | 'warning'; title: string; message: string; details?: string[]; command?: string }
 
 export interface ModChoice { label: string; value: string | number | boolean | null; hover?: string }
 export interface ModOption { name: string; label: string; hover?: string; default?: string | number | boolean | null; choices: ModChoice[]; heading?: boolean }

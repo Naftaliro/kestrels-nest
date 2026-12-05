@@ -19,6 +19,7 @@ import { portClash, serverPorts, type StoredServer } from '../shared/storedServe
 import { DST_SERVER_TEMPLATE } from '../shared/serverTemplate'
 import { TOKEN_PAGE, type ShardId } from '../shared/constants'
 import { snapshotPaths } from '../shared/saves'
+import { LIBS_PROBLEM_ID } from '../shared/linuxLibs'
 import { getServer, listServers } from './store'
 import { logFileOf } from './paths'
 import { platformOf, prepareCluster, removeTokenFile, storedToken, writeTokenFile, worldExists } from './files'
@@ -26,6 +27,7 @@ import { downloadMods, writeSetupFile } from './mods'
 import { takeSnapshot } from './saves'
 import { flushLog, logLine, startLog } from './log'
 import { realProbe } from './fsProbe'
+import { serverLibsProblem, type LibDeps } from './linuxLibs'
 
 export interface DstProfile extends ServerProfileBase { caves: boolean }
 
@@ -76,12 +78,17 @@ export function launchesFor(ctx: CoreContext, s: StoredServer): Array<{ shard: S
   return shardsOf(s).map(shard => ({ shard, launch: shardLaunch(platformOf(ctx), s, shard, process.pid) }))
 }
 
-export const PROBLEM = { install: 'not-installed', token: 'no-token', tokenLocked: 'token-locked', clash: 'port-clash' }
+export const PROBLEM = { install: 'not-installed', token: 'no-token', tokenLocked: 'token-locked', clash: 'port-clash', libs: LIBS_PROBLEM_ID }
 
-export function checksFor(ctx: CoreContext, s: StoredServer, isRunning: (id: string) => boolean): PreStartProblem[] {
+export async function checksFor(ctx: CoreContext, s: StoredServer, isRunning: (id: string) => boolean, libs?: LibDeps): Promise<PreStartProblem[]> {
   const out: PreStartProblem[] = []
   const inst = installCheck(ctx, s.installDir)
   if (!inst.ok) out.push({ id: PROBLEM.install, level: 'error', title: "The server isn't installed yet", message: inst.message || 'Install it on the Server tab first (one download for all your DST servers).' })
+  // Linux: a system library the server needs (libcurl-gnutls) would make it exit at once
+  else {
+    const missing = await serverLibsProblem(ctx, s.installDir, libs)
+    if (missing) out.push(missing)
+  }
   if (s.access === 'internet') {
     const t = storedToken(ctx, s)
     if (t.unreadable) out.push({ id: PROBLEM.tokenLocked, level: 'error', title: "The server token can't be read right now", message: "Your system's keyring is locked. Unlock it (sign in again), or paste the token again on the Server tab." })

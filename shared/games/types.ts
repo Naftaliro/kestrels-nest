@@ -405,6 +405,9 @@ export interface PreStartProblem {
   message: string
   // more lines (what it overrides), shown under the message
   details?: string[]
+  // a command the person runs in a terminal to fix it (installing a package takes root, so the
+  // app never runs it itself); shown with a Copy button
+  command?: string
   fix?: { label: string; explain: string; undoExplain: string }
 }
 
