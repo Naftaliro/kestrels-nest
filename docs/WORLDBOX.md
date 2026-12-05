@@ -421,7 +421,7 @@ Seen, not changed:
 - Suite side (CoopHost 1.2.3): its window and feed still say "WorldBox Studio" ("Asked WorldBox
   Studio to start hosting", "WorldBox Studio isn't connected"); the guest cursor ring (28 px) and
   name (11 px) aren't scaled, so on a 4K screen they're small, and the CoopHost window draws over a
-  cursor behind it.
+  cursor behind it. Fixed after the check, see "CoopHost names the app, bigger cursors" below.
 - A guest's pause and resume showed in the game's feed but not in the app's chat. Fixed after
   the check (branch `small-fixes`): the host sends an activity line (`activity`, `pause: true|false`,
   text "paused the world" / "resumed the world") to its own chat and to every guest; the game
@@ -437,6 +437,29 @@ Afterwards everything was put back from `state-coop` and checked (data folder 31
 75 of 76 files match the cloud record; `stats.json` (play counters) differs: Steam uploaded the
 one from the test runs, and the restored one has the newer time, so it goes up on the next start
 (as after checks 1-8).
+
+### CoopHost names the app, bigger cursors (2026-12-04, run C4)
+Suite branch `coop-app-name` (worldbox-suite, not released yet) and app branch `coop-app-name`.
+- The app's hello to the mod carries its name (`{"t":"hello","app":BRAND.name}`); CoopHost shows
+  it: "Kestrel's Nest connected, not hosting", "Asked Kestrel's Nest to stop hosting." When no app
+  is linked it says "No co-op app connected" and "Open Kestrel's Nest or WorldBox Studio and its
+  Co-op page to host." WorldBox Studio sends no name, so the mod calls it "WorldBox Studio".
+  Older CoopHost versions ignore the field.
+- The guest ring and name follow the suite's UI scale (`GameUiStyle.Scale`, the same as its
+  windows): unchanged at 1080p, about 2.4 times at 4K.
+- SuiteHub's update text names both apps.
+- Build: all 11 suite mods compile offline with the .NET 8 SDK against the game's DLLs (NML's
+  `Assembly-CSharp-Publicized.dll` as `Assembly-CSharp.dll`); `mods/Directory.Build.props` was
+  missing Unity's UI and image modules (the game's own compile passes every DLL, so it never
+  showed).
+- In the game (run C4, with the user's OK for checks; backup `state-c4` first): the new CoopHost
+  and SuiteHub compiled and loaded; this branch's host code plus one guest ("Ana") on "Only this
+  PC"; at 3840x2160 the ring is about 68 px with a readable name (`game-cursor-crop.png`); the panel
+  read "No co-op app connected" before the link and "Asked Kestrel's Nest to stop hosting." from
+  CoopHost's own action (`game-panel-*.png`). Clean exit. Evidence: `C:\KNTest\coop-checksuns\C4`.
+- Afterwards: restored from `state-c4` and checked (315 / 265 / 70 files match). Steam Cloud: 75 of
+  76 match; `stats.json` differs (the run's copy went up on exit, the original is back locally with
+  a fresh time, so the next start uploads it, as in check 8).
 
 ## Still needs a check in the game (with the user's OK)
 12. Co-op, by hand (a few minutes): host as above, then in the game press Alt+C, click "Start hosting" in
