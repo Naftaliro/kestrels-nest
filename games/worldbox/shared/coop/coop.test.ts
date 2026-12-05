@@ -6,7 +6,7 @@ import {
   coopBundle, describeInvite, fromB64Url, inviteCode, inviteFromBundle, inviteFromCode, isCoopBundle, parseAddress, toB64Url, validHost,
   type CoopInvite,
 } from './invite'
-import { cleanCatalog, cleanChat, cleanName, cleanSeq, mayUse, RateLimit, type PowerInfo } from './rules'
+import { cleanCatalog, cleanChat, cleanName, cleanSeq, isHarmful, mayUse, RateLimit, type PowerInfo } from './rules'
 import { listenPlan, localAddresses, type Ifaces } from './reach'
 
 const key = () => { const k = new Uint8Array(32); globalThis.crypto.getRandomValues(k); return k }
@@ -187,5 +187,13 @@ describe('what a guest may do', () => {
     // a power that doesn't say counts as harmful
     expect(c.tabs[0].powers[2].harm).toBe(true)
     expect(cleanCatalog('nope')).toBeNull()
+  })
+
+  it('explosives the mod calls harmless count as harmful (game check 10)', () => {
+    const c = cleanCatalog({ tabs: [{ id: 'destruction', name: 'Destruction', powers: ['tnt', 'tnt_timed', 'grenade', 'landmine', 'crabzilla', 'demolish', 'water_bomb', 'sheep'].map(id => ({ id, name: id, harm: id === 'water_bomb' })) }] })!
+    const harm = Object.fromEntries(c.tabs[0].powers.map(p => [p.id, p.harm]))
+    expect(harm).toEqual({ tnt: true, tnt_timed: true, grenade: true, landmine: true, crabzilla: true, demolish: true, water_bomb: true, sheep: false })
+    expect(mayUse('build', c.tabs[0].powers[0])).toBe(false)
+    expect(isHarmful('tile_mountains', false)).toBe(false)
   })
 })

@@ -16,6 +16,17 @@ export const isLevel = (v: unknown): v is GuestLevel => v === 'watch' || v === '
 export interface PowerInfo { id: string; name: string; icon: string; hold: boolean; interval: number; sizes: boolean; harm: boolean; kind: string }
 export interface Catalog { tabs: { id: string; name: string; powers: PowerInfo[] }[]; brushes: number[] }
 
+// Powers the CoopHost mod (1.2.3) lists as harmless although they blow things up or wreck
+// buildings (its guess goes by words in the id and misses these). Found in the game check of
+// 2026-12-04 (docs/WORLDBOX.md, check 10). We count them as harmful ourselves, so a guest at
+// Build can't use them whatever the mod says.
+const ALSO_HARMFUL = ['tnt', 'grenade', 'landmine', 'crabzilla', 'demolish']
+
+/** Harmful by the mod's flag (missing counts as harmful) or by our own list. */
+export function isHarmful(id: string, modSays: unknown): boolean {
+  return modSays !== false || ALSO_HARMFUL.some(w => id.includes(w))
+}
+
 export function mayUse(level: GuestLevel, power: PowerInfo | undefined): boolean {
   if (!power || level === 'watch') return false
   return level === 'all' || !power.harm
@@ -120,7 +131,7 @@ export function cleanCatalog(raw: unknown): Catalog | null {
       powers.push({
         id: x.id, name: cleanName(x.name, x.id, 64), icon, hold: x.hold === true,
         interval: typeof x.interval === 'number' && Number.isFinite(x.interval) ? Math.max(0, Math.min(10, x.interval)) : 0,
-        sizes: x.sizes === true, harm: x.harm !== false, kind: typeof x.kind === 'string' ? x.kind.slice(0, 64) : '',
+        sizes: x.sizes === true, harm: isHarmful(x.id, x.harm), kind: typeof x.kind === 'string' ? x.kind.slice(0, 64) : '',
       })
       total++
     }

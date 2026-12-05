@@ -117,6 +117,9 @@ describe(REAL ? 'co-op with the real game' : 'co-op, host and guest on loopback'
     await until('the guest being removed', () => guest.status.state === 'left')
     expect(guest.status.message).toMatch(/removed/)
     expect(host.getStatus().guests).toHaveLength(0)
+    // the host's chat says why they went (it said "left" before the game check found it)
+    await until('the removal line', () => heard.includes('LabGuest was removed by the host.'))
+    expect(heard).not.toContain('LabGuest left.')
 
     // stopping: the game is told, and the code stops working
     await host.stop()

@@ -35,7 +35,9 @@ What stands between today and a download button.
 2. **Signing and updates:** decide whose name signs the Windows builds (the updater still uses
    Knox's settings), turn on the in-app updater for the new repo, release notes.
 3. **Linux checks** for WorldBox, 7 Days to Die, Satisfactory and Don't Starve Together.
-4. **WorldBox check 8** (Steam Cloud) and the co-op in-game checks 9-16.
+4. **WorldBox checks**: 1-11, 13 and 16 passed in the game (docs/WORLDBOX.md); left: 12 by
+   hand in the game's own window, 14 (router, playit.gg) and 15 (firewall) with a second PC or
+   network.
 5. **"Report a problem":** done (branch `report-problem`). Settings > Help, error screens and
    crash pop-ups open a short form; the report (versions, system, games found, the game's
    diagnostics, recent app and server log lines) passes through one scrubber and is copied,
