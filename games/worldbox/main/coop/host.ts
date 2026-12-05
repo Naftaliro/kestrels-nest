@@ -17,7 +17,7 @@ import {
 } from './wire'
 import { GameBridge } from './bridge'
 import {
-  cleanCatalog, cleanChat, cleanName, cleanSeq, GUEST_COLORS, LIMITS, mayUse, RateLimit, RATES,
+  activityWords, cleanCatalog, cleanChat, cleanName, cleanSeq, GUEST_COLORS, LIMITS, mayUse, RateLimit, RATES,
   type Catalog, type GuestLevel, type PowerInfo,
 } from '../../shared/coop/rules'
 import { listenPlan, type Ifaces, type Reach } from '../../shared/coop/reach'
@@ -44,7 +44,8 @@ export interface HostStatus {
   error: string | null
 }
 
-export interface ChatLine { at: number; from: string; color: string; text: string; system?: boolean; activity?: boolean }
+// activity: what someone did in the world (a power, or pause: true paused / false resumed it)
+export interface ChatLine { at: number; from: string; color: string; text: string; system?: boolean; activity?: boolean; pause?: boolean }
 
 interface Guest extends GuestRow {
   ch: SecureChannel
@@ -437,7 +438,10 @@ export class CoopHost extends EventEmitter {
       }
       case 'pause': {
         if (g.level !== 'all' || !g.acts.take()) return
-        this.bridge.send({ t: 'pause', on: m.on === true, guest: g.name })
+        const on = m.on === true
+        this.bridge.send({ t: 'pause', on, guest: g.name })
+        // the game's own feed says so; the app's chat (host and guests) too
+        this.chatLine({ at: Date.now(), from: g.name, color: g.color, text: activityWords({ text: '', pause: on }), activity: true, pause: on })
         return
       }
       case 'chat': {
@@ -455,7 +459,8 @@ export class CoopHost extends EventEmitter {
   private chatLine(line: ChatLine) {
     for (const g of this.guests.values()) this.sendJsonTo(g, { t: 'chat', ...line })
     this.emit('chat', line)
-    if (!line.system) this.bridge.send({ t: 'log', text: `${line.from}: ${line.text}` })
+    // the game shows what guests did in its own feed already
+    if (!line.system && !line.activity) this.bridge.send({ t: 'log', text: `${line.from}: ${line.text}` })
   }
 
   private system(text: string) {

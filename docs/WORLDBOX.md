@@ -422,7 +422,12 @@ Seen, not changed:
   Studio to start hosting", "WorldBox Studio isn't connected"); the guest cursor ring (28 px) and
   name (11 px) aren't scaled, so on a 4K screen they're small, and the CoopHost window draws over a
   cursor behind it.
-- A guest's pause and resume show in the game's feed but not in the app's chat.
+- A guest's pause and resume showed in the game's feed but not in the app's chat. Fixed after
+  the check (branch `small-fixes`): the host sends an activity line (`activity`, `pause: true|false`,
+  text "paused the world" / "resumed the world") to its own chat and to every guest; the game
+  isn't sent a `log` line for it (its feed has its own). Both screens word it through
+  `activityWords()` (rules.ts). Test: "a guest's pause and resume show in the app's chat, host and
+  guests" (coop.test.ts). Not re-run against the real game.
 - Same-PC only: a second copy of the app on the host's PC with the co-op card open would link to
   the same game and take CoopHost's link over (it keeps one companion). The test guests used a fake
   WorldBox tree; a friend's PC has no game of the host's.

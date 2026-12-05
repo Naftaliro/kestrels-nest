@@ -125,7 +125,7 @@ export class CoopGuest extends EventEmitter {
         this.emit('ack', { seq: Number(m.seq) || 0, ok: m.ok === true, ...(typeof m.error === 'string' ? { error: cleanChat(m.error) } : {}) })
         return
       case 'chat':
-        this.emit('chat', { at: Number(m.at) || Date.now(), from: cleanName(m.from, ''), color: color(m.color), text: cleanChat(m.text), ...(m.system === true ? { system: true } : {}) })
+        this.emit('chat', { at: Number(m.at) || Date.now(), from: cleanName(m.from, ''), color: color(m.color), text: cleanChat(m.text), ...(m.system === true ? { system: true } : {}), ...(m.activity === true ? { activity: true } : {}), ...(typeof m.pause === 'boolean' ? { pause: m.pause } : {}) })
         return
       case 'cursors':
         this.emit('cursors', { list: (Array.isArray(m.list) ? m.list.slice(0, 16) : []).map((c: Record<string, unknown>) => ({ id: String(c?.id).slice(0, 32), name: cleanName(c?.name), color: color(c?.color), x: Number(c?.x) || 0, y: Number(c?.y) || 0 })) })

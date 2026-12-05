@@ -104,6 +104,13 @@ export function cleanSeq(v: unknown): number {
   return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 0x7fffffff ? v : 0
 }
 
+/** An activity line in the co-op chat, after the name: "used Rain", "paused the world". */
+export function activityWords(l: { text: string; pause?: boolean }): string {
+  if (l.pause === true) return 'paused the world'
+  if (l.pause === false) return 'resumed the world'
+  return `used ${l.text}`
+}
+
 export const GUEST_COLORS = ['#f5c2e7', '#89dceb', '#a6e3a1', '#fab387', '#f9e2af', '#cba6f7', '#94e2d5', '#f38ba8']
 
 const POWER_ID = /^[A-Za-z0-9_.:-]{1,80}$/
