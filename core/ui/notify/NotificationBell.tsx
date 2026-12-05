@@ -60,10 +60,10 @@ function Center({ onClose }: { onClose: () => void }) {
   const openSettings = () => { onClose(); useShell.getState().openSettings(); setTimeout(() => document.getElementById('alerts')?.scrollIntoView({ block: 'start' }), 50) }
 
   return (
-    <div ref={ref} role="dialog" aria-modal="true" aria-label="Notifications"
+    <div ref={ref} role="dialog" aria-modal="true" aria-label="Alerts"
       className="absolute right-0 top-full mt-2 w-[380px] max-w-[calc(100vw-1rem)] max-h-[min(560px,calc(100vh-4rem))] flex flex-col bg-hub-base border border-hub-border rounded-xl shadow-2xl z-[55] fade-in">
       <div className="flex items-center gap-2 px-4 h-12 border-b border-hub-border flex-shrink-0">
-        <h2 tabIndex={-1} data-center-first className="flex-1 text-sm font-semibold text-hub-text outline-none">Notifications</h2>
+        <h2 tabIndex={-1} data-center-first className="flex-1 text-sm font-semibold text-hub-text outline-none">Alerts</h2>
         <IconButton label="Alert settings" size="sm" icon={<Settings size={16} />} onClick={openSettings} />
         {items.length > 0 && <IconButton label="Clear all" size="sm" icon={<Trash2 size={16} />} onClick={() => void clear()} />}
         <IconButton label="Close" size="sm" icon={<X size={16} />} onClick={onClose} />

@@ -2,7 +2,7 @@
 // shared with a code (the address to type in Join via IP, the password copied for you).
 
 import { useCallback, useEffect, useState } from 'react'
-import { Play, Copy, Users, Link2, Puzzle } from 'lucide-react'
+import { Play, Download, Copy, Users, Link2, Puzzle } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
 import { Badge, Button, Card, CardHeader, EmptyState, toast } from '../../../core/ui/ds'
@@ -33,12 +33,12 @@ export default function PlayTab({ nav }: GameTabProps) {
         <div className="grid gap-4 md:grid-cols-2">
           <Card>
             <CardHeader level={2} icon={<Play size={20} />} title="Terraria" subtitle={info.terraria ? 'Starts through Steam.' : "Terraria isn't installed on this computer yet."} />
-            <Button variant="primary" size="lg" icon={<Play size={18} />} spotlight={SPOTLIGHT.play} onClick={() => open('terraria')}>{info.terraria ? 'Play' : 'Get it on Steam'}</Button>
+            <Button variant="primary" size="lg" icon={info.terraria ? <Play size={18} /> : <Download size={18} />} spotlight={SPOTLIGHT.play} onClick={() => open('terraria')}>{info.terraria ? 'Play' : 'Get it on Steam'}</Button>
             <p className={HELP}>For vanilla servers. To join: Multiplayer, Join via IP.</p>
           </Card>
           <Card>
             <CardHeader level={2} icon={<Puzzle size={20} />} title="tModLoader" subtitle={info.tmodloader ? 'Starts through Steam.' : 'Free on Steam (needs Terraria).'} />
-            <Button size="lg" icon={<Play size={18} />} onClick={() => open('tmodloader')}>{info.tmodloader ? 'Play modded' : 'Get tModLoader'}</Button>
+            <Button size="lg" icon={info.tmodloader ? <Play size={18} /> : <Download size={18} />} onClick={() => open('tmodloader')}>{info.tmodloader ? 'Play modded' : 'Get tModLoader'}</Button>
             <p className={HELP}>For modded servers. It gets the server's mods when you join.</p>
           </Card>
         </div>

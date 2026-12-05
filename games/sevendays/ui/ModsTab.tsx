@@ -41,7 +41,7 @@ export default function ModsTab({ nav }: GameTabProps) {
           )}
         </div>
         {where === 'server' && !s && (
-          <EmptyState icon={<Package size={28} />} title="No server yet" body="Make a server first, then add modlets to it here. Mods for your own game are under My game."
+          <EmptyState icon={<Package size={28} />} title="No server yet" body="Make a server first, then add mods to it here. Mods for your own game are under My game."
             action={{ label: 'Create a server', onClick: () => { openCreate(); nav.openTab('server') }, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
         )}
         {where === 'server' && s && <ModsFor key={s.id} target={s.id} title={`${s.name}: mods`} />}
@@ -148,7 +148,7 @@ function ModsFor({ target, title }: { target: string; title: string }) {
 
       <Card padding="none">
         {list.mods.length === 0
-          ? <div className="p-5"><EmptyState compact icon={<Package size={22} />} title="No mods yet" body={target === 'client' ? 'Mods you add here go into your game\'s Mods folder.' : 'The server runs the game as it comes. Add a modlet from a zip or folder to change it.'} /></div>
+          ? <div className="p-5"><EmptyState compact icon={<Package size={22} />} title="No mods yet" body={target === 'client' ? 'Mods you add here go into your game\'s Mods folder.' : 'The server runs the game as it comes. Add a mod from a zip or folder to change it.'} /></div>
           : (
             <ul className="divide-y divide-hub-border">
               {list.mods.map(m => {

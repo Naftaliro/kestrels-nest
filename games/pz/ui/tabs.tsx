@@ -68,18 +68,20 @@ function useServerPick() {
 
 // what each tab says when there's no server yet: in PZ, mods and saves belong to a server
 const NO_SERVER: Record<string, { icon: React.ReactNode; body: string }> = {
-  Mods: { icon: <Package size={28} />, body: 'In Project Zomboid every server has its own mod list. Make a server and pick its mods here.' },
-  Saves: { icon: <Archive size={28} />, body: "Backups are of a server's world. Make a server and its backups show up here." },
+  Mods: { icon: <Package size={22} />, body: "Make a server and pick its mods here." },
+  Saves: { icon: <Archive size={28} />, body: "Each server's world gets backed up. Make a server and its backups show up here." },
 }
 
-function ServerPicker({ label, pick }: { label: string; pick: ReturnType<typeof useServerPick> }) {
+// compact: inside a page with other things on it (Mods), a card instead of a page-high hero
+function ServerPicker({ label, pick, compact }: { label: string; pick: ReturnType<typeof useServerPick>; compact?: boolean }) {
   const { setActiveView, settings } = useAppStore()
   if (!pick.profiles.length) {
     const t = NO_SERVER[label]
-    return (
-      <EmptyState icon={t?.icon} title="No server yet" body={t?.body}
-        action={{ label: 'Create a server', icon: <Plus size={18} />, spotlight: 'create-server', onClick: () => setActiveView(needsServerSetup(settings, 0) ? 'setup' : 'create') }} />
+    const empty = (
+      <EmptyState compact={compact} icon={t?.icon} title="No server yet" body={t?.body}
+        action={{ label: 'Create a server', icon: <Plus size={compact ? 16 : 18} />, spotlight: 'create-server', onClick: () => setActiveView(needsServerSetup(settings, 0) ? 'setup' : 'create') }} />
     )
+    return compact ? <Card padding="none">{empty}</Card> : empty
   }
   return (
     <label className="flex items-center gap-3 text-sm text-hub-subtext">
@@ -104,7 +106,7 @@ export function ModsTab() {
       <ClientModsPanel refresh={refresh} />
       <h2 className="text-lg font-semibold text-hub-text pt-2">Your servers</h2>
       <p className="text-sm text-hub-subtext -mt-2">Every server keeps its own mod list. Players get a server's mods from Steam when they join.</p>
-      <ServerPicker label="Mods" pick={pick} />
+      <ServerPicker label="Mods" pick={pick} compact />
       {pick.profile && <ModsPanel key={pick.profile.id} profile={pick.profile} />}
     </div>
   )

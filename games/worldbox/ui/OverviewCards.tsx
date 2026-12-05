@@ -18,10 +18,10 @@ export default function OverviewCards({ nav }: GameTabProps) {
       {showManager && <ManagerCard view={o.manager} compact />}
       {o.platform === 'win32' && <LegacyCard where="overview" />}
       <Card>
-        <CardHeader icon={<Puzzle size={18} />} title={`${o.mods.on} of ${o.mods.total} mods on`}
+        <CardHeader icon={<Puzzle size={18} />} title={o.mods.total ? `${o.mods.on} of ${o.mods.total} mods on` : 'No mods yet'}
           subtitle={o.nmlInstalled ? 'NeoModLoader is installed.' : "NeoModLoader isn't installed yet: the game won't load mods without it."} />
         <div className="flex gap-2 flex-wrap">
-          <Button onClick={() => nav.openTab('mods')}>Mods</Button>
+          <Button onClick={() => nav.openTab('mods')}>Open Mods</Button>
           <Button variant="ghost" icon={<Globe2 size={16} />} onClick={() => nav.openTab('saves')}>Worlds and snapshots</Button>
         </div>
       </Card>

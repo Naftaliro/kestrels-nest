@@ -3,7 +3,7 @@
 
 import { useState } from 'react'
 import { Server } from 'lucide-react'
-import { Button, Details, Dialog, toast } from '../../../core/ui/ds'
+import { Button, Details, Dialog, Switch, toast } from '../../../core/ui/ds'
 import { ServerListingChoice } from '../../../core/ui/game/ServerListing'
 import { DEFAULT_VISIBILITY } from '../../../shared/games/listing'
 import type { ServerVisibility } from '../../../shared/games/types'
@@ -74,13 +74,8 @@ export default function CreateServerDialog() {
           <p className={HELP}>At least 5 characters. Leave it empty and anyone with the code or address can join.</p>
           {tried && problems.password && <p className="text-xs text-hub-danger mt-1">{problems.password}</p>}
         </div>
-        <label className="flex items-start gap-3 cursor-pointer">
-          <input type="checkbox" className="mt-1 w-4 h-4 accent-[#cba6f7]" checked={crossplay} onChange={e => setCrossplay(e.target.checked)} />
-          <span>
-            <span className="text-sm font-medium text-hub-text">Crossplay (recommended)</span>
-            <span className={`${HELP} block`}>Friends join with a short code, nothing to set up on your router, and Xbox and PC Game Pass players can join too. Turn it off only if everyone is on Steam and you'd rather they connect to your address directly.</span>
-          </span>
-        </label>
+        <Switch checked={crossplay} onChange={setCrossplay} label="Crossplay (recommended)"
+          description="Friends join with a short code, nothing to set up on your router, and Xbox and PC Game Pass players can join too. Turn it off only if everyone is on Steam and you'd rather they connect to your address directly." />
         <div>
           <label className={LABEL} htmlFor="vh-preset">Difficulty</label>
           <select id="vh-preset" className={FIELD} value={preset} onChange={e => setPreset(e.target.value)}>

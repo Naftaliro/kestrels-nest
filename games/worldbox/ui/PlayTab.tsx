@@ -1,7 +1,7 @@
 // WorldBox's Play tab: start the game through Steam, play together (co-op, coop/CoopCard.tsx),
 // and where the app found it (the Linux build, or the Windows build through Proton, are both fine).
 
-import { Play, FolderOpen, Gamepad2 } from 'lucide-react'
+import { Play, Download, FolderOpen, Puzzle } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
 import { Badge, Button, Card, CardHeader, toast } from '../../../core/ui/ds'
@@ -34,8 +34,8 @@ export default function PlayTab({ nav }: GameTabProps) {
             subtitle={o.found ? (o.running ? 'WorldBox is running.' : 'Starts through Steam, with your mods as they are set on the Mods tab.') : "WorldBox isn't installed on this computer yet (or it's somewhere the app didn't look)."}
             actions={o.running ? <Badge tone="success" dot pulse>Running</Badge> : undefined} />
           <div className="flex gap-2 flex-wrap">
-            <Button variant="primary" size="lg" icon={<Play size={18} />} spotlight={SPOTLIGHT.play} onClick={play} disabled={o.running}>{o.found ? 'Play' : 'Get it on Steam'}</Button>
-            {o.found && <Button size="lg" icon={<Gamepad2 size={18} />} onClick={() => nav.openTab('mods')}>Mods</Button>}
+            <Button variant="primary" size="lg" icon={o.found ? <Play size={18} /> : <Download size={18} />} spotlight={SPOTLIGHT.play} onClick={play} disabled={o.running}>{o.found ? 'Play' : 'Get it on Steam'}</Button>
+            {o.found && <Button size="lg" icon={<Puzzle size={18} />} onClick={() => nav.openTab('mods')}>Open Mods</Button>}
           </div>
           {o.found && o.mods.on > 0 && <p className={HELP}>{o.mods.on} mod{o.mods.on === 1 ? '' : 's'} on{o.nmlInstalled ? ', loaded by NeoModLoader' : ". NeoModLoader isn't installed, so the game won't load them"}.</p>}
         </Card>

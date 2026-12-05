@@ -196,7 +196,7 @@ export default function SetupWizard() {
                           <GameIcon game={c.game} size={44} installed={c.installed} />
                           <span className="min-w-0 flex-1">
                             <span className="block text-base font-semibold text-hub-text">{c.game.name}</span>
-                            <span className="block text-sm text-hub-subtext">{c.reason || (c.installed ? 'Installed' : "Not installed yet: we'll show you where to get it")}</span>
+                            <span className="block text-sm text-hub-subtext">{c.reason || (c.installed ? 'Found on this computer' : "Not installed yet: we'll show you where to get it")}</span>
                           </span>
                           {!c.reason && <Badge tone={info.tone}>{info.label}</Badge>}
                         </>

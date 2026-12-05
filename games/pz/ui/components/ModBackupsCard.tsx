@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Archive, FolderOpen, Loader, CheckCircle } from 'lucide-react'
+import { Archive, FolderOpen, CheckCircle } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore'
 import { formatBytes } from '../lib/profile'
 import { pzApi } from '../api'
+import { Button, Field, IconButton, Switch, inputClass } from '../../../../core/ui/ds'
 
 // App settings: keep a copy of every Workshop mod the servers use, all in one folder
 export default function ModBackupsCard() {
@@ -51,45 +52,39 @@ export default function ModBackupsCard() {
 
   const on = !!status?.enabled
 
+  // the same card look as the other App settings sections (sentence-case heading, the shared
+  // switch, field and buttons)
   return (
-    <div className="card p-5 space-y-3">
-      <h3 className="section-title flex items-center gap-2"><Archive size={14} /> Mod backups</h3>
-      <p className="text-sm text-pz-subtext">
+    <div className="bg-hub-card border border-hub-border rounded-xl p-5 space-y-3">
+      <h3 className="text-base font-semibold text-hub-text flex items-center gap-3"><Archive size={18} className="text-hub-accent" aria-hidden /> Mod backups</h3>
+      <p className="text-sm text-hub-subtext">
         Keeps a copy of every Workshop mod your servers use, all in one folder. If a mod gets taken off the Workshop
         or an update breaks it, the Mods tab can switch to your saved copy.
       </p>
-      <button onClick={() => configure({ enabled: !on })} className="w-full flex items-center gap-3 text-left">
-        <div className={`w-10 h-5 rounded-full relative transition-colors flex-shrink-0 ${on ? 'bg-pz-green' : 'bg-pz-border'}`}>
-          <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-pz-text transition-transform ${on ? 'translate-x-5' : 'translate-x-0.5'}`} />
-        </div>
-        <div>
-          <div className="text-sm text-pz-text">Back up mods after they download</div>
-          <div className="text-xs text-pz-muted">The last 2 versions of each mod are kept. Big modpacks can take a few GB.</div>
-        </div>
-      </button>
+      <Switch checked={on} onChange={v => configure({ enabled: v })} label="Back up mods after they download"
+        description="The last 2 versions of each mod are kept. Big modpacks can take a few GB." />
       {status && (
         <>
-          <div>
-            <label className="label">Saved in</label>
-            <div className="flex gap-2">
-              <input value={status.dir} readOnly className="input text-xs font-mono" />
-              <button onClick={pickDir} className="btn-outline flex-shrink-0" title="Pick another folder"><FolderOpen size={14} /></button>
-            </div>
-          </div>
-          <p className="text-xs text-pz-muted">
+          <Field label="Saved in">
+            {id => (
+              <div className="flex gap-2">
+                <input id={id} value={status.dir} readOnly className={inputClass('text-xs font-mono')} />
+                <IconButton label="Pick another folder" variant="secondary" icon={<FolderOpen size={16} />} onClick={pickDir} />
+              </div>
+            )}
+          </Field>
+          <p className="text-xs text-hub-muted">
             {status.count > 0
-              ? <><CheckCircle size={11} className="inline text-pz-green mr-1" />{status.count} mod{status.count === 1 ? '' : 's'} saved{status.sizeBytes ? `, ${formatBytes(status.sizeBytes)}` : ''}.</>
+              ? <><CheckCircle size={11} className="inline text-hub-success mr-1" />{status.count} mod{status.count === 1 ? '' : 's'} saved{status.sizeBytes ? `, ${formatBytes(status.sizeBytes)}` : ''}.</>
               : 'Nothing saved yet.'}
           </p>
           <div className="flex gap-2 flex-wrap">
-            <button onClick={backupNow} disabled={busy} className="btn-outline text-xs">
-              {busy ? <Loader size={12} className="animate-spin" /> : <Archive size={12} />} {busy ? 'Copying...' : 'Back up every mod now'}
-            </button>
+            <Button size="sm" loading={busy} icon={<Archive size={14} />} onClick={backupNow}>{busy ? 'Copying...' : 'Back up every mod now'}</Button>
             {status.count > 0 && (
-              <button onClick={() => pzApi.shell.openPath(status.dir)} className="btn-ghost text-xs"><FolderOpen size={12} /> Open folder</button>
+              <Button size="sm" variant="ghost" icon={<FolderOpen size={14} />} onClick={() => pzApi.shell.openPath(status.dir)}>Open folder</Button>
             )}
           </div>
-          {msg && <p className="text-xs text-pz-green">{msg}</p>}
+          {msg && <p className="text-xs text-hub-success" role="status">{msg}</p>}
         </>
       )}
     </div>

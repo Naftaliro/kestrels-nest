@@ -36,7 +36,7 @@ export default function ThunderstoreConfigsTab({ game, nav }: GameTabProps) {
   if (!scopes.length) {
     return (
       <div className="p-6 max-w-5xl mx-auto">
-        <EmptyState icon={<Settings2 size={28} />} title="Nothing to set up yet" body="Mod settings show up here once a mod profile has mods and the game has started with them once (mods write their settings then)."
+        <EmptyState icon={<Settings2 size={28} />} title="Nothing to set up yet" body="Mod settings show up here after you play once with a mod profile that has mods (mods write their settings when the game starts)."
           action={{ label: 'Open Mods', onClick: () => nav.openTab('mods'), icon: <Package size={16} /> }} />
       </div>
     )

@@ -3,7 +3,7 @@
 // Arrow keys move through the games (one Tab stop for the whole list). Under 1100px wide it
 // folds into a rail of icons so the page keeps its room (small laptops, Steam Deck docked).
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Search, Settings, RefreshCw, LayoutGrid, Link2, X } from 'lucide-react'
 import { GAMES } from '../../../games/index'
 import { useShell } from '../store'
@@ -37,6 +37,13 @@ export default function Library({ onRefresh }: { onRefresh: () => void }) {
   const list = GAMES.filter(g => !q || `${g.name} ${g.shortName || ''}`.toLowerCase().includes(q))
     .filter(g => !installedOnly || summaries[g.id]?.installed)
   const selectedIndex = list.findIndex(g => view === 'game' && g.id === gameId)
+
+  // the open game stays visible in the list (opened from the library page, a shortcut or a
+  // link, it could sit below the fold on a short window like the Steam Deck's)
+  useEffect(() => {
+    if (view !== 'game' || !gameId) return
+    listRef.current?.querySelector<HTMLButtonElement>(`button[data-game="${gameId}"]`)?.scrollIntoView?.({ block: 'nearest' })
+  }, [view, gameId])
 
   const onKey = (e: React.KeyboardEvent) => {
     const items = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('button[data-game]') || [])]

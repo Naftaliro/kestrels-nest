@@ -2,9 +2,9 @@
 // go back to (made by you, and before every modded run), and restoring one with an undo copy.
 
 import { useEffect, useState, useCallback } from 'react'
-import { Archive, FolderOpen, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { Archive, FolderOpen, Play, RotateCcw, Save, Trash2 } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
-import { Badge, Button, Card, CardHeader, EmptyState, ErrorPanel, toast } from '../ds'
+import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, toast } from '../ds'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { call } from './api'
 import { bytes, reasonOfId, snapshotReason } from './logic'
@@ -12,7 +12,7 @@ import { bytes, reasonOfId, snapshotReason } from './logic'
 interface Snap { id: string; createdAt: string; label?: string; sizeBytes?: number; undo?: boolean }
 interface SaveRow { id: string; name: string; sizeBytes?: number; modifiedAt?: string; snapshots: Snap[] }
 
-export default function ThunderstoreSavesTab({ game }: GameTabProps) {
+export default function ThunderstoreSavesTab({ game, nav }: GameTabProps) {
   const gid = game.id
   const [v, setV] = useState<{ dir: string | null; saves: SaveRow[] } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -43,10 +43,12 @@ export default function ThunderstoreSavesTab({ game }: GameTabProps) {
           <div className="flex gap-2 flex-wrap">
             <Button variant="ghost" icon={<FolderOpen size={16} />} onClick={() => run('open', () => call(gid, 'saves:openFolder'))}>Open the save folder</Button>
           </div>
-          {v.dir && <p className="text-xs text-hub-subtext break-all mt-2">{v.dir}</p>}
+          {/* the path only on request (plain words up front, no paths) */}
+          {v.dir && <Details label="Where they are"><p className="text-sm text-hub-subtext break-all">{v.dir}</p></Details>}
           {err && <div className="mt-3"><ErrorPanel compact title="That didn't work" body={err} /></div>}
         </Card>
-        {!v.saves.length && <EmptyState icon={<Save size={28} />} title="No saves yet" body={`${game.name} hasn't saved anything on this PC yet. Play once; the saves show up here.`} />}
+        {!v.saves.length && <EmptyState icon={<Save size={28} />} title="No saves yet" body={`${game.name} hasn't saved anything on this PC yet. Play once; the saves show up here.`}
+          action={{ label: 'Go to Play', icon: <Play size={18} />, onClick: () => nav.openTab('launch') }} />}
         {v.saves.map(s => (
           <Card key={s.id}>
             <CardHeader icon={<Save size={18} />} title={s.name} subtitle={`${bytes(s.sizeBytes)}${s.modifiedAt ? ` · changed ${new Date(s.modifiedAt).toLocaleString()}` : ''}`} />
