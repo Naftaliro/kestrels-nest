@@ -83,7 +83,7 @@ describe('headless rules', () => {
     expect(v.ok).toBe(false)
   })
   it('the host\'s clipboard and save dialog are never reachable from a browser', () => {
-    for (const c of ['hub:report:copy', 'hub:report:save']) {
+    for (const c of ['hub:report:copy', 'hub:report:save', 'diagnostics:copy']) {
       expect(remoteDecision(c, ['x'], g, 'full').ok, c).toBe(false)
       expect(remoteDecision(c, ['x'], g, 'view').ok, c).toBe(false)
     }

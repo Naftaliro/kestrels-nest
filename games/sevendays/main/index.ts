@@ -4,6 +4,7 @@
 // server's own data folder (settings, worlds, mods), snapshots, modlets for the server and for
 // the player's own game, and share codes. The screens talk to it on game:sevendays:*.
 
+import { secretSet, storeValues } from '../../../shared/games/secrets'
 import { BrowserWindow, dialog, shell } from 'electron'
 import { existsSync, mkdirSync, rmSync, statSync } from 'fs'
 import { join } from 'path'
@@ -393,6 +394,13 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
   }))
 }
 
+// every password the game keeps: each server's join and telnet passwords (serverconfig.xml)
+// and the secret store (the telnet password the app makes, friends' passwords)
+function sevenDaysSecrets(ctx: CoreContext): string[] {
+  const fromFiles = listServers(ctx).flatMap(s => { const v = readConfigValues(s); return [v.ServerPassword, v.TelnetPassword] })
+  return secretSet([...fromFiles, ...storeValues(ctx.secrets)])
+}
+
 export const sevenDaysMain: GameMain = {
   id: 'sevendays',
   detect,
@@ -421,13 +429,9 @@ export const sevenDaysMain: GameMain = {
   diagnostics: async (ctx) => {
     const servers = listServers(ctx)
     const lines = [`Servers: ${servers.length}`, `Passwords protected by the OS: ${ctx.secrets?.protectedByOs() ? 'yes' : 'no'}`]
-    const secrets: string[] = []
+    const secrets = sevenDaysSecrets(ctx)
     for (const s of servers) {
       const v = readConfigValues(s)
-      if (v.ServerPassword) secrets.push(v.ServerPassword)
-      if (v.TelnetPassword) secrets.push(v.TelnetPassword)
-      const tp = s.remoteAdmin ? ctx.secrets?.get(telnetKeyOf(s.id)) : null
-      if (tp) secrets.push(tp)
       const w = installedAt(ctx, s.installDir) ? worldView(s) : null
       const mods = serverMods(s).filter(m => m.enabled)
       lines.push(`- ${s.name} (${s.id}): branch ${s.branch}, ports ${s.port}/${s.telnetPort}${s.webDashboard ? `/${s.webPort}` : ''}, remote admin ${s.remoteAdmin ? 'on' : 'off'}, installed ${installedAt(ctx, s.installDir) ? 'yes' : 'no'}, running ${isRunning(s.id) ? 'yes' : 'no'}, world ${w ? `${w.world}/${w.game}` : 'none yet'}, EAC ${/^false$/i.test(v.EACEnabled ?? 'true') ? 'off' : 'on'}, mods ${mods.length}${mods.length ? ` (${mods.map(m => m.folder).slice(0, 20).join(', ')})` : ''}`)
@@ -435,6 +439,9 @@ export const sevenDaysMain: GameMain = {
       if (live) lines.push(`  ready ${live.ready}, joinable ${live.joinable}, version ${live.version || '?'}, players ${live.players.length}${live.consoleProblem ? `, console: ${live.consoleProblem}` : ''}${live.problems.length ? `, problems: ${live.problems.join('; ')}` : ''}`)
     }
     return { lines, secrets }
+  },
+  secretValues: (ctx) => {
+    try { return sevenDaysSecrets(ctx) } catch { return [] }
   },
 }
 

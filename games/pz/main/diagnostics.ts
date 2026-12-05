@@ -2,6 +2,8 @@ import { knoxImportSummary } from './knoxImport'
 import { existsSync, statSync, openSync, readSync, closeSync } from 'fs'
 import { loadSettings } from './appSettings'
 import { listProfiles } from './profileManager'
+import { savedServers } from './client'
+import { secretFieldValues } from '../../../shared/games/secrets'
 import { serverDiagnostics } from './serverManager'
 import { installedBuild } from './steamcmd'
 import { firewallRuleExists } from './network'
@@ -25,6 +27,8 @@ export function pzSecrets(): string[] {
       if (SECRET_KEY.test(key) && typeof value === 'string') found.add(value)
     }
   }
+  // friends' servers: the join password in each saved pack, the account's password
+  try { for (const f of savedServers()) for (const v of secretFieldValues(f)) found.add(v) } catch { /* none saved */ }
   // short values like "1" would scrub half the report
   return [...found].filter(s => s && s.length >= 4).sort((a, b) => b.length - a.length)
 }

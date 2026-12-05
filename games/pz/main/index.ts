@@ -3,6 +3,7 @@
 // what the core's generic parts (Configs tab, share codes, the server list, diagnostics,
 // allowed paths) use.
 
+import { secretSet, storeValues } from '../../../shared/games/secrets'
 import { join } from 'path'
 import { existsSync, readdirSync, statSync } from 'fs'
 import type { GameMain, GameInstall, ConfigProvider, ShareProvider, SaveProvider, ServerController, CoreContext, ServerState } from '../../../shared/games/types'
@@ -261,7 +262,8 @@ export const pzMain: GameMain = {
     .map(p => ({ program: javaPath(p.serverInstallPath), ports: [p.port, p.udpPort || p.port + 1] })),
 
   diagnostics: async () => pzDiagnostics(),
-  secretValues: () => pzSecrets(),
+  // every server's passwords and RCON password, webhook links, friends' saved logins, the store
+  secretValues: (ctx) => secretSet([...pzSecrets(), ...storeValues(ctx.secrets)]),
 
   // Get the slow answers the pre-start check needs (is the server out of date: SteamCMD, a few
   // seconds; the firewall rules: PowerShell, about one) while the host looks around, so

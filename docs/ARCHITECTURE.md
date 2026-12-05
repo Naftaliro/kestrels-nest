@@ -532,8 +532,14 @@ Full design: docs/HEADLESS.md. What it adds to the core, all behind `--headless`
   and `Switch` grey out what acts on a view-only browser (`core/ui/remote/viewOnly.ts`; a
   button can say `act` / `act={false}` itself, otherwise danger buttons and labels that start
   with a doing word count). The host refuses anyway; the refusal is one friendly toast.
-- `GameMain.secretValues?(ctx)`: secret values a game keeps outside its secret store (PZ's
-  profile passwords). The headless server cuts every known secret out of what it sends.
+- `GameMain.secretValues?(ctx)`: every secret value the game keeps: its servers' join, admin,
+  RCON and telnet passwords wherever they live (server.json, the game's own config files), tokens
+  (DST cluster token and key), friends' saved passwords, and its secret store's values
+  (`shared/games/secrets.ts`: storeValues, secretFieldValues, secretSet). Every game with servers
+  has one (and WorldBox: co-op invite keys and the game link's token, not the invite codes the
+  host's screen shows); `games/secretValues.test.ts` makes a server through each game's own
+  `servers:create` with known passwords and checks they all come back. The headless server cuts
+  every one of them out of what it sends; "Report a problem" scrubs them.
 - `core/main/remote/`: options, device store (pairing codes, hashed tokens), certificate,
   HTTP server with Host/Origin guards and rate limits, IPC tap + dispatcher (`bridge.ts`), the
   channel allowlist (`channels.ts`), and the startup/stop glue (`headless.ts`).
@@ -667,7 +673,7 @@ Nothing is ever sent anywhere by the app: the person copies, saves or opens a pr
   that decides it.
 - **Headless**: `hub:report:build` is `act` (it quotes logs: a view-only device never gets it,
   and the button is greyed out there); `hub:report:copy` and `hub:report:save` are denied (the
-  host's clipboard and dialogs). In a browser the form copies with the browser's clipboard
+  host's clipboard and dialogs), and so is the older `diagnostics:copy`. In a browser the form copies with the browser's clipboard
   (`navigator.clipboard`, or the old way on plain http), downloads the file, and opens the issue
   in a new tab.
 - **Tests**: `shared/report/scrub.test.ts` (realistic lines from Valheim, WorldBox, Project

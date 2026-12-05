@@ -249,3 +249,6 @@ Report a problem (branch `report-problem`, 2026-12-04)
   remembers its token.
 - Checked: tsc, full vitest, npm run dev (no renderer errors), screenshots of the form, the
   expander and the Valheim / WorldBox report text in C:\KNTest\report\shots.
+- Follow-up: every game with servers (and WorldBox) now gives GameMain.secretValues with all the
+  passwords and tokens it keeps (before: only PZ), checked by games/secretValues.test.ts through
+  each game's servers:create. diagnostics:copy is denied for browsers (hub:report:build instead).

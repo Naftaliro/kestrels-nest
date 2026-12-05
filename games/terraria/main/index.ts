@@ -3,6 +3,7 @@
 // snapshots, serverconfig.txt, tModLoader Workshop mods on the server and in the player's
 // tModLoader, share codes. The Terraria screens talk to it on game:terraria:* (registerIpc).
 
+import { secretSet, storeValues } from '../../../shared/games/secrets'
 import { app, shell } from 'electron'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { join } from 'path'
@@ -349,6 +350,14 @@ async function setPortableAll(ctx: CoreContext, on: boolean) {
   return { success: true, message: on ? 'Vanilla servers use the portable build from their next start.' : 'Vanilla servers use the normal Windows server from their next start.' }
 }
 
+// every password the game keeps: each server's join password (serverconfig.txt) and the
+// secret store (friends' passwords from share codes)
+function terrariaSecrets(ctx: CoreContext): string[] {
+  const os = ctx.os
+  const fromFiles = os === 'darwin' ? [] : listServers(ctx).map(s => readText(layoutOf(os, s).configFile).match(/^password=(.+)$/m)?.[1]?.trim())
+  return secretSet([...fromFiles, ...storeValues(ctx.secrets)])
+}
+
 export const terrariaMain: GameMain = {
   id: 'terraria',
   detect,
@@ -380,17 +389,18 @@ export const terrariaMain: GameMain = {
   diagnostics: async (ctx) => {
     const servers = listServers(ctx)
     const lines = [`Servers: ${servers.length}`]
-    const secrets: string[] = []
-    if (ctx.os === 'darwin') return { lines, secrets }
+    if (ctx.os === 'darwin') return { lines, secrets: [] }
+    const secrets = terrariaSecrets(ctx)
     for (const s of servers) {
       const inst = installState(ctx.os, s)
       lines.push(`- ${s.name} (${s.id}): ${s.variant}, port ${s.port}, players ${s.players}, installed ${inst.installed ? `yes (${inst.record?.version || '?'}${inst.record?.dotnet ? `, .NET ${inst.record.dotnet}` : ''})` : `no${inst.missing.length ? ` (missing ${inst.missing.join(', ')})` : ''}`}, running ${isRunning(s.id) ? 'yes' : 'no'}, world ${s.worldFile}${s.newWorld ? ' (to be made)' : ''}${s.portable ? ', portable build' : ''}`)
       const live = liveInfo(s.id)
       if (live) lines.push(`  ready ${live.ready}, version ${live.version || '?'}, players ${live.players.length}${live.problems.length ? `, problems: ${live.problems.join('; ')}` : ''}`)
-      const cfg = readText(layoutOf(ctx.os, s).configFile).match(/^password=(.+)$/m)
-      if (cfg?.[1]) secrets.push(cfg[1].trim())
     }
     try { lines.push(`Data folder entries: ${readdirSync(ctx.dataDir).length}`) } catch { /* none */ }
     return { lines, secrets }
+  },
+  secretValues: (ctx) => {
+    try { return terrariaSecrets(ctx) } catch { return [] }
   },
 }

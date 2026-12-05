@@ -386,6 +386,8 @@ export const worldboxMain: GameMain = {
     // co-op invite secrets and the game link's token are scrubbed from the whole report
     return { lines, secrets: coopSecrets() }
   },
+  // co-op invite keys and the game link's token (WorldBox keeps no passwords)
+  secretValues: () => coopSecrets({ codes: false }),
   onReady: (ctx) => {
     ctxRef = ctxRef || ctx
     setSlotsWorkerFile(path.join(__dirname, 'worldboxSlots.js'))

@@ -3,6 +3,7 @@
 // snapshots, co-op worlds, Windows server mods and share codes. The Palworld screens talk to
 // it on game:palworld:* (registerIpc below); the core's generic parts use the providers.
 
+import { secretSet, storeValues } from '../../../shared/games/secrets'
 import { shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'fs'
 import { join } from 'path'
@@ -294,6 +295,13 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
   }))
 }
 
+// every password the game keeps: the admin password (secret store, and the settings file it
+// is written to), each server's join password (in the settings file) and the store's values
+function palworldSecrets(ctx: CoreContext): string[] {
+  const fromFiles = listServers(ctx).flatMap(s => { const v = readSettingsValues(ctx, s); return [v.ServerPassword, v.AdminPassword] })
+  return secretSet([...fromFiles, ...storeValues(ctx.secrets)])
+}
+
 export const palworldMain: GameMain = {
   id: 'palworld',
   detect,
@@ -321,16 +329,17 @@ export const palworldMain: GameMain = {
   diagnostics: async (ctx) => {
     const servers = listServers(ctx)
     const lines = [`Servers: ${servers.length}`, `Passwords protected by the OS: ${ctx.secrets?.protectedByOs() ? 'yes' : 'no'}`]
-    const secrets: string[] = []
+    const secrets = palworldSecrets(ctx)
     for (const s of servers) {
-      const v = readSettingsValues(ctx, s)
-      if (v.ServerPassword) secrets.push(v.ServerPassword)
       const w = installedAt(ctx, s.installDir) ? activeWorld(ctx, s) : undefined
       lines.push(`- ${s.name} (${s.id}): port ${s.port}, admin API ${s.restPort}, players ${s.players}, console friends ${s.consoleFriends ? 'on' : 'off'}, installed ${installedAt(ctx, s.installDir) ? 'yes' : 'no'}, running ${isRunning(s.id) ? 'yes' : 'no'}, world ${w ? `${w.id}${w.saved ? '' : ' (not saved yet)'}${w.hasWorldOption ? ' WITH WorldOption.sav' : ''}` : 'none yet'}`)
       const live = liveInfo(s.id)
       if (live) lines.push(`  ready ${live.ready}, version ${live.version || '?'}, players ${live.players.length}${live.apiProblem ? `, admin API: ${live.apiProblem}` : ''}${live.problems.length ? `, problems: ${live.problems.join('; ')}` : ''}`)
     }
     return { lines, secrets }
+  },
+  secretValues: (ctx) => {
+    try { return palworldSecrets(ctx) } catch { return [] }
   },
 }
 

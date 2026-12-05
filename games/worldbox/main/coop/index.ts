@@ -257,16 +257,20 @@ export function coopDiagnostics(): string {
   return `Co-op: game link ${st.game}${st.gameVersion ? ` (CoopHost ${st.gameVersion})` : ''}; hosting ${st.hosting ? `yes, ${st.guests.length} guest(s), reach ${st.reach}, internet ${st.internet.mode}/${st.internet.state}` : 'no'}; joined ${guest.joined ? 'yes' : 'no'}`
 }
 
-/** Every co-op secret this run knows (invite keys and codes, the game link's token): never in a report. */
-export function coopSecrets(): string[] {
+/**
+ * Every co-op secret this run knows: invite keys, the game link's token and (codes: true, for a
+ * problem report) the invite codes. Headless redaction gets them without the codes: the host's
+ * own screen shows its code to share it (and any share code is scrubbed from reports anyway).
+ */
+export function coopSecrets(o: { codes?: boolean } = { codes: true }): string[] {
   const out: string[] = []
   const key = (k: Uint8Array) => { const b = Buffer.from(k); out.push(b.toString('base64url'), b.toString('base64'), b.toString('hex')) }
   const inv = host?.invite()
   if (inv) key(inv.key)
   const code = host?.getStatus().code
-  if (code) out.push(code)
-  if (pending?.code) out.push(pending.code)
-  if (joinedInvite) { out.push(joinedInvite.code); key(joinedInvite.key) }
+  if (code && o.codes) out.push(code)
+  if (pending?.code && o.codes) out.push(pending.code)
+  if (joinedInvite) { if (o.codes) out.push(joinedInvite.code); key(joinedInvite.key) }
   if (host?.bridge.token) out.push(host.bridge.token)
   return out
 }
