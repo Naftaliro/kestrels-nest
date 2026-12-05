@@ -269,7 +269,7 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
     return m
   }
   async function restoreSave(ctx: CoreContext, saveId: string, snapId: string): Promise<{ success: boolean; message?: string }> {
-    if (!isSnapshotId(snapId)) throw new Error('Unknown snapshot.')
+    if (!isSnapshotId(snapId)) throw new Error('Unknown backup.')
     if (await running(ctx)) return { success: false, message: `Close ${name} first: it would overwrite the save when it quits.` }
     const s = findSave(ctx, saveId)
     await snapshotSave(ctx, s.id, 'before-restore', { undo: true })
@@ -464,7 +464,7 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
     }))
     ipc.handle('saves:restore', wrap(async (saveId: unknown, snap: unknown) => restoreSave(ctx(), String(saveId), String(snap))))
     ipc.handle('saves:delete', wrap(async (saveId: unknown, snap: unknown) => {
-      if (!isSnapshotId(snap)) throw new Error('Unknown snapshot.')
+      if (!isSnapshotId(snap)) throw new Error('Unknown backup.')
       deleteSnapshot(snapRoot(ctx(), findSave(ctx(), saveId).id), snap)
       return {}
     }))

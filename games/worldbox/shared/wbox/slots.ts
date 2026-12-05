@@ -293,7 +293,7 @@ export function verifySnapshot(snapshot: SnapshotInfo): string[] {
  */
 export function restoreSnapshot(snapshot: SnapshotInfo, savesDir: string, snapshotsRoot: string, slot = snapshot.slot): SnapshotInfo | null {
   const problems = verifySnapshot(snapshot)
-  if (problems.length) throw new Error(`Snapshot is damaged: ${problems.join(', ')}`)
+  if (problems.length) throw new Error(`Backup is damaged: ${problems.join(', ')}`)
   const before = snapshotSlot(savesDir, slot, snapshotsRoot, `before restoring ${snapshot.created}`)
   const dst = slotDir(savesDir, slot)
   mkdirSync(dst, { recursive: true })

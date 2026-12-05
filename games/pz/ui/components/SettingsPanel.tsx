@@ -123,7 +123,7 @@ export default function SettingsPanel({ profile }: { profile: ServerProfile }) {
 
   return (
     <div className="h-full overflow-y-auto p-6 pb-24">
-      <div className="max-w-2xl mx-auto space-y-4">
+      <div className="max-w-2xl space-y-4">
         {running && (
           <p className="text-xs text-hub-warn bg-hub-warn/10 border border-hub-warn/30 rounded-lg px-3 py-2">
             The server is running. Changes apply the next time it starts.

@@ -55,7 +55,7 @@ export const satisfactoryGame: GameDescriptor = {
     server: 'Host your own factory for friends.',
     mods: 'Server mods from ficsit.app, with everything they need.',
     configs: 'The server\'s options and game settings in simple forms.',
-    saves: 'Snapshots of your factory you can go back to.',
+    saves: 'Backups of your factory you can go back to.',
     share: 'One code with the address and the mod list for your friends.',
   },
 }

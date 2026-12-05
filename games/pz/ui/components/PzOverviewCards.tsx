@@ -38,7 +38,7 @@ export default function PzOverviewCards({ nav }: GameTabProps) {
         <CardHeader icon={<Gamepad2 size={18} />} title="Friends' servers"
           subtitle={`${friends} added. Start the game with their mods from Play.`} />
         <div className="flex gap-2 flex-wrap">
-          <Button variant="primary" icon={<Gamepad2 size={16} />} onClick={() => nav.openTab('launch')}>Open Play</Button>
+          <Button icon={<Gamepad2 size={16} />} onClick={() => nav.openTab('launch')}>Open Play</Button>
           <Button icon={<Link2 size={16} />} onClick={() => nav.openJoin?.()}>Paste a code</Button>
         </div>
       </Card>}

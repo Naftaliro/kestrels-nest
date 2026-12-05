@@ -197,5 +197,5 @@ export function compareModSets(server: Array<Pick<ModInfo, 'PackageName' | 'Vers
 export const MOD_RULES = [
   'Mods are for private and community servers you run. Pocketpair doesn\'t allow mods on its official servers.',
   'Turn off "Allow players with mods" in the server settings if you want a vanilla server.',
-  'Game updates often break UE4SS and Lua mods until their authors update them; keep a snapshot before updating.',
+  'Game updates often break UE4SS and Lua mods until their authors update them; keep a backup before updating.',
 ]

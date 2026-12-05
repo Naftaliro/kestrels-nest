@@ -177,7 +177,7 @@ export function handle(req: WorkerRequest): unknown {
     }
     case 'restoreSnapshot': {
       const snap = findSnapshot(req.snapshotsRoot, req.id)
-      if (!snap) throw new SlotError('That snapshot is gone', 'missing')
+      if (!snap) throw new SlotError('That backup is gone', 'missing')
       // keep the one being restored out of the pruning, even if it's the oldest
       const before = restoreSnapshot(snap, req.savesDir, req.snapshotsRoot, req.slot)
       pruneSnapshots(req.snapshotsRoot, req.slot, Math.max(req.keep, 2))
@@ -185,7 +185,7 @@ export function handle(req: WorkerRequest): unknown {
     }
     case 'verifySnapshot': {
       const snap = findSnapshot(req.snapshotsRoot, req.id)
-      if (!snap) throw new SlotError('That snapshot is gone', 'missing')
+      if (!snap) throw new SlotError('That backup is gone', 'missing')
       return { problems: verifySnapshot(snap) }
     }
     case 'snapshotNow': {

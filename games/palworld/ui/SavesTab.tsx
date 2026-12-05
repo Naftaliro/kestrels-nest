@@ -23,8 +23,8 @@ export default function SavesTab({ nav }: GameTabProps) {
   if (!loaded) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!servers.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
-        <EmptyState icon={<Archive size={28} />} title="No server worlds yet" body="Snapshots of a server's world are made while people play and every time it stops. Make a server to start, or bring in a co-op world once you have one."
+      <div className="p-6 max-w-5xl">
+        <EmptyState icon={<Archive size={28} />} title="No server worlds yet" body="Backups of a server's world are made while people play and every time it stops. Make a server to start, or bring in a co-op world once you have one."
           action={{ label: 'Create a server', onClick: () => { openCreate(); nav.openTab('server') }, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
       </div>
     )
@@ -32,7 +32,7 @@ export default function SavesTab({ nav }: GameTabProps) {
   const s = servers.find(x => x.id === selected) || servers[0]
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         {servers.length > 1 && (
           <div className="w-72">
             <label className={LABEL} htmlFor="pw-saves-server">Server</label>
@@ -62,7 +62,7 @@ function ServerSaves({ id, name, everyMinutes, keepGameBackups }: { id: string; 
     setBusy('snap'); setErr(null)
     const r = await call('saves:snapshot', id)
     setBusy(null)
-    if (r.success) toast({ tone: 'success', title: 'Snapshot made' }); else setErr(r.message || "The snapshot wasn't made.")
+    if (r.success) toast({ tone: 'success', title: 'Backup made' }); else setErr(r.message || "The backup wasn't made.")
     load()
   }
   const doRestore = async (s: Snap) => {
@@ -73,7 +73,7 @@ function ServerSaves({ id, name, everyMinutes, keepGameBackups }: { id: string; 
     }
     const r = await call<{ undoId?: string }>('saves:restore', id, s.id)
     setBusy(null)
-    if (r.success) toast({ tone: 'success', title: 'World restored', body: 'The world as it was just before is kept as a snapshot ("Before a restore"), in case you want it back.' })
+    if (r.success) toast({ tone: 'success', title: 'World restored', body: 'The world as it was just before is kept as a backup ("Before a restore"), in case you want it back.' })
     else setErr(r.message || "The restore didn't work.")
     load(); refresh()
   }
@@ -81,12 +81,12 @@ function ServerSaves({ id, name, everyMinutes, keepGameBackups }: { id: string; 
   return (
     <>
       <Card>
-        <CardHeader level={2} icon={<Archive size={20} />} title={`${name}: world snapshots`}
+        <CardHeader level={2} icon={<Archive size={20} />} title={`${name}: world backups`}
           subtitle={everyMinutes ? `Made every ${everyMinutes} minutes while people play, and each time the server stops.` : 'Made each time the server stops.'}
-          actions={<Button variant="primary" icon={<Camera size={16} />} loading={busy === 'snap'} onClick={snap} disabled={!info.world?.saved}>Snapshot now</Button>} />
+          actions={<Button variant="primary" icon={<Camera size={16} />} loading={busy === 'snap'} onClick={snap} disabled={!info.world?.saved}>Back up now</Button>} />
         <p className="text-sm text-hub-subtext">{worldLine(info.world)}</p>
         {info.world && !info.world.saved && <p className="text-sm text-hub-subtext mt-1">There's nothing to back up yet: a brand-new world is first saved about a minute after the server starts.</p>}
-        <p className="text-xs text-hub-subtext mt-2">{keepGameBackups ? "Palworld's own backups stay on too (in the world's backup folder): the app never removes them." : "Palworld's own backups are turned off on the Configs tab. The app's snapshots still work."}</p>
+        <p className="text-xs text-hub-subtext mt-2">{keepGameBackups ? "Palworld's own backups stay on too (in the world's backup folder): the app never removes them." : "Palworld's own backups are turned off on the Configs tab. The app's backups still work."}</p>
         <div className="flex gap-2 mt-3">
           <Button icon={<Upload size={16} />} onClick={() => setImporting(true)} disabled={!info.installed}>Bring in a co-op world</Button>
         </div>
@@ -95,7 +95,7 @@ function ServerSaves({ id, name, everyMinutes, keepGameBackups }: { id: string; 
 
       <Card padding="none">
         {info.snapshots.length === 0
-          ? <div className="p-5"><EmptyState compact icon={<History size={22} />} title="No snapshots yet" body="The first one is made when the server stops after its world has been saved." /></div>
+          ? <div className="p-5"><EmptyState compact icon={<History size={22} />} title="No backups yet" body="The first one is made when the server stops after its world has been saved." /></div>
           : (
             <ul className="divide-y divide-hub-border">
               {info.snapshots.map(s => (
@@ -112,8 +112,8 @@ function ServerSaves({ id, name, everyMinutes, keepGameBackups }: { id: string; 
             </ul>
           )}
       </Card>
-      <ConfirmDialog isOpen={!!restoring} title="Go back to this snapshot?"
-        message={`${info.running ? 'The server is running: it will be saved and stopped first. ' : ''}The world goes back to how it was ${restoring ? new Date(restoring.createdAt).toLocaleString() : ''}. The world as it is now is kept as a snapshot first, so you can undo this.`}
+      <ConfirmDialog isOpen={!!restoring} title="Go back to this backup?"
+        message={`${info.running ? 'The server is running: it will be saved and stopped first. ' : ''}The world goes back to how it was ${restoring ? new Date(restoring.createdAt).toLocaleString() : ''}. The world as it is now is kept as a backup first, so you can undo this.`}
         confirmLabel={info.running ? 'Stop server and go back' : 'Go back'} onCancel={() => setRestoring(null)} onConfirm={() => restoring && doRestore(restoring)} />
       <ImportCoopDialog open={importing} onClose={() => setImporting(false)} id={id} running={info.running} onDone={() => { setImporting(false); load(); refresh() }} />
     </>

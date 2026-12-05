@@ -36,10 +36,10 @@ export default function ThunderstoreSavesTab({ game, nav }: GameTabProps) {
   if (!v) return <div className="p-6 text-hub-subtext">{err || 'Loading...'}</div>
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         <Card>
           <CardHeader level={2} icon={<Archive size={20} />} title="Your saves"
-            subtitle={`Copies of ${game.name}'s saves you can go back to. One is made by itself before every game with mods, since a broken mod can ruin a save. Unchanged files are shared between copies, so they take little space.`} />
+            subtitle={`Backups of ${game.name}'s saves you can go back to. One is made by itself before every game with mods, since a broken mod can ruin a save. Unchanged files are shared between backups, so they take little space.`} />
           <div className="flex gap-2 flex-wrap">
             <Button variant="ghost" icon={<FolderOpen size={16} />} onClick={() => run('open', () => call(gid, 'saves:openFolder'))}>Open the save folder</Button>
           </div>
@@ -52,7 +52,7 @@ export default function ThunderstoreSavesTab({ game, nav }: GameTabProps) {
         {v.saves.map(s => (
           <Card key={s.id}>
             <CardHeader icon={<Save size={18} />} title={s.name} subtitle={`${bytes(s.sizeBytes)}${s.modifiedAt ? ` · changed ${new Date(s.modifiedAt).toLocaleString()}` : ''}`} />
-            <Button icon={<Archive size={16} />} loading={busy === `s:${s.id}`} onClick={() => run(`s:${s.id}`, () => call(gid, 'saves:snapshot', s.id), 'Copy made')}>Keep a copy now</Button>
+            <Button icon={<Archive size={16} />} loading={busy === `s:${s.id}`} onClick={() => run(`s:${s.id}`, () => call(gid, 'saves:snapshot', s.id), 'Backup made')}>Back up now</Button>
             {s.snapshots.length > 0 && (
               <ul className="divide-y divide-hub-border mt-3">
                 {s.snapshots.map(n => (
@@ -61,7 +61,7 @@ export default function ThunderstoreSavesTab({ game, nav }: GameTabProps) {
                     <Badge tone={n.undo ? 'warn' : 'neutral'}>{n.label || snapshotReason(reasonOfId(n.id), n.undo)}</Badge>
                     <span className="text-xs text-hub-subtext">{bytes(n.sizeBytes)}</span>
                     <Button size="sm" icon={<RotateCcw size={14} />} onClick={() => setRestoring({ save: s, snap: n })}>Go back to this</Button>
-                    <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} aria-label="Delete this copy" onClick={() => run(`d:${n.id}`, () => call(gid, 'saves:delete', s.id, n.id), 'Copy deleted')} />
+                    <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} aria-label="Delete this backup" onClick={() => run(`d:${n.id}`, () => call(gid, 'saves:delete', s.id, n.id), 'Backup deleted')} />
                   </li>
                 ))}
               </ul>
@@ -69,8 +69,8 @@ export default function ThunderstoreSavesTab({ game, nav }: GameTabProps) {
           </Card>
         ))}
       </div>
-      <ConfirmDialog isOpen={!!restoring} title="Go back to this copy?"
-        message={`${game.name} must be closed. The save as it is now is kept as a copy first, so you can change your mind.`}
+      <ConfirmDialog isOpen={!!restoring} title="Go back to this backup?"
+        message={`${game.name} must be closed. The save as it is now is kept as a backup first, so you can change your mind.`}
         confirmLabel="Go back" onCancel={() => setRestoring(null)}
         onConfirm={async () => { const r = restoring!; setRestoring(null); await run('restore', () => call(gid, 'saves:restore', r.save.id, r.snap.id)) }} />
     </div>

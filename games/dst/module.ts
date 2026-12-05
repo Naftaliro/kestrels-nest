@@ -61,7 +61,7 @@ export const dstGame: GameDescriptor = {
     server: 'Host your own world, with the caves, for friends.',
     mods: 'Workshop mods with their options, in plain forms.',
     configs: 'Server and world settings in simple forms.',
-    saves: 'Snapshots of both worlds you can go back to.',
+    saves: 'Backups of both worlds you can go back to.',
     share: 'One code that tells friends where to join and which mods to get.',
   },
 }

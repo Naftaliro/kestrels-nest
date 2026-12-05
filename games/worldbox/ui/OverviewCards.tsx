@@ -22,7 +22,7 @@ export default function OverviewCards({ nav }: GameTabProps) {
           subtitle={o.nmlInstalled ? 'NeoModLoader is installed.' : "NeoModLoader isn't installed yet: the game won't load mods without it."} />
         <div className="flex gap-2 flex-wrap">
           <Button onClick={() => nav.openTab('mods')}>Open Mods</Button>
-          <Button variant="ghost" icon={<Globe2 size={16} />} onClick={() => nav.openTab('saves')}>Worlds and snapshots</Button>
+          <Button variant="ghost" icon={<Globe2 size={16} />} onClick={() => nav.openTab('saves')}>Worlds and backups</Button>
         </div>
       </Card>
     </>

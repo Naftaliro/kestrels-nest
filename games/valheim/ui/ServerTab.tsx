@@ -25,9 +25,9 @@ export default function ServerTab(_props: GameTabProps) {
   if (!loaded) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!servers.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Server size={28} />} title="No Valheim server yet"
-          body="Host your own world for friends. The app downloads the free Valheim server, starts it, and tells you when friends can join."
+          body="Host one for your friends. It takes about a minute to set up. The app downloads the free Valheim server, starts it, backs up the world and tells you when friends can join."
           action={{ label: 'Create a server', onClick: openCreate, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
         <CreateServerDialog />
       </div>
@@ -36,7 +36,7 @@ export default function ServerTab(_props: GameTabProps) {
   const s = servers.find(x => x.id === selected) || servers[0]
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Your servers">
           {servers.map(x => {
             const st = serverStatus(stateOf(x, states), x.live)
@@ -120,7 +120,7 @@ function ServerPage({ s }: { s: ServerView }) {
         <Details label="Command line"><CommandLine id={s.id} /></Details>
       </Card>
       <ConfirmDialog isOpen={deleting} title={`Delete "${s.name}"?`}
-        message="Its settings and mod list go. The world and its snapshots stay in the app's data folder, so nothing you built is lost."
+        message="Its settings and mod list go. The world and its backups stay in the app's data folder, so nothing you built is lost."
         confirmLabel="Delete server" danger onConfirm={async () => { setDeleting(false); await call('servers:delete', s.id, false); refresh() }} onCancel={() => setDeleting(false)} />
     </div>
   )

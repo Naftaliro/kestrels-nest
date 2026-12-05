@@ -37,7 +37,7 @@ export default function ConfigsTab(_props: GameTabProps) {
   if (!scopes) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!scopes.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Settings2 size={28} />} title="Nothing to set up yet" body="Make a server to change its settings and world modifiers here. Mod settings show up once a profile or server has mods."
           action={{ label: 'Create a server', onClick: () => { openCreate(); _props.nav.openTab('server') }, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
       </div>

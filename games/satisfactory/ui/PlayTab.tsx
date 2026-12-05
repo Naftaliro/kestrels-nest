@@ -31,7 +31,7 @@ export default function PlayTab({ nav }: GameTabProps) {
   }
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         <Card>
           <CardHeader level={2} icon={<Play size={20} />} title="Play Satisfactory" subtitle={info.installed ? (info.proton ? 'Runs through Steam (Proton).' : 'Starts through Steam.') : "Satisfactory (Steam) isn't installed on this computer yet."} />
           <Button variant="primary" size="lg" icon={info.installed ? <Play size={18} /> : <Download size={18} />} spotlight={SPOTLIGHT.play} onClick={play}>{info.installed ? 'Play' : 'Get it on Steam'}</Button>

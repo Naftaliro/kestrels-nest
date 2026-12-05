@@ -55,36 +55,50 @@
 Checks after the fixes: `npx tsc --noEmit` clean; `npx vitest run` 233 files passed / 17 skipped,
 2065 tests passed / 80 skipped; no renderer errors in the CDP log or `C:\KNTest\polish\app.log`.
 
+## Round 2 (branch `polish-2`)
+
+The decisions from "Found, not fixed", done everywhere. Checked the same way as round 1 (built app
+from the worktree, throwaway profile `C:\KNTest\polish-profile`, fake home, WorldBox test tree,
+CDP driver `C:\KNTest\polish\scripts\pol2.mjs` + `round2.js`). PZ's `serverInstallPath` stayed on
+a folder that doesn't exist; only tabs were clicked: nothing installed, started, updated or launched,
+and SteamCMD didn't run (nothing about it in `app.log`). Shots: `C:\KNTest\polish\round2\`
+(every tab of all 10 games, the library, Settings top / alerts / quiet hours and tray; each at
+1280x800 and 1920x1080). Names: `<game>-<nn>-<tab>-<1280|1920>.png`.
+
+| # | Decision | What changed | Before | After |
+|---|---|---|---|---|
+| 1 | One word for copies of a server or world: "backup" | Visible text only, in all games and core: "Snapshot now" is "Back up now", "No snapshots yet" is "No backups yet", toasts, confirm dialogs, Saves tab cards, server settings ("Back up every (minutes)", "Players, ports and backups"), Valheim's config category, module blurbs, main-process messages ("That backup is gone."), WorldBox's Saves card and Studio import lines. The Thunderstore games' Saves tab said "copy" for the same thing: now "Back up now" / "Backup made" too. Tabs named Saves keep the name. Not renamed: code identifiers, IPC channels (`saves:snapshot`), stored folders and settings keys (`snapshots.everyMinutes`), DST's own `max_snapshots`, a WorldBox mod's "chronicle snapshots" (the mod's word). Done with a script that only touched string literals and JSX text, then read through by hand | `valheim-06-saves-1920`, `worldbox-01-overview-1920` | `valheim-06-saves-*`, `worldbox-01-overview-*` ("Worlds and backups") |
+| 2 | One switch layout: toggle on the left | `core/ui/notify/Switch.tsx`: `SwitchRow` is now the ds `Switch` (in a plain row so list dividers stay straight); the bare toggle on a Discord channel uses the ds track and knob | `settings-1920` (Alerts) | `settings-alerts-*`, `settings-quiet-tray-*` |
+| 3 | Content lines up with its tabs | `mx-auto` dropped from every page container (all 10 games' tabs, the Overview, PZ's pages, Settings, the library); max widths kept (5xl for tabs, 2xl Settings, 6xl library). Padding sits on the max-width box everywhere, so empty states line up exactly | `satisfactory-01-overview-1920`, `settings-1920`, `03-library-1920` | `satisfactory-01-overview-1920`, `settings-1920`, `library-1920` |
+| 4 | One primary button per Overview | Hero's Play / Get it on Steam stays primary. Secondary now: the servers card's "Create a server" (new `ActionSpec.variant` on `EmptyState`), "Make a mod profile" (Valheim, Thunderstore games), PZ's "Open Play", WorldBox's "Let Kestrel's Nest manage the suite mods" and "Remove the old updater" (Overview only; still primary on Mods), the import offers' "Bring them over" (Overview only; still primary in the setup guide) | `pz-01-overview-1920`, `worldbox-01-overview-1280-p2` | `pz-01-overview-*`, `worldbox-01-overview-*`, `lethalcompany-01-overview-*` |
+| 5 | Empty states look the same everywhere | `EmptyState` no longer centres itself down the page (both sizes sit at the top). PZ's Saves and Server list, the generic Configs panel, "coming soon" and "not on this OS" panels sit in the same `p-6 max-w-5xl` box as the other games' tabs | `pz-06-saves-1920`, `pz-05-configs-1920`, `pz-03-server-1920` | `pz-06-saves-*` |
+| 6 | One sentence set for "no server yet" | Overview card unchanged ("No server yet" / "Host one for your friends. It takes about a minute."). Every Server tab, PZ included: "No <game> server yet" / "Host one for your friends. It takes about a minute to set up." then one line of what the app does for that game (download size, backs up the world, tells you when friends can join) | `valheim-03-server-1920`, `pz-03-server-1920` | `valheim-03-server-*`, `palworld-03-server-*`, `terraria-03-server-*`, ... |
+| 7 | Library placeholder art and header crop | Placeholder art has no name in it any more (the card title and page header say it; the initials watermark stays). Game header art is capped at 320 px wide (`GamePage.tsx`), so Steam's 460x215 header isn't cropped into a 6:1 strip: PZ's and WorldBox's logos show whole at both sizes | `03-library-1920`, `pz-01-overview-1920` (header) | `library-*`, `pz-01-overview-1920`, `worldbox-01-overview-1280` |
+
+Not re-shot: PZ's "No Project Zomboid server yet" page (the Server tab's list) only shows once PZ's
+server setup is done, and marking it done in this profile would let PZ check its server with
+SteamCMD; the setup page shows instead. The code is the same box and EmptyState as the other games.
+The filled Saves lists ("Back up now" next to a world) need a server or a saved WorldBox world;
+checked in code.
+
+Docs: `docs/UX_NOTES.txt` (design rules: left-aligned content, "backup", one primary per Overview,
+one switch; `ActionSpec.variant`).
+
+Checks: `npx tsc --noEmit` clean; `npx vitest run` 233 files passed / 17 skipped, 2065 tests passed /
+80 skipped (no test asserted the old words except `viewOnly.test.ts`'s "Snapshot now", still a
+valid action label there); no renderer errors in the CDP log or `app.log`; the automatic checks
+(`audit.js`) found nothing on any round 2 shot.
+
 ## Found, not fixed
 
+The first seven items below were decided and done in round 2 (next section); the WorldBox
+profile count was fixed on main. What's left:
+
 Needs a decision
-- **Backups vs snapshots vs saves.** The tab is "Saves", the Overview card and PZ say "Backups",
-  every other server game says "Snapshots" ("Snapshot now", "No snapshots yet"). It's the same idea
-  everywhere. "Backup" is the plainest word; picking one means touching all 8 games' Saves tabs.
-- **Two switch layouts on one page.** Settings' Startup/Controller (and most screens) put the toggle
-  on the left of the label (ds `Switch`). Alerts, Quiet hours and Tray (`core/ui/notify/Switch.tsx`)
-  put it on the right, as a list of rows. Pick one.
-- **Content and tabs don't line up at 1920.** The game header and tabs start at the left edge, but
-  every tab's content is centred at max-w-5xl, so at 1920 the content floats about 320 px to the
-  right of its tabs (see `satisfactory-01-overview-1920`). Either left-align the content or centre
-  the header and tabs to the same width.
-- **One primary button per view** is broken on Overview pages: "Get it on Steam" or "Play", plus
-  "Create a server", plus the game card's own button ("Make a mod profile", "Let Kestrel's Nest
-  manage the suite mods") are all primary. The rule needs a ruling for the Overview grid.
 - **"Knox mod backups"** is the default folder name for PZ mod backups (old brand). Renaming it
   moves people's data, so it needs a migration decision.
 
 Bigger change
-- Empty states: PZ's are centred vertically on the page; the newer games' sit at the top. Same
-  situation, two looks.
-- Overview wording differs from the Server tab: "No server yet / Host one for your friends. It
-  takes about a minute." vs PZ "No servers yet / Make your first one..." vs "No Valheim server
-  yet / Host your own world...". Harmless, but could be one sentence set.
-- Placeholder art on the library cards shows the game's name twice (in the art and under it).
-- Header art is cropped differently at 1920 (PZ's logo is cut at the top).
-- WorldBox Mods: the "My mods" profile (from the test tree's WorldBox Studio profiles) says "10 mods
-  on, 1 off" while the list below says "No mods yet": the count covers mods that aren't
-  installed. That needs a look at how the profile count is worked out, not only the wording.
 - Advanced text on WorldBox Mods ("From NeoModLoader's GitHub releases (WorldBoxOpenMods/ModLoader),
   checked against the size and checksum...") and Settings > Remote hosts (a command line) is
   technical; acceptable behind a disclosure, but it's on screen.

@@ -26,9 +26,9 @@ export default function ServerTab(_props: GameTabProps) {
   if (!loaded) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!servers.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Server size={28} />} title="No 7 Days to Die server yet"
-          body="Host your own 7 Days to Die world for friends. The app downloads the free dedicated server (about 18 GB, no Steam login needed), starts it, saves the world safely when it stops, and tells you when friends can join."
+          body="Host one for your friends. It takes about a minute to set up. The app downloads the free dedicated server (about 18 GB, no Steam login needed), starts it, backs up the world and tells you when friends can join."
           action={{ label: 'Create a server', onClick: openCreate, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
         <CreateServerDialog />
       </div>
@@ -37,7 +37,7 @@ export default function ServerTab(_props: GameTabProps) {
   const s = servers.find(x => x.id === selected) || servers[0]
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Your servers">
           {servers.map(x => {
             const st = serverStatus(stateOf(x, states), x.live)
@@ -77,7 +77,7 @@ function ServerPage({ s }: { s: ServerView }) {
       if (r.problems?.length) setChecksKey(k => k + 1)
       setError({ title: what === 'stop' ? "The server didn't stop cleanly" : "The server didn't start", body: r.message || 'Something went wrong.' })
     } else if (what !== 'start') {
-      if (r.saved === false || r.killed) toast({ tone: 'danger', title: 'The server was closed without a confirmed save', body: r.message || "The last few minutes of play may be lost. The app's snapshots are on the Saves tab." })
+      if (r.saved === false || r.killed) toast({ tone: 'danger', title: 'The server was closed without a confirmed save', body: r.message || "The last few minutes of play may be lost. The app's backups are on the Saves tab." })
       else if (what === 'stop') toast({ tone: 'success', title: 'Saved and stopped' })
     }
     refresh()
@@ -152,7 +152,7 @@ function ServerPage({ s }: { s: ServerView }) {
         <Details label="Command line"><CommandLine id={s.id} /></Details>
       </Card>
       <ConfirmDialog isOpen={deleting} title={`Remove "${s.name}" from the app?`}
-        message="The app forgets this server. Its folder (worlds, mods, settings), the program and the world snapshots stay on disk, so nothing you built is lost."
+        message="The app forgets this server. Its folder (worlds, mods, settings), the program and the world backups stay on disk, so nothing you built is lost."
         confirmLabel="Remove server" danger onConfirm={async () => { setDeleting(false); await call('servers:delete', s.id, false); refresh() }} onCancel={() => setDeleting(false)} />
     </div>
   )
@@ -389,14 +389,14 @@ function AdvancedCard({ s, running }: { s: ServerView; running: boolean }) {
   )
   return (
     <Card>
-      <CardHeader icon={<SlidersHorizontal size={18} />} title="Ports and snapshots" />
+      <CardHeader icon={<SlidersHorizontal size={18} />} title="Ports and backups" />
       <Details label="Change them">
         <div className="grid gap-4 md:grid-cols-3 mt-2">
           {num('sd-port', 'Game port', port, setPort, 'What friends type after the address. The server also uses the next three.')}
           {num('sd-telnet', 'Admin console port (TCP)', telnetPort, setTelnetPort, 'Change it only if something else uses it.')}
           {num('sd-web', 'Web dashboard port (TCP)', webPort, setWebPort, 'Only used when the dashboard is on.')}
           {num('sd-wait', 'Warning before stopping (seconds)', wait, setWait, '0 to 60.')}
-          {num('sd-every', 'Snapshot every (minutes)', every, setEvery, 'While people play. 0: only when it stops.')}
+          {num('sd-every', 'Back up every (minutes)', every, setEvery, 'While people play. 0: only when it stops.')}
         </div>
         <Button className="mt-3" loading={busy} onClick={save}>Save</Button>
         {running && <p className={HELP}>The server uses changes here after a restart.</p>}

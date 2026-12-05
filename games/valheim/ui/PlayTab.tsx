@@ -53,7 +53,7 @@ export default function PlayTab({ game, nav }: GameTabProps) {
   const join = info.join
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         <Card>
           <CardHeader level={2} icon={<Gamepad2 size={20} />} title="Play Valheim"
             subtitle={info.install ? 'Found Valheim on this computer.' : "Valheim wasn't found. If it's installed somewhere unusual, show where."} />

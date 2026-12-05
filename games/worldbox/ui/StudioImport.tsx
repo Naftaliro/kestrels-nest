@@ -52,7 +52,7 @@ export default function StudioImport({ where, onDone, onChanged }: { where: 'gui
   const undoDialog = (
     <Dialog open={confirmUndo} onClose={() => !busy && setConfirmUndo(false)} size="sm" icon={<Undo2 size={20} />}
       title="Undo the import from WorldBox Studio?"
-      description={`The snapshots, mod profiles and settings that came over are taken back out of ${BRAND.name}.`}
+      description={`The backups, mod profiles and settings that came over are taken back out of ${BRAND.name}.`}
       footer={<>
         <Button variant="ghost" onClick={() => setConfirmUndo(false)} disabled={busy}>Keep them</Button>
         <Button variant="danger" loading={busy} onClick={undo}>Undo the import</Button>
@@ -100,7 +100,7 @@ export default function StudioImport({ where, onDone, onChanged }: { where: 'gui
         ))}
       </ul>
       <div className="flex gap-2 mt-3 flex-wrap">
-        <Button variant="primary" loading={busy} onClick={bring}>Bring them over</Button>
+        <Button variant={where === 'overview' ? 'secondary' : 'primary'} loading={busy} onClick={bring}>Bring them over</Button>
         <Button variant="ghost" onClick={notNow} disabled={busy}>Not now</Button>
       </div>
     </Card>

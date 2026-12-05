@@ -53,7 +53,7 @@ export default function SettingsPage() {
 
   return (
     <div className="h-full overflow-y-auto p-6 fade-in">
-      <div className="max-w-2xl mx-auto space-y-4">
+      <div className="max-w-2xl space-y-4">
         <h1 className="text-2xl font-semibold text-hub-text">Settings</h1>
 
         <Section icon={<Sparkles size={18} />} title="Setup guide">

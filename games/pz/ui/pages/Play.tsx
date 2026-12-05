@@ -58,7 +58,7 @@ export default function Play({ onPasteCode }: { onPasteCode?: () => void } = {})
 
   return (
     <div className="h-full overflow-y-auto p-6">
-      <div className="max-w-2xl mx-auto space-y-4">
+      <div className="max-w-2xl space-y-4">
         <div className="flex items-end gap-3 flex-wrap">
           <div className="flex-1 min-w-0">
             <h1 className="text-2xl font-semibold text-hub-text">Play</h1>

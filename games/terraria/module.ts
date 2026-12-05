@@ -58,7 +58,7 @@ export const terrariaGame: GameDescriptor = {
     server: 'Host a vanilla or modded world for friends.',
     mods: 'tModLoader mods from the Steam Workshop, on the server and for your friends.',
     configs: 'Server settings in simple forms.',
-    saves: 'Snapshots of your world you can go back to.',
+    saves: 'Backups of your world you can go back to.',
     share: 'One code with the address and the exact mod list.',
   },
 }

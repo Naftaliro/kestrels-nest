@@ -11,10 +11,12 @@ import { EmptyState } from '../ds/EmptyState'
 
 export function ComingSoon({ game, tab, onOverview }: { game: GameDescriptor; tab: Capability; onOverview?: () => void }) {
   return (
-    <EmptyState icon={<Hourglass size={28} style={{ color: ACCENT_HEX[game.art.accent] }} />}
-      title={`${TAB_LABELS[tab]} for ${game.name} is coming soon`}
-      body={game.roadmap?.[tab] || "It's on the list."}
-      action={onOverview ? { label: "See everything that's coming", onClick: onOverview } : undefined} />
+    <div className="h-full overflow-y-auto"><div className="p-6 max-w-5xl">
+      <EmptyState icon={<Hourglass size={28} style={{ color: ACCENT_HEX[game.art.accent] }} />}
+        title={`${TAB_LABELS[tab]} for ${game.name} is coming soon`}
+        body={game.roadmap?.[tab] || "It's on the list."}
+        action={onOverview ? { label: "See everything that's coming", onClick: onOverview } : undefined} />
+    </div></div>
   )
 }
 
@@ -23,8 +25,8 @@ export function NotOnThisOs({ game, tab, os, support, fixesOn, onFixes }: {
 }) {
   const t = unsupportedText({ game: game.name, os: OS_NAMES[os], area: support.area, level: support.level, note: support.note, tab })
   return (
-    <div className="h-full flex items-center justify-center p-8">
-      <div className="max-w-lg text-center space-y-3">
+    <div className="h-full overflow-y-auto"><div className="p-6 max-w-5xl flex justify-center">
+      <div className="max-w-lg text-center space-y-3 p-8">
         <Ghost size={40} className={`mx-auto ${t.planned ? 'text-hub-blue' : 'text-hub-peach'}`} />
         <h2 className="text-lg font-semibold text-hub-text">{t.headline}</h2>
         <p className="text-sm text-hub-text">{t.facts}</p>
@@ -37,6 +39,6 @@ export function NotOnThisOs({ game, tab, os, support, fixesOn, onFixes }: {
           </div>
         )}
       </div>
-    </div>
+    </div></div>
   )
 }

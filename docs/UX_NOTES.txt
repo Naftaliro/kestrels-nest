@@ -137,7 +137,9 @@ Card({ padding: 'none'|'sm'|'md'|'lg' = 'md', tone?, as? }), CardHeader({ icon, 
 Badge({ tone, icon, dot, pulse, title }) - 10% tint, every tone passes 4.5:1.
   OurFixBadge (core/ui/components/OurFix) is Badge tone "fix".
 EmptyState({ icon, title, body, action: ActionSpec, secondary?: ActionSpec, compact })
-  ActionSpec = { label, onClick, icon?, spotlight?, disabled? }. Always give `action`.
+  ActionSpec = { label, onClick, icon?, spotlight?, disabled?, variant?: 'primary'|'secondary' }.
+  Always give `action`. variant 'secondary' when the view already has its main button (the
+  Overview's "Create a server"). Both sizes sit at the top of their place, never centred down the page.
 Dialog({ open, onClose, title, description, icon, children, footer, size: 'sm'|'md'|'lg',
          dismissable = true, initialFocus?: css selector })
   useFocusTrap(ref, active, initialFocus) for full-screen overlays of your own.
@@ -178,6 +180,15 @@ Design rules
     and what to do; raw text behind Details.
   - Plain words: no file names, extensions or paths up front.
   - Spacing: cards p-5, gaps 4, page px-6/py-6, max width 5xl. Headings 2xl page, base card.
+    Page content is left-aligned under the game header and tabs (no mx-auto), padding on the
+    max-width box, so nothing floats away from its tabs on wide windows.
+  - Words: every copy of a server or world the app keeps is a "backup" ("Back up now", "No
+    backups yet"). Tabs called Saves keep that name. Code, IPC channels, folders and settings keys
+    still say snapshot, so people's data keeps working.
+  - One primary button per view. On an Overview that's the hero's Play / Get it on Steam; the
+    server card's "Create a server" and every game card's buttons are secondary.
+  - Switches: the ds Switch everywhere, toggle on the left of its words (Alerts, Quiet hours
+    and Tray use it through notify/Switch.tsx's SwitchRow).
   - Motion: 150-200 ms fades/slides only; nothing loops except progress; all of it off under
     reduced motion.
   - Everything reachable by keyboard and controller; nothing hover-only.

@@ -19,8 +19,9 @@ export function GameIcon({ game, size = 36, installed }: { game: GameDescriptor;
   )
 }
 
-// The wide picture on library cards and the Overview (Steam's header is 460x215)
-export function GameBanner({ game, installed, className = '', showName = true }: { game: GameDescriptor; installed?: boolean; className?: string; showName?: boolean }) {
+// The wide picture on library cards and the Overview (Steam's header is 460x215). The
+// placeholder has no name in it: the card and the page header already say it
+export function GameBanner({ game, installed, className = '' }: { game: GameDescriptor; installed?: boolean; className?: string }) {
   const hex = ACCENT_HEX[game.art.accent]
   const art = useSteamArt(game.id, installed)
   if (art.header) return <img src={art.header} alt="" className={`w-full h-full object-cover fade-in ${className}`} />
@@ -33,9 +34,6 @@ export function GameBanner({ game, installed, className = '', showName = true }:
       <div className="absolute inset-0 opacity-[0.07]"
         style={{ backgroundImage: `repeating-linear-gradient(135deg, ${hex} 0 2px, transparent 2px 14px)` }} />
       <span className="absolute -right-3 -top-6 font-black leading-none select-none" style={{ color: `${hex}26`, fontSize: '7rem' }}>{game.art.initials}</span>
-      {showName && (
-        <span className="relative m-4 text-lg font-bold leading-tight" style={{ color: hex }}>{game.name}</span>
-      )}
     </div>
   )
 }

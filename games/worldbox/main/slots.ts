@@ -171,7 +171,7 @@ export async function snapshotNow(wb: WbHost, d: SlotsDirs, slot: unknown) {
 
 export async function restoreSnapshot(wb: WbHost, d: SlotsDirs, id: unknown, slot: unknown, confirmRunning: boolean) {
   const snap = findSnapshot(d.snapshotsRoot, id)
-  if (!snap) throw new SlotRefused('That snapshot is gone.', 'missing')
+  if (!snap) throw new SlotRefused('That backup is gone.', 'missing')
   const s = slot === undefined || slot === null ? snap.slot : cleanSlot(slot)
   mustHoldWorld(d.savesDir, s)
   await writeGuard(wb, d.savesDir, [s], confirmRunning)
@@ -191,7 +191,7 @@ export async function restoreAutosave(wb: WbHost, d: SlotsDirs, id: unknown, slo
 }
 
 export function removeSnapshot(d: SlotsDirs, id: unknown) {
-  if (!deleteSnapshot(d.snapshotsRoot, id)) throw new SlotRefused('That snapshot is gone.', 'missing')
+  if (!deleteSnapshot(d.snapshotsRoot, id)) throw new SlotRefused('That backup is gone.', 'missing')
 }
 
 export async function verifySnapshot(d: SlotsDirs, id: unknown) {

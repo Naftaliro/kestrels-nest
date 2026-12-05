@@ -45,7 +45,7 @@ export const palworldGame: GameDescriptor = {
     server: 'Host your own Palworld world for friends.',
     mods: 'Server mods from the Steam Workshop.',
     configs: 'All the server rules in simple forms.',
-    saves: 'Snapshots of your world you can go back to.',
+    saves: 'Backups of your world you can go back to.',
     share: 'One code with the address and the rules for your friends.',
   },
 }

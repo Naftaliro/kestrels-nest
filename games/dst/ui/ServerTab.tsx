@@ -24,9 +24,9 @@ export default function ServerTab(_props: GameTabProps) {
   if (!loaded) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!servers.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Server size={28} />} title="No Don't Starve Together server yet"
-          body="Host your own world for friends, with the caves. The app downloads the free dedicated server (about 5 GB), sets up both worlds, starts and stops them together, and saves them safely."
+          body="Host one for your friends. It takes about a minute to set up. The app downloads the free dedicated server (about 5 GB), makes both worlds (with the caves), starts and stops them together and backs them up."
           action={{ label: 'Create a server', onClick: openCreate, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
         <CreateServerDialog />
       </div>
@@ -35,7 +35,7 @@ export default function ServerTab(_props: GameTabProps) {
   const s = servers.find(x => x.id === selected) || servers[0]
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Your servers">
           {servers.map(x => {
             const st = serverStatus(stateOf(x, states), x.live, x.caves)
@@ -75,7 +75,7 @@ function ServerPage({ s }: { s: ServerView }) {
       if (r.problems?.length) setChecksKey(k => k + 1)
       setError({ title: what === 'stop' ? "The server didn't stop cleanly" : "The server didn't start", body: r.message || 'Something went wrong.' })
     } else if (what !== 'start') {
-      if (r.killed) toast({ tone: 'danger', title: 'A world was closed before it finished saving', body: 'The last few minutes may be lost. The snapshots on the Saves tab are there if you need them.' })
+      if (r.killed) toast({ tone: 'danger', title: 'A world was closed before it finished saving', body: 'The last few minutes may be lost. The backups on the Saves tab are there if you need them.' })
       else if (what === 'stop') toast({ tone: 'success', title: 'Saved and stopped' })
     }
     refresh()
@@ -144,7 +144,7 @@ function ServerPage({ s }: { s: ServerView }) {
         <Details label="Command lines"><CommandLines id={s.id} /></Details>
       </Card>
       <ConfirmDialog isOpen={deleting} title={`Remove "${s.name}"?`}
-        message="The app removes this server, its world folder and its server token. Its snapshots stay on disk (Saves folder), and the server program stays for your other servers."
+        message="The app removes this server, its world folder and its server token. Its backups stay on disk (Saves folder), and the server program stays for your other servers."
         confirmLabel="Remove server" danger onConfirm={async () => { setDeleting(false); const r = await call('servers:delete', s.id); if (!r.success) toast({ tone: 'danger', title: "It wasn't removed", body: r.message }); refresh() }} onCancel={() => setDeleting(false)} />
     </div>
   )
@@ -225,7 +225,7 @@ function TokenCard({ s }: { s: ServerView }) {
         <input className={FIELD} type="password" aria-label="Paste the server token" placeholder={t?.state === 'set' ? 'Paste a new token to replace it' : 'Paste the token here'} value={text} onChange={e => setText(e.target.value)} autoComplete="off" spellCheck={false} />
         <Button type="submit" variant="primary" loading={busy} disabled={!text.trim()}>Save</Button>
       </form>
-      <p className={HELP}>The token is like a password: it's kept with the app's secrets{secretsProtected ? ', protected by your system' : ' in a file only your account can read'}, and never put in share codes, snapshots or diagnostics.</p>
+      <p className={HELP}>The token is like a password: it's kept with the app's secrets{secretsProtected ? ', protected by your system' : ' in a file only your account can read'}, and never put in share codes, backups or diagnostics.</p>
     </Card>
   )
 }
@@ -305,7 +305,7 @@ function WorldCard({ s, running }: { s: ServerView; running: boolean }) {
           <Button className="mt-3" variant="primary" disabled={!changed || running} loading={busy === 'save'} onClick={save}>Save world settings</Button>
         </>
       )}
-      <ConfirmDialog isOpen={renew} title="Make a new world?" message="The next start makes a brand-new world with the settings you pick. The current world is kept as a snapshot on the Saves tab, so you can go back to it." confirmLabel="Make a new world" onConfirm={newWorld} onCancel={() => setRenew(false)} />
+      <ConfirmDialog isOpen={renew} title="Make a new world?" message="The next start makes a brand-new world with the settings you pick. The current world is kept as a backup on the Saves tab, so you can go back to it." confirmLabel="Make a new world" onConfirm={newWorld} onCancel={() => setRenew(false)} />
     </Card>
   )
 }

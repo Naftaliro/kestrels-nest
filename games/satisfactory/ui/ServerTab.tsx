@@ -25,9 +25,9 @@ export default function ServerTab(_props: GameTabProps) {
   if (!loaded) return <div className="p-6 text-hub-subtext">Loading...</div>
   if (!servers.length) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 max-w-5xl">
         <EmptyState icon={<Server size={28} />} title="No Satisfactory server yet"
-          body={`Host your own factory for friends. The app downloads the free Satisfactory server (about ${serverGb()} GB), sets it up and makes your world (no Server Manager steps), saves it safely when it stops, and tells you when friends can join.`}
+          body={`Host one for your friends. It takes about a minute to set up. The app downloads the free Satisfactory server (about ${serverGb()} GB), makes your world (no Server Manager steps), backs it up and tells you when friends can join.`}
           action={{ label: 'Create a server', onClick: openCreate, icon: <Plus size={16} />, spotlight: SPOTLIGHT.createServer }} />
         <CreateServerDialog />
       </div>
@@ -36,7 +36,7 @@ export default function ServerTab(_props: GameTabProps) {
   const s = servers.find(x => x.id === selected) || servers[0]
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-5xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-5xl space-y-4">
         <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Your servers">
           {servers.map(x => {
             const st = serverStatus(stateOf(x, states), x.live)
@@ -72,7 +72,7 @@ function ServerPage({ s }: { s: ServerView }) {
     setBusy(null)
     if (!r.success) setError({ title: what === 'stop' ? "The server didn't stop cleanly" : "The server didn't start", body: r.message || 'Something went wrong.' })
     else if (what !== 'start') {
-      if (r.saved === false || r.killed) toast({ tone: 'danger', title: 'The server was closed without a confirmed save', body: r.message || 'The last few minutes of play may be lost. The server\'s autosaves and the app\'s snapshots are on the Saves tab.' })
+      if (r.saved === false || r.killed) toast({ tone: 'danger', title: 'The server was closed without a confirmed save', body: r.message || 'The last few minutes of play may be lost. The server\'s autosaves and the app\'s backups are on the Saves tab.' })
       else if (what === 'stop') toast({ tone: 'success', title: 'Saved and stopped' })
     }
     refresh()
@@ -135,13 +135,13 @@ function ServerPage({ s }: { s: ServerView }) {
           {s.installed && !on && <Button size="sm" variant="ghost" icon={<Download size={14} />} loading={installing === s.id} disabled={!!installing} onClick={() => installServer(s.id, toast)}>Check for server updates</Button>}
           {!on && <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} onClick={() => setDeleting(true)}>Remove this server</Button>}
         </div>
-        {s.saveRoot && <p className={HELP}><HardDrive size={12} className="inline mr-1" aria-hidden />Satisfactory keeps the worlds of every server on this PC in one folder of yours, not in the server folder: <span className="font-mono break-all">{s.saveRoot}</span>. The app snapshots and restores this server's world ("{s.sessionName}") only.</p>}
+        {s.saveRoot && <p className={HELP}><HardDrive size={12} className="inline mr-1" aria-hidden />Satisfactory keeps the worlds of every server on this PC in one folder of yours, not in the server folder: <span className="font-mono break-all">{s.saveRoot}</span>. The app backs up and restores this server's world ("{s.sessionName}") only.</p>}
         {installing === s.id && s.installed && installLines.length > 0 && <p className="text-sm text-hub-subtext mt-2" aria-live="polite">{installLines[installLines.length - 1]}</p>}
         <Details label="Server log"><LogView id={s.id} live={on} /></Details>
         <Details label="Command line"><CommandLine id={s.id} /></Details>
       </Card>
       <ConfirmDialog isOpen={deleting} title={`Remove "${s.name}" from the app?`}
-        message="The app forgets this server and its passwords. The server folder, its world (in your saves folder) and the world snapshots stay on disk, so nothing you built is lost."
+        message="The app forgets this server and its passwords. The server folder, its world (in your saves folder) and the world backups stay on disk, so nothing you built is lost."
         confirmLabel="Remove server" danger onConfirm={async () => { setDeleting(false); await call('servers:delete', s.id, false); refresh() }} onCancel={() => setDeleting(false)} />
     </div>
   )
@@ -326,11 +326,11 @@ function AdvancedCard({ s, running }: { s: ServerView; running: boolean }) {
   )
   return (
     <Card>
-      <CardHeader icon={<SlidersHorizontal size={18} />} title="Players, ports and snapshots" />
+      <CardHeader icon={<SlidersHorizontal size={18} />} title="Players, ports and backups" />
       <Details label="Change them">
         <div className="grid gap-4 md:grid-cols-2 mt-2">
           {num('sf-max', 'Max players', maxP, setMaxP, '1 to 64. The game\'s own limit is 4.')}
-          {num('sf-every', 'Snapshot every (minutes)', every, setEvery, 'While people play. 0: only when it stops.')}
+          {num('sf-every', 'Back up every (minutes)', every, setEvery, 'While people play. 0: only when it stops.')}
           {num('sf-port', 'Game port (UDP and TCP)', port, setPort, 'What friends type in Server Manager. Each server needs its own.')}
           {num('sf-reliable', 'Reliable port (TCP)', reliable, setReliable, 'Players get stuck loading if it\'s blocked.')}
         </div>

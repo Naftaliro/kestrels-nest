@@ -28,7 +28,7 @@ export default function PlayTab({ nav }: GameTabProps) {
   }
   return (
     <div className="h-full overflow-y-auto">
-      <div className="px-6 py-6 max-w-6xl mx-auto space-y-4">
+      <div className="px-6 py-6 max-w-6xl space-y-4">
         <Card>
           <CardHeader level={2} icon={<Play size={20} />} title="WorldBox"
             subtitle={o.found ? (o.running ? 'WorldBox is running.' : 'Starts through Steam, with your mods as they are set on the Mods tab.') : "WorldBox isn't installed on this computer yet (or it's somewhere the app didn't look)."}

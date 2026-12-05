@@ -22,7 +22,7 @@ const READ_BUDGET = 400 * 1024 * 1024
 export interface HistoryKingdom { id: number; name: string; colorId: number }
 
 export interface HistoryFrame {
-  /** where it came from: 'This slot', 'Snapshot', 'Autosave' */
+  /** where it came from: 'This slot', 'Backup (...)', 'Autosave' */
   source: string
   year: number
   worldTime: number
@@ -145,7 +145,7 @@ export function historySources(savesDir: string, autosavesDir: string, snapshots
   for (const s of listSnapshots(snapshotsRoot, slot)) {
     const f = join(s.dir, SLOT_FILES.map)
     const m = metaOf(s.dir)
-    if (existsSync(f) && same(m)) others.push({ file: f, source: `Snapshot (${s.reason || 'saved'})`, worldTime: m!.t, size: statSync(f).size })
+    if (existsSync(f) && same(m)) others.push({ file: f, source: `Backup (${s.reason || 'saved'})`, worldTime: m!.t, size: statSync(f).size })
   }
   if (autosavesDir && existsSync(autosavesDir)) {
     for (const e of readdirSync(autosavesDir, { withFileTypes: true })) {
@@ -373,7 +373,7 @@ export function worldHistory(savesDir: string, autosavesDir: string, snapshotsRo
   if (!latest) throw new Error(`Slot ${slot} couldn't be read.`)
   if (skipped) notes.push(`${skipped} older autosave${skipped === 1 ? ' was' : 's were'} left out to keep this quick.`)
   frames.sort((a, b) => a.worldTime - b.worldTime)
-  if (frames.length < 2) notes.push('Only one moment of this world is on disk. Borders over time appear as the game autosaves it and as you save it from Studio (each save keeps a snapshot).')
+  if (frames.length < 2) notes.push('Only one moment of this world is on disk. Borders over time appear as the game autosaves it and as you save it from Studio (each save keeps a backup).')
 
   const spy = secondsPerYear(latest)
   let db: Db | null = null

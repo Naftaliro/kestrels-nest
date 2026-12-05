@@ -58,9 +58,9 @@ export default function ConfigsPanel({ game, onCreateServer }: { game: GameDescr
         ? <ConfigEditor key={`${file.id}:${scopeId}`} gameId={game.id} file={file} scopeId={needsScope ? scopeId : null} />
         : scopes === null
           ? <p className="p-6 text-sm text-hub-muted">Loading...</p>
-          : <EmptyState icon={<FileCode size={28} />} title="No server yet"
+          : <div className="p-6 max-w-5xl"><EmptyState icon={<FileCode size={28} />} title="No server yet"
               body="These settings belong to a server. Make one and its settings show up here, ready to change."
-              action={onCreateServer ? { label: 'Create a server', icon: <Plus size={16} />, onClick: onCreateServer } : undefined} />}
+              action={onCreateServer ? { label: 'Create a server', icon: <Plus size={16} />, onClick: onCreateServer } : undefined} /></div>}
     </div>
   )
 }

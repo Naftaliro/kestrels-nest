@@ -105,7 +105,7 @@ export default function GameSettingsEditor({ defs, values, changed, onChange, gu
       </div>
 
       <div className="flex-1 overflow-y-auto p-6 pb-24">
-        <div className="max-w-2xl mx-auto space-y-4">
+        <div className="max-w-2xl space-y-4">
           {notice}
           {!q && extra ? extra.render() : (
             <>

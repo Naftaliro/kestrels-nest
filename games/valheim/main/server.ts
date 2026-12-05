@@ -195,7 +195,7 @@ function onServerState(id: string, state: ServerState, ctx: CoreContext) {
     const t = trackers.get(id)
     // a snapshot of what the server saved as it stopped (or what's there after a crash)
     void takeSnapshot(ctx, id, state === 'crashed' ? 'crash' : 'stop', { extra: { world: worldOf(ctx, id), saved: !!t?.state.stopped } })
-      .catch(e => ctx.log.warn(`Snapshot after stop failed: ${e instanceof Error ? e.message : e}`))
+      .catch(e => ctx.log.warn(`Backup after stop failed: ${e instanceof Error ? e.message : e}`))
     playedSince.delete(id)
     lastSnap.delete(id)
   }
@@ -219,7 +219,7 @@ export async function maybeSnapshot(ctx: CoreContext, id: string, now = Date.now
   try {
     await takeSnapshot(ctx, id, 'auto', { tolerateVanishing: true, extra: { world: s.world, players: trackers.get(id)?.playerCount || 0 } })
   } catch (e) {
-    ctx.log.warn(`Automatic snapshot failed: ${e instanceof Error ? e.message : e}`)
+    ctx.log.warn(`Automatic backup failed: ${e instanceof Error ? e.message : e}`)
   }
 }
 

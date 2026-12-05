@@ -115,13 +115,13 @@ export function snapshotList(ctx: CoreContext, id: string): SnapshotView[] {
 
 export function restore(ctx: CoreContext, id: string, snapshotId: string): Promise<{ success: boolean; message?: string; undoId?: string }> {
   if (running(id)) return Promise.resolve({ success: false, message: 'Stop the server first: a running server would save over the restored world.' })
-  if (!isSnapshotId(snapshotId)) return Promise.resolve({ success: false, message: 'Unknown snapshot.' })
+  if (!isSnapshotId(snapshotId)) return Promise.resolve({ success: false, message: 'Unknown backup.' })
   return serial(id, async () => {
     const s = getServer(ctx, id)
     const platform = platformOf(ctx)
     const root = snapshotsRoot(ctx, id)
     const snap = listSnapshots(root).find(m => m.id === snapshotId)
-    if (!snap) return { success: false, message: 'That snapshot is gone.' }
+    if (!snap) return { success: false, message: 'That backup is gone.' }
     const undo = existsSync(layoutOf(platform, s).worldPath)
       ? await createSnapshot(root, { base: s.installDir, paths: snapshotPaths(platform, s) }, { reason: 'before-restore', undo: true, label: `Before going back to ${new Date(snap.createdAt).toLocaleString()}`, extra: { world: s.worldFile } })
       : null

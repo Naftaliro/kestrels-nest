@@ -466,7 +466,7 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
   }))
   ipc.handle('saves:snapshot', wrap(async (id: unknown, label: unknown) => {
     const m = await takeSnapshot(ctx(), String(getServer(ctx(), id).id), 'manual', { manual: true, ...(typeof label === 'string' && label.trim() ? { label: label.trim().slice(0, 80) } : {}) })
-    return m ? { id: m.id } : { success: false, message: "There's nothing to snapshot yet: the server hasn't saved a world." }
+    return m ? { id: m.id } : { success: false, message: "There's nothing to back up yet: the server hasn't saved a world." }
   }))
   ipc.handle('saves:restore', wrap(async (id: unknown, snap: unknown) => restore(ctx(), String(getServer(ctx(), id).id), String(snap))))
   ipc.handle('saves:delete', wrap(async (id: unknown, snap: unknown) => { await removeSnapshot(ctx(), String(getServer(ctx(), id).id), String(snap)); return {} }))
