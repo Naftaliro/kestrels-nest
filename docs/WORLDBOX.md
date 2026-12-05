@@ -236,7 +236,9 @@ lease, removed on stop.
 - The code holds the host's addresses (home network, Tailscale, the public one when the router
   was asked): friends learn them. The host sees each guest's address (hover on the name).
 - A guest at **Build** (the default, as in Studio) can still change a lot: terrain anywhere,
-  up to 30 powers a second. "Harmful" is the mod's guess from the power's id. The host can set
+  up to 30 powers a second. "Harmful" is the mod's guess from the power's id, plus our own list
+  of explosives it misses (`ALSO_HARMFUL` in `shared/coop/rules.ts`: TNT, grenade, landmine,
+  Crabzilla, Demolish, found in the game check). The host can set
   Watch, remove the guest or make a new code; a snapshot of the world before hosting is the undo
   (worlds aren't saved by co-op itself).
 - With the internet way on, anyone can knock: each knock costs the host one X25519 key pair and
@@ -374,28 +376,78 @@ only shows while a backup is there.
 Not for this repo: in the game, SuiteHub's hub says updates come from "WorldBox Studio or by hand"
 also when Kestrel's Nest is in charge (`AutoUpdateSystem.StatusLabel`, suite side).
 
+## Co-op checks in the game (Windows, 2026-12-04)
+Branch `coop-checks`, with the user's OK for the launches. WorldBox 0.51.2 through Steam, suite
+1.2.3 (CoopHost 1.2.3), NeoModLoader 1.2.1.1, the built app of this branch. On one PC: the host is
+the app with a test profile (`--user-data-dir`), each guest is another copy of the app with its own
+profile and a fake WorldBox tree (`KESTRELS_NEST_WORLDBOX_TEST_ROOT`, no game: a friend's PC
+without WorldBox or mods), all on "Only this PC" (127.0.0.1; `netstat`: 27780 and the mod's 27777
+listen on 127.0.0.1 only). No "every adapter", no router, no firewall rule.
+
+Before: a full checked backup (`C:\KNTest\worldbox-backup-20261204\state-coop`, "backup ok"), 76
+of 76 cloud files matching Steam's record. Each run: the game lock, the KNCheck harness
+(`C:\KNTest\coop-checks\KNCheck`, now 0.0.2: autosaves blocked, world copies loaded by folder,
+and with `serve` it stays up and answers commands from a file: what CoopHost sees (link, hosting,
+guests, cursors with their screen position, the activity feed), tiles and units near a tile, the
+frame rate per second, the camera, CoopHost's own Start/Stop hosting action, an in-game screenshot,
+quit). Worlds: copies of slot 15 "Inner Archipelago" (576x576) and of the repaired slot 6
+"Forgotten World" (1536x1536, CoreScale's largest size, 24x24). Three runs, each with a clean exit
+(Unity's memory block at the end of Player.log), no harness errors, no save slot written.
+Simulated guests for check 16 are the app's own guest code (`main/coop/guest.ts`) bundled into a
+small script (`C:\KNTest\coop-checks\sim\simguest.mjs`). Evidence: `C:\KNTest\coop-checks\runs\C1..C3`
+(Player.log, harness JSON, game screenshots `game-*.png`) and `C:\KNTest\coop-checks\shots` (app).
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 9 | Host: link, Start hosting, the game shows it | Pass. Card: "Connected to WorldBox (CoopHost 1.2.3)" and the world (576x576, both layers, the power list: 6 tabs) while the game loaded; Start hosting (clicked) gave a 293-character `KN1.` code, "This PC only"; CoopHost's window: "Hosting: 0 guests" | C1 `coop-*.json`, `game-C9-hud.png`; `C9-1`, `C9-2` |
+| 10 | Guest joins; map, creatures, painting, bomb, pause | Pass. Code pasted: joined in 272 ms, whole picture 283 ms. Join link on the command line (as Windows starts the app for a clicked link): the Join dialog, "Go to the world", invite waiting, joined; the same with the app already open (second copy hands the link over). Map: host and guest pictures byte-identical (sha256 of both layers, world paused for the compare). 3 sheep and 3 humans clicked on the guest's map appeared in the game (none of either before); mountains dragged on the guest map: the game's tiles became `mountains` and the guest's picture turned mountain grey 118 ms after letting go. Bomb: greyed at Build ("Bomb (harmful): not allowed for you"), sent anyway: refused by the host; at Everything (set from the host's guest list): used, 85 tiles burnt. Pause: no button at Build and a sent pause did nothing; at Everything the game paused ("Ben paused the world") and resumed | C1 `c10-*.json`; `C10-1`..`C10-12` |
+| 11 | Cursor and name in game, chat, kick, New code | Pass. CoopHost shows each guest's ring and name in their colour where they point (two guests at once); chat both ways shows on both screens and in the game's co-op feed; Remove: guest told "The host removed you from the world."; New code: the old code is refused ("old or wrong"), the new one works, the guest already in stays | C1 `c11-*.json`, C2 `game-C11-cursors.png`, `c11-cursor-diag3.json`; `C11-1`..`C11-5` |
+| 12 | The game's Start/Stop hosting drives the app | Pass through the harness: it calls CoopHost's own action exactly as the CoopHost window's button does (`AddLog(ToggleServer())`): the app stopped hosting (guests told "The host stopped hosting."), then started again with a new code; the game's feed shows both requests. Hand check still to do, below | C1 `c12-*.json`; `C12-1`, `C12-2` |
+| 13 | Quit WorldBox while hosting, start again | Pass. Game quit (clean): the card said "Start WorldBox (Play, above) to host", hosting and both guests stayed, guests got "The host's game closed. The world stops changing until it's back." Started again (app not restarted): linked 2 s after CoopHost wrote its new bridge file, guests got "The host's game is back." and the world again (576x576) | C1, C2; `C13-1`..`C13-4` |
+| 14 | Over the internet (router, playit.gg) | Needs a second network, below | |
+| 15 | Windows Firewall "Let friends through" | Needs a second PC, below | |
+| 16 | Largest world, 2-3 guests painting | Pass. 1536x1536 copy (loaded in 23 s); first whole picture 73-203 ms for each of three simulated guests on loopback, 297 ms in the guest app. Game frame rate (harness, per second): no co-op 39.7 average (median 42.1); hosting, no guests 41.3 (41.9); three guests painting with brush 5 at ~9 powers a second each for 60 s (1,649 powers, all done, answer p50 15 ms, p95 50 ms) 32.8 (33.7, 5% low 25.1, worst frame 297 ms); three at ~22 a second with brush 8 for 45 s (2,973 powers) 34.1 (33.7, 5% low 27.5). Playable | C2 `fps-1536-*.json`, `sim*.json`, `game-C16-painted.png`; `C16-1`, `C16-2` |
+
+Found and fixed (re-checked in the game, run C3):
+- CoopHost lists TNT, timed TNT, grenade, landmine, Crabzilla and Demolish as harmless (its guess
+  goes by words in the id), so a guest at Build could blow things up. The app now counts them as
+  harmful itself (`isHarmful` in `shared/coop/rules.ts`, used when the host reads the game's power
+  list and when a guest reads the host's): greyed at Build, refused if sent anyway. Test: "explosives
+  the mod calls harmless count as harmful".
+- Removing a guest said "Cleo left." in the chat instead of "Cleo was removed by the host." (the
+  connection closed before the line was written). Fixed; the e2e test checks the line.
+
+Seen, not changed:
+- Suite side (CoopHost 1.2.3): its window and feed still say "WorldBox Studio" ("Asked WorldBox
+  Studio to start hosting", "WorldBox Studio isn't connected"); the guest cursor ring (28 px) and
+  name (11 px) aren't scaled, so on a 4K screen they're small, and the CoopHost window draws over a
+  cursor behind it.
+- A guest's pause and resume show in the game's feed but not in the app's chat.
+- Same-PC only: a second copy of the app on the host's PC with the co-op card open would link to
+  the same game and take CoopHost's link over (it keeps one companion). The test guests used a fake
+  WorldBox tree; a friend's PC has no game of the host's.
+
+Afterwards everything was put back from `state-coop` and checked (data folder 315 files, `Mods`
+265, `StreamingAssets/mods` 70: all match; Studio's `settings.json` absent as before). Steam Cloud:
+75 of 76 files match the cloud record; `stats.json` (play counters) differs: Steam uploaded the
+one from the test runs, and the restored one has the newer time, so it goes up on the next start
+(as after checks 1-8).
+
 ## Still needs a check in the game (with the user's OK)
-9. Co-op, host: CoopHost on, start WorldBox, load a test world. The Play tab says "Connected to
-   WorldBox (CoopHost 1.2.x)" within a few seconds and the world shows in the map; Start hosting
-   gives a code; the CoopHost window in the game shows hosting on.
-10. Co-op, guest on a second PC on the same Wi-Fi (or this PC with "Only this PC"): paste the
-   code (and once, click the join link) and join; the map matches the game; sheep and humans
-   appear where clicked; painting mountains shows in the game and on the guest's map; a bomb is
-   greyed out at Build and works at Everything; pause works only at Everything.
-11. Co-op: the guest's cursor and name show in the game; chat lines show in the game's activity
-   feed and on both screens; kick and "New code" work while the game runs.
-12. Co-op: the game's own Start/Stop hosting buttons (CoopHost window, SuiteHub's power bar)
-   start and stop hosting in the app.
-13. Co-op: quit WorldBox while hosting: the card says CoopHost isn't connected, guests stay in and
-   see "The host's game closed" in chat; start it again: the link comes back without restarting
-   the app and guests get the world again.
-14. Co-op over the internet (needs a second network): "Ask my router" on a UPnP router opens the
-   port (router's port list), a friend outside joins, Stop hosting removes the mapping; a
-   playit.gg TCP tunnel pasted as "My own address" works the same way.
-15. Co-op: Windows Firewall "Let friends through" makes the rule, and a friend on the Wi-Fi can
-   join afterwards (and couldn't before, when Windows asked nothing).
-16. Co-op with a large world (the biggest map size): the first picture arrives in a few seconds and
-   the game's frame rate stays playable with 2-3 guests painting.
+12. Co-op, by hand (a few minutes): host as above, then in the game press Alt+C, click "Start hosting" in
+   the CoopHost window: the app's card goes to "Send this to your friends" within a second; click
+   "Stop hosting" there: the card goes back to the choices. Then the same with SuiteHub's co-op
+   button on the power bar.
+14. Co-op over the internet (needs a second network, e.g. a phone hotspot for the friend's laptop):
+   host with "My home network" and "Ask my router" on a UPnP router: the card shows "Internet" in
+   "Friends can reach you" and the router's port list (its admin page) has TCP 27780 for
+   "Kestrel's Nest WorldBox co-op"; the friend pastes the code and joins; Stop hosting: the mapping
+   is gone from the router's list. Then a playit.gg TCP tunnel to 127.0.0.1:27780, its address
+   pasted as "My own address": the friend joins through it.
+15. Co-op through Windows Firewall (needs a second PC on the same Wi-Fi): host with "My home
+   network" before any rule exists (Windows' own "allow access" prompt answered Cancel): the friend
+   can't join ("Couldn't reach the host"). Click "Let friends through", accept the admin prompt:
+   "Windows Firewall lets friends in", and the friend joins with the same code.
 
 ## Linux checks still needed
 - Detection of the native build (`worldbox.x86_64`) and data under

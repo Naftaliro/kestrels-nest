@@ -17,7 +17,7 @@ import {
 } from './wire'
 import { GameBridge } from './bridge'
 import {
-  cleanChat, cleanName, cleanSeq, GUEST_COLORS, LIMITS, mayUse, RateLimit, RATES,
+  cleanCatalog, cleanChat, cleanName, cleanSeq, GUEST_COLORS, LIMITS, mayUse, RateLimit, RATES,
   type Catalog, type GuestLevel, type PowerInfo,
 } from '../../shared/coop/rules'
 import { listenPlan, type Ifaces, type Reach } from '../../shared/coop/reach'
@@ -261,9 +261,10 @@ export class CoopHost extends EventEmitter {
   kick(id: string) {
     const g = this.guests.get(id)
     if (!g) return
+    // dropped first: closing the connection would otherwise say "left" (seen in the game check)
+    this.dropGuest(g, `${g.name} was removed by the host.`)
     g.ch.sendJson({ t: 'bye', reason: 'The host removed you from the world.' })
     g.ch.close()
-    this.dropGuest(g, `${g.name} was removed by the host.`)
   }
 
   /** The host's own chat line. */
@@ -483,7 +484,8 @@ export class CoopHost extends EventEmitter {
       case 'hello': {
         const w = m.world as HostStatus['world'] | undefined
         const world = w && typeof w === 'object' && Number.isInteger(w.w) && Number.isInteger(w.h) ? { name: cleanName(w.name, '', 64), w: w.w, h: w.h } : null
-        this.hello = { catalog: (m.catalog as Catalog) ?? undefined, world }
+        // the power list through the same cleaning a guest does, with our own harmful list (rules.ts)
+        this.hello = { catalog: cleanCatalog(m.catalog) ?? undefined, world }
         this.powers.clear()
         for (const tab of Array.isArray(this.hello.catalog?.tabs) ? this.hello.catalog!.tabs : []) for (const p of Array.isArray(tab?.powers) ? tab.powers : []) if (p && typeof p.id === 'string') this.powers.set(p.id, p)
         this.status.world = world
