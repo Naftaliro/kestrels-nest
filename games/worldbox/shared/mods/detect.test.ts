@@ -130,6 +130,38 @@ describe('user data', () => {
     expect(c[1].dir).toBe('/lib/steamapps/compatdata/1206560/pfx/drive_c/users/steamuser/AppData/LocalLow/mkarpenko/WorldBox')
   })
 
+  // Linux, both folders there: which build is installed decides (Steam's "Force compatibility
+  // tool" swaps the build, an older folder of the other one stays)
+  function bothFolders(exe: string) {
+    const t = tempDir()
+    const lib = path.join(t, 'lib')
+    const root = path.join(lib, 'steamapps', 'common', 'worldbox')
+    write(path.join(root, exe), '')
+    const install = { ...layoutFromRoot('linux', root), libraryDir: lib }
+    const host = fakeHost({ platform: 'linux', home: path.join(t, 'home') })
+    const [native, pfx] = userDataCandidates(host, [install])
+    return { host, install, native: native.dir, pfx: pfx.dir }
+  }
+
+  it('the Linux build uses ~/.config/unity3d even when an old Proton prefix is there', async () => {
+    const b = bothFolders('worldbox.x86_64')
+    mkdirSync(b.native, { recursive: true })
+    mkdirSync(b.pfx, { recursive: true })
+    expect((await detectUserData(b.host, [b.install])).dir).toBe(b.native)
+  })
+
+  it('the Windows build through Proton uses the prefix even when an old ~/.config/unity3d is there', async () => {
+    const b = bothFolders('worldbox.exe')
+    mkdirSync(b.native, { recursive: true })
+    mkdirSync(b.pfx, { recursive: true })
+    expect(await detectUserData(b.host, [b.install])).toMatchObject({ dir: b.pfx, exists: true })
+  })
+
+  it('the Windows build through Proton points at the prefix before the game made it', async () => {
+    const b = bothFolders('worldbox.exe')
+    expect(await detectUserData(b.host, [b.install])).toMatchObject({ dir: b.pfx, exists: false })
+  })
+
   it('falls back to the first candidate when nothing exists', async () => {
     const u = await detectUserData(fakeHost({ platform: 'linux', home: tempDir() }))
     expect(u.exists).toBe(false)
