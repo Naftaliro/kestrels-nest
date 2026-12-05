@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, existsSync } from 'fs'
 import { join } from 'path'
-import { GAMES, gameById, tabsFor, descriptorProblems, TAB_LABELS, capabilitySupport, usableOn, fixesFor } from './index'
+import { GAMES, gameById, tabsFor, descriptorProblems, TAB_LABELS, capabilitySupport, usableOn, fixesFor, limitGroups, fixOfLimit } from './index'
 import { schemaProblems } from '../shared/config/schema'
 import { codecFor } from '../shared/config/formats'
 import type { GameDescriptor } from '../shared/games/types'
@@ -64,7 +64,7 @@ describe('what works on which OS', () => {
     expect(capabilitySupport(winServerOnly, 'linux', 'mods')).toMatchObject({ usable: false, level: 'planned' })
     // configs and saves follow whichever side works
     expect(capabilitySupport(winServerOnly, 'linux', 'configs')).toMatchObject({ usable: true, level: 'proton' })
-    expect(descriptorProblems({ ...pz, platforms: { linux: { client: 'sometimes' as never, server: 'native', mods: 'native' } } })).toHaveLength(1)
+    expect(descriptorProblems({ ...pz, knownLimits: [], platforms: { linux: { client: 'sometimes' as never, server: 'native', mods: 'native' } } })).toHaveLength(1)
   })
 })
 
@@ -99,6 +99,66 @@ describe('our compatibility fixes', () => {
   it('has the Valheim example fix labeled experimental and for Linux only', () => {
     const fix = gameById('valheim')!.compatFixes?.[0]
     expect(fix).toMatchObject({ status: 'experimental', platforms: ['linux'], capability: 'mods' })
+  })
+})
+
+describe('known limits', () => {
+  const terraria = gameById('terraria')!
+  const limit = (id: string, platforms: Array<'win32' | 'linux'>, more: Record<string, string> = {}) => ({ id, platforms, text: `About ${id}.`, ...more })
+
+  it('groups them: true everywhere first, then this OS, then the other', () => {
+    const g: GameDescriptor = { ...terraria, knownLimits: [limit('a', ['linux']), limit('b', ['win32', 'linux']), limit('c', ['win32'])] }
+    expect(limitGroups(g, 'linux').map(x => [x.key, x.limits.map(l => l.id)])).toEqual([['all', ['b']], ['linux', ['a']], ['win32', ['c']]])
+    expect(limitGroups(g, 'win32').map(x => x.key)).toEqual(['all', 'win32', 'linux'])
+    // empty groups are left out
+    expect(limitGroups({ ...g, knownLimits: [limit('b', ['win32', 'linux'])] }, 'win32').map(x => x.key)).toEqual(['all'])
+    expect(limitGroups({ ...g, knownLimits: undefined })).toEqual([])
+  })
+
+  it("counts a limit as everywhere when it's on every OS the game is on", () => {
+    const linuxOnly: GameDescriptor = { ...terraria, platforms: { linux: terraria.platforms.linux! }, compatFixes: [], knownLimits: [limit('a', ['linux'])] }
+    expect(limitGroups(linuxOnly, 'linux').map(x => x.key)).toEqual(['all'])
+  })
+
+  it('finds the opt-in fix a limit points at', () => {
+    const icu = terraria.knownLimits!.find(l => l.id === 'icu')!
+    expect(fixOfLimit(terraria, icu)?.id).toBe('no-icu')
+    expect(fixOfLimit(terraria, terraria.knownLimits![0])).toBeUndefined()
+  })
+
+  it('refuses limits that are empty, twice, for an OS the game is not on, or point at a fix that is not there', () => {
+    const bad = (knownLimits: GameDescriptor['knownLimits']) => descriptorProblems({ ...terraria, knownLimits }).join(' | ')
+    expect(bad([limit('a', ['linux']), limit('a', ['win32'])])).toMatch(/used twice/)
+    expect(bad([limit('Bad Id', ['linux'])])).toMatch(/bad/)
+    expect(bad([{ id: 'a', platforms: ['linux'], text: ' ' }])).toMatch(/no text/)
+    expect(bad([limit('a', [])])).toMatch(/isn't for any OS/)
+    expect(bad([{ ...limit('a', ['linux']), platforms: ['darwin'] }])).toMatch(/where the game isn't/)
+    expect(bad([limit('a', ['linux'], { fixId: 'nope' })])).toMatch(/isn't there/)
+    // the ICU fix is Linux only
+    expect(bad([limit('a', ['win32', 'linux'], { fixId: 'no-icu' })])).toMatch(/its fix no-icu isn't for/)
+    expect(bad([limit('a', ['linux'], { fixId: 'no-icu', ourFix: 'We do it.' })])).toMatch(/both/)
+    expect(bad([limit('a', ['linux'], { ourFix: '' })])).toMatch(/empty/)
+    expect(bad([limit('a', ['linux'], { fixId: 'no-icu' }), limit('b', ['win32', 'linux'], { ourFix: 'We do it.' })])).toBe('')
+  })
+
+  it('has some for every game, in plain sentences', () => {
+    for (const g of GAMES) {
+      expect(g.knownLimits?.length, g.id).toBeGreaterThan(0)
+      for (const l of g.knownLimits!) {
+        // a sentence or two, not a paragraph
+        expect(l.text, `${g.id}/${l.id}`).toMatch(/^\S.*[.!]$/s)
+        expect(l.text.length, `${g.id}/${l.id}`).toBeLessThanOrEqual(260)
+        if (l.ourFix) expect(l.ourFix, `${g.id}/${l.id}`).toMatch(/^[A-Z].*\.$/s)
+      }
+    }
+  })
+
+  it('points the Proton mod-loader limits at the Proton fix', () => {
+    for (const id of ['valheim', 'lethalcompany', 'repo']) {
+      const g = gameById(id)!
+      const l = g.knownLimits!.find(x => x.fixId === 'proton-mod-loader')
+      expect(l?.platforms, id).toEqual(['linux'])
+    }
   })
 })
 

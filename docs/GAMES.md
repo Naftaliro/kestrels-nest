@@ -103,3 +103,44 @@ so put it in when making the code (Valheim with crossplay works without one).
 Checked in the dev app (throwaway profile, no renderer errors): the create flow of all seven server
 games, "Everyone" picked in Valheim, 7 Days to Die and Project Zomboid, and an existing server's
 card on Valheim, 7 Days to Die and Palworld. Screenshots: C:\KNTest\listing\shots.
+
+## Known limits and server badges (branch `known-limits`)
+Every game's descriptor now lists its **known limits** (`knownLimits`, docs/ARCHITECTURE.md
+"Known limits"): what doesn't work or needs care, per OS, in plain words, with "Our fix" where the
+app works around it. Shown on the game's Overview next to "On Windows" / "On Linux" (this OS and
+"everywhere" in view, the other OS behind a disclosure) and on the website's game pages, from the
+same field. Only what the game's doc says or what was seen on a real setup:
+
+| Game | Limits | From | Our fix on |
+|---|---|---|---|
+| Project Zomboid | 3: Workshop mods have no versions; "Just friends" can still show in Steam's server list; Linux hosting not tried on a real Linux PC yet | this file (profiles, listing), LINUX_TEST.txt 5 | |
+| Valheim | 5: crossplay and home-network addresses; no rollback on Steam; libpulse for crossplay on Linux; Proton mods; Flatpak profile folders | VALHEIM.md 2.3, 11, 14 | Proton mods (opt-in fix) |
+| Palworld | 6: consoles need a listed server; hairpin NAT; WorldOption.sav; settings lost while running; co-op host character; mods and updates | PALWORLD.md 0, 9, 10, 15 | WorldOption.sav, settings while running |
+| Lethal Company, R.E.P.O. | 4 each: Proton mods; same mods in the lobby; no rollback on Steam; restore needs the game closed | module, updateAdvice, the Proton fix | Proton mods (opt-in fix) |
+| Terraria | 5: vanilla vs tModLoader; tModLoader and 1.4.5+ worlds; Steam Cloud worlds; XNA on Windows; ICU on Linux | TERRARIA.md 1-3 | XNA, ICU (opt-in fixes) |
+| WorldBox | 3: settings and mods need the game closed; Steam Cloud slots; co-op needs the host's game | WORLDBOX.md | |
+| 7 Days to Die | 4: code mods need EAC off (no console/crossplay); crossplay rules; same version; who needs which mods | SEVENDAYS.md 0, 2, 5, 8 | |
+| Satisfactory | 5: Steam version only; claim and world; Game.ini deleted at stop; one saves folder; certificate on first join | SATISFACTORY.md 0, 1, 5, 6, 8 | claim and world, player limit |
+| Don't Starve Together | 5: Klei token; the server's own Workshop download; world settings only for new worlds; client-only mods; always listed | DST.md 0, 6; this file (listing) | mod downloads |
+
+No doc has Steam Deck-specific notes yet, so there are none (the Deck gets the Linux list); the
+OS notes (`platforms.<os>.note`) and support levels stay as they were and aren't repeated.
+
+**Server badges.** The library, the sidebar, the game page and the setup guide tell the game and
+its dedicated server apart: "Installed", "Installed" + "Server", "Server only" (only the server is
+on this PC: a headless box, or hosting without the game), and "Server running" / "Running" while
+one of its servers runs. Installed comes from detection at start (`GameInstall.serverDir`,
+`serverOnly`), running from the servers list every 10 s; nothing new scans the disk at start and
+nothing runs SteamCMD. A server-only game's Overview says so and offers "Open the server" and "Get
+the game on Steam"; the setup guide counts it as ready to host, not to play.
+
+Checked: unit tests (descriptor rules and grouping, every game's limits, the badge logic, the
+servers list as presence, detection's `serverOnly`, the guide's choices); the built app from the
+worktree with the throwaway profile (`C:\KNTest\polish-profile`, fake home, PZ's server path on a
+folder that doesn't exist), driven over CDP (`C:\KNTest\polish\limits\scripts`, `lim.mjs` +
+`shots.js`). This PC has no dedicated servers and none were installed or started: the "Server",
+"Server only" and running states in the shots were put into the window's store by the script
+(`inject.js`), not detected. Shots at 1280x800 and 1920x1080: the library, the setup guide (games,
+host pick, play pick), every game's Overview (top and Known limits), Terraria's Linux limits
+opened, and the website's limits sections (`site-*.png`), all in `C:\KNTest\polish\limits`.
+No renderer errors; SteamCMD didn't run (nothing about it in the app log).

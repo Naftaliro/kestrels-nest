@@ -40,7 +40,7 @@ export async function detectFromDescriptor(game: GameDescriptor, os: HostPlatfor
   const client = game.steamAppId ? findSteamApp(libs, game.steamAppId, game.detect?.steamFolder, game.detect?.markers?.[os]) : null
   const server = game.serverSteamAppId ? findSteamApp(libs, game.serverSteamAppId, undefined, game.detect?.serverMarkers?.[os]) : null
   if (!client && !server) return null
-  if (!client) return { dir: server!.dir, library: server!.library, serverDir: server!.dir }
+  if (!client) return { dir: server!.dir, library: server!.library, serverDir: server!.dir, serverOnly: true }
   // Linux: a Windows build played through Proton keeps its saves and configs in its prefix
   const proton = os === 'linux' && game.steamAppId ? findProtonPrefix(libs, game.steamAppId, fs, client.library) : null
   return { ...client, ...(server ? { serverDir: server.dir } : {}), ...(proton ? { proton } : {}) }

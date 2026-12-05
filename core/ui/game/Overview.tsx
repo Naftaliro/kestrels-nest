@@ -1,19 +1,22 @@
 // A game's Overview: everything at a glance and the next thing to do. Whether it's installed
 // (and how to get it), your servers and whether they're running, your last backup, sharing,
-// what works on this OS, and for a game that isn't built yet, what's coming. Games add their
+// what works on this OS and its known limits, and for a game that isn't built yet, what's coming. Games add their
 // own cards after these (GameUi.OverviewCards: Project Zomboid shows each server's mods).
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { Play, Server, Link2, Share2, Archive, FolderOpen, Hourglass, Monitor, ExternalLink, Plus } from 'lucide-react'
-import type { Capability, GameDescriptor, GameSummary } from '../../../shared/games/types'
+import { Play, Server, Link2, Share2, Archive, FolderOpen, Hourglass, Monitor, ExternalLink, Plus, Info } from 'lucide-react'
+import type { Capability, GameDescriptor, GameSummary, HostPlatform, KnownLimit } from '../../../shared/games/types'
 import type { GameTab, GameTabProps, GameUi } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
-import { capabilitySupport, tabsFor, TAB_LABELS, supportLevel } from '../../../games/index'
+import { capabilitySupport, tabsFor, TAB_LABELS, supportLevel, limitGroups, fixOfLimit, type LimitGroup } from '../../../games/index'
 import { hostPlatform, OS_NAMES } from '../art'
 import { cardInfo, timeAgo } from '../library/libraryState'
 import { GameBanner } from '../library/GameArt'
 import { openOnSteam } from '../library/LibraryHome'
 import { Badge, Button, Card, CardHeader, EmptyState, Details, type Tone } from '../ds'
+import { StatusBadges } from '../library/StatusBadges'
+import { OurFixBadge } from '../components/OurFix'
+import { useShell } from '../store'
 import ErrorBoundary from '../components/ErrorBoundary'
 
 type ServerRow = { id: string; name: string; state: 'stopped' | 'starting' | 'running' | 'stopping' | 'crashed' | string }
@@ -44,7 +47,7 @@ function usable(game: GameDescriptor, cap: Capability) {
 export default function Overview(props: OverviewProps) {
   const { game, summary, ui, openTab, createServer, openShare, nav } = props
   const os = hostPlatform()
-  const info = cardInfo(game, summary, os)
+  const info = cardInfo(game, summary, os, useShell(s => s.servers[game.id]))
   const ready = game.status === 'ready'
   const Extra = ready ? ui?.OverviewCards : undefined
   const Offer = ready ? ui?.ImportOffer : undefined
@@ -61,8 +64,8 @@ export default function Overview(props: OverviewProps) {
           {ready && usable(game, 'saves') && <BackupsCard key={`b${rev}`} game={game} openTab={openTab} servers={usable(game, 'server')} />}
           {ready && game.capabilities.includes('share') && <ShareCard openShare={openShare} openJoin={() => nav.openJoin?.()} servers={usable(game, 'server')} />}
           {!ready && <RoadmapCard game={game} />}
-          <OsCard game={game} summary={summary} />
           {Extra && <ErrorBoundary key={`x${rev}`}><Extra {...props} /></ErrorBoundary>}
+          <OsCard game={game} summary={summary} serverOnly={info.serverOnly} openTab={openTab} />
         </div>
       </div>
     </div>
@@ -77,6 +80,15 @@ function Hero({ game, summary, info, openTab, createServer }: {
   let actions: ReactNode = null
   if (info.state === 'unsupported') {
     line = `${game.name} doesn't run on ${OS_NAMES[hostPlatform()]} yet. The card below says what's missing.`
+  } else if (info.serverOnly && ready) {
+    // a headless box, or a PC that hosts for friends without the game on it
+    line = `Only the ${game.name} dedicated server is on this computer, not the game. That's all you need to host; to play here too, get the game on Steam.`
+    actions = (
+      <>
+        {usable(game, 'server') && <Button variant="primary" size="lg" icon={<Server size={18} />} onClick={() => openTab('server')}>Open the server</Button>}
+        {game.steamAppId && <Button variant="ghost" onClick={() => openOnSteam(game)}>Get the game on Steam</Button>}
+      </>
+    )
   } else if (!info.installed && info.state !== 'checking') {
     line = `${game.name} isn't installed on this computer. Get it from Steam, then come back: it's found by itself.`
     if (game.steamAppId) {
@@ -105,7 +117,7 @@ function Hero({ game, summary, info, openTab, createServer }: {
       </div>
       <div className="flex-1 p-5 flex flex-col gap-3 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge tone={info.tone} dot={info.state === 'installed'}>{info.label}</Badge>
+          <StatusBadges info={info} />
           {summary?.install?.proton && <Badge tone="info">Through Proton</Badge>}
         </div>
         <p className="text-base text-hub-subtext">{line}</p>
@@ -219,33 +231,99 @@ function RoadmapCard({ game }: { game: GameDescriptor }) {
   )
 }
 
-function OsCard({ game, summary }: { game: GameDescriptor; summary?: GameSummary }) {
+// What works on this OS, side by side with the game's known limits: this OS's and the ones
+// true everywhere in view, another OS's behind a disclosure. Full width, after the other cards
+function OsCard({ game, summary, serverOnly, openTab }: { game: GameDescriptor; summary?: GameSummary; serverOnly: boolean; openTab: (t: GameTab) => void }) {
   const os = hostPlatform()
   const note = game.platforms[os]?.note
   const rows: Array<[string, string]> = [['Playing', 'client'], ['Hosting a server', 'server'], ['Mods', 'mods']]
+  const groups = limitGroups(game, os)
+  const here = groups.filter(g => g.key === 'all' || g.key === os)
+  const elsewhere = groups.filter(g => g.key !== 'all' && g.key !== os)
   return (
-    <Card>
-      <CardHeader icon={<Monitor size={18} />} title={`On ${OS_NAMES[os]}`} />
-      <dl className="space-y-1.5 text-sm">
-        {rows.filter(([, area]) => area !== 'server' || game.capabilities.includes('server')).map(([label, area]) => {
-          const level = supportLevel(game, os, area as 'client' | 'server' | 'mods')
-          return (
-            <div key={area} className="flex items-center gap-3">
-              <dt className="text-hub-subtext flex-1">{label}</dt>
-              <dd className={level === 'native' || level === 'proton' ? 'text-hub-success' : level === 'unsupported' ? 'text-hub-muted' : 'text-hub-info'}>{LEVEL_WORDS[level]}</dd>
+    <Card className="lg:col-span-2">
+      <div className={groups.length ? 'grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}>
+        <div className="min-w-0">
+          <CardHeader icon={<Monitor size={18} />} title={`On ${OS_NAMES[os]}`} />
+          <dl className="space-y-1.5 text-sm">
+            {rows.filter(([, area]) => area !== 'server' || game.capabilities.includes('server')).map(([label, area]) => {
+              const level = supportLevel(game, os, area as 'client' | 'server' | 'mods')
+              return (
+                <div key={area} className="flex items-center gap-3">
+                  <dt className="text-hub-subtext flex-1">{label}</dt>
+                  <dd className={level === 'native' || level === 'proton' ? 'text-hub-success' : level === 'unsupported' ? 'text-hub-muted' : 'text-hub-info'}>{LEVEL_WORDS[level]}</dd>
+                </div>
+              )
+            })}
+          </dl>
+          {note && <p className="text-sm text-hub-subtext mt-3">{note}</p>}
+          {summary?.install?.dir && (
+            <div className="mt-3">
+              <Details label={serverOnly ? "Where the server is installed" : "Where it's installed"}>
+                <p className="font-mono select-text break-all">{summary.install.dir}</p>
+                <Button size="sm" variant="secondary" icon={<FolderOpen size={14} />} className="mt-2" onClick={() => window.hub.shell.openPath(summary.install!.dir)}>Open the folder</Button>
+              </Details>
             </div>
-          )
-        })}
-      </dl>
-      {note && <p className="text-sm text-hub-subtext mt-3">{note}</p>}
-      {summary?.install?.dir && (
-        <div className="mt-3">
-          <Details label="Where it's installed">
-            <p className="font-mono select-text break-all">{summary.install.dir}</p>
-            <Button size="sm" variant="secondary" icon={<FolderOpen size={14} />} className="mt-2" onClick={() => window.hub.shell.openPath(summary.install!.dir)}>Open the folder</Button>
-          </Details>
+          )}
         </div>
-      )}
+        {groups.length > 0 && (
+          <section className="min-w-0" aria-label="Known limits">
+            <CardHeader icon={<Info size={18} />} title="Known limits" subtitle={`What doesn't work, or needs care, with ${game.name}.`} />
+            <div className="space-y-4">
+              {here.map(g => <LimitList key={g.key} game={game} group={g} openTab={openTab} />)}
+              {elsewhere.map(g => (
+                <Details key={g.key} label={`On ${OS_NAMES[g.key as HostPlatform]} (${g.limits.length})`}>
+                  <LimitList game={game} group={g} openTab={openTab} bare />
+                </Details>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </Card>
+  )
+}
+
+// "On Windows and Linux" for what's true everywhere, "Only on Linux" for one OS's own
+function groupTitle(game: GameDescriptor, key: LimitGroup['key']): string {
+  if (key !== 'all') return `Only on ${OS_NAMES[key]}`
+  const oses = (Object.keys(game.platforms) as HostPlatform[]).map(o => OS_NAMES[o])
+  return oses.length === 1 ? `On ${oses[0]}` : `On ${oses.slice(0, -1).join(', ')} and ${oses[oses.length - 1]}`
+}
+
+function LimitList({ game, group, openTab, bare = false }: { game: GameDescriptor; group: LimitGroup; openTab: (t: GameTab) => void; bare?: boolean }) {
+  return (
+    <div>
+      {!bare && <p className="text-sm font-medium text-hub-text mb-1.5">{groupTitle(game, group.key)}</p>}
+      <ul className="space-y-2">
+        {group.limits.map(l => <LimitItem key={l.id} game={game} limit={l} openTab={openTab} />)}
+      </ul>
+    </div>
+  )
+}
+
+function LimitItem({ game, limit, openTab }: { game: GameDescriptor; limit: KnownLimit; openTab: (t: GameTab) => void }) {
+  const fix = fixOfLimit(game, limit)
+  return (
+    <li className="text-sm text-hub-subtext flex gap-2">
+      <span aria-hidden className="mt-2 w-1 h-1 rounded-full bg-hub-muted flex-shrink-0" />
+      <div className="min-w-0 space-y-1.5">
+        <p>{limit.text}</p>
+        {(limit.ourFix || fix) && (
+          <div className="rounded-lg border border-hub-fix/30 bg-hub-fix/5 px-3 py-2 space-y-1.5">
+            <div className="flex items-start gap-2 flex-wrap">
+              <OurFixBadge fix={fix} />
+              <span className="text-hub-text flex-1 min-w-[12rem]">{limit.ourFix || fix!.title}</span>
+            </div>
+            {fix && game.capabilities.includes(fix.capability) && (
+              <p className="text-xs text-hub-muted">
+                Off until you turn it on, on the {TAB_LABELS[fix.capability]} tab.{' '}
+                <button className="text-hub-accent hover:underline" onClick={() => openTab(fix.capability)}>Open {TAB_LABELS[fix.capability]}</button>
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </li>
   )
 }

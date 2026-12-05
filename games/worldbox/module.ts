@@ -44,4 +44,16 @@ export const worldboxGame: GameDescriptor = {
     saves: 'Your worlds with backups you can go back to, and Check & repair.',
     share: 'One code with your mod list.',
   },
+  // what doesn't work or needs care (shown on the Overview and the website). From docs/WORLDBOX.md (save safety, checks 7 and 13)
+  knownLimits: [
+    { id: 'close-for-settings', platforms: ['win32', 'linux'],
+      text: 'Mod settings and switching mods need WorldBox closed: the game reads them when it starts and writes some back.',
+    },
+    { id: 'steam-cloud-slots', platforms: ['win32', 'linux'],
+      text: 'Steam Cloud brings deleted save slots back, so a backup only goes back into a slot that still has a world in it.',
+    },
+    { id: 'coop-needs-game', platforms: ['win32', 'linux'],
+      text: "There's no dedicated server: co-op runs from the host's game through the CoopHost suite mod. While the host's game is closed, the world stops changing for everyone.",
+    },
+  ],
 }

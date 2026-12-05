@@ -42,4 +42,10 @@ describe('finding a game from its descriptor', () => {
     expect(found).toEqual({ dir: join(a, 'steamapps', 'common', 'Valheim'), library: a, serverDir: join(b, 'steamapps', 'common', 'Valheim dedicated server') })
     expect(await detectFromDescriptor(gameById('valheim')!, 'win32', [mkdtempSync(join(tmpdir(), 'gh-empty-'))])).toBeNull()
   })
+
+  it('says so when only the dedicated server is there (a headless box)', async () => {
+    const b = library([{ appId: 896660, folder: 'Valheim dedicated server', files: ['valheim_server.exe'], manifestFolder: 'Valheim dedicated server' }])
+    const dir = join(b, 'steamapps', 'common', 'Valheim dedicated server')
+    expect(await detectFromDescriptor(gameById('valheim')!, 'win32', [b])).toEqual({ dir, library: b, serverDir: dir, serverOnly: true })
+  })
 })

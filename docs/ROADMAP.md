@@ -54,9 +54,15 @@ What stands between today and a download button.
 - **Performance presets** per game, measured, not guessed (roadmap #10).
 - A **Devices** screen for headless hosts (roles today are command line only).
 - **Nexus Mods sign-in** (7 Days to Die, Palworld, Valheim's Nexus mods).
-- "Server installed" vs "Installed" badges; tModLoader mod configs in the Configs tab.
-- **Known limits** in each game's descriptor (Steam Deck notes, anti-cheat notes), shown in the
-  app and on the website from one source.
+- "Server installed" vs "Installed" badges: **done** (branch `known-limits`): "Installed",
+  "Server only", and "Server" / "Server running" next to it, in the library, sidebar, game page
+  and setup guide (docs/ARCHITECTURE.md, "Installed, Server, Server only").
+- tModLoader mod configs in the Configs tab.
+- **Known limits** in each game's descriptor: **done** (branch `known-limits`): 44 limits over the
+  10 games from their docs (anti-cheat, crossplay, versions, Proton, Linux libraries), with "Our
+  fix" where the app works around one; on each game's Overview next to "On Windows" / "On Linux",
+  and on the website's game pages from the same field. No game doc has Steam Deck-specific notes
+  yet (the Deck gets the Linux list); add them as `platforms: ['linux']` limits when there are.
 - **WorldBox phase 2:** slot copy/move, world editor, chronicles, map editor.
 
 ## Phase 3: more games

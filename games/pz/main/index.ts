@@ -49,6 +49,7 @@ async function detect(): Promise<GameInstall | null> {
     dir: game?.gameDir || serverDir!,
     ...(game ? { library: game.library } : {}),
     ...(serverDir ? { serverDir } : {}),
+    ...(!game ? { serverOnly: true } : {}),
   }
 }
 

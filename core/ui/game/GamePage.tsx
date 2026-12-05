@@ -15,6 +15,7 @@ import { useShell } from '../store'
 import { ACCENT_HEX, hostPlatform, useSteamArt } from '../art'
 import { GameIcon } from '../library/GameArt'
 import { cardInfo } from '../library/libraryState'
+import { StatusBadges } from '../library/StatusBadges'
 import { ComingSoon, NotOnThisOs } from './StatusPanels'
 import ConfigsPanel from '../configs/ConfigsPanel'
 import ShareDialog from './ShareDialog'
@@ -28,7 +29,7 @@ import UpdateWarning from '../mods/UpdateWarning'
 export default function GamePage({ gameId }: { gameId: string }) {
   const game = gameById(gameId)!
   const ui = gameUi(gameId)
-  const { tabs: chosen, setTab, openSettings, summaries, guide, clearGuide, openJoin, showGuide } = useShell()
+  const { tabs: chosen, setTab, openSettings, summaries, servers, guide, clearGuide, openJoin, showGuide } = useShell()
   const summary = summaries[gameId]
   const tabs: GameTab[] = ['home', ...tabsFor(game)]
   const tab: GameTab = chosen[gameId] && tabs.includes(chosen[gameId]) ? chosen[gameId] : 'home'
@@ -38,7 +39,7 @@ export default function GamePage({ gameId }: { gameId: string }) {
   const [fixesOn, setFixesOn] = useState<string[]>([])
   useEffect(() => { window.hub.fixes.state(gameId).then((r: { on: string[] }) => setFixesOn(r.on || [])).catch(() => undefined) }, [gameId])
   const art = useSteamArt(gameId, summary?.installed)
-  const info = cardInfo(game, summary, os)
+  const info = cardInfo(game, summary, os, servers[gameId])
 
   // the game's own panels only know capability tabs; on the Overview they see 'launch'
   const nav: GameNav = useMemo(() => ({
@@ -95,12 +96,12 @@ export default function GamePage({ gameId }: { gameId: string }) {
           <div className="min-w-0 flex-1">
             <h1 className="text-xl font-semibold text-hub-text leading-tight truncate">{game.name}</h1>
             <div className="flex items-center gap-2 mt-1">
-              <Badge tone={info.tone} dot={info.state === 'installed'}>{info.label}</Badge>
+              <StatusBadges info={info} />
               {summary?.install?.proton && <Badge tone="info">Through Proton</Badge>}
             </div>
           </div>
           {summary?.install?.dir && (
-            <IconButton label="Open the game's folder" variant="secondary" icon={<FolderOpen size={16} />}
+            <IconButton label={info.serverOnly ? "Open the server's folder" : "Open the game's folder"} variant="secondary" icon={<FolderOpen size={16} />}
               className="bg-hub-base/80" onClick={() => window.hub.shell.openPath(summary.install!.dir)} />
           )}
           {canShare && <Button icon={<Share2 size={16} />} className="bg-hub-base/80" onClick={() => setSharing(true)}>Share</Button>}

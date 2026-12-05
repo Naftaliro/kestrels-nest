@@ -118,7 +118,7 @@ async function detect(ctx: CoreContext): Promise<GameInstall | null> {
   const ours = ctx.os === 'darwin' ? undefined : listServers(ctx).find(s => installState(ctx.os as 'win32' | 'linux', s).installed)
   const serverDir = ours ? layoutOf(platformOf(ctx), ours).programDir : undefined
   if (!fromSteam && !serverDir) return null
-  return { dir: fromSteam?.dir || serverDir!, ...(fromSteam?.library ? { library: fromSteam.library } : {}), ...(fromSteam?.buildId ? { buildId: fromSteam.buildId } : {}), ...(serverDir ? { serverDir } : {}) }
+  return { dir: fromSteam?.dir || serverDir!, ...(fromSteam?.library ? { library: fromSteam.library } : {}), ...(fromSteam?.buildId ? { buildId: fromSteam.buildId } : {}), ...(serverDir ? { serverDir } : {}), ...(!fromSteam || fromSteam.serverOnly ? { serverOnly: true } : {}) }
 }
 
 function serverView(ctx: CoreContext, id: string) {

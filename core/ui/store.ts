@@ -4,6 +4,7 @@
 
 import { create } from 'zustand'
 import type { GameSummary } from '../../shared/games/types'
+import type { ServerPresence } from './library/libraryState'
 import type { GameTab, GuideStep } from '../../shared/games/ui'
 import { isViewOnly } from './remote/viewOnly'
 
@@ -22,6 +23,8 @@ interface ShellState {
   query: string
   installedOnly: boolean
   summaries: Record<string, GameSummary>
+  // each server game's servers and how many run (library/serverPresence.ts)
+  servers: Record<string, ServerPresence>
   detecting: boolean
   // the first-run setup guide is open
   wizardOpen: boolean
@@ -37,6 +40,7 @@ interface ShellState {
   setQuery: (q: string) => void
   setInstalledOnly: (on: boolean) => void
   setSummaries: (list: GameSummary[]) => void
+  setServers: (id: string, p: ServerPresence) => void
   setDetecting: (on: boolean) => void
   openWizard: () => void
   closeWizard: () => void
@@ -58,6 +62,7 @@ export const useShell = create<ShellState>((set) => ({
   query: '',
   installedOnly: false,
   summaries: {},
+  servers: {},
   detecting: false,
   wizardOpen: false,
   guide: null,
@@ -77,6 +82,10 @@ export const useShell = create<ShellState>((set) => ({
     if (!isViewOnly()) void window.hub?.appSettings.set({ libraryInstalledOnly: installedOnly }).catch(() => undefined)
   },
   setSummaries: (list) => set(s => ({ summaries: { ...s.summaries, ...Object.fromEntries(list.map(g => [g.id, g])) } })),
+  setServers: (id, p) => set(s => {
+    const was = s.servers[id]
+    return was && was.servers === p.servers && was.running === p.running ? s : { servers: { ...s.servers, [id]: p } }
+  }),
   setDetecting: (detecting) => set({ detecting }),
   openWizard: () => set({ wizardOpen: true }),
   closeWizard: () => set({ wizardOpen: false }),

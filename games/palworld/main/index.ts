@@ -78,7 +78,7 @@ async function detect(ctx: CoreContext): Promise<GameInstall | null> {
   const ours = listServers(ctx).map(s => s.installDir).find(d => installedAt(ctx, d))
   const serverDir = ours || fromSteam?.serverDir
   if (!fromSteam && !serverDir) return null
-  return { dir: fromSteam?.dir || serverDir!, ...(fromSteam?.library ? { library: fromSteam.library } : {}), ...(fromSteam?.buildId ? { buildId: fromSteam.buildId } : {}), ...(serverDir ? { serverDir } : {}), ...(fromSteam?.proton ? { proton: fromSteam.proton } : {}) }
+  return { dir: fromSteam?.dir || serverDir!, ...(fromSteam?.library ? { library: fromSteam.library } : {}), ...(fromSteam?.buildId ? { buildId: fromSteam.buildId } : {}), ...(serverDir ? { serverDir } : {}), ...(!fromSteam || fromSteam.serverOnly ? { serverOnly: true } : {}), ...(fromSteam?.proton ? { proton: fromSteam.proton } : {}) }
 }
 
 function serverView(ctx: CoreContext, id: string) {

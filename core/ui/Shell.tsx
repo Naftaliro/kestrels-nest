@@ -20,6 +20,7 @@ import { useGamepad } from './gamepad'
 import { shouldOpenGuide } from './wizard/wizardLogic'
 import { startNotifyBridge } from './notify/notifyStore'
 import { startRemoteHostsBridge } from './remote/remoteHostsStore'
+import { startServerPresence } from './library/serverPresence'
 import { GAMES, gameById } from '../../games/index'
 import type { GameSummary } from '../../shared/games/types'
 
@@ -37,6 +38,8 @@ export default function Shell() {
   useEffect(() => startNotifyBridge(), [])
   // paired headless hosts and their state, for the sidebar (nothing until one is added)
   useEffect(() => startRemoteHostsBridge(), [])
+  // which games have a server running, for the library's "Server running" badges
+  useEffect(() => startServerPresence(), [])
 
   // a view-only browser pressed something that changes things: one friendly note, not a pile
   useEffect(() => {

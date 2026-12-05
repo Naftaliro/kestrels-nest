@@ -8,7 +8,7 @@ import { Search, Settings, RefreshCw, LayoutGrid, Link2, X } from 'lucide-react'
 import { GAMES } from '../../../games/index'
 import { useShell } from '../store'
 import { hostPlatform } from '../art'
-import { cardInfo } from './libraryState'
+import { cardInfo, cardLine } from './libraryState'
 import { GameIcon } from './GameArt'
 import { listIndex } from '../ds/logic'
 import { IconButton } from '../ds'
@@ -30,7 +30,7 @@ function NavButton({ icon, label, active, onClick }: { icon: React.ReactNode; la
 }
 
 export default function Library({ onRefresh }: { onRefresh: () => void }) {
-  const { view, gameId, openGame, openSettings, openLibrary, openJoin, query, setQuery, installedOnly, setInstalledOnly, summaries, detecting } = useShell()
+  const { view, gameId, openGame, openSettings, openLibrary, openJoin, query, setQuery, installedOnly, setInstalledOnly, summaries, servers, detecting } = useShell()
   const os = hostPlatform()
   const listRef = useRef<HTMLUListElement>(null)
   const q = query.trim().toLowerCase()
@@ -79,7 +79,7 @@ export default function Library({ onRefresh }: { onRefresh: () => void }) {
       <div className="flex-1 overflow-y-auto px-3 pb-3">
         <ul ref={listRef} onKeyDown={onKey} className="space-y-1" aria-label="Your games">
           {list.map((g, i) => {
-            const info = cardInfo(g, summaries[g.id], os)
+            const info = cardInfo(g, summaries[g.id], os, servers[g.id])
             const selected = view === 'game' && gameId === g.id
             // one Tab stop for the list: the open game, else the first
             const tabStop = selectedIndex >= 0 ? i === selectedIndex : i === 0
@@ -91,9 +91,9 @@ export default function Library({ onRefresh }: { onRefresh: () => void }) {
                   <GameIcon game={g} size={40} installed={info.installed} />
                   <span className={`min-w-0 flex-1 ${RAIL}`}>
                     <span className={`block text-sm truncate ${selected ? 'text-hub-accent font-medium' : 'text-hub-text'}`}>{g.name}</span>
-                    <span className="flex items-center gap-1.5 text-xs text-hub-muted">
-                      <span aria-hidden className={`w-1.5 h-1.5 rounded-full ${info.tone === 'success' ? 'bg-hub-success' : info.tone === 'warn' ? 'bg-hub-warn' : 'bg-hub-surface2'}`} />
-                      {info.label}
+                    <span className="flex items-center gap-1.5 text-xs text-hub-muted min-w-0">
+                      <span aria-hidden className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${info.server?.tone === 'success' || info.tone === 'success' ? 'bg-hub-success' : info.tone === 'info' ? 'bg-hub-info' : info.tone === 'warn' ? 'bg-hub-warn' : 'bg-hub-surface2'}`} />
+                      <span className="truncate">{cardLine(info)}</span>
                     </span>
                   </span>
                 </button>

@@ -72,6 +72,7 @@ markers, shows its tabs as "coming soon" with its roadmap lines (Valheim today).
   headline from a small table (`core/ui/game/unsupportedLines.ts`, tune freely), then plainly
   what doesn't work, the workaround or plan (`note`), and any fix we offer.
 - `compatFixes?: CompatFix[]`: see below.
+- `knownLimits?: KnownLimit[]`: what doesn't work or needs care, per OS. See "Known limits" below.
 - `server.listing: ServerListing`: whether a server can stay out of the game's public server
   list. Required for a ready game with a server (registry test). See "Who can find this server?".
 - `configs.files[]`: `{ id, label, format, scope: 'client'|'server', schema? }`. With a schema and a
@@ -97,6 +98,50 @@ game when the user clicks. The "not on your OS" screen offers the matching fixes
 normally work on Linux, but we made a fix you can try"); a tab that works only because a fix is
 on carries the badge. Example: Valheim `proton-mod-loader` (the winhttp override BepInEx needs
 under Proton); the app never edits Steam's files, so the Play tab shows the launch option to paste.
+
+### Known limits (`KnownLimit`, branch `known-limits`)
+Things about a game that don't work, or need care, said plainly: anti-cheat and mods, crossplay
+rules, a version that has to match, a step the game makes you do, a library a Linux box may lack.
+One list per game in its descriptor; the app and the website both show it, so they never differ.
+```ts
+interface KnownLimit {
+  id                      // [a-z0-9-], unique in the game
+  platforms: HostPlatform[] // where it's true; every OS the game is on = "everywhere"
+  text                    // one or two plain sentences
+  ourFix?: string         // the app works around it by itself: what it does ("Our fix" badge)
+  fixId?: string          // or one of the game's opt-in CompatFixes does (its id)
+}
+```
+Rules (`descriptorProblems`, so the registry test checks every game): unique ids, some text, only
+OSes the game is on, `fixId` names a fix that exists and covers every OS of the limit, never both
+`ourFix` and `fixId`. Only what the game's doc (docs/<GAME>.md) says or what was seen on a real
+setup goes in; what the support levels already say (no Linux build, "planned") isn't repeated.
+`limitGroups(game, os)` groups them: "everywhere" first, then this OS, then the others (empty
+groups left out); `fixOfLimit()` finds the fix a limit points at.
+
+Where it shows: the game's Overview, in the "On Windows" / "On Linux" card, which now spans the
+full width after the other cards: what works here on the left, "Known limits" on the right
+(everywhere and this OS's in view, another OS's behind "On Linux (n)"). A limit with `ourFix`
+gets the peach "Our fix" badge and the line; one with `fixId` gets that fix's badge and title and
+a link to the tab where it's turned on. The website (kestrel-site `tools/compat.mjs`) reads the
+same field through `limitGroups` and adds what the support levels say.
+
+### "Installed", "Server", "Server only"
+Detection (`GameMain.detect` / `detectFromDescriptor`, once at start and on "look again") finds
+the game and its dedicated server. `GameInstall.serverDir` is the server's folder;
+`GameInstall.serverOnly` is set when only the server was found (a headless box, or a PC that
+hosts for friends without the game on it; `dir` is the server's folder then). Whether a server
+runs comes from the servers list (`hub:servers:list`, the game's profiles and the supervisor's
+in-memory state): `core/ui/library/serverPresence.ts` asks it for each server game at start and
+every 10 s while the window is visible (no disk scans, nothing that runs SteamCMD) and keeps
+`{ servers, running }` per game in the shell store. `cardInfo(game, summary, os, presence)`
+(`core/ui/library/libraryState.ts`, pure) turns both into the badges: "Installed" (the game),
+"Server only" (only its server, blue), plus a second badge for a server game: "Server" (its
+server is here too) or "Server running" ("Running" next to "Server only"). A running server
+counts as a server here even before the next detection. The library cards, the sidebar
+("Installed · Server running"), the game header and Overview and the setup guide use it; the
+guide counts a server-only PC as ready to host, not to play. An older host that doesn't send
+`serverOnly` is read from the folders (`dir === serverDir`).
 
 ### Servers: two kinds behind one controller
 - `SupervisedServer` (most games): the game builds a `LaunchSpec` (`exe, args, cwd, env, stop?,

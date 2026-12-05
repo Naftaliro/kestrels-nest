@@ -2,7 +2,7 @@
 // process, the preload and the window, so nothing in here may pull in Electron, Node or React.
 // The main and UI sides of each game are registered in games/main.ts and games/ui.ts.
 
-import type { Capability, CompatFix, GameDescriptor, HostPlatform, SupportArea, SupportLevel } from '../shared/games/types'
+import type { Capability, CompatFix, GameDescriptor, HostPlatform, KnownLimit, SupportArea, SupportLevel } from '../shared/games/types'
 import { listingProblems } from '../shared/games/listing'
 import { pzGame } from './pz/module'
 import { valheimGame } from './valheim/module'
@@ -72,7 +72,48 @@ export function descriptorProblems(g: GameDescriptor): string[] {
     if (!g.capabilities.includes(f.capability)) p.push(`${g.id}: fix ${f.id} is for a tab the game doesn't have`)
     if (!f.title || !f.explanation || !f.undo || !f.changes.length || !f.platforms.length) p.push(`${g.id}: fix ${f.id} has to say what it is, what it changes and how it's undone`)
   }
+  const limitIds = new Set<string>()
+  for (const l of g.knownLimits || []) {
+    if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(l.id) || limitIds.has(l.id)) p.push(`${g.id}: limit id ${l.id} is bad or used twice`)
+    limitIds.add(l.id)
+    if (!l.text?.trim()) p.push(`${g.id}: limit ${l.id} has no text`)
+    if (!l.platforms.length) p.push(`${g.id}: limit ${l.id} isn't for any OS`)
+    for (const os of l.platforms) if (!g.platforms[os]) p.push(`${g.id}: limit ${l.id} is for ${os}, where the game isn't`)
+    if (l.ourFix !== undefined && !l.ourFix.trim()) p.push(`${g.id}: limit ${l.id} has an empty "our fix"`)
+    if (l.ourFix && l.fixId) p.push(`${g.id}: limit ${l.id} names both a fix and an "our fix" line`)
+    if (l.fixId) {
+      const fix = g.compatFixes?.find(f => f.id === l.fixId)
+      if (!fix) p.push(`${g.id}: limit ${l.id} points at a fix that isn't there (${l.fixId})`)
+      else if (l.platforms.some(os => !fix.platforms.includes(os))) p.push(`${g.id}: limit ${l.id} is for an OS its fix ${l.fixId} isn't for`)
+    }
+  }
   return p
+}
+
+// ── Known limits, grouped by OS ─────────────────────────────────────────────
+
+export interface LimitGroup {
+  // 'all': true on every OS the game is on; else the one OS it's true on
+  key: 'all' | HostPlatform
+  limits: KnownLimit[]
+}
+
+// The game's known limits in groups: what's true everywhere, then each OS's own. With `first`,
+// that OS's group comes right after "everywhere" (the PC the app runs on). Pure: the Overview
+// and the website group them the same way
+export function limitGroups(game: GameDescriptor, first?: HostPlatform): LimitGroup[] {
+  const oses = (Object.keys(game.platforms) as HostPlatform[])
+    .sort((a, b) => (a === first ? -1 : b === first ? 1 : 0))
+  const limits = game.knownLimits || []
+  const everywhere = (l: KnownLimit) => oses.every(os => l.platforms.includes(os))
+  const groups: LimitGroup[] = [{ key: 'all', limits: limits.filter(everywhere) }]
+  for (const os of oses) groups.push({ key: os, limits: limits.filter(l => !everywhere(l) && l.platforms.includes(os)) })
+  return groups.filter(gr => gr.limits.length)
+}
+
+// The opt-in fix a limit points at (undefined: none, or the limit says what we do itself)
+export function fixOfLimit(game: GameDescriptor, limit: KnownLimit): CompatFix | undefined {
+  return limit.fixId ? game.compatFixes?.find(f => f.id === limit.fixId) : undefined
 }
 
 // ── What works on which OS ───────────────────────────────────────────────────

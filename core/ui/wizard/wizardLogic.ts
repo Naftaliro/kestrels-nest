@@ -5,6 +5,7 @@ import type { Capability, GameDescriptor, GameSummary, HostPlatform } from '../.
 import type { GameTab, GuideStep, SetupGoal } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
 import { capabilitySupport, tabsFor } from '../../../games/index'
+import { isServerOnly } from '../library/libraryState'
 
 export type WizardStep = 'welcome' | 'goal' | 'game' | 'code'
 
@@ -23,7 +24,10 @@ const NEEDS: Record<SetupGoal, Capability[]> = {
 
 export interface GameChoice {
   game: GameDescriptor
+  // has what the goal needs: to play, the game itself; to host, the game or its server
   installed: boolean
+  // only the game's dedicated server is on this PC
+  serverOnly: boolean
   // can be picked for this goal today
   available: boolean
   // why not, in a few words ("Coming soon", "Not on Linux")
@@ -34,11 +38,12 @@ const OS_WORD: Record<HostPlatform, string> = { win32: 'Windows', linux: 'Linux'
 
 export function choicesFor(goal: SetupGoal, games: readonly GameDescriptor[], summaries: Record<string, GameSummary | undefined>, os: HostPlatform): GameChoice[] {
   const list = games.filter(g => NEEDS[goal].some(c => g.capabilities.includes(c))).map((game): GameChoice => {
-    const installed = !!summaries[game.id]?.installed
+    const serverOnly = isServerOnly(summaries[game.id])
+    const installed = !!summaries[game.id]?.installed && (goal === 'host' || !serverOnly)
     const usable = NEEDS[goal].some(c => game.capabilities.includes(c) && capabilitySupport(game, os, c).usable)
-    if (!usable) return { game, installed, available: false, reason: `Not on ${OS_WORD[os]} yet` }
-    if (game.status !== 'ready') return { game, installed, available: false, reason: 'Coming soon' }
-    return { game, installed, available: true }
+    if (!usable) return { game, installed, serverOnly, available: false, reason: `Not on ${OS_WORD[os]} yet` }
+    if (game.status !== 'ready') return { game, installed, serverOnly, available: false, reason: 'Coming soon' }
+    return { game, installed, serverOnly, available: true }
   })
   // what can be picked first, installed before not, then by name
   const rank = (c: GameChoice) => (c.available ? 0 : 2) + (c.installed ? 0 : 1)

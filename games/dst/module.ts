@@ -64,4 +64,23 @@ export const dstGame: GameDescriptor = {
     saves: 'Backups of both worlds you can go back to.',
     share: 'One code that tells friends where to join and which mods to get.',
   },
+  // what doesn't work or needs care (shown on the Overview and the website). From docs/DST.md sections 0 and 6; docs/GAMES.md (public listing)
+  knownLimits: [
+    { id: 'klei-token', platforms: ['win32', 'linux'],
+      text: "A server people join over the internet needs a server token from your Klei account, or it won't start. A server for your home network only doesn't. The app checks before starting.",
+    },
+    { id: 'workshop-download', platforms: ['win32', 'linux'],
+      text: "The server's own Workshop mod download failed in our tests, and then made every start wait 30 seconds.",
+      ourFix: "The app downloads the server's mods itself, with SteamCMD, before every start.",
+    },
+    { id: 'world-settings-new-only', platforms: ['win32', 'linux'],
+      text: 'World settings only count when a world is made. Changing them later does nothing to a world that already exists.',
+    },
+    { id: 'client-mods', platforms: ['win32', 'linux'],
+      text: "Mods that only run on players' PCs can't run on a server. The share code lists them, with links, for friends to get.",
+    },
+    { id: 'always-listed', platforms: ['win32', 'linux'],
+      text: "Every online server shows in the game's server browser; there's no way to hide one. A password keeps strangers out.",
+    },
+  ],
 }

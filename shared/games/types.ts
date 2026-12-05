@@ -130,6 +130,25 @@ export interface CompatFix {
   gives?: SupportLevel
 }
 
+// Something about a game that doesn't work, or needs care, said plainly: anti-cheat and mods,
+// crossplay, a version that has to match, a step the game makes you do. Shown on the game's
+// Overview (grouped by OS) and on the website's compatibility page, from this one list.
+// Only what the game's doc (docs/<GAME>.md) says or what was seen on a real setup; never guessed.
+// What the OS support levels already say (no Linux build, "planned") isn't repeated here.
+export interface KnownLimit {
+  // [a-z0-9-], unique within the game
+  id: string
+  // the OSes it's true on: every OS the game is on for something about the game itself
+  platforms: HostPlatform[]
+  // one or two plain sentences: what doesn't work or what to watch out for
+  text: string
+  // when the app works around it by itself: what it does, shown with the "Our fix" label
+  ourFix?: string
+  // when one of the game's opt-in fixes (compatFixes) works around it: its id. Shown with that
+  // fix's badge and title, and the tab where it's turned on
+  fixId?: string
+}
+
 // Who can find a server: the question every new server asks (core/ui/game/ServerListing.tsx).
 //   friends   not in the game's public server list; friends still join with the share code,
 //             the join link, the address (and the password if there is one)
@@ -183,6 +202,8 @@ export interface GameDescriptor {
   roadmap?: Partial<Record<Capability, string>>
   // workarounds we offer (see CompatFix)
   compatFixes?: CompatFix[]
+  // what doesn't work or needs care, per OS (see KnownLimit)
+  knownLimits?: KnownLimit[]
 }
 
 // ── What the core hands a game (main side) ─────────────────────────────────
@@ -238,6 +259,9 @@ export interface GameInstall {
   version?: string
   // the dedicated server's folder, when one was found
   serverDir?: string
+  // only the dedicated server was found, not the game itself (a headless box, or a PC that
+  // hosts for friends without the game on it): dir is the server's folder then
+  serverOnly?: boolean
   // Linux: the Windows build runs through Proton; the game's Windows home folder (users/steamuser) is in userDir
   proton?: { prefix: string; userDir: string }
 }

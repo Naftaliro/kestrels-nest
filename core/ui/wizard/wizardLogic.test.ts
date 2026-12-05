@@ -32,6 +32,15 @@ describe('setup guide: which games fit', () => {
     expect(autoPick(choicesFor('host', [ready, soon], {}, 'win32'))).toBeNull()
     expect(autoPick(choicesFor('host', [ready, second], { alpha: { id: 'alpha', installed: true }, bravo: { id: 'bravo', installed: true } }, 'win32'))).toBeNull()
   })
+  it('counts a PC with only the server as ready to host, not to play', () => {
+    const onlyServer = { alpha: { id: 'alpha', installed: true, install: { dir: '/srv/a', serverDir: '/srv/a', serverOnly: true } } }
+    const host = choicesFor('host', [ready], onlyServer, 'linux')
+    expect(host[0]).toMatchObject({ installed: true, serverOnly: true })
+    expect(autoPick(host)?.id).toBe('alpha')
+    const play = choicesFor('play', [ready], onlyServer, 'linux')
+    expect(play[0]).toMatchObject({ installed: false, serverOnly: true })
+    expect(autoPick(play)).toBeNull()
+  })
   it('asks for a code instead of a game when joining', () => {
     expect(stepsFor('join').map(s => s.id)).toEqual(['welcome', 'goal', 'code'])
     expect(stepsFor('host').map(s => s.id)).toEqual(['welcome', 'goal', 'game'])
