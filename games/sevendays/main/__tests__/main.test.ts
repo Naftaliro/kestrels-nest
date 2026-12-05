@@ -16,7 +16,7 @@ vi.mock('electron', () => ({ shell: { openPath: async () => '' }, dialog: {}, Br
 import { createServer, getServer, updateServer, loadSettings } from '../store'
 import { ensureConfig, readConfigValues, configPathOf, setConfigValues } from '../serverConfig'
 import { setSocketFactory, listPlayers, saveWorld, telnetCommand, TelnetError, timeouts } from '../telnet'
-import { gracefulStop, checksFor, launchFor, eventsOf, liveInfo } from '../server'
+import { gracefulStop, checksFor, launchFor, eventsOf, liveInfo, stopWaits, _internals } from '../server'
 import { takeSnapshot, snapshotList, restore, setServerHooks, NOTHING_YET } from '../saves'
 import { installMods, inspectZip, listModsIn, setModEnabled, removeMod, serverMods, modProblemsFor, clientUserDir } from '../mods'
 import { undoLatestPlan } from '../../../../core/main/mods/planExecutor'
@@ -168,6 +168,62 @@ describe('the admin console', () => {
     expect(r.saved).toBe(true)
     expect(consoles.map(c => c.sent[0])).toEqual(['say "Bye"', 'saveworld', 'shutdown'])
   })
+  it('a stop while the world still loads waits for StartGame done, then saves and shuts down', async () => {
+    // seen on Linux: the console is up after 3 s, but a saveworld sent during loading is never answered
+    const s = createServer(ctx, { name: 'One', shutdownWaitS: 0 } as never)
+    _internals.trackers.delete(s.id)
+    _internals.loading.add(s.id)
+    consoles = []
+    const stop = gracefulStop(ctx, s, { waitSeconds: 0 })
+    await new Promise(r => setTimeout(r, 600))
+    expect(consoles).toHaveLength(0)
+    eventsOf(s.id, '2026-12-04T20:58:43 31.736 INF StartGame done')
+    expect(await stop).toEqual({ saved: true, shutdownAccepted: true })
+    expect(consoles.map(c => c.sent[0])).toEqual(['saveworld', 'shutdown'])
+    expect(_internals.loading.has(s.id)).toBe(false)
+  })
+  it('a world that never finishes loading: the stop still asks once (the stop timeout closes it)', async () => {
+    const s = createServer(ctx, { name: 'One', shutdownWaitS: 0 } as never)
+    _internals.loading.add(s.id)
+    stopWaits.consoleMs = 300
+    const r = await gracefulStop(ctx, s, { waitSeconds: 0 })
+    stopWaits.consoleMs = 100_000
+    _internals.loading.delete(s.id)
+    expect(r).toEqual({ saved: true, shutdownAccepted: true })
+  })
+  it('a stop in the first seconds (console not up yet) waits for the console, then saves and shuts down', async () => {
+    // the console isn't up for the first two connections (ECONNREFUSED), then answers
+    let refusals = 2
+    consoles = []
+    setSocketFactory(() => {
+      if (refusals-- > 0) {
+        const r = new EventEmitter() as EventEmitter & { connect(): unknown; write(): boolean; destroy(): void }
+        r.connect = () => { setTimeout(() => r.emit('error', Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:8081'), { code: 'ECONNREFUSED' })), 1); return r }
+        r.write = () => true
+        r.destroy = () => { r.removeAllListeners() }
+        return r as never
+      }
+      const c = new FakeConsole(); consoles.push(c); return c as never
+    })
+    const s = createServer(ctx, { name: 'One', shutdownWaitS: 0 } as never)
+    const r = await gracefulStop(ctx, s, { waitSeconds: 0 })
+    expect(r).toEqual({ saved: true, shutdownAccepted: true })
+    expect(consoles.map(c => c.sent[0])).toEqual(['version', 'saveworld', 'shutdown'])
+  }, 15_000)
+  it('gives up waiting for a console that never comes up (the stop timeout closes the server)', async () => {
+    setSocketFactory(() => {
+      const r = new EventEmitter() as EventEmitter & { connect(): unknown; write(): boolean; destroy(): void }
+      r.connect = () => { setTimeout(() => r.emit('error', Object.assign(new Error('refused'), { code: 'ECONNREFUSED' })), 1); return r }
+      r.write = () => true
+      r.destroy = () => { r.removeAllListeners() }
+      return r as never
+    })
+    stopWaits.consoleMs = 50
+    const s = createServer(ctx, { name: 'One', shutdownWaitS: 0 } as never)
+    const r = await gracefulStop(ctx, s, { waitSeconds: 0 })
+    stopWaits.consoleMs = 100_000
+    expect(r).toMatchObject({ saved: false, shutdownAccepted: false })
+  }, 15_000)
   it('says when a save was not confirmed', async () => {
     useConsole({ noSave: true })
     timeouts.saveMs = 300

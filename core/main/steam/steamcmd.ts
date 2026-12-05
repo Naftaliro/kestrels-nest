@@ -125,6 +125,14 @@ export function steamProgress(line: string, what: string): string {
   return `${what}: ${stage} ${Math.round(parseFloat(m[2]))}%`
 }
 
+// SteamCMD on Linux colours its output (ESC[0m, ESC[1m ...): taken out, or the codes end up in
+// the lines people see (seen on the DST Workshop download: "Downloading item 356930882 ...ESC[0m")
+// and in anything that reads the lines
+export function cleanSteamLine(line: string): string {
+  // eslint-disable-next-line no-control-regex
+  return line.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\x1b/g, '').trim()
+}
+
 // Run steamcmd with the given +commands, feeding each output line to onLine. No shell: the
 // arguments go to steamcmd as they are, so & | > and the like in them are just text
 export async function runSteamCmd(exe: string, args: string[], onLine: (line: string) => void): Promise<number | null> {
@@ -136,8 +144,8 @@ export async function runSteamCmd(exe: string, args: string[], onLine: (line: st
     const proc = spawn(run.command, run.args, { cwd: dirname(exe), windowsHide: true, env: run.env })
     const handle = (prefix: string) => (data: Buffer) => {
       for (const line of data.toString().split(/\r?\n/)) {
-        const trimmed = line.trim()
-        if (trimmed) onLine(prefix + trimmed)
+        const clean = cleanSteamLine(line)
+        if (clean) onLine(prefix + clean)
       }
     }
     proc.stdout.on('data', handle(''))

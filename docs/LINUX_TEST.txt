@@ -363,3 +363,50 @@ docs/UX_NOTES.txt (Linux .desktop MimeType): VERIFIED in the .deb (3); see the q
 - Join a friend with a bad code shows the reason twice in different words: the ErrorPanel body is
   shareCode's message plus JoinFlow's own "Ask your friend to send it again and copy all of it."
   (shots/deb-link/01). UX nit, not Linux-specific.
+
+
+Round: 7 Days to Die, Satisfactory, Don't Starve Together, WorldBox (branch `linux-checks`, 2026-12-05)
+======================================================================================================
+
+Same machine (WSL2, Ubuntu 26.04.1, systemd user manager present). Clone in ~/kn-linux-checks
+(ext4), Node 22.23.5. Servers under ~/gh-test/servers/<game> (own SteamCMD per game), localhost
+only, never listed publicly. Details in each game's doc ("Linux results").
+
+Real servers through the app's own modules (IPC handlers, supervisor, systemd scopes), new tests
+games/<id>/main/__tests__/real.linux.test.ts (KN_REAL_7DTD, KN_REAL_SATISFACTORY, GH_REAL_DST),
+read-only Linux probes in core/main/process/realLinux.ts (session, cgroup, unit, ss ports).
+Each ran twice: once outside any user unit and once inside a user scope
+(systemd-run --user --scope, like an app started from a desktop menu):
+- 7 Days to Die (17 GB): created "Just friends", modlet, detached start in a scope, ready 31-42 s,
+  telnet only on 127.0.0.1:8081, adopt, saveworld + shutdown saved, snapshot/restore, plain-child
+  start with no user manager, stop during loading saved. PASS.
+- Satisfactory (2.8 GB Linux depot, not 16 GB): claim with the pinned certificate, saves under
+  $HOME/.config/Epic, adopt, stop saved through the API, LinuxServer mod (SML .so) loaded. PASS.
+- DST (4.4 GB): ldd clean with bin64/lib64 (libcurl-gnutls from the system), Workshop mod by
+  SteamCMD, two shards in two scopes, c_save, stop saved, no user manager, token file 0600, wrong
+  token crash. PASS.
+- Scope ordering: with the app in a user unit the server scopes get Before=<app unit>; outside
+  one only Before=shutdown.target. Scopes are gone after every stop.
+
+WorldBox (no game in WSL): games/worldbox/main/linux.test.ts on the real file system (native and
+Proton detection, the real ps with 15-character names, Studio folders, the built slot worker),
+plus the packaged AppImage and the unpacked .deb run headless over the HTTP API with the test
+hook tree: saves view, snapshot, verify, restore through the packaged worker. PASS. (The packaged
+app refuses --remote-debugging-port now, so CDP screenshots of a package are no longer possible;
+the headless API was used instead.)
+
+Found and fixed (each with unit tests):
+- 7DTD: Stop while the world loads was closed by force after 120 s (console up after 3 s but
+  answers nothing until StartGame done). The stop now waits for the world, then saves.
+- DST: the token file was chmod-ed to 0600 after being written; now created 0600.
+- SteamCMD on Linux colours its lines (ESC[0m); the codes reached the Server tab's notes. Cleaned
+  in the core for every game; DST's notes also drop SteamCMD's harmless setlocale warning.
+- WorldBox: the Proton build took a stale ~/.config/unity3d folder over its prefix's data.
+
+Counts: Windows tsc clean, vitest 2010 passed / 80 skipped; Linux (WSL) tsc clean, vitest 1969
+passed / 121 skipped (Windows-only and real-server tests skipped; the three real tests run
+separately, 1 test each, PASS).
+
+Needs the user's Linux PC (CachyOS), with the games: the 7DTD and DST clients (native) and the
+Satisfactory client through Proton, joining the local servers, WorldBox launch through Steam and
+its real process name under Proton, a real Studio install, a keyring. Steps in each game's doc.

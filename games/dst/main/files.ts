@@ -3,7 +3,7 @@
 // the link between the two worlds), the world settings while the world doesn't exist yet,
 // the caves' copy of the mod list, and the server token only while it runs.
 
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'fs'
 import { join } from 'path'
 import { randomBytes } from 'crypto'
 import type { CoreContext } from '../../../shared/games/types'
@@ -99,8 +99,8 @@ export function writeTokenFile(ctx: CoreContext, s: StoredServer) {
   const p = tokenFilePath(ctx, s)
   const t = s.access === 'internet' ? storedToken(ctx, s).token : undefined
   if (!t) { rmSync(p, { force: true }); return false }
-  writeFileAtomic(p, t)
-  if (ctx.os !== 'win32') { try { chmodSync(p, 0o600) } catch { /* best effort */ } }
+  // only this user may read it, from the moment it exists (the rename replaces any older file)
+  writeFileAtomic(p, t, ctx.os === 'win32' ? undefined : 0o600)
   return true
 }
 

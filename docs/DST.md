@@ -41,7 +41,7 @@ knowledge or reasoning, not checked here.
   core's retry covers it **[verified]**.
 - Programs: `bin64/dontstarve_dedicated_server_nullrenderer_x64(.exe)`; a 32-bit one in `bin/`.
   Start it from its own folder (`cwd` = `bin64`) **[verified]**. Linux: the libraries are in
-  `bin64/lib64` (LD_LIBRARY_PATH) **[unverified]**.
+  `bin64/lib64` (LD_LIBRARY_PATH) **[verified Linux]**.
 - The install check (`SERVER_REQUIRED_FILES`): the exe, `data/databundles/scripts.zip`,
   `mods/dedicated_server_mods_setup.lua`.
 - One install serves every cluster, so the app installs once, next to SteamCMD
@@ -234,14 +234,39 @@ Screenshots: `C:\KNTest\dst\shots\dev` (25). Packaged app (`release\win-unpacked
 under `C:\KNTest\dst\pkg-run`) opens on the DST page with the server listed:
 `C:\KNTest\dst\shots\packaged\01-dst-packaged.png`.
 
-## 11. Linux checks still needed
+## 11. Linux results (WSL2 Ubuntu 26.04, branch `linux-checks`, 2026-12-05)
 
-- The Linux server from SteamCMD: `bin64/dontstarve_dedicated_server_nullrenderer_x64` with
-  `LD_LIBRARY_PATH=bin64/lib64`, its needed system libraries (libcurl-gnutls on some distros), stdin
-  commands and `-monitor_parent_process`.
-- SteamCMD's anonymous Workshop download on Linux and the mod loading from `mods/workshop-<id>`.
-- Token file permissions (the app sets 0600) and the keyring for secrets.
-- The client paths (`~/.klei/DoNotStarveTogether`) and detection of the native Linux game.
+`games/dst/main/__tests__/real.linux.test.ts` (`GH_REAL_DST=<folder>`), the app's own modules,
+localhost only. Passed in full (75 s), once outside any user unit and once with the test inside a
+user scope.
+- **Install**: the app's SteamCMD template, 4.4 GB, build 27075230. `ldd` of
+  `bin64/dontstarve_dedicated_server_nullrenderer_x64` with `LD_LIBRARY_PATH=bin64/lib64`: nothing
+  missing. From `lib64`: SDL2, fmodex/fmodevent, libsteam_api, steamclient; from the system:
+  `libcurl-gnutls.so.4` (Ubuntu has it by default; on Arch/CachyOS it is in `libcurl-gnutls`).
+- **Create**: `servers:create` with caves, "home network" (offline + LAN only, no token needed),
+  `-bind_ip 127.0.0.1`, password; master launch as in section 2 with `-monitor_parent_process`
+  = the app's pid.
+- **Workshop mod** 356930882 (Infinite Tent Uses) downloaded anonymously by SteamCMD before the
+  start (a `_legacy.bin` zip), unpacked into `mods/workshop-356930882`; both shards load it.
+- **Start**: both shards as children of the app with piped stdin (never detached), each in its own
+  `kestrels-nest-dst-...scope`; ready and linked in 22-34 s. Bound: UDP 10999 and 11000 (game),
+  10888 (master <-> caves) on 127.0.0.1; 27018/27019 (Steam) on 0.0.0.0 plus random high ports.
+- **Console**: `c_save()` through stdin, saved; graceful stop (`c_shutdown(true)` to both shards)
+  saved, not killed, 2.5 s; scopes inactive afterwards; snapshot and restore of the cluster.
+- **No user manager**: plain children in the app's cgroup; ready, stop with a save.
+- **Token file**: with "internet" access the cluster token file is 0600; a wrong token ends in
+  "Klei didn't accept the server token" and a crash state within 6 s, no process left.
+- **Found and fixed**: the token file was written with the default mode and chmod-ed to 0600
+  afterwards (readable by others for a moment); it is now created 0600 (`writeFileAtomic` takes a
+  mode). SteamCMD's colour codes reached the Server tab's notes ("Downloading item ...ESC[0m"), and
+  its harmless locale warning showed as a note; both cleaned up (core `cleanSteamLine`, DST
+  `steamcmdNote`). Unit tests for each.
+
+Still for the user's Linux PC (CachyOS): the client (`~/.klei/DoNotStarveTogether`, native game
+detection), joining from the game, and the keyring for secrets. Steps: install the game in Steam,
+open Kestrel's Nest (Library shows it native, no Proton); start a "home network" server and find
+it under Browse Games with the LAN filter; check that `pacman -Q libcurl-gnutls` is installed
+(the server needs it).
 
 ## 12. Decisions for the user
 

@@ -296,8 +296,26 @@ export function userDataCandidates(host: Host, installs: GameInstall[] = []): Om
   return out
 }
 
+/**
+ * Linux: the game folder holds the Windows build (worldbox.exe, no Linux program), so Steam runs
+ * it through Proton. Its data is then in the prefix, even when an older ~/.config/unity3d folder
+ * from the Linux build is still there (Steam's "Force compatibility tool" swaps the build, not
+ * the data).
+ */
+export async function runsThroughProton(install: GameInstall): Promise<boolean> {
+  if (install.platform !== 'linux') return false
+  const p = pathFor('linux')
+  if (!(await exists(p.join(install.root, 'worldbox.exe')))) return false
+  for (const native of ['worldbox.x86_64', 'worldbox']) if (await exists(p.join(install.root, native))) return false
+  return true
+}
+
 export async function detectUserData(host: Host, installs: GameInstall[] = []): Promise<UserDataPaths> {
-  const cands = userDataCandidates(host, installs)
+  let cands = userDataCandidates(host, installs)
+  if (host.platform === 'linux' && installs.length && (await runsThroughProton(installs[0]))) {
+    // the prefix first (also when nothing is there yet: that is where the game will write)
+    cands = [...cands.slice(1), cands[0]]
+  }
   for (const c of cands) {
     if (await isDir(c.dir)) return { ...c, exists: true }
   }

@@ -90,7 +90,8 @@ log is kept as `server.prev.log`.
   `World saved`; the app reports **saved** only when it sees that line), then `shutdown`
   ("Shutting server down...", `SaveAndCleanupWorld`, `World.Unload`, ..., `Persistent GamePrefs saved`).
   The process exits ~5 s after `shutdown` on a small world. The core kills the tree only after
-  `stopTimeoutMs` (120 s).
+  `stopTimeoutMs` (120 s). A stop while the world still loads first waits for `StartGame done`:
+  the console is up after ~3 s but answers no commands before that (seen on Linux).
 - Benign noise in every log: `ERR [EOS] ... DeviceId access credentials already exist`,
   `ERR ... E_XBL_NOT_INITIALIZED`, Unity `ERROR: Shader ...`, a WRN when the LAN announcer finds
   UDP 11000 in use. The log reader ignores these.
@@ -227,10 +228,42 @@ asked to `saveworld` first. Restore needs the server stopped and keeps an undo s
   (`server/<id>/telnet`), copied by the main side only, scrubbed from diagnostics with the join password.
 - Share codes never hold telnet/admin data; the join password only when the host ticks the box.
 
-## 11. Linux: still to check on a real machine
-- `7DaysToDieServer.x86_64` path and the `LD_LIBRARY_PATH` launch (from startserver.sh), the
-  Linux required files list, the telnet/127.0.0.1 binding, `~/.local/share/7DaysToDie` as the
-  client folder, and a Proton client's prefix path.
+## 11. Linux results (WSL2 Ubuntu 26.04, branch `linux-checks`, 2026-12-05)
+`games/sevendays/main/__tests__/real.linux.test.ts` (`KN_REAL_7DTD=<folder>`), the app's own
+modules (IPC handlers, supervisor, systemd scopes), localhost only. Server build 26310339
+(V 3.4.0 b10), 17 GB from SteamCMD's Linux depot, 225 s. Passed in full twice: once with the test
+inside a user scope (an app started from a desktop menu), once outside any user unit.
+- **Install**: the app's SteamCMD template on Linux; the update check after it says up to date in
+  9 s. `startserver.sh` does `export LD_LIBRARY_PATH=.` and runs `./7DaysToDieServer.x86_64 -logfile
+  ... -quit -batchmode -nographics -dedicated`: the app's launch is the same (program run directly,
+  `LD_LIBRARY_PATH` = the server folder, `-configfile=` the server's own file), mode 755.
+- **Create**: `servers:create` with "Just friends": `ServerVisibility 0`, telnet 8081 with an empty
+  password, web dashboard off, `UserDataFolder` = the app's data folder, Navezgane, a SandboxCode.
+  One modlet (KN_WoodStacks) installed into the data folder's `Mods`; the server lists it.
+- **Start**: detached, its own session (sid = pid), in a `kestrels-nest-sevendays-...scope`
+  (systemd-run hands over to the server in ~50 ms; the scope has `Before=` the app's own unit when
+  the app runs in one). Ready (`StartGame done`) in 31-42 s, joinable 1 s later.
+- **Ports**: TCP 26900 and UDP 26900/26902 on 0.0.0.0 (26901 unused by V3.4), telnet only on
+  `127.0.0.1:8081`, nothing on 8080. `getgamepref`/`getsandboxoptions` read back the code we wrote.
+- **Adopt**: a new supervisor finds the running server through its run record and
+  `/proc/<pid>/exe`.
+- **Stop**: telnet saveworld ("World saved") + shutdown, saved, not killed, 2 s; the scope is gone
+  afterwards; snapshot (64 files, 17.8 MB) and restore of the world.
+- **No user manager** (`XDG_RUNTIME_DIR` unset): the fallback starts a plain detached child in
+  the app's own cgroup; start, ready, stop with a save all the same.
+- **Nothing in the home folder**: the server wrote nothing under `~/.local/share` or
+  `~/.config/unity3d` (everything goes to the data folder).
+- **Found and fixed**: Stop pressed while the world still loads. The console is up after 3 s but
+  answers no commands until `StartGame done`; the stop's `saveworld` went unanswered (or the
+  console wasn't up yet in the first 3 s), and the server was closed by force after the 120 s stop
+  timeout. Now the stop waits for the world (up to 100 s), then saves and shuts down: saved, not
+  killed, 38 s from start. Not Linux-only (Windows behaves the same). Unit tests in main.test.ts.
+
+Still for the user's Linux PC (CachyOS), with the game: the client (`7DaysToDie.sh`,
+`~/.local/share/7DaysToDie/Mods` for client mods) and a Proton client's prefix path. Steps: install
+the game in Steam, open Kestrel's Nest, Library should show it (native); install a modlet the
+Mods tab says everyone needs, check it lands in `~/.local/share/7DaysToDie/Mods`; join the local
+server from the game (connect to 127.0.0.1:26900).
 
 ## 12. Core changes (additive, with tests)
 - `installSteamServer(..., { branchArgs })` passes a Steam beta branch through to `app_update`

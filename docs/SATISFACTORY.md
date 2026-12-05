@@ -157,7 +157,8 @@ The server writes its ini files back when it stops, so they're saved only while 
 
 - Windows: always `%LOCALAPPDATA%\FactoryGame\Saved\SaveGames`. The "User Shell Folders" entry
   for Local AppData is a literal path here, and no server option moves it.
-- Linux: `~/.config/Epic/FactoryGame/Saved/SaveGames`, following `$HOME` **[source]**.
+- Linux: `~/.config/Epic/FactoryGame/Saved/SaveGames`, following `$HOME` (not
+  `XDG_CONFIG_HOME`) **[verified Linux]**.
 - Inside: `server/<save name>.sav` (every world's saves side by side), `ServerSettings.<port>.sav`
   (per game port), `blueprints/<session>/`, `TelemetrySettings.sav`.
 - Next to it, `Saved/SaveGames_backup/<save name>-<date>.sav`: the server keeps the old file
@@ -237,11 +238,34 @@ app data); the server listened on 127.0.0.1 only, ports 7777 and 8888. The saves
 `%LOCALAPPDATA%\FactoryGame` (no way around it, section 6); manifests of that folder are in
 C:\KNTest\satisfactory\manifest-*.txt.
 
-## 11. Linux (still to check on a real Linux box)
-- The Linux depot, `FactoryServer-Linux-Shipping` started directly, stdout with `-log`.
-- Saves under `~/.config/Epic/FactoryGame` with `$HOME`.
-- `LinuxServer` mod targets and SML on the Linux server.
-- The client's mods folder under Proton.
+## 11. Linux results (WSL2 Ubuntu 26.04, branch `linux-checks`, 2026-12-05)
+`games/satisfactory/main/__tests__/real.linux.test.ts` (`KN_REAL_SATISFACTORY=<folder>`), the
+app's own modules, a throwaway `$HOME`, everything on 127.0.0.1. Passed in full (56 s), with the
+test inside a user scope.
+- **Install**: the Linux depot is only **2.8 GB** (build 27064768, 92 s); the template's "about
+  16 GB" is the Windows size. Same game version as Windows (Changelist 523335, 1.2.5.2).
+  `FactoryServer.sh` only chmods and runs `Engine/Binaries/Linux/FactoryServer-Linux-Shipping
+  FactoryGame`; the app runs that program directly (mode 755), `-log -unattended
+  -multihome=127.0.0.1`, ports 7777/8888.
+- **Create**: `servers:create` + `servers:update` (bind to 127.0.0.1); the secrets file is 0600.
+- **Start**: detached, own session, in a `kestrels-nest-satisfactory-...scope` (`Before=` the app's
+  unit). The HTTPS API answers in 2.6 s; claimed, named, password set, ready in 20 s.
+- **Certificate**: the pinned SHA-256 equals the fingerprint the server logs; a wrong pin and a
+  passwordless client are refused. TCP 7777, UDP 7777 and TCP 8888 only on 127.0.0.1.
+- **Saves**: under `$HOME/.config/Epic/FactoryGame/Saved/SaveGames/server/` (`<session>_stop.sav`,
+  autosaves) plus `ServerSettings.7777.sav`; nothing under `XDG_CONFIG_HOME`.
+- **Adopt, stop**: adopted by a new supervisor; stop saves through the API and exits in 4 s, not
+  killed; the scope is gone afterwards; stop snapshot taken. The server deletes `Game.ini` on exit
+  (as on Windows).
+- **Mods**: Easy_Recipes 1.4.4 + SML 3.12.1 from ficsit.app with the `LinuxServer` target: SML's
+  `Binaries/Linux/libFactoryServer-SML-Linux-Shipping.so`, no `.dll`. On the next start the log
+  mounts the mod (`Mounting Mod plugin Easy_Recipes`, `Paks/LinuxServer/...utoc`).
+- **No user manager**: plain detached child in the app's cgroup; ready, stop with a save.
+
+Still for the user's Linux PC (CachyOS), with the game: the client through Proton and its mods
+folder (the game folder's `FactoryGame/Mods`, the same as Windows). Steps: install the game in
+Steam (Proton is picked automatically), open Kestrel's Nest: Library shows it "Through Proton";
+install the same mods on the client from the Mods tab; join the local server (127.0.0.1:7777).
 
 ## 12. Code map
 | File | What |

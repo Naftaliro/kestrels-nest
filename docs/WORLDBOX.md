@@ -449,12 +449,36 @@ one from the test runs, and the restored one has the newer time, so it goes up o
    can't join ("Couldn't reach the host"). Click "Let friends through", accept the admin prompt:
    "Windows Firewall lets friends in", and the friend joins with the same code.
 
-## Linux checks still needed
-- Detection of the native build (`worldbox.x86_64`) and data under
-  `~/.config/unity3d/mkarpenko/WorldBox`, and the Proton build with data under
-  `compatdata/1206560/pfx/.../LocalLow/mkarpenko/WorldBox` (Library card shows "(Proton)").
-- Game-running detection (`worldbox.x86_64` is cut to 15 characters by `ps`; Proton shows
-  `worldbox.exe`).
-- Launch through Steam (`steam steam://rungameid/1206560`).
-- The slot worker loading from the packaged AppImage/deb.
-- Studio found under `~/.config/worldbox-studio` and its program under `/opt`.
+## Linux results (WSL2 Ubuntu 26.04, branch `linux-checks`, 2026-12-05)
+Without the game (it isn't owned in WSL): `games/worldbox/main/linux.test.ts` runs the app's own
+detection code on a real Linux file system with a throwaway `HOME` (5 tests, all pass), and the
+packaged app was driven headless over its HTTP API.
+- **Native build**: `worldbox.x86_64` in `~/.local/share/Steam` (reached through the
+  `~/.steam/steam` link) is found, data in `~/.config/unity3d/mkarpenko/WorldBox` (and under
+  `XDG_CONFIG_HOME` when that is set).
+- **Proton build** on a second library: found, `detect()` reports Proton with the prefix and its
+  `LocalLow/mkarpenko/WorldBox`; the core's descriptor detection says Proton too.
+- **Found and fixed**: with both data folders present (someone who switched between the Linux
+  and the Windows build with "Force compatibility tool"), the app took the stale
+  `~/.config/unity3d` folder for the Proton build. Now the build in the game folder decides: only
+  `worldbox.exe` = Proton, prefix first. Unit tests in `detect.test.ts`.
+- **Game running** through the real `ps -A -o comm=`: processes named `worldbox.x86_64`,
+  `worldbox.exe` and `worldbox` count; `worldbox.x86_64-helper` (cut to 15 characters,
+  `worldbox.x86_64`) counts too, which is the point of the 15-character match.
+- **Slot worker**: the built `dist-electron/worldboxSlots.js` reads, snapshots and restores a slot
+  (unit test with `KN_WORLDBOX_SLOTS_WORKER`). The packaged AppImage and the .deb's files
+  (unpacked, not installed), headless with the test hook tree (`KESTRELS_NEST_WORLDBOX_TEST_ROOT`):
+  `saves:view` lists slot 4, `saves:snapshot`, `saves:verify` (no problems) and `saves:restore`
+  (with its safety snapshot first) all succeed through the worker inside the package.
+- **Studio**: data under `~/.config/worldbox-studio` and `~/.config/WorldBox Studio`, the program
+  under `/opt/WorldBox Studio` and `/opt/worldbox-studio` (the deb's folder) are found.
+
+Still for the user's Linux PC (CachyOS), with the game:
+1. Steam's "Play" from the Play tab (`steam://rungameid/1206560` through xdg-open) starts the game.
+2. While it runs, the Saves tab says WorldBox is running (check `ps -A -o comm= | grep -i world`
+   shows `worldbox.x86_64`; under Proton the name may differ, e.g. `worldbox.exe` or `WorldBox.exe`).
+3. The Library card: native build, or "(Proton)" after "Force compatibility tool"; Saves shows
+   the real slots from the right folder in each case.
+4. A snapshot and a restore of a test copy slot with the packaged app (AppImage or the pacman
+   package), then the slot loads in the game.
+5. WorldBox Studio installed from its AppImage or deb: Kestrel's Nest's import finds its data.

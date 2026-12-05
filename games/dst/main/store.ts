@@ -10,10 +10,13 @@ import { nextPorts, type Access } from '../shared/cluster'
 import type { WorldChoice } from '../shared/worldgen'
 import { dataRootOf, defaultInstallDir, serverDir, serverFile, serversDir, settingsFile } from './paths'
 
-export function writeFileAtomic(path: string, text: string) {
+// mode: the file's permissions from the moment it exists (Linux; the token file is 0600, so it is
+// never readable by others, not even for the moment before a chmod)
+export function writeFileAtomic(path: string, text: string, mode?: number) {
   mkdirSync(dirname(path), { recursive: true })
   const tmp = `${path}.${process.pid}.tmp`
-  writeFileSync(tmp, text)
+  rmSync(tmp, { force: true })
+  writeFileSync(tmp, text, mode === undefined ? undefined : { mode })
   renameSync(tmp, path)
 }
 

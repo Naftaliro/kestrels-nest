@@ -21,7 +21,7 @@ import { DST_CLIENT_APP_ID, MODS_SETUP_FILE } from '../shared/constants'
 import { readModInfo, choiceIndex, type ModInfo, type ModOption, type ModSideDst } from '../shared/modinfo'
 import { modKeyOf, readModOverrides, readModsSetup, workshopIdOfKey, writeModOverrides, writeModsSetup, WORKSHOP_ID, type ModOverride } from '../shared/modFiles'
 import { fromPlain, toPlain, type LuaValue } from '../shared/luaData'
-import { COLLECTION_URL, DETAILS_URL, collectionBody, detailsBody, parseCollection, parseDetails, parseWorkshopRefs, type WorkshopItem } from '../shared/workshop'
+import { COLLECTION_URL, DETAILS_URL, collectionBody, detailsBody, parseCollection, parseDetails, parseWorkshopRefs, steamcmdNote, type WorkshopItem } from '../shared/workshop'
 import type { StoredMod, StoredServer } from '../shared/storedServer'
 import { getServer, listServers, saveServer, writeFileAtomic } from './store'
 import { modOverridesPath, storedToken } from './files'
@@ -269,7 +269,7 @@ export async function downloadMods(ctx: CoreContext, s: StoredServer, o: { force
   const exe = await (steamcmdOverride ? steamcmdOverride.exe() : ensureSteamCmd(ctx.steamcmdDir))
   const run = steamcmdOverride ? steamcmdOverride.run : runSteamCmd
   const lines: string[] = []
-  await exclusive(() => run(exe, workshopItemArgs(DST_CLIENT_APP_ID, cache, need), l => { lines.push(l); if (/Downloading item|Success\. Downloaded item|ERROR|Failed/i.test(l)) say(l) }))
+  await exclusive(() => run(exe, workshopItemArgs(DST_CLIENT_APP_ID, cache, need), l => { lines.push(l); const n = steamcmdNote(l); if (n) say(n) }))
   const downloaded: string[] = []
   const failed: string[] = []
   for (const id of need) {
