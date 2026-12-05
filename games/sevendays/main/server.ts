@@ -18,7 +18,7 @@ import { COMMANDS, playerArg, type TelnetPlayer } from '../shared/telnet'
 import { getServer, listServers, saveServer } from './store'
 import { logFileOf } from './paths'
 import { configPathOf, ensureConfig, readConfigValues, telnetPasswordOf } from './serverConfig'
-import { listPlayers, saveWorld, say, shutdown, run, waitForConsole, type TelnetTarget } from './telnet'
+import { listPlayers, saveWorld, say, shutdown, run, waitForConsole, TelnetError, type TelnetTarget } from './telnet'
 import { realProbe } from './fsProbe'
 import { activeSave, takeSnapshot } from './saves'
 import { modProblemsFor } from './mods'
@@ -110,6 +110,9 @@ export function eventsOf(id: string, line: string) {
   return t.feed(line)
 }
 
+/** How long a stop waits for a console that isn't up yet (under the 120 s stop timeout); tests shorten it. */
+export const stopWaits = { consoleMs: 100_000 }
+
 /** Save, then stop: warning in game, saveworld, shutdown. */
 export async function gracefulStop(ctx: CoreContext, s: StoredServer, o: { waitSeconds?: number; message?: string } = {}) {
   const t = telnetFor(ctx, s)
@@ -120,7 +123,14 @@ export async function gracefulStop(ctx: CoreContext, s: StoredServer, o: { waitS
       await say(t, o.message || `The server is stopping in ${wait} seconds. The world is saved first.`).catch(() => undefined)
       await new Promise(r => setTimeout(r, wait * 1000))
     }
-    saved = await saveWorld(t).catch(() => false)
+    saved = await saveWorld(t).catch(async (e: unknown) => {
+      if (!(e instanceof TelnetError) || e.kind !== 'unreachable') return false
+      // the console only comes up with the world: a stop pressed while the world still loads
+      // waits for it, then saves and shuts down as usual (it used to give up at once, and the
+      // server was closed by force two minutes later, long after its console was up)
+      await waitForConsole(t, { timeoutMs: stopWaits.consoleMs })
+      return saveWorld(t).catch(() => false)
+    })
     await shutdown(t)
     return { saved, shutdownAccepted: true }
   } catch (e) {
