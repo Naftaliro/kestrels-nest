@@ -324,22 +324,27 @@ game. Evidence: `C:\KNTest\wb-checks\runs\<run>\` (`Player.log`, `mods-lines.txt
 | 5 | Snapshot and autosave restore load as they were | Pass (copy of the saves). Autosave → slot 3: the slot loads exactly like the autosave (576×576, year 2502, 3,426 units, 50 kingdoms, 73 cities); snapshot → slot 3: map.wbox byte-identical to the original (`b78f9e36…`), loads the same (year 2929, 2,687 units) | R4 |
 | 6 | Repair the marked slot | Pass (copy). Slot 6 flagged (1,198 ModernAge items); unrepaired it doesn't load (`NullReferenceException` in `Subspecies.recalcBaseStats`, the game makes a new world); repaired it loads (1536×1536, year 63, 3,562 units, 16 kingdoms) with no new errors | R4 |
 | 7 | Mod setting and Performance mode used; refused while running | Pass. ApexFactions mercy 15 → 33 (`Loaded v1.2.3 (mercy=33%...)`, live setting 33.0); Performance mode switched (TurboMode true → false, live false); while the game ran a settings save and a mod switch were both refused with the "close WorldBox first" message | R1 |
-| 8 | Steam Cloud after a restore | Not done. The user said yes, but this PC's tool permissions refused the write to real slot 13 on 2026-12-04, so it is left for the user to run by hand (steps below) or to allow | below |
+| 8 | Steam Cloud after a restore | Pass (real slot 13, "QA Stitched", with the user's OK, 2026-12-04). The restored slot stayed after a game start, Steam uploaded it, and the original went back to the cloud afterwards | C8B-1, C8B-2 |
 
-Check 8, by hand. Steam Cloud syncs `saves/**`, `worldboxData`,
-`worldboxProgress` and `stats.json` (not autosaves or `mods_config`); the baseline matched (76 of
-76 files, local sha1 against `remotecache.vdf`, `C:\KNTest\wb-checks\scripts\cloudcheck.py`).
-1. Close WorldBox and WorldBox Studio. Back up the data folder (or use the copy above) and note
-   the sha256 of `saves\save13\map.wbox`, and check that `cloudcheck.py` matches.
-2. In Kestrel's Nest, Overview: "Bring them over" (WorldBox Studio's snapshot of slot 13, "QA
-   Stitched", taken before thinning wild monsters). Saves tab: restore that snapshot into slot 13.
-   Note the new sha256 of `saves\save13\map.wbox`.
-3. Start WorldBox through Steam, wait for the main menu, close it.
-4. Pass when `saves\save13\map.wbox` still has the sha256 from step 2 (Steam didn't bring the old
-   cloud copy back), and `remotecache.vdf`'s entry for `saves/save13/map.wbox` now has its sha1
-   (the restore went up to the cloud). Load slot 13 in the game: it is the restored world.
-5. Put the original slot 13 back from the backup, start and close WorldBox once more so the
-   cloud gets it, and check that `cloudcheck.py` matches the backup again.
+Check 8, run on 2026-12-04 with the user's OK. Before: a full checked backup
+(`C:\KNTest\worldbox-backup-20261204\state-c8b`), 76 of 76 cloud-synced files matching Steam's
+record (`remotecache.vdf`, `C:\KNTest\wb-checks\scripts\cloudcheck.py`), slot 13's `map.wbox`
+sha256 `0fad04ae...`.
+1. The built app (test profile) brought WorldBox Studio's snapshot of slot 13 over ("before
+   thinning wild monsters", 16 MB) and restored it into slot 13; verify found no problems, and the
+   app kept its own snapshot of what was there. `map.wbox` sha256 became `c4413e3b...`.
+2. WorldBox started through Steam and closed (run C8B-1, clean exit). Slot 13 still had
+   `c4413e3b...`: Steam did not bring the old cloud copy back. Steam's record for all five slot 13
+   files now equals the local files: the restore went up to the cloud. All 76 files matched.
+3. Loaded from a copy of the restored slot (run C8B-2): year 1809, 234,600 units (the world before
+   its wild monsters were thinned), no errors.
+4. The original slot 13 was put back from the backup; the same start (C8B-2) uploaded it: Steam's
+   record matched the original again (76 of 76). A last restore put back the files the game runs
+   change (logs, analytics, NML's compiled mods, chronicles); every manifest matches the backup.
+
+Manual version, for a re-check: back up; restore a snapshot into a slot from the Saves tab; start
+and close WorldBox through Steam; the slot still has the restored file and `cloudcheck.py` shows
+its hash in Steam's record; put the original back, start and close once more, check again.
 
 The old updater was removed on this PC through the app the same day (record and copy in the
 test profile's `legacy-backup`, a second copy in `C:\KNTest\worldbox-backup-20261204\legacy`);
@@ -370,8 +375,6 @@ Not for this repo: in the game, SuiteHub's hub says updates come from "WorldBox 
 also when Kestrel's Nest is in charge (`AutoUpdateSystem.StatusLabel`, suite side).
 
 ## Still needs a check in the game (with the user's OK)
-8. Steam Cloud: after a restore, the slot isn't replaced by the cloud copy on the next
-   start. Steps above ("Check 8, by hand"); the automated run was refused by this PC's tool permissions.
 9. Co-op, host: CoopHost on, start WorldBox, load a test world. The Play tab says "Connected to
    WorldBox (CoopHost 1.2.x)" within a few seconds and the world shows in the map; Start hosting
    gives a code; the CoopHost window in the game shows hosting on.
