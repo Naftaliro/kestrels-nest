@@ -120,8 +120,9 @@ Ideas that build on what exists, none started:
   announced. Text contrast, measured on the
   same screens: everything is 4.5:1 or more except the muted text (Mocha overlay2) on a card
   (surface0), 4.45:1, kept because the next lighter Mocha colour is the subtext one; and the
-  placeholder art's big initials, decoration hidden from screen readers. Not yet: a run with a
-  real screen reader, and the PZ screens that need a server to show (labelled, not run).
+  placeholder art's big initials, decoration hidden from screen readers. PZ's screens were
+  checked the same way with servers brought over from the test fixture's fake Knox install.
+  Not yet: a run with a real screen reader.
 - macOS, if a game list worth it appears.
 
 ## The first ten features (approved 2026-12-03)
