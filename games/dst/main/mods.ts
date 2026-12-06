@@ -26,6 +26,7 @@ import type { StoredMod, StoredServer } from '../shared/storedServer'
 import { getServer, listServers, saveServer, writeFileAtomic } from './store'
 import { modOverridesPath, storedToken } from './files'
 import { workshopCacheDir } from './paths'
+import { errorText } from '../../../shared/errorText'
 
 const MARKER = '.kestrels-nest.json'
 const STEAM_API = /^api\.steampowered\.com$/
@@ -276,7 +277,7 @@ export async function downloadMods(ctx: CoreContext, s: StoredServer, o: { force
     const item = join(cache, 'steamapps', 'workshop', 'content', String(DST_CLIENT_APP_ID), id)
     const ok = lines.some(l => l.includes(`Downloaded item ${id}`)) && existsSync(item)
     if (!ok) { failed.push(id); continue }
-    try { installFrom(item, modDir(s, id), latest.get(id)); downloaded.push(id) } catch (e) { failed.push(id); say(`Mod ${id}: ${e instanceof Error ? e.message : e}`) }
+    try { installFrom(item, modDir(s, id), latest.get(id)); downloaded.push(id) } catch (e) { failed.push(id); say(`Mod ${id}: ${errorText(e)}`) }
   }
   // names and sides from the mods' own files
   const fresh = getServer(ctx, s.id)

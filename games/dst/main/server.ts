@@ -28,6 +28,7 @@ import { takeSnapshot } from './saves'
 import { flushLog, logLine, startLog } from './log'
 import { realProbe } from './fsProbe'
 import { serverLibsProblem, type LibDeps } from './linuxLibs'
+import { errorText } from '../../../shared/errorText'
 
 export interface DstProfile extends ServerProfileBase { caves: boolean }
 
@@ -145,7 +146,7 @@ export function dstServer(isRunning: (id: string) => boolean, ctxOf: () => CoreC
         const r = await downloadMods(ctx, s, { onLine: note })
         if (!r.success && r.message) note(r.message)
       } catch (e) {
-        note(`The mods couldn't be checked: ${e instanceof Error ? e.message : e}`)
+        note(`The mods couldn't be checked: ${errorText(e)}`)
       }
       writeSetupFile(ctx, s.installDir)
       writeTokenFile(ctx, s)
