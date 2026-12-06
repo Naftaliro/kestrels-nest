@@ -48,6 +48,34 @@ export interface HttpResult {
 
 export class HttpError extends Error {}
 
+// The body, collected with as few copies as a big download allows: straight into one buffer
+// when the site says how big it is (a 1 GB mod takes 1 GB of memory, not the 3 GB that pieces,
+// joining them and copying the result took), else the pieces joined once. Whatever comes back
+// owns its memory exactly: Node keeps small buffers in a shared block, and a view of that would
+// carry other data along wherever the bytes go (over IPC into the window, say)
+const OWN_BUFFER_MIN = 64 * 1024
+
+export class BodyCollector {
+  private chunks: Buffer[] = []
+  private whole: Buffer | null
+  private got = 0
+  constructor(expected: number | null) {
+    this.whole = expected && expected >= OWN_BUFFER_MIN ? Buffer.allocUnsafeSlow(expected) : null
+  }
+  add(c: Buffer) {
+    if (this.whole && this.got + c.length <= this.whole.length) { c.copy(this.whole, this.got); this.got += c.length; return }
+    // more than the site said: on as pieces
+    if (this.whole) { this.chunks.push(this.whole.subarray(0, this.got)); this.whole = null }
+    this.chunks.push(c)
+    this.got += c.length
+  }
+  result(): Uint8Array {
+    const b = this.whole ? this.whole.subarray(0, this.got) : Buffer.concat(this.chunks, this.got)
+    if (b.byteLength >= OWN_BUFFER_MIN && b.byteOffset === 0 && b.buffer.byteLength === b.byteLength) return new Uint8Array(b.buffer, 0, b.byteLength)
+    return new Uint8Array(b)
+  }
+}
+
 export function httpRequest(url: string, req: HttpRequest = {}, redirects = 0): Promise<HttpResult> {
   return new Promise((resolve, reject) => {
     let u: URL
@@ -73,7 +101,7 @@ export function httpRequest(url: string, req: HttpRequest = {}, redirects = 0): 
       }
       const total = Number(res.headers['content-length']) || null
       if (total && total > max) { res.destroy(); reject(new HttpError('The answer is bigger than allowed.')); return }
-      const chunks: Buffer[] = []
+      const collected = new BodyCollector(total)
       let got = 0
       const watch = req.stall === false ? null : stallWatch(() => {
         res.destroy()
@@ -84,14 +112,14 @@ export function httpRequest(url: string, req: HttpRequest = {}, redirects = 0): 
         got += c.length
         watch?.add(c.length)
         if (got > max) { res.destroy(); reject(new HttpError('The answer is bigger than allowed.')); return }
-        chunks.push(c)
+        collected.add(c)
         req.onProgress?.(got, total)
       })
       res.on('end', () => {
         watch?.stop()
         const headers: Record<string, string> = {}
         for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) headers[k.toLowerCase()] = Array.isArray(v) ? v.join(', ') : String(v)
-        resolve({ status, headers, body: new Uint8Array(Buffer.concat(chunks)), url })
+        resolve({ status, headers, body: collected.result(), url })
       })
       res.on('error', reject)
     })

@@ -375,9 +375,11 @@ L8  fixed cf6701e  SteamCMD bootstrap through core/main/net/http.ts: status 200,
                    64 MB limit, idle and overall time limits.
 L9  partly 2026-12-06 The trickle: httpRequest fails a body that gets less than 60 KB in any
                    minute (STALL, stallWatch; 1 KB/s, so a slow line still finishes however long
-                   it takes, which a fixed deadline wouldn't allow). Still open: big downloads are
-                   held in memory before they're written (up to the caller's maxBytes, 1 GB for
-                   Thunderstore); streaming them to a file touches every download path.
+                   it takes, which a fixed deadline wouldn't allow). Memory: the body goes
+                   straight into one buffer when the size is known (BodyCollector), so a 1 GB
+                   package peaks at 1 GB, not 3 (pieces + joined + copied). Still in memory by
+                   design: the mod code reads zips from memory, so writing to a file first
+                   wouldn't lower the peak.
 L10 fixed 028f09e  Palworld: a non-number in a number field, an odd enum value or an unquoted
                    value with commas/brackets is refused instead of written raw.
 L11 fixed 94b141a  No Knox strings, temp folders or user agent left in the updater.

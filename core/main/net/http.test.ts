@@ -54,3 +54,29 @@ describe('a download that only trickles', () => {
     expect(stalled).not.toHaveBeenCalled()
   })
 })
+
+describe('collecting a body', () => {
+  const bytes = (n: number, seed = 1) => Buffer.from(Array.from({ length: n }, (_, i) => (i * 31 + seed) & 255))
+  const owns = (u: Uint8Array) => u.byteOffset === 0 && u.buffer.byteLength === u.byteLength
+  const pieces = (b: Buffer, size: number) => Array.from({ length: Math.ceil(b.length / size) }, (_, i) => b.subarray(i * size, (i + 1) * size))
+
+  it('gives back exactly what arrived, in memory of its own, whatever the site said about its size', async () => {
+    const { BodyCollector } = await import('./http')
+    const big = bytes(300_000)
+    for (const [said, data] of [
+      [300_000, big],              // told the size, got it
+      [null, big],                 // no size given
+      [200_000, big],              // got more than it said
+      [400_000, big],              // got less than it said
+      [100, bytes(100)],           // small
+      [null, bytes(10)],
+      [null, Buffer.alloc(0)],
+    ] as Array<[number | null, Buffer]>) {
+      const c = new BodyCollector(said)
+      for (const p of pieces(data, 16_384)) c.add(p)
+      const r = c.result()
+      expect(Buffer.from(r).equals(data)).toBe(true)
+      expect(owns(r)).toBe(true)
+    }
+  })
+})
