@@ -11,7 +11,7 @@ import { AUTOTRASH_TMOD, bytesOf } from '../../shared/fixtures/bytes'
 
 vi.mock('electron', () => ({ app: { getPath: () => tmpdir() }, shell: {} }))
 const { readConfig, writeConfigValues, writeConfigRaw, undoLastConfigSave, listConfigFiles, configHistory } = await import('../../../../core/main/configs')
-const { terrariaConfigs } = await import('../configs')
+const { terrariaConfigs, clientOffers, copyFromClient } = await import('../configs')
 const { createServer } = await import('../store')
 const { layoutOf } = await import('../../shared/storedServer')
 const { terrariaGame } = await import('../../module')
@@ -115,3 +115,49 @@ describe('Terraria mod settings (main side)', () => {
     await expect(readConfig(deps, 'tml-Nope_Nope', s.id)).rejects.toThrow(/no config file/)
   })
 })
+
+describe('copy mod settings from my game', () => {
+  function client(base: string) {
+    const dir = join(base, 'my-game-ModConfigs')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'AutoTrash_AutoTrashServerConfig.json'), JSON.stringify({ MaxItems: 99 }, null, 2))
+    writeFileSync(join(dir, BOSS), readFileSync(join(FIX, BOSS), 'utf-8').replace('1.5', '2.5'))
+    writeFileSync(join(dir, 'AutoTrash_AutoTrashClientConfig.json'), '{}')
+    writeFileSync(join(dir, 'AutoTrash_Broken.json'), '{ nope')
+    writeFileSync(join(dir, 'notes.txt'), 'hi')
+    return dir
+  }
+
+  it('offers what the game has, the useful ones ticked', () => {
+    const { ctx, s } = setup()
+    const offers = clientOffers(ctx, s, client(s.installDir))
+    expect(offers.map(o => o.fileName)).toEqual(['AutoTrash_AutoTrashServerConfig.json', 'AutoTrash_AutoTrashClientConfig.json', BOSS])
+    expect(offers[0]).toMatchObject({ status: 'different', onServer: true, clientSide: false, suggested: true })
+    expect(offers[1]).toMatchObject({ status: 'new', clientSide: true, suggested: false })
+    // Boss Tweaks isn't on this test server
+    expect(offers[2]).toMatchObject({ status: 'different', onServer: false, suggested: false })
+  })
+
+  it('copies only offered files, keeps the one it replaces in the history', async () => {
+    const { ctx, s, l, deps } = setup()
+    const dir = client(s.installDir)
+    const before = readFileSync(join(l.modConfigsDir, 'AutoTrash_AutoTrashServerConfig.json'), 'utf-8')
+    const r = copyFromClient(ctx, s, dir, ['AutoTrash_AutoTrashServerConfig.json', '../outside.json', 'notes.txt', 'AutoTrash_Broken.json', 42])
+    expect(r).toEqual({ copied: 1 })
+    expect(readFileSync(join(l.modConfigsDir, 'AutoTrash_AutoTrashServerConfig.json'), 'utf-8')).toContain('99')
+    expect(readdirSync(l.modConfigsDir)).not.toContain('AutoTrash_Broken.json')
+    const hist = await configHistory(deps, 'tml-AutoTrash_AutoTrashServerConfig', s.id)
+    expect(hist.length).toBe(1)
+    const histDir = join(ctx.dataDir, 'config-history', 'tml-AutoTrash_AutoTrashServerConfig', s.id)
+    expect(readFileSync(join(histDir, readdirSync(histDir)[0]), 'utf-8')).toBe(before)
+    // nothing left to copy for that file now
+    expect(clientOffers(ctx, s, dir).find(o => o.fileName === 'AutoTrash_AutoTrashServerConfig.json')?.status).toBe('same')
+  })
+
+  it('vanilla servers get nothing', () => {
+    const { ctx, s } = setup('vanilla')
+    expect(clientOffers(ctx, s, client(s.installDir))).toEqual([])
+    expect(() => copyFromClient(ctx, s, join(s.installDir, 'x'), [])).toThrow(/modded/)
+  })
+})
+

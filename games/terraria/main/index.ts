@@ -22,7 +22,8 @@ import { listServers, getServer, createServer, updateServer, deleteServer, loadS
 import { defaultInstallDir, downloadsDir, serversDir, serversInstallRoot, logFileOf } from './paths'
 import { terrariaServer, liveInfo, launchFor, checksFor, trackerOf, waitForSave, platformOf, prepare } from './server'
 import { terrariaSaves, setServerHooks, planNewWorld, snapshotList, takeSnapshot, restore, removeSnapshot, serverWorlds, worldSources, worldsIn, importWorld, useWorld, NOTHING_YET } from './saves'
-import { terrariaConfigs } from './configs'
+import { terrariaConfigs, clientOffers, copyFromClient } from './configs'
+import { clientFolders } from '../shared/clientPaths'
 import { tailLog } from './log'
 import { terrariaFirewallEntries } from './firewall'
 import { cleanLeftovers, freeBytes, installState, installTml, installVanilla, realInstallDeps } from './install'
@@ -63,7 +64,14 @@ async function saveNow(id: string): Promise<boolean> {
 }
 setServerHooks(isRunning, saveNow)
 
-const paths = () => ({ home: app.getPath('home'), documents: app.getPath('documents') })
+// Electron throws when Windows can't say where Documents is (a broken folder redirect): the
+// usual place under the home folder then
+const paths = () => {
+  const home = app.getPath('home')
+  let documents: string
+  try { documents = app.getPath('documents') } catch { documents = join(home, 'Documents') }
+  return { home, documents }
+}
 
 function checkedInstallDir(ctx: CoreContext, dir: string, id?: string): string {
   const known = [...(id ? [defaultInstallDir(ctx, id)] : []), ...listServers(ctx).map(s => s.installDir)]
@@ -310,6 +318,13 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     const r = setClientEnabled(ctx(), client.enabledFile, names)
     return { count: names.length, ...(r.backup ? { backup: r.backup } : {}) }
   }))
+  // mod settings from the player's own game (Configs > Mod settings)
+  const clientModConfigs = () => clientFolders(ctx().os, paths().home, { documents: paths().documents, ...(process.env.XDG_DATA_HOME ? { xdgDataHome: process.env.XDG_DATA_HOME } : {}) }).tmlModConfigs
+  ipc.handle('modconfigs:fromClient', wrap(async (id: unknown) => {
+    const dir = clientModConfigs()
+    return { folder: dir, found: existsSync(dir), offers: clientOffers(ctx(), getServer(ctx(), id), dir) }
+  }))
+  ipc.handle('modconfigs:copyFromClient', wrap(async (id: unknown, names: unknown) => copyFromClient(ctx(), getServer(ctx(), id), clientModConfigs(), names)))
   ipc.handle('mods:clientRestore', wrap(async (backup: unknown) => {
     const client = await clientModState(ctx(), paths().home, paths().documents)
     const b = typeof backup === 'string' && backup ? backup : listClientBackups(ctx())[0]

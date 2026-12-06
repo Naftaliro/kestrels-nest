@@ -501,6 +501,8 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `game:sevendays:servers:start` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
 | `game:sevendays:servers:stop` | allow | no | runs/stops servers the app set up (programs and folders come from the app, not the browser) |
 | `game:sevendays:servers:update` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
+| `game:terraria:modconfigs:copyFromClient` | allow | no | copies mod settings files from the host's own tModLoader into a server, the replaced ones kept in config history |
+| `game:terraria:modconfigs:fromClient` | allow | yes | reads app or game state, no side effects outside the app |
 | `game:terraria:mods:add` | allow | no | Workshop ids (digits only) downloaded with SteamCMD |
 | `game:terraria:mods:client` | allow | yes | reads app or game state, no side effects outside the app |
 | `game:terraria:mods:clientRestore` | allow | no | puts the host's tModLoader client mods back from the app's backup |

@@ -265,6 +265,23 @@ branches, `UI/Interface.cs`, `Config/EntityDefinition.cs` and ExampleMod's
   `check` rejects). The message says tModLoader will delete it at the next start.
 - **When changes count.** The top line says changes count from the next start, and says so
   plainly when the server is running.
+- **Copy from my game.** The button under the list (and in the "no files" message) opens a
+  picker of the files in the player's own tModLoader ModConfigs folder
+  (`clientFolders(...).tmlModConfigs`: `Documents/My Games/Terraria/tModLoader/ModConfigs` on
+  Windows, `~/.local/share/Terraria/tModLoader/ModConfigs` on Linux). Setting a mod up in the
+  game's Mod Configuration menu and copying it is the easiest way to set a server-side config.
+  - Each file says whether it's new to the server, different, or already the same (same ones
+    can't be picked). Server-side configs of mods the server has, that aren't the same already,
+    are ticked when it opens; client-side ones and mods the server doesn't have are shown but
+    not ticked, with the reason.
+  - Files that aren't mod config names or don't parse aren't offered. The copy only takes names
+    from that list (`copyFromClient` in `main/configs.ts`), so nothing outside the folder.
+  - A file the server already has is kept in the config history first, so "Undo last save" on
+    that file puts it back. Each write is atomic (temp file and rename).
+  - The player's folder is only read. When Windows can't say where Documents is (a broken
+    folder redirect makes Electron throw), `<home>/Documents` is used.
+  - Remote: `modconfigs:fromClient` is a read and `modconfigs:copyFromClient` an action
+    (`core/main/remote/channels.ts`).
 
 ## 5. Real-test evidence (Windows 11, 2026-12-03)
 

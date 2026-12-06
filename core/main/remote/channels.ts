@@ -378,6 +378,8 @@ const TERRARIA: Record<string, ChannelRule> = {
   'mods:client': READ,
   'mods:matchClient': act('matches the host\'s own tModLoader client to a server, with a backup'),
   'mods:clientRestore': act('puts the host\'s tModLoader client mods back from the app\'s backup'),
+  'modconfigs:fromClient': READ,
+  'modconfigs:copyFromClient': act("copies mod settings files from the host's own tModLoader into a server, the replaced ones kept in config history"),
   'play:info': READ,
   'play:launch': LAUNCH,
   'play:copyFriendPassword': FRIEND_PASSWORD,

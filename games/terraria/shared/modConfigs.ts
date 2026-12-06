@@ -116,3 +116,52 @@ export function describeModConfig(e: ModConfigEntry, mods: ModOnServer[]): Confi
 export function malformedReason(problem: string): string {
   return `This file isn't valid JSON (${problem}), so it's shown read only and never written. tModLoader can't read it either: at the next start it deletes the file and the mod goes back to its defaults.`
 }
+
+// ── Copy from my game ────────────────────────────────────────────────────────
+// The player's own tModLoader keeps every mod's settings in its ModConfigs folder (the files
+// appear there once they change a setting in the game's Mod Configuration menu). Copying one to
+// a server is the easy way to set a server-side config: set it up in the game, then copy.
+
+export type OfferStatus = 'new' | 'different' | 'same'
+
+export interface ClientConfigOffer {
+  fileName: string
+  id: string
+  label: string
+  status: OfferStatus
+  // the name says client-side: copying it to a server does nothing
+  clientSide: boolean
+  // the mod is on the server (on or off)
+  onServer: boolean
+  // ticked when the dialog opens: a server-side config of a mod the server has, not already there
+  suggested: boolean
+}
+
+// What the player's game has to offer this server. Files that aren't mod configs or don't
+// parse are left out (the game would delete a broken one anyway)
+export function clientConfigOffers(client: ModConfigEntry[], server: ModConfigEntry[], mods: ModOnServer[]): ClientConfigOffer[] {
+  const have = new Map(server.map(e => [e.fileName.toLowerCase(), e.text]))
+  const out: ClientConfigOffer[] = []
+  for (const e of client) {
+    if (e.text === null || modConfigFileId(e.fileName) !== e.id) continue
+    try { JSON.parse(e.text) } catch { continue }
+    const d = describeModConfig(e, mods)
+    const base = e.fileName.replace(/\.json$/i, '')
+    const { mod, config } = splitModConfigName(base, mods.map(m => m.name))
+    const onServer = mods.some(m => m.name === mod)
+    const clientSide = looksClientSide(config)
+    const was = have.get(e.fileName.toLowerCase())
+    const status: OfferStatus = was === undefined ? 'new' : sameJsonText(was, e.text) ? 'same' : 'different'
+    out.push({ fileName: e.fileName, id: e.id, label: d.label, status, clientSide, onServer, suggested: onServer && !clientSide && status !== 'same' })
+  }
+  // the useful ones first: server-side configs of mods the server has
+  const rank = (o: ClientConfigOffer) => (o.onServer ? 0 : 2) + (o.clientSide ? 1 : 0)
+  return out.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label))
+}
+
+// the same settings, whatever the line endings or a trailing newline
+function sameJsonText(a: string | null, b: string): boolean {
+  if (a === null) return false
+  const norm = (s: string) => s.replace(/\r\n/g, '\n').replace(/\s+$/, '')
+  return norm(a) === norm(b)
+}

@@ -169,6 +169,13 @@ function keepHistory(deps: ConfigDeps, file: ConfigFileDescriptor, scope: string
   }
 }
 
+// A game that replaces a config file itself (not through the form, like copying a mod's settings
+// from the player's own game) keeps the old text the same way, so "Undo last save" puts it back.
+// For files without app-managed secrets
+export function keepConfigVersion(ctx: CoreContext, fileId: string, scope: string | null, text: string) {
+  keepHistory({ ctx } as ConfigDeps, { id: fileId } as ConfigFileDescriptor, scope, text, null)
+}
+
 // write next to it, then swap in: a crash mid-write never leaves half a config file
 function writeAtomic(path: string, text: string) {
   mkdirSync(dirname(path), { recursive: true })

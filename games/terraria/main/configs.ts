@@ -4,13 +4,14 @@
 // are the Server tab's (the app passes them on the command line and keeps them out of the
 // file). Changes count from the next start.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import type { ConfigProvider, CoreContext } from '../../../shared/games/types'
 import { layoutOf, type StoredServer } from '../shared/storedServer'
 import { SERVERCONFIG_CODEC } from '../shared/configSchema'
 import { jsonProblem, jsonTreeCodec } from '../../../shared/config/formats/jsonTree'
-import { describeModConfig, malformedReason, modConfigFileId, MOD_CONFIG_PREFIX, TML_JSON_OPTIONS, type ModConfigEntry, type ModOnServer } from '../shared/modConfigs'
+import { clientConfigOffers, describeModConfig, malformedReason, modConfigFileId, MOD_CONFIG_PREFIX, TML_JSON_OPTIONS, type ClientConfigOffer, type ModConfigEntry, type ModOnServer } from '../shared/modConfigs'
+import { keepConfigVersion } from '../../../core/main/configs'
 import { getServer, listServers } from './store'
 import { platformOf, prepare } from './server'
 import { serverModState } from './mods'
@@ -29,7 +30,11 @@ function serverOf(ctx: CoreContext, scopeId: string | null): StoredServer | null
 // The mod settings files of a tModLoader server, sorted by name; none on a vanilla server
 export function modConfigEntries(ctx: CoreContext, s: StoredServer): Array<ModConfigEntry & { path: string }> {
   if (s.variant !== 'tmodloader') return []
-  const dir = layoutOf(platformOf(ctx), s).modConfigsDir
+  return configEntriesIn(layoutOf(platformOf(ctx), s).modConfigsDir)
+}
+
+// Every mod settings file in a ModConfigs folder (a server's, or the player's own game's)
+export function configEntriesIn(dir: string): Array<ModConfigEntry & { path: string }> {
   if (!existsSync(dir)) return []
   let names: string[]
   try { names = readdirSync(dir) } catch { return [] }
@@ -95,4 +100,38 @@ export const terrariaConfigs: ConfigProvider = {
     if (typeof values.motd === 'string' && values.motd.length > 200) out.motd = 'Keep it under 200 characters.'
     return out
   },
+}
+
+// ── Copy from my game ────────────────────────────────────────────────────────
+
+// What the player's own game (its tModLoader/ModConfigs folder) has for this server
+export function clientOffers(ctx: CoreContext, s: StoredServer, clientDir: string): ClientConfigOffer[] {
+  if (s.variant !== 'tmodloader') return []
+  return clientConfigOffers(configEntriesIn(clientDir), modConfigEntries(ctx, s), modsOn(ctx, s))
+}
+
+// Copies the picked files into the server's ModConfigs. Only names the offer list has (so
+// nothing from outside that folder, and only files that parse); one the server already has
+// is kept in the config history first, so "Undo last save" puts it back
+export function copyFromClient(ctx: CoreContext, s: StoredServer, clientDir: string, names: unknown): { copied: number } {
+  if (s.variant !== 'tmodloader') throw new Error('Mod settings are for modded (tModLoader) servers.')
+  const wanted = new Set(Array.isArray(names) ? names.filter((n): n is string => typeof n === 'string') : [])
+  const offers = clientOffers(ctx, s, clientDir).filter(o => wanted.has(o.fileName) && o.status !== 'same')
+  const client = new Map(configEntriesIn(clientDir).map(e => [e.fileName, e]))
+  const dir = layoutOf(platformOf(ctx), s).modConfigsDir
+  mkdirSync(dir, { recursive: true })
+  let copied = 0
+  for (const o of offers) {
+    const text = client.get(o.fileName)?.text
+    if (text == null) continue
+    const dest = join(dir, o.fileName)
+    if (existsSync(dest)) {
+      try { keepConfigVersion(ctx, o.id, s.id, readFileSync(dest, 'utf-8')) } catch { /* nothing to keep */ }
+    }
+    const tmp = `${dest}.${process.pid}.tmp`
+    writeFileSync(tmp, text, 'utf-8')
+    renameSync(tmp, dest)
+    copied++
+  }
+  return { copied }
 }

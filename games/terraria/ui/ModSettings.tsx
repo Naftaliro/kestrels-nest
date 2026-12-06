@@ -9,6 +9,7 @@ import { ConfigEditor } from '../../../core/ui/configs/ConfigsPanel'
 import { call, hub } from './api'
 import type { ServerView } from './types'
 import { groupModConfigs, MOD_CONFIG_PREFIX } from './logic'
+import { CopyFromGameButton } from './CopyFromGame'
 
 export default function ModSettings({ server, openMods }: { server: ServerView; openMods: () => void }) {
   const [files, setFiles] = useState<ConfigFileDescriptor[] | null>(null)
@@ -49,7 +50,10 @@ export default function ModSettings({ server, openMods }: { server: ServerView; 
           </>}
           action={{ label: 'Open Mods', onClick: openMods, icon: <Package size={16} /> }}
           secondary={{ label: 'Mod settings folder', onClick: () => { void call('servers:openFolder', server.id, 'modconfigs') }, icon: <FolderOpen size={16} />, variant: 'secondary' }} />
-        <Button size="sm" variant="ghost" className="mt-3" icon={<RefreshCw size={14} />} onClick={() => setTick(t => t + 1)}>Look again</Button>
+        <div className="mt-3 flex items-center justify-center gap-2">
+          <CopyFromGameButton serverId={server.id} onCopied={() => setTick(t => t + 1)} variant="secondary" />
+          <Button size="sm" variant="ghost" icon={<RefreshCw size={14} />} onClick={() => setTick(t => t + 1)}>Look again</Button>
+        </div>
       </div>
     )
   }
@@ -73,6 +77,7 @@ export default function ModSettings({ server, openMods }: { server: ServerView; 
           </div>
         ))}
         <div className="px-4 pt-1 flex flex-col items-start gap-1">
+          <CopyFromGameButton serverId={server.id} onCopied={() => setTick(t => t + 1)} />
           <Button size="sm" variant="ghost" icon={<RefreshCw size={14} />} onClick={() => setTick(t => t + 1)}>Look again</Button>
           <Button size="sm" variant="ghost" icon={<FolderOpen size={14} />} onClick={() => { void call('servers:openFolder', server.id, 'modconfigs') }}>Mod settings folder</Button>
         </div>
