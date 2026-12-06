@@ -188,6 +188,7 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
             <p className="text-sm text-hub-muted">
               {query.trim() ? 'No settings match.'
                 : !file.schema?.fields.length ? 'There are no settings in this file yet.'
+                : advanced ? 'None of the settings in this file can be shown here: the raw file has them.'
                 : 'Every setting in this file is an advanced one: turn on Advanced to see them.'}
             </p>
           )}
