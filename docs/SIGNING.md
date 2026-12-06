@@ -36,6 +36,26 @@ Status: **not set up yet** (the Azure part is the user's to do; the repo side is
 - Test the workflow without Azure: Actions > release > Run workflow, tick "Build without
   signing". It builds and tests both platforms and makes no release.
 
+## The quick way: `scripts/azure-signing.ps1`
+
+Does everything below from PowerShell except the identity check, which Microsoft only allows in
+the portal. Needs the Azure CLI 2.75+ (`winget install -e --id Microsoft.AzureCLI`) and `gh`.
+
+1. `.\scripts\azure-signing.ps1 -Step start`: signs you in to Azure, makes the resource group
+   and the signing account (it asks before creating it, because billing starts then), gives you
+   the Identity Verifier role, and prints the portal link and what to click.
+2. In the portal, do the identity check (step 5 below). Microsoft says it takes 1 to 30
+   business days.
+3. Once it says Completed: `.\scripts\azure-signing.ps1 -Step finish -Repos <owner>/<repo>,...`
+   (it asks for the validation Id). It makes the certificate profile, checks its name is
+   `BRAND.releaseSigner`, makes GitHub's login (app registration) with the Signer role, and puts
+   the three secrets straight into each repo. The client secret is never shown or saved.
+4. Check it with WorldBox Studio's manual run (step 10 below; the script prints the commands).
+
+Both steps can be run again safely. Run `finish` again before the secret expires (2 years): it
+makes a new one and updates the repos. If `knoxlauncher` is taken, `start` says so: run both
+steps with `-Account <name> -CertProfile <name>` and `finish` sets the repo variables.
+
 ## The Azure part, step by step (about an hour of clicking, then waiting for validation)
 
 Names below match what WorldBox Studio's workflow already expects (`knoxlauncher`, East US),
@@ -43,9 +63,12 @@ which was copied from Knox Launcher's. If you pick other names, update those wor
 Kestrel's Nest only needs the variables above.
 
 1. **Azure account and subscription.** Sign in at portal.azure.com with the Microsoft account
-   you want to own this. A pay-as-you-go subscription is needed (a card on file). Artifact
-   Signing's Basic plan is a small monthly fee (about US$10 when last checked; the portal shows
-   the current price) and covers far more signatures than these apps need.
+   you want to own this. A pay-as-you-go subscription is needed (a card on file), with an
+   **Individual** billing account whose legal name and address match your ID: Microsoft takes
+   the certificate's name from it. Artifact Signing's Basic plan is a small monthly fee (about
+   US$10 when last checked; the portal shows the current price), billed from the day the
+   signing account is made, for whole months, and covers 5,000 signatures a month, far more than
+   these apps need.
 2. **Resource group.** Create one, e.g. `code-signing`, region **East US**.
 3. **Artifact Signing account.** Create resource > search "Artifact Signing" (it may still say
    "Trusted Signing") > Create. Name `knoxlauncher`, region East US, plan Basic. If the name is
@@ -56,9 +79,9 @@ Kestrel's Nest only needs the variables above.
 5. **Identity validation.** On the signing account: Identity validations > New identity >
    **Public** trust, **Individual** (you, as a developer, not a company). Fill in your legal name
    and address exactly as on your ID; Microsoft checks it (usually by an ID-and-selfie flow on
-   your phone) and the validation can take from minutes to a few business days. Individual
-   validation has only been offered in some countries (the US and Canada when last checked);
-   the portal says if it's available to you.
+   your phone: a trusted ID verifier checks your ID and a selfie, and Microsoft Authenticator
+   stores the Verified ID). Microsoft says validation takes 1 to 30 business days. Individual
+   developers have to be in the US or Canada (checked 2026-12-06).
 6. **Certificate profile.** Once the validation shows Completed: Certificate profiles > Create >
    **Public Trust**, name `knoxlauncher`, pick the validation from step 5.
    - The name on the certificate comes from the validation. It must be exactly
