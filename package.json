@@ -149,6 +149,7 @@
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
+      "!dist-electron/**/*.map",
       "build/icon.png"
     ],
     "extraResources": [
