@@ -38,6 +38,15 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first. In short:
 - The app's name and identity come from `shared/brand.ts`. Never write the name by hand.
 - Colors and components come from the design system in `core/ui/ds` (Catppuccin Mocha, dark
   only).
+- Errors people see go through `errorText(e)` (`shared/errorText.ts`): a file in use, a full
+  drive or no internet then reads as what to do, not as `EBUSY: resource busy or locked`.
+- Files the app writes (settings, configs, anything in a game's folder) go through
+  `writeFileAtomic` / `writeJsonAtomic` (`core/main/fsAtomic.ts`): never half written, and
+  nothing left behind when the write fails.
+- Long work that shouldn't be cut off by closing the app (a download, putting a backup back)
+  runs inside `trackWork(kind, label, job)` (`core/main/mods/modWork.ts`), so closing asks first.
+- Every control has a name a screen reader reads (its text, a `<label>`, or `aria-label`), and
+  a card's heading level comes from `CardHeader` (it follows how deep the card is).
 
 ## Checks
 
