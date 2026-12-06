@@ -34,7 +34,8 @@ describe('Palworld screen wording', () => {
   it('explains a world, the console switch and the community tools', () => {
     expect(worldLine(null)).toMatch(/first time it starts/)
     expect(worldLine({ id: 'A'.repeat(32), saved: false, players: 0, gameBackups: 0 })).toMatch(/not saved yet/)
-    expect(worldLine({ id: 'ABCDEF12'.repeat(4), saved: true, players: 2, gameBackups: 1 })).toBe("World ABCDEF12... with 2 players, and 1 backup of the game's own.")
+    expect(worldLine({ id: 'ABCDEF12'.repeat(4), saved: true, players: 2, gameBackups: 1 })).toBe('Saved world: 2 players have joined it. Palworld keeps 1 backup of its own too.')
+    expect(worldLine({ id: 'ABCDEF12'.repeat(4), saved: true, players: 0, gameBackups: 0 })).toBe('Saved world: nobody has joined it yet.')
     expect(CONSOLE_FRIENDS_HELP.join(' ')).toMatch(/hairpin/i)
     expect(THIRD_PARTY_TOOLS.every(t => t.url.startsWith('https://'))).toBe(true)
     expect(PALWORLD_ONBOARDING.host.tab).toBe('server')

@@ -212,7 +212,9 @@ export class PackageIndex {
     const terms = text ? text.split(/\s+/) : [];
     const cats = q.categories?.map((c) => c.toLowerCase());
     const excl = (q.excludeCategories ?? ['Modpacks']).map((c) => c.toLowerCase());
+    const exclNames = new Set((q.excludeNames ?? []).map((n) => n.toLowerCase()));
     let list = [...this.byName.values()].filter((p) => {
+      if (exclNames.has(p.fullName.toLowerCase())) return false;
       if (!q.includeDeprecated && p.deprecated) return false;
       if (!q.includeNsfw && p.nsfw) return false;
       const pc = p.categories.map((c) => c.toLowerCase());
@@ -247,6 +249,8 @@ export interface SearchQuery {
   categories?: string[];
   /** Default excludes "Modpacks". */
   excludeCategories?: string[];
+  /** Packages (Owner-Name, any case) left out of the results. */
+  excludeNames?: string[];
   side?: Side;
   /** The community's client/server category names (default client-side / server-side). */
   sideCategories?: { client: string; server: string };

@@ -105,7 +105,7 @@ function ServerSaves({ id, name, everyMinutes, keepGameBackups }: { id: string; 
                     <p className="text-xs text-hub-subtext">{s.label || snapshotReason(s.reason, s.undo)}{s.extra?.players ? ` · ${s.extra.players} online` : ''}{s.sizeBytes ? ` · ${humanBytes(s.sizeBytes)}` : ''}</p>
                   </div>
                   {s.undo && <Badge tone="info">Undo point</Badge>}
-                  {s.manual && <Badge tone="accent">Kept</Badge>}
+                  {s.manual && <Badge tone="accent" title="Backups you make yourself are never cleaned up to save space">Kept for good</Badge>}
                   <Button size="sm" icon={<History size={14} />} loading={busy === s.id} onClick={() => setRestoring(s)}>Go back to this</Button>
                 </li>
               ))}

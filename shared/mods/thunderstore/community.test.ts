@@ -1,7 +1,7 @@
 // The core provider for a community that uses the generic BepInExPack (Lethal Company,
 // R.E.P.O. and most Unity games on Thunderstore), next to Valheim's own pack in the other tests.
 import { describe, expect, it } from 'vitest'
-import { BEPINEX_ROUTES, GENERIC_BEPINEX_ALIASES, GENERIC_BEPINEX_PACK, communityProblems, isLoaderPackage, loaderAliasMap, type ThunderstoreCommunity } from './community'
+import { BEPINEX_ROUTES, GENERIC_BEPINEX_ALIASES, GENERIC_BEPINEX_PACK, communityProblems, hiddenFromSearch, isLoaderPackage, loaderAliasMap, type ThunderstoreCommunity } from './community'
 import { PackageIndex, checkInstalled, inferSide, resolveDependencies, type SlimPackage } from './packages'
 import { planLoaderInstall, planModInstall, detectLoader } from './planner'
 
@@ -45,6 +45,15 @@ describe('a community on the generic BepInExPack', () => {
     expect(isLoaderPackage(GENERIC, 'BepInEx-BepInExPack')).toBe(true)
     expect(isLoaderPackage(GENERIC, 'bbepis-BepInExPack')).toBe(true)
     expect(isLoaderPackage(GENERIC, 'Owen3H-CSync')).toBe(false)
+  })
+
+  it("keeps the loader and mod manager apps out of a Mods tab's search", () => {
+    const hidden = hiddenFromSearch(GENERIC)
+    expect(hidden).toEqual(expect.arrayContaining(['BepInEx-BepInExPack', 'bbepis-BepInExPack', 'ebkr-r2modman']))
+    const names = index.search({ excludeNames: hidden, includeDeprecated: true }).items.map(p => p.fullName)
+    expect(names).not.toContain('BepInEx-BepInExPack')
+    expect(names).not.toContain('bbepis-BepInExPack')
+    expect(names).toContain('Someone-BiggerLobby')
   })
 
   it("resolves a mod that names bbepis' old pack to the community's loader (never both)", () => {

@@ -3,12 +3,12 @@
 // is set up for you. Plain words up front, the technical names under Details.
 
 import { useEffect, useState, useCallback } from 'react'
-import { Package, Plus, Search, Download, Trash2, RefreshCw, Wrench, Upload, Link2, FolderOpen, ArrowUpCircle, Server, Gamepad2, AlertTriangle } from 'lucide-react'
+import { Package, Plus, Search, Download, Trash2, RefreshCw, Wrench, Upload, Link2, FolderOpen, ArrowUpCircle, Server, Gamepad2, AlertTriangle, Square, CheckCircle2 } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
-import { Badge, Button, Card, CardHeader, Details, Dialog, EmptyState, ErrorPanel, toast } from '../../../core/ui/ds'
+import { Badge, Button, Card, CardHeader, Details, Dialog, EmptyState, ErrorPanel, Switch, toast } from '../../../core/ui/ds'
 import ConfirmDialog from '../../../core/ui/components/ConfirmDialog'
 import { call, copyText, FIELD, HELP, LABEL } from './api'
-import { useVh } from './store'
+import { useVh, stateOf } from './store'
 import ProfileSwitcher from '../../../core/ui/mods/ProfileSwitcher'
 import { sideLabel } from './logic'
 import type { PackageSummary, ProfileView, SetFile, SetRef } from './types'
@@ -78,11 +78,12 @@ function SetButton({ active, onClick, icon, label, badge }: { active: boolean; o
 function SetPage({ ref_: ref, sets, reload }: { ref_: SetRef; sets: SetsInfo; reload: () => void }) {
   const [d, setD] = useState<SetDetail | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [err, setErr] = useState<string | null>(null)
+  // where the problem shows: next to what was pressed (Find mods is far down the page)
+  const [err, setErr] = useState<{ text: string; at: 'top' | 'browse' } | null>(null)
   const [updates, setUpdates] = useState<Array<{ fullName: string; from: string; to: string }>>([])
   const [confirmExport, setConfirmExport] = useState(false)
   const [removing, setRemoving] = useState(false)
-  const { modProgress, refresh: refreshServers } = useVh()
+  const { modProgress, refresh: refreshServers, servers: vhServers, states } = useVh()
   const load = useCallback(async () => {
     const r = await call<SetDetail>('mods:set', ref)
     if (r.success) setD(r)
@@ -91,18 +92,22 @@ function SetPage({ ref_: ref, sets, reload }: { ref_: SetRef; sets: SetsInfo; re
   }, [ref.kind, ref.id])
   useEffect(() => { void load() }, [load])
 
-  const run = async (label: string, fn: () => Promise<{ success: boolean; message?: string }>, done?: string) => {
+  const run = async (label: string, fn: () => Promise<{ success: boolean; message?: string }>, done?: string, at: 'top' | 'browse' = 'top') => {
     setBusy(label); setErr(null)
     const r = await fn()
     setBusy(null)
     useVh.getState().setModProgress(null)
-    if (!r.success) setErr(r.message || 'Something went wrong.')
+    if (!r.success) setErr({ text: r.message || 'Something went wrong.', at })
     else if (done) toast({ tone: 'success', title: done })
     await load(); reload(); refreshServers()
   }
 
   const profile = ref.kind === 'client' ? sets.profiles.find(p => p.id === ref.id) : null
   const server = ref.kind === 'server' ? sets.servers.find(s => s.id === ref.id) : null
+  // a running server's mods are in use: they change once it's stopped (the main side refuses)
+  const live = server ? vhServers.find(x => x.id === server.id) : undefined
+  const serverOn = !!live && ['starting', 'running', 'stopping'].includes(stateOf(live, states))
+  const locked = serverOn ? `Stop ${server?.name} to change its mods.` : null
   if (!d) return null
   const loaderOk = d.loader.inSet && d.loader.inGame !== false
   const title = profile ? profile.name : `${server?.name}: server mods`
@@ -112,29 +117,33 @@ function SetPage({ ref_: ref, sets, reload }: { ref_: SetRef; sets: SetsInfo; re
       <Card>
         <CardHeader level={2} icon={profile ? <Gamepad2 size={20} /> : <Server size={20} />} title={title}
           subtitle={profile ? `${d.set.mods.length} mod${d.set.mods.length === 1 ? '' : 's'}. Play starts Valheim with ${sets.active === ref.id ? 'this profile' : 'the profile you pick there'}.` : 'Mods the server runs. Players need the ones marked Everyone; a share code gives them those.'} />
+        {server && (
+          <Switch className="mb-2" checked={server.modded} disabled={serverOn} onChange={on => run('modded', () => call('mods:serverModded', ref.id, on))}
+            label="Run this server with mods" description={server.modded ? 'On: it loads the mods below when it starts.' : 'Off: it starts as the game comes, without mods.'} />
+        )}
+        {locked && (
+          <div className="mb-3 rounded-lg border border-hub-warn/40 p-3 flex items-center gap-3 flex-wrap">
+            <p className="text-sm text-hub-text flex-1 min-w-[220px] flex items-center gap-2"><AlertTriangle size={16} className="text-hub-warn flex-shrink-0" aria-hidden />{server?.name} is running, so its mods are in use. Stop it to add, remove or turn mods on and off.</p>
+            <Button variant="danger" icon={<Square size={16} />} loading={busy === 'stop'} onClick={() => run('stop', () => call('servers:stop', ref.id))}>Stop the server</Button>
+          </div>
+        )}
         <div className="flex gap-2 flex-wrap">
           {profile && (sets.active === ref.id
             ? <Button onClick={() => run('active', () => call('mods:setActive', null), 'Play now starts the normal game')}>Play without mods</Button>
             : <Button variant="primary" onClick={() => run('active', () => call('mods:setActive', ref.id), `Play now uses "${profile.name}"`)}>Play with this profile</Button>)}
-          {server && (
-            <label className="flex items-center gap-2 text-sm text-hub-text cursor-pointer h-10">
-              <input type="checkbox" className="w-4 h-4 accent-[#cba6f7]" checked={server.modded} onChange={e => run('modded', () => call('mods:serverModded', ref.id, e.target.checked))} />
-              Run this server with mods
-            </label>
-          )}
-          {updates.length > 0 && <Button icon={<ArrowUpCircle size={16} />} loading={busy === 'update'} onClick={() => run('update', () => call('mods:update', ref), 'Mods updated')}>Update {updates.length} mod{updates.length === 1 ? '' : 's'}</Button>}
+          {updates.length > 0 && <Button icon={<ArrowUpCircle size={16} />} loading={busy === 'update'} disabled={!!locked} onClick={() => run('update', () => call('mods:update', ref), 'Mods updated')}>Update {updates.length} mod{updates.length === 1 ? '' : 's'}</Button>}
           <Button variant="ghost" icon={<FolderOpen size={16} />} onClick={() => call('mods:openFolder', ref)}>Open folder</Button>
           {profile && <Button variant="ghost" icon={<Trash2 size={16} />} onClick={() => setRemoving(true)}>Delete profile</Button>}
         </div>
         {busy && modProgress && <p className="text-sm text-hub-subtext mt-3" aria-live="polite">{modProgress}</p>}
-        {err && <div className="mt-3"><ErrorPanel compact title="That didn't work" body={err} /></div>}
+        {err?.at === 'top' && <div className="mt-3"><ErrorPanel compact title="That didn't work" body={err.text} /></div>}
       </Card>
 
       <Card tone={loaderOk ? 'neutral' : 'warn'}>
         <CardHeader icon={<Wrench size={18} />} title="Mod loader" subtitle={loaderOk ? `Set up${d.loader.version ? ` (version ${d.loader.version})` : ''}.` : d.loader.inSet ? "Its starter files are missing from the game's folder." : 'Not set up yet. Adding a mod sets it up, or do it now.'} />
         {d.gameDir === null && ref.kind === 'client' && <p className="text-sm text-hub-warn mb-2">Valheim wasn't found on this PC, so mods can be collected here but not played yet. Pick the game's folder on the Play tab.</p>}
         <div className="flex gap-2">
-          <Button icon={<Wrench size={16} />} loading={busy === 'loader'} disabled={d.gameDir === null} onClick={() => run('loader', () => call('mods:loader', ref), 'Mod loader ready')}>{d.loader.inSet ? 'Repair mod loader' : 'Install mod loader'}</Button>
+          <Button icon={<Wrench size={16} />} loading={busy === 'loader'} disabled={d.gameDir === null || !!locked} onClick={() => run('loader', () => call('mods:loader', ref), 'Mod loader ready')}>{d.loader.inSet ? 'Repair mod loader' : 'Install mod loader'}</Button>
         </div>
         <Details label="Details">
           <p className="text-sm text-hub-subtext">The mod loader is BepInEx (BepInExPack_Valheim from Thunderstore). It lives in this set's folder; the game{ref.kind === 'server' ? " server's" : "'s"} folder only gets its two small starter files (winhttp.dll and doorstop_config.ini on Windows, doorstop_libs on Linux), which do nothing unless this app starts the game with mods.</p>
@@ -156,14 +165,14 @@ function SetPage({ ref_: ref, sets, reload }: { ref_: SetRef; sets: SetsInfo; re
             return (
               <li key={m.fullName} className="py-2 flex items-center gap-3 flex-wrap">
                 <label className="flex items-center gap-2 flex-1 min-w-[200px] cursor-pointer">
-                  <input type="checkbox" className="w-4 h-4 accent-[#cba6f7]" checked={m.enabled} aria-label={`${m.enabled ? 'Turn off' : 'Turn on'} ${modName(m.fullName)}`}
+                  <input type="checkbox" className="w-4 h-4 accent-[#cba6f7]" checked={m.enabled} disabled={!!locked} aria-label={`${m.enabled ? 'Turn off' : 'Turn on'} ${modName(m.fullName)}`}
                     onChange={e => run(`t:${m.fullName}`, () => call('mods:toggle', ref, m.fullName, e.target.checked))} />
                   <span className={`text-sm ${m.enabled ? 'text-hub-text' : 'text-hub-muted line-through'}`}>{modName(m.fullName)}</span>
                   <span className="text-xs text-hub-subtext">{m.version}{!m.root ? ' · needed by another mod' : ''}</span>
                 </label>
                 <span title={side.help}><Badge tone={m.side === 'server' ? 'info' : m.side === 'unknown' || !m.side ? 'neutral' : 'accent'}>{side.label}</Badge></span>
                 {up && <Badge tone="warn">{up.to} available</Badge>}
-                <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} loading={busy === `r:${m.fullName}`} aria-label={`Remove ${modName(m.fullName)}`}
+                <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} loading={busy === `r:${m.fullName}`} disabled={!!locked} aria-label={`Remove ${modName(m.fullName)}`}
                   onClick={() => run(`r:${m.fullName}`, () => call('mods:remove', ref, m.fullName), `${modName(m.fullName)} removed`)}>Remove</Button>
               </li>
             )
@@ -171,7 +180,8 @@ function SetPage({ ref_: ref, sets, reload }: { ref_: SetRef; sets: SetsInfo; re
         </ul>
       </Card>
 
-      <Browse onInstall={(n, v) => run(`i:${n}`, () => call('mods:install', ref, n, v), `${modName(n)} added`)} busy={busy?.startsWith('i:') ? busy.slice(2) : null} />
+      <Browse onInstall={(n, v) => run(`i:${n}`, () => call('mods:install', ref, n, v), `${modName(n)} added`, 'browse')} busy={busy?.startsWith('i:') ? busy.slice(2) : null}
+        have={d.set.mods.map(m => m.fullName)} locked={locked} problem={err?.at === 'browse' ? err.text : null} />
 
       {profile && (
         <Card>
@@ -187,7 +197,7 @@ function SetPage({ ref_: ref, sets, reload }: { ref_: SetRef; sets: SetsInfo; re
           setConfirmExport(false); setBusy('export')
           const r = await call<{ code: string }>('mods:r2Export', ref, true)
           setBusy(null)
-          if (r.success) { await copyText(r.code); toast({ tone: 'success', title: `Profile code ${r.code} copied`, body: 'Friends paste it in r2modman: Profiles > Import > From code.' }) } else setErr(r.message || 'The upload failed.')
+          if (r.success) { await copyText(r.code); toast({ tone: 'success', title: `Profile code ${r.code} copied`, body: 'Friends paste it in r2modman: Profiles > Import > From code.' }) } else setErr({ text: r.message || 'The upload failed.', at: 'top' })
         }} />
       <ConfirmDialog isOpen={removing} title={`Delete "${profile?.name}"?`} message="Its mods and their settings go. Your game and other profiles stay as they are." confirmLabel="Delete profile" danger
         onCancel={() => setRemoving(false)} onConfirm={async () => { setRemoving(false); await call('mods:deleteProfile', ref.id); reload() }} />
@@ -207,7 +217,8 @@ function issueText(i: { kind: string; mod?: string; dependency?: string; install
   }
 }
 
-function Browse({ onInstall, busy }: { onInstall: (fullName: string, version?: string) => void; busy: string | null }) {
+function Browse({ onInstall, busy, have, locked, problem }: { onInstall: (fullName: string, version?: string) => void; busy: string | null; have: string[]; locked: string | null; problem: string | null }) {
+  const inSet = new Set(have.map(n => n.toLowerCase()))
   const [text, setText] = useState('')
   const [results, setResults] = useState<{ total: number; items: PackageSummary[] } | null>(null)
   const [page, setPage] = useState(0)
@@ -227,6 +238,8 @@ function Browse({ onInstall, busy }: { onInstall: (fullName: string, version?: s
         <Button type="submit" variant="primary" icon={<Search size={16} />} loading={loading}>Search</Button>
       </form>
       {err && <div className="mt-3"><ErrorPanel compact title="The mod list didn't load" body={err} onRetry={() => search(page)} /></div>}
+      {problem && <div className="mt-3"><ErrorPanel compact title="That mod wasn't added" body={problem} /></div>}
+      {locked && results && <p className="text-sm text-hub-warn mt-3">{locked}</p>}
       {results && (
         <>
           <p className="text-sm text-hub-subtext mt-3">{results.total} mod{results.total === 1 ? '' : 's'}</p>
@@ -240,7 +253,9 @@ function Browse({ onInstall, busy }: { onInstall: (fullName: string, version?: s
                     <p className="text-sm text-hub-subtext line-clamp-2">{p.description}</p>
                     <p className="text-xs text-hub-subtext mt-1">{p.latest} · {p.downloads.toLocaleString()} downloads · <span title={p.side.reason}>Needed by: {side.label}</span>{p.deprecated ? ' · No longer maintained' : ''}</p>
                   </div>
-                  <Button size="sm" icon={<Plus size={14} />} loading={busy === p.fullName} onClick={() => onInstall(p.fullName)}>Add</Button>
+                  {inSet.has(p.fullName.toLowerCase())
+                    ? <Badge tone="success" icon={<CheckCircle2 size={12} />}>Added</Badge>
+                    : <Button size="sm" icon={<Plus size={14} />} loading={busy === p.fullName} disabled={!!locked || (!!busy && busy !== p.fullName)} onClick={() => onInstall(p.fullName)}>Add</Button>}
                 </li>
               )
             })}

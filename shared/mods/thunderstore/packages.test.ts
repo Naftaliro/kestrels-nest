@@ -95,6 +95,12 @@ describe('PackageIndex', () => {
     expect(index.search({ side: 'client' }).items.map((p) => p.fullName)).toEqual(['Advize-PlantEasily']);
     expect(index.search({ pageSize: 2, page: 1 }).items).toHaveLength(2);
   });
+  it('leaves out packages by name (the loader, mod manager apps), in any case', () => {
+    const all = index.search({ excludeNames: [BEP.toUpperCase()] }).items.map((p) => p.fullName);
+    expect(all).not.toContain(BEP);
+    expect(all).toContain('RandyKnapp-EpicLoot');
+    expect(index.search({ excludeNames: [BEP] }).total).toBe(index.search({}).total - 1);
+  });
 });
 
 describe('resolveDependencies', () => {

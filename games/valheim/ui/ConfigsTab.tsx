@@ -9,20 +9,21 @@ import { SPOTLIGHT } from '../../../shared/games/ui'
 import { EmptyState } from '../../../core/ui/ds'
 import { ConfigEditor } from '../../../core/ui/configs/ConfigsPanel'
 import { hub, FIELD, LABEL } from './api'
-import { useVh } from './store'
+import { useVh, stateOf } from './store'
 
 export default function ConfigsTab(_props: GameTabProps) {
   const [scopes, setScopes] = useState<Array<{ id: string; label: string }> | null>(null)
   const [scope, setScope] = useState<string | null>(null)
   const [files, setFiles] = useState<ConfigFileDescriptor[]>([])
   const [fileId, setFileId] = useState<string>('server')
-  const { openCreate } = useVh()
+  const { openCreate, selected, servers, states } = useVh()
 
   useEffect(() => {
     hub().configs.scopes('valheim').then((r: { success: boolean; scopes?: Array<{ id: string; label: string }> }) => {
       const list = r.scopes || []
       setScopes(list)
-      setScope(s => s && list.some(x => x.id === s) ? s : list[0]?.id ?? null)
+      // the server picked on the Server and Saves tabs first, like those tabs do
+      setScope(s => s && list.some(x => x.id === s) ? s : list.some(x => x.id === selected) ? selected : list[0]?.id ?? null)
     })
   }, [])
   useEffect(() => {
@@ -44,6 +45,10 @@ export default function ConfigsTab(_props: GameTabProps) {
     )
   }
   const file = files.find(f => f.id === fileId)
+  // a running server reads its settings (and its mods theirs) when it starts, like Terraria's
+  const srv = servers.find(x => x.id === scope)
+  const st = srv ? stateOf(srv, states) : 'stopped'
+  const on = st === 'starting' || st === 'running' || st === 'stopping'
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <div className="px-6 pt-5 pb-3 flex gap-4 flex-wrap items-end border-b border-hub-border">
@@ -59,6 +64,7 @@ export default function ConfigsTab(_props: GameTabProps) {
             {files.map(f => <option key={f.id} value={f.id}>{f.id === 'server' ? 'Server settings and world modifiers' : `Mod: ${f.label.replace(/\.cfg$/i, '')}`}</option>)}
           </select>
         </div>
+        {on && <p className="text-sm text-hub-subtext flex-1 min-w-[260px] pb-2.5">The server is running: changes count from its next start.</p>}
       </div>
       <div className="flex-1 min-h-0 overflow-hidden">
         {file && scope

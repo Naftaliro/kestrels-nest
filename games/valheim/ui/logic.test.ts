@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { serverStatus, milestones, players, ago, createProblems, VALHEIM_ONBOARDING, snapshotReason } from './logic'
+import { serverStatus, milestones, players, ago, createProblems, VALHEIM_ONBOARDING, snapshotReason, snapshotLabel } from './logic'
 import { valheimGame } from '../module'
 import { tabsFor } from '../../index'
 
@@ -21,6 +21,13 @@ describe('Valheim screens, plain words', () => {
     expect(ago(Date.now() - 5 * 60_000)).toBe('5 minutes ago')
     expect(snapshotReason('stop')).toBe('When the server stopped')
     expect(snapshotReason('auto', true)).toBe('Before a restore')
+  })
+
+  it("an old undo point's label says when, not the backup's id", () => {
+    expect(snapshotLabel('Before restoring 20261203-134233')).toBe(`Before going back to ${new Date(2026, 11, 3, 13, 42, 33).toLocaleString()}`)
+    expect(snapshotLabel('Before going back to 12/3/2026, 1:42:33 PM')).toBe('Before going back to 12/3/2026, 1:42:33 PM')
+    expect(snapshotLabel('My own name')).toBe('My own name')
+    expect(snapshotLabel(undefined)).toBeUndefined()
   })
 
   it('checks a new server the way Valheim will', () => {

@@ -263,6 +263,8 @@ New shared pieces (core/ui/ds)
   - inputClass(extra) / INPUT: the one input look (same as the old global .input).
   - Switch({ checked, onChange, label, description }): the whole row is the control.
   - Segmented({ options, value, onChange, label }): two or three choices side by side.
+  - LogBox({ lines, empty, label }): a server's log. Follows new lines while you're at the bottom,
+    stays put once you scroll up, wraps long lines (no sideways scrollbar).
   - Tabs({ tabs, value, onChange, label, wrap }): in-page underline tabs, arrows/Home/End.
   - PageHeader({ title, subtitle, onBack, backLabel, actions }).
   - PZ: components/SaveBar ({ note, dirty, saving, onUndo, onSave }).

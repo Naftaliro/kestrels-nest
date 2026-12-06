@@ -66,6 +66,16 @@ export function snapshotReason(reason: string, undo?: boolean): string {
   }
 }
 
+// Older versions labelled an undo point with the backup's id ("Before restoring
+// 20261203-134233"); say the time instead, as new ones (and the other games) do. The id is
+// the local time the backup was made
+export function snapshotLabel(label: string | undefined): string | undefined {
+  const m = label?.match(/^Before restoring (\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})$/)
+  if (!m) return label
+  const [y, mo, d, h, mi, s] = m.slice(1).map(Number)
+  return `Before going back to ${new Date(y, mo - 1, d, h, mi, s).toLocaleString()}`
+}
+
 export const VALHEIM_ONBOARDING: Record<SetupGoal, GuideStep> = {
   play: { tab: 'mods', target: 'new-profile', title: 'Make a mod profile', body: 'A profile is a set of mods. Make one, add mods from Thunderstore, then press Play.' },
   host: { tab: 'server', target: SPOTLIGHT.createServer, title: 'Create your server', body: 'Name it, set a password, and the app downloads the Valheim server for you.' },

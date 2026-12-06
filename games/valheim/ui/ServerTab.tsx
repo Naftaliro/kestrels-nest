@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { Server, Play, Square, RotateCw, Plus, Download, Copy, Users, Shield, KeyRound, FolderOpen, CheckCircle2, Circle, Flame, Trash2, Globe } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
-import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, toast } from '../../../core/ui/ds'
+import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, toast, LogBox } from '../../../core/ui/ds'
 import ConfirmDialog from '../../../core/ui/components/ConfirmDialog'
 import { call, copyText, hub, FIELD, HELP } from './api'
 import { useVh, stateOf } from './store'
@@ -60,8 +60,11 @@ export default function ServerTab(_props: GameTabProps) {
 function ServerPage({ s }: { s: ServerView }) {
   const { states, refresh, os } = useVh()
   const state = stateOf(s, states)
-  const status = serverStatus(state, s.live)
   const [busy, setBusy] = useState<string | null>(null)
+  // a restart goes through "stopping": say what's really happening
+  const status = busy === 'restart' && (state === 'stopping' || state === 'stopped')
+    ? { ...serverStatus(state, s.live), label: 'Restarting', tone: 'warn' as const, detail: 'Saving the world, then starting it again.', pulse: true }
+    : serverStatus(state, s.live)
   const [error, setError] = useState<{ title: string; body: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
 
@@ -70,6 +73,8 @@ function ServerPage({ s }: { s: ServerView }) {
     const r = await call(`servers:${what}`, s.id)
     setBusy(null)
     if (!r.success) setError({ title: what === 'stop' ? "The server didn't stop cleanly" : "The server didn't start", body: r.message || 'Something went wrong.' })
+    // the same word as the other games' servers when a stop is done
+    else if (what === 'stop') toast({ tone: 'success', title: 'Saved and stopped' })
     refresh()
   }
   const on = state === 'running' || state === 'starting' || state === 'stopping'
@@ -99,7 +104,7 @@ function ServerPage({ s }: { s: ServerView }) {
         {error && <div className="mt-3"><ErrorPanel compact title={error.title} body={error.body} /></div>}
       </Card>
 
-      {on && <JoinCard s={s} />}
+      {(state === 'running' || state === 'starting') && <JoinCard s={s} />}
       <ListingCard s={s} running={on} />
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -173,7 +178,7 @@ function JoinCard({ s }: { s: ServerView }) {
   }
   return (
     <Card tone={code ? 'success' : 'neutral'}>
-      <CardHeader icon={<KeyRound size={18} />} title="Join code" subtitle="Friends type this in Valheim: Join game > Add server. It changes every time the server starts." />
+      <CardHeader icon={<KeyRound size={18} />} title="Join code" subtitle="Friends type this in Valheim: Join game > Add server. It can change when the server restarts: check it here." />
       {code ? (
         <div className="flex items-center gap-3 flex-wrap">
           <span className="font-mono text-3xl tracking-[0.3em] text-hub-text" aria-label={`Join code ${code.split('').join(' ')}`}>{code}</span>
@@ -291,7 +296,7 @@ function LogView({ id, live }: { id: string; live: boolean }) {
     const t = live ? setInterval(load, 3000) : null
     return () => { alive = false; if (t) clearInterval(t) }
   }, [id, live])
-  return <pre className="console-output max-h-80 overflow-auto text-xs bg-hub-base rounded-lg p-3 text-hub-subtext whitespace-pre-wrap">{lines.length ? lines.join('\n') : 'No log yet: start the server.'}</pre>
+  return <LogBox lines={lines} />
 }
 
 function CommandLine({ id }: { id: string }) {

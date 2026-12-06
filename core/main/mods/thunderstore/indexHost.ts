@@ -12,7 +12,7 @@ import {
   type InstalledMod, type InstalledIssue,
   type ByteCache, type HttpFetch, type ResolveRequest, type ResolveResult, type SearchQuery, type SideHint, type SlimPackage,
 } from '../../../../shared/mods/thunderstore/packages'
-import { loaderAliasMap, type ThunderstoreCommunity } from '../../../../shared/mods/thunderstore/community'
+import { hiddenFromSearch, loaderAliasMap, type ThunderstoreCommunity } from '../../../../shared/mods/thunderstore/community'
 
 export const THUNDERSTORE_HOSTS = /(^|\.)thunderstore\.io$/i
 
@@ -155,7 +155,7 @@ export class IndexHost {
     switch (r.kind) {
       case 'load': return this.status()
       case 'search': {
-        const res = index.search({ pageSize: 30, ...(c.sideCategories ? { sideCategories: c.sideCategories } : {}), ...r.query })
+        const res = index.search({ pageSize: 30, ...(c.sideCategories ? { sideCategories: c.sideCategories } : {}), excludeNames: hiddenFromSearch(c), ...r.query })
         return { total: res.total, items: res.items.map(p => summary(c, p)) }
       }
       case 'package': {

@@ -97,5 +97,7 @@ export function createProblems(i: { name: string; password: string; players: num
 export function worldLine(w: { id: string; saved: boolean; players: number; gameBackups: number } | null): string {
   if (!w) return 'No world yet: the server makes one the first time it starts.'
   if (!w.saved) return 'A new world, not saved yet (the server first saves it about a minute after it starts).'
-  return `World ${w.id.slice(0, 8)}... with ${w.players} player${w.players === 1 ? '' : 's'}${w.gameBackups ? `, and ${w.gameBackups} backup${w.gameBackups === 1 ? '' : 's'} of the game's own` : ''}.`
+  // the world's folder id (32 hex digits) means nothing to anyone: say what's in it
+  const who = w.players === 0 ? 'nobody has joined it yet' : w.players === 1 ? '1 player has joined it' : `${w.players} players have joined it`
+  return `Saved world: ${who}.${w.gameBackups ? ` Palworld keeps ${w.gameBackups} backup${w.gameBackups === 1 ? '' : 's'} of its own too.` : ''}`
 }

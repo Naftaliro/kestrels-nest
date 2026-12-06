@@ -70,6 +70,16 @@ export function communityProblems(c: ThunderstoreCommunity): string[] {
   return p
 }
 
+// Packages on Thunderstore that are apps, not mods: mod managers people download from the
+// same site. "Add" on one would put a program into a mod set
+export const MOD_MANAGER_APPS = ['ebkr-r2modman', 'Kesomannen-GaleModManager']
+
+// What a Mods tab's search leaves out: the loader (the app sets it up itself, on the "Mod
+// loader" card) and the mod manager apps
+export function hiddenFromSearch(c: Pick<ThunderstoreCommunity, 'loader' | 'loaderAliases'>): string[] {
+  return [c.loader.fullName, ...(c.loaderAliases || []), ...MOD_MANAGER_APPS]
+}
+
 // Is this the community's loader (or one of its aliases)?
 export function isLoaderPackage(c: ThunderstoreCommunity, fullName: string): boolean {
   const n = fullName.toLowerCase()

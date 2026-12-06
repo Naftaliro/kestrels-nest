@@ -25,17 +25,35 @@ export function serverGameIds(): string[] {
   return GAMES.filter(g => g.status === 'ready' && g.capabilities.includes('server') && capabilitySupport(g, os, 'server').usable).map(g => g.id)
 }
 
+// A game's own events (window.hub.games.<id>.on): the servers the core runs send
+// 'server:state' each time one starts, comes up or stops. Returns how to stop listening
+type GameEvents = { on?: (channel: string, fn: (...a: unknown[]) => void) => unknown }
+export function onServerState(game: GameEvents | undefined, fn: () => void): () => void {
+  const off = typeof game?.on === 'function' ? game.on('server:state', () => fn()) : null
+  return typeof off === 'function' ? (off as () => void) : () => undefined
+}
+
 export function startServerPresence(): () => void {
   let alive = true
   const ids = serverGameIds()
+  const lookAt = async (id: string) => {
+    const p = presenceOf(await window.hub?.servers.list(id).catch(() => null))
+    if (p && alive) useShell.getState().setServers(id, p)
+  }
   const look = async () => {
     for (const id of ids) {
       if (!alive) return
-      const p = presenceOf(await window.hub?.servers.list(id).catch(() => null))
-      if (p && alive) useShell.getState().setServers(id, p)
+      await lookAt(id)
     }
   }
   void look()
+  // the 10 s check skips while the window is hidden; catch up the moment it shows again, and
+  // straight away when one of a game's servers changes state (a stopped server kept its
+  // "Running" badge for up to 10 s, or for as long as the window had been covered)
   const t = setInterval(() => { if (!document.hidden) void look() }, EVERY_MS)
-  return () => { alive = false; clearInterval(t) }
+  const onVisible = () => { if (!document.hidden) void look() }
+  document.addEventListener('visibilitychange', onVisible)
+  const games = (window.hub as unknown as { games?: Record<string, GameEvents> } | undefined)?.games
+  const offs = ids.map(id => onServerState(games?.[id], () => { void lookAt(id) }))
+  return () => { alive = false; clearInterval(t); document.removeEventListener('visibilitychange', onVisible); for (const off of offs) off() }
 }
