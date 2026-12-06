@@ -208,8 +208,7 @@ Remaining UX issues
   - The protocol is only registered by the installed app (not dev runs) by design.
   - Linux: .desktop MimeType comes from build.protocols, checked in electron-builder's code,
     not tested on a real Linux desktop or a Steam Deck.
-  - Controller: tested with unit tests and with non-standard devices (wheel, pedals) only; no
-    Xbox/Deck pad was available here.
+  - Controller: see "Controller (branch `deck`)" below and docs/CONTROLLER.md.
 
 
 Decisions for the user
@@ -291,3 +290,34 @@ Who can find this server? (branch `listing`)
   - ServerListingNote({ listing }): the one line for games with no question (always listed / no
     public list). ServerListingCard: the same question in a card on a server's page; it saves on
     click and can say when the change takes effect.
+
+
+Controller (branch `deck`, roadmap #7)
+======================================
+Full write-up: docs/CONTROLLER.md. In short:
+
+What works
+  - The whole app with a controller alone. D-pad / left stick move to the nearest control that
+    way (spatial, not Tab order; the sidebar, page, title bar and dialogs are separate parts).
+    A presses, B closes or goes back a level, X / Y press the screen's main / second button
+    (named in the hints), LB/RB tabs, LT/RT and the right stick scroll, Start = Settings and
+    back, View = library (or the message on screen). Held directions repeat.
+  - Hints bar along the bottom (Mocha, simple glyphs, no maker's art): shows on first use of a
+    controller, goes on mouse / touch / keyboard; Settings > Controller turns it off.
+  - Thick Mauve focus ring on whatever has focus while the controller is in use.
+  - Drop-down lists open as a list made for the pad; sliders move with left/right; a text box
+    asks Steam for its keyboard on A, and the hints always say STEAM + X.
+  - Steam Deck / Game Mode detected from Steam's environment (SteamDeck, SteamGamepadUI,
+    SteamTenfoot, gamescope; KESTRELS_NEST_GAME_MODE=1 by hand): starts in controller mode;
+    Game Mode is full screen with no minimize/maximize and no hiding to the tray.
+
+Design rules added
+  - Every screen works with the d-pad: no hover-only actions, every control a real button,
+    link or field. Mark the screen's second action with data-pad="y" where there is one, a
+    page's back button with data-pad-back (PageHeader does it).
+  - Messages with a button wait while the controller is in use.
+
+Not verified
+  - No real Deck, Game Mode, gamescope or physical pad: a fake standard pad was fed through the
+    Gamepad API in the built app over CDP. Steam's keyboard link (steam://open/keyboard) is
+    undocumented; STEAM + X is always offered. Full list in docs/CONTROLLER.md.

@@ -1,72 +1,30 @@
-// A controller works the app like a keyboard (Steam Deck in Game Mode, a pad on a TV PC):
-// d-pad or left stick moves (arrow keys inside lists, tab bars and choices, else the next or
-// previous control), A clicks, B is Escape (closes a dialog or the setup guide), LB/RB switch
-// the game page's tabs. Focus rings show where you are. The mapping is pure and tested; the
-// hook polls the Gamepad API only while a pad is connected.
+// A controller works the whole app (Steam Deck in Game Mode, a pad on a TV PC):
+//   d-pad / left stick  move to the nearest control that way (pad/spatial.ts), inside the
+//                       dialog on top when one is open; held, it repeats (pad/repeat.ts)
+//   A                   press it (a drop-down list opens a list made for the pad; a text field
+//                       asks Steam for its on-screen keyboard)
+//   B                   close the dialog or menu, else go back a level (a server page to its
+//                       list, a game or Settings to the library)
+//   X / Y               the screen's main / second button (Play, Share, a dialog's OK...)
+//   LB / RB             previous / next tab
+//   LT / RT, right stick  scroll
+//   Start (☰)           Settings, and back again
+//   View (⧉)            the library (or, while a message with a button shows, that button)
+// The hints along the bottom say which of these do something on the screen in front of you
+// (pad/PadHints.tsx). Reading the pad is pure and tested (pad/input.ts, pad/repeat.ts); the
+// hook polls the Gamepad API only while a controller is connected.
 
 import { useEffect } from 'react'
-import { FOCUSABLE } from './ds/logic'
+import { useShell, type ShellView } from './store'
+import { usePad, hintsOn, type GameModeInfo } from './pad/padStore'
+import { pressedOf, isController, scrollDelta, type PadAction, type StickMemory } from './pad/input'
+import { freshPad, padActions } from './pad/repeat'
+import * as dom from './pad/dom'
+import type { Dir } from './pad/spatial'
 
-export type PadAction = 'up' | 'down' | 'left' | 'right' | 'activate' | 'back' | 'prevTab' | 'nextTab'
-
-// the "standard" gamepad layout (https://w3c.github.io/gamepad/#remapping)
-const BUTTONS: Record<number, PadAction> = {
-  0: 'activate', 1: 'back', 4: 'prevTab', 5: 'nextTab', 12: 'up', 13: 'down', 14: 'left', 15: 'right',
-}
-
-export const STICK_DEADZONE = 0.6
-export const REPEAT_FIRST_MS = 400
-export const REPEAT_MS = 120
-
-// the left stick as a d-pad direction, or null inside the dead zone
-export function stickDirection(x: number, y: number, dead = STICK_DEADZONE): PadAction | null {
-  if (Math.abs(x) < dead && Math.abs(y) < dead) return null
-  if (Math.abs(x) > Math.abs(y)) return x > 0 ? 'right' : 'left'
-  return y > 0 ? 'down' : 'up'
-}
-
-export interface PadState { held: Set<PadAction>; since: Map<PadAction, number>; last: Map<PadAction, number> }
-export const freshPad = (): PadState => ({ held: new Set(), since: new Map(), last: new Map() })
-
-// Which actions fire on this poll: on press, then (for directions) repeating while held, like a
-// key held down. Buttons that click or close fire once per press
-export function padActions(state: PadState, pressed: Set<PadAction>, now: number): PadAction[] {
-  const out: PadAction[] = []
-  for (const a of pressed) {
-    if (!state.held.has(a)) {
-      out.push(a)
-      state.since.set(a, now)
-      state.last.set(a, now)
-    } else if (['up', 'down', 'left', 'right'].includes(a)) {
-      const since = state.since.get(a) ?? now
-      const last = state.last.get(a) ?? now
-      if (now - since >= REPEAT_FIRST_MS && now - last >= REPEAT_MS) { out.push(a); state.last.set(a, now) }
-    }
-  }
-  state.held = new Set(pressed)
-  return out
-}
-
-type PadLike = { mapping?: string; buttons: ReadonlyArray<{ pressed: boolean }>; axes: ReadonlyArray<number> }
-
-// Only real controllers. Racing wheels, pedals and flight sticks show up as gamepads too, with
-// no standard mapping and axes that rest far from the middle (a wheel's pedal axis sits at -1):
-// read as a stick held up, they'd move the focus by themselves
-export function isController(pad: PadLike): boolean {
-  return pad.mapping === 'standard'
-}
-
-// The buttons and stick held on a controller. `armed` (per pad) turns the stick on only after
-// it has been seen at rest once, so a stick that drifts or is held at start doesn't scroll away
-export function pressedOf(pad: PadLike, armed?: { stick: boolean }): Set<PadAction> {
-  const s = new Set<PadAction>()
-  if (!isController(pad)) return s
-  pad.buttons.forEach((b, i) => { if (b?.pressed && BUTTONS[i]) s.add(BUTTONS[i]) })
-  const stick = stickDirection(pad.axes[0] ?? 0, pad.axes[1] ?? 0)
-  if (armed && !stick) armed.stick = true
-  if (stick && (!armed || armed.stick)) s.add(stick)
-  return s
-}
+// kept here for older imports and tests
+export { stickDirection, pressedOf, isController, type PadAction } from './pad/input'
+export { padActions, freshPad, REPEAT_FIRST_MS, REPEAT_MS } from './pad/repeat'
 
 // Settings > Controller: on unless turned off (a missing setting means on)
 export function controllerOn(settings: { controllerSupport?: boolean } | null | undefined): boolean {
@@ -78,84 +36,204 @@ let enabled = true
 const listeners = new Set<() => void>()
 export function setControllerSupport(on: boolean) {
   enabled = on
+  if (!on) usePad.getState().feed({ kind: 'mousedown' })
   listeners.forEach(fn => fn())
 }
 export const controllerSupport = () => enabled
 
-const ARROW: Partial<Record<PadAction, string>> = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }
-
-function key(target: EventTarget, k: string): boolean {
-  const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })
-  target.dispatchEvent(e)
-  return e.defaultPrevented
+// Steam's keyboard, asked for when A is pressed on a text field. Off Steam it does nothing
+// (the main process decides, core/main/platform/gameMode.ts); STEAM + X is always there too
+export function askForKeyboard() {
+  void Promise.resolve(window.hub?.deck?.keyboard?.()).catch(() => undefined)
 }
 
-// the next or previous control in reading order, inside the topmost dialog when one is open
-function moveFocus(backwards: boolean) {
-  const modals = document.querySelectorAll<HTMLElement>('[aria-modal="true"]')
-  const scope: ParentNode = modals[modals.length - 1] || document
-  const items = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(x => x.offsetParent !== null && x.tabIndex >= 0)
-  if (!items.length) return
-  const i = items.indexOf(document.activeElement as HTMLElement)
-  const next = i < 0 ? (backwards ? items.length - 1 : 0) : (i + (backwards ? -1 : 1) + items.length) % items.length
-  items[next].focus()
-  items[next].scrollIntoView({ block: 'nearest' })
+// the page before Start opened Settings, so Start again goes back there
+let beforeSettings: { view: ShellView; gameId: string } | null = null
+
+// after a page change: focus its first control once it's drawn (lazy screens take a moment).
+// Only when focus was lost with the old page, unless `always` (Start, View and B take you to
+// a page: focus goes onto it even from the sidebar)
+let pageChangeByPad = false
+function focusSoon(always = false) {
+  dom.resetMoves()
+  setTimeout(() => {
+    const a = document.activeElement
+    if (always || !a || a === document.body) dom.focusInitial()
+  }, 300)
+}
+function goTo(change: () => void) {
+  pageChangeByPad = true
+  change()
+  pageChangeByPad = false
+  focusSoon(true)
 }
 
 function run(action: PadAction) {
-  const active = (document.activeElement as HTMLElement | null) || document.body
-  if (ARROW[action]) {
-    // lists, tab bars and choice groups handle arrows themselves; elsewhere arrows move focus
-    if (active !== document.body && key(active, ARROW[action]!)) return
-    moveFocus(action === 'up' || action === 'left')
-  } else if (action === 'activate') {
-    if (active !== document.body) active.click()
-    else moveFocus(false)
-  } else if (action === 'back') {
-    key(document.activeElement || document, 'Escape')
-  } else {
-    const tab = document.querySelector<HTMLElement>('[role=tab][aria-selected=true]')
-    if (tab) key(tab, action === 'prevTab' ? 'ArrowLeft' : 'ArrowRight')
+  const shell = useShell.getState()
+  switch (action) {
+    case 'up': case 'down': case 'left': case 'right':
+      dom.move(action as Dir)
+      return
+    case 'activate':
+      dom.activate({
+        choose: s => usePad.setState({ choosing: s }),
+        type: el => { el.focus(); askForKeyboard() },
+      })
+      return
+    case 'back':
+      if (dom.back()) return
+      if (shell.view !== 'library') goTo(shell.openLibrary)
+      return
+    case 'primary': case 'secondary': {
+      const t = dom.actionTarget(action === 'primary' ? 'x' : 'y')
+      if (t) { dom.focusEl(t); t.click() }
+      return
+    }
+    case 'prevTab': case 'nextTab':
+      dom.switchTab(action === 'nextTab' ? 1 : -1)
+      return
+    case 'menu':
+      if (dom.topModal()) return
+      if (shell.view === 'settings') {
+        const was = beforeSettings
+        beforeSettings = null
+        goTo(() => (was?.view === 'game' ? shell.openGame(was.gameId) : shell.openLibrary()))
+      } else {
+        beforeSettings = { view: shell.view, gameId: shell.gameId }
+        goTo(shell.openSettings)
+      }
+      return
+    case 'home':
+      // a message with a button showing: View goes to it first
+      if (dom.goToMessage()) return
+      if (dom.topModal() || shell.view === 'library') return
+      goTo(shell.openLibrary)
+      return
   }
+}
+
+const inTextField = () => dom.isTextField(document.activeElement)
+
+// keeps <html data-input="pad|pointer|keys"> and data-pad-hints in step with the store, for
+// the focus ring and the room the hints bar takes (core/ui/index.css)
+function syncRoot() {
+  const { input, hintsOn: on } = usePad.getState()
+  const root = document.documentElement
+  root.dataset.input = input.mode
+  if (enabled && on && input.mode === 'pad') root.dataset.padHints = '1'
+  else delete root.dataset.padHints
 }
 
 export function useGamepad() {
   useEffect(() => {
     let frame = 0
+    let lastT = 0
     const state = freshPad()
-    const armed = new Map<string, { stick: boolean }>()
-    const poll = () => {
+    const armed = new Map<string, StickMemory>()
+    const feed = usePad.getState().feed
+
+    const poll = (t: number) => {
       if (!enabled) { frame = 0; return }
+      const dt = lastT ? t - lastT : 16
+      lastT = t
       const pads = navigator.getGamepads?.() || []
       const pressed = new Set<PadAction>()
+      let dy = 0
+      let any = false
       for (const p of pads) {
-        if (!p?.connected) continue
+        if (!p?.connected || !isController(p)) continue
         const key = `${p.index}:${p.id}`
         if (!armed.has(key)) armed.set(key, { stick: false })
         for (const a of pressedOf(p, armed.get(key))) pressed.add(a)
+        dy += scrollDelta(p, dt)
+        if (p.buttons.some(b => b?.pressed)) any = true
       }
-      for (const a of padActions(state, pressed, performance.now())) run(a)
+      const actions = padActions(state, pressed, performance.now())
+      if (actions.length || dy || any) feed({ kind: 'pad' })
+      for (const a of actions) run(a)
+      if (dy) dom.scrollBy(dy)
       frame = requestAnimationFrame(poll)
     }
     const anyController = () => [...(navigator.getGamepads?.() || [])].some(p => p?.connected && isController(p))
-    const start = () => { if (enabled && !frame && anyController()) frame = requestAnimationFrame(poll) }
+    const start = () => { if (enabled && !frame && anyController()) { lastT = 0; frame = requestAnimationFrame(poll) } }
     const stop = () => {
       if (enabled && anyController()) return
       cancelAnimationFrame(frame); frame = 0
       state.held.clear()
     }
-    const onSwitch = () => (enabled ? start() : stop())
+    const onSwitch = () => { syncRoot(); if (enabled) start(); else stop() }
     listeners.add(onSwitch)
     window.addEventListener('gamepadconnected', start)
     window.addEventListener('gamepaddisconnected', stop)
-    // the saved switch (off = the pad is left alone, for people who use it for something else)
-    void window.hub?.appSettings.get().then((s: { controllerSupport?: boolean } | null) => setControllerSupport(controllerOn(s))).catch(() => undefined)
+
+    // mouse, touch and keyboard take over from the controller (the hints and big ring go)
+    const onMove = (e: MouseEvent) => feed({ kind: 'mousemove', x: e.screenX, y: e.screenY })
+    const onDown = () => feed({ kind: 'mousedown' })
+    const onWheel = () => feed({ kind: 'wheel' })
+    const onTouch = () => feed({ kind: 'touch' })
+    const onKey = (e: KeyboardEvent) => feed({ kind: 'key', key: e.key, trusted: e.isTrusted, inTextField: inTextField() })
+    window.addEventListener('mousemove', onMove, { passive: true })
+    window.addEventListener('mousedown', onDown, true)
+    window.addEventListener('wheel', onWheel, { passive: true })
+    window.addEventListener('touchstart', onTouch, { passive: true })
+    window.addEventListener('keydown', onKey, true)
+    // data-pad-focus on whatever has focus, for the ring (index.css: :focus alone goes away
+    // while the window isn't the active one)
+    let marked: Element | null = null
+    const mark = () => {
+      const a = document.activeElement
+      const next = a && a !== document.body && a !== document.documentElement ? a : null
+      if (marked === next) return
+      marked?.removeAttribute('data-pad-focus')
+      next?.setAttribute('data-pad-focus', '')
+      marked = next
+    }
+    const markSoon = () => setTimeout(mark, 0)
+    document.addEventListener('focusin', mark)
+    document.addEventListener('focusout', markSoon)
+    const unsub = usePad.subscribe(syncRoot)
+    syncRoot()
+    // another page (a game opened, the library, Settings): with the controller in hand, focus
+    // its first control, so A works straight away and the ring shows where you are
+    const unsubShell = useShell.subscribe((s, was) => {
+      if (s.view === was.view && s.gameId === was.gameId) return
+      if (pageChangeByPad) return
+      if (usePad.getState().input.mode === 'pad') focusSoon()
+      else dom.resetMoves()
+    })
+
+    // the saved switches (off = the pad is left alone, for people who use it for something else)
+    void Promise.resolve(window.hub?.appSettings.get()).then((s: { controllerSupport?: boolean; controllerHints?: boolean } | null) => {
+      usePad.setState({ hintsOn: hintsOn(s) })
+      setControllerSupport(controllerOn(s))
+    }).catch(() => undefined)
+    // Steam's Game Mode (or a Steam Deck): the controller is how the app is used, so its hints
+    // and focus ring show from the start, on the first control
+    void Promise.resolve(window.hub?.deck?.info?.()).then((info: GameModeInfo | undefined) => {
+      if (!info) return
+      usePad.setState({ gameMode: info })
+      if (info.gameMode || info.deck) {
+        feed({ kind: 'pad' })
+        setTimeout(() => { if (usePad.getState().input.mode === 'pad' && (!document.activeElement || document.activeElement === document.body)) dom.focusInitial() }, 800)
+      }
+    }).catch(() => undefined)
+
     start()
     return () => {
       listeners.delete(onSwitch)
+      document.removeEventListener('focusin', mark)
+      document.removeEventListener('focusout', markSoon)
+      unsub()
+      unsubShell()
       window.removeEventListener('gamepadconnected', start)
       window.removeEventListener('gamepaddisconnected', stop)
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mousedown', onDown, true)
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('touchstart', onTouch)
+      window.removeEventListener('keydown', onKey, true)
       cancelAnimationFrame(frame)
+      frame = 0
     }
   }, [])
 }

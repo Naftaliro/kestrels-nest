@@ -23,6 +23,15 @@ export interface DialogProps {
 
 const WIDTH = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl' }
 
+// the dialog on top when several are open (a confirm over a form, the controller's list over a
+// dialog): the one holding focus, else the last one opened. Only it answers Escape
+export function isTopModal(el: HTMLElement | null): boolean {
+  if (!el) return false
+  const modals = [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')]
+  const holding = modals.filter(m => m.contains(document.activeElement)).pop()
+  return (holding || modals[modals.length - 1]) === el
+}
+
 // keeps Tab inside `root` while it's mounted
 export function useFocusTrap(root: React.RefObject<HTMLElement>, active: boolean, initialFocus?: string) {
   useEffect(() => {
@@ -67,14 +76,14 @@ export function Dialog({ open, onClose, title, description, icon, children, foot
 
   useEffect(() => {
     if (!open || !dismissable) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && isTopModal(ref.current)) { e.stopPropagation(); onClose() } }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [open, dismissable, onClose])
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-hub-crust/80 backdrop-blur-sm fade-in"
+    <div className="pad-room fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-hub-crust/80 backdrop-blur-sm fade-in"
       onMouseDown={e => { if (dismissable && e.target === e.currentTarget) onClose() }}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descId : undefined}
         className={`w-full ${WIDTH[size]} max-h-[calc(100vh-2rem)] flex flex-col bg-hub-base border border-hub-border rounded-2xl shadow-2xl`}>

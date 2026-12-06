@@ -145,6 +145,8 @@ export const CORE_RULES: Record<string, ChannelRule> = {
   'app:startupProblem': READ,
   'shell:openExternal': SHELL,
   'hub:steam:open': SHELL,
+  'hub:deck:info': deny("whether the desktop window runs in Steam's Game Mode: about the host's own screen, not a browser's"),
+  'hub:deck:keyboard': SHELL,
   'system:info': READ,
   'shell:openPath': OPEN_FOLDER,
   'shell:openAppData': OPEN_FOLDER,

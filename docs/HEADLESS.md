@@ -644,6 +644,8 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `hub:configs:undo` | allow | no | config files the game declares, named by id; secrets stay masked |
 | `hub:configs:writeRaw` | allow | no | config files the game declares, named by id; secrets stay masked |
 | `hub:configs:writeValues` | allow | no | config files the game declares, named by id; secrets stay masked |
+| `hub:deck:info` | deny | no | whether the desktop window runs in Steam's Game Mode: about the host's own screen, not a browser's |
+| `hub:deck:keyboard` | deny | no | opens a program or web page on the host's screen: desktop only |
 | `hub:diagnose:answer` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
 | `hub:diagnose:back` | allow | no | acts on things the app already has, named by id; the handler checks every argument |
 | `hub:diagnose:launch` | deny | no | starts the game client on the host: desktop only |

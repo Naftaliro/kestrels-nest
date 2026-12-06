@@ -32,6 +32,8 @@ import { captureConsole } from './report/recentLines'
 import { setupReportHandlers, scrubForReport } from './report/index'
 import { GAME_MAINS } from '../../games/main'
 import { markStartup, setupStartupTiming } from './startupTiming'
+import { detectGameMode, keyboardRequest, KEYBOARD_GAP_MS } from './platform/gameMode'
+import { spawn } from 'child_process'
 
 // the app's recent log lines, kept in memory for "Report a problem" (scrubbed before shown)
 captureConsole()
@@ -42,6 +44,11 @@ markStartup('code')
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
 
 let mainWindow: BrowserWindow | null = null
+
+// Steam Deck / Steam's Game Mode (platform/gameMode.ts): full screen, controller hints from the
+// start, Steam's keyboard for text fields, no hiding in a tray nobody can see
+const gameMode = detectGameMode(process.env, process.platform)
+if (gameMode.why.length) console.log(`[app] Steam Deck / Game Mode: ${gameMode.why.join(', ')}`)
 
 // The packaged app never starts with a debugging switch: with --remote-debugging-port (or
 // -pipe) any program on the PC could drive the window and, through it, the app's IPC (copy
@@ -117,7 +124,11 @@ function createWindow() {
       webviewTag: true,
     },
     icon: join(__dirname, '../build/icon.png'),
+    // Game Mode has no desktop around the window: it fills the screen
+    fullscreen: gameMode.gameMode,
   })
+  // a Deck in desktop mode: still a window, as big as the screen (it's 1280x800 anyway)
+  if (gameMode.deck && !gameMode.gameMode) mainWindow.maximize()
 
   if (devServerUrl) {
     mainWindow.loadURL(devServerUrl)
@@ -247,7 +258,9 @@ app.whenReady().then(() => {
   // closing with game servers running asks first (stop them, keep them running, or cancel)
   // (or, with the tray's "keep servers running when the window closes", hides to the tray)
   // (a mod change still being made asks too: closing half way leaves half a mod until the next start)
-  if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: hideToTrayOnClose, busyWork: modWorkRunning, waitForWork: modWorkIdle })
+  // (not in Steam's Game Mode: there's no tray to come back from, and Steam would think the app
+  // still runs with nothing on screen)
+  if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: () => !gameMode.gameMode && hideToTrayOnClose(), busyWork: modWorkRunning, waitForWork: modWorkIdle })
   // Linux: logout, shutdown or a plain kill (SIGTERM, SIGHUP) can't be asked, so the servers
   // save and stop, then the app quits (headless has its own, below)
   if (!headless) stopOnSignals(runningSupervised)
@@ -289,6 +302,27 @@ app.whenReady().then(() => {
     try {
       if (web === true) await shell.openExternal(steamStoreWebUrl(appId))
       else await shell.openExternal(steamClientUrl(action as SteamAction, appId))
+      return true
+    } catch {
+      return false
+    }
+  })
+
+  // Steam Deck / Game Mode, as found at start
+  ipcMain.handle('hub:deck:info', () => gameMode)
+  // Steam's on-screen keyboard for a text field the controller pressed A on. Only where Steam is
+  // around the app, never a URL or program from the window (platform/gameMode.ts). True: asked
+  // (Steam doesn't say whether it showed it)
+  let keyboardAt = 0
+  ipcMain.handle('hub:deck:keyboard', async () => {
+    const req = keyboardRequest(gameMode, process.platform)
+    if (!req || Date.now() - keyboardAt < KEYBOARD_GAP_MS) return false
+    keyboardAt = Date.now()
+    try {
+      if ('url' in req) { await shell.openExternal(req.url); return true }
+      const child = spawn(req.command, req.args, { detached: true, stdio: 'ignore' })
+      child.on('error', e => console.log(`[app] Steam's keyboard: ${e.message}`))
+      child.unref()
       return true
     } catch {
       return false

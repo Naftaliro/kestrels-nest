@@ -2,10 +2,13 @@ import { useState, useEffect } from 'react'
 import { Minus, Square, X, Gamepad2, Eye } from 'lucide-react'
 import { BRAND } from '../../../shared/brand'
 import NotificationBell from '../notify/NotificationBell'
+import { usePad } from '../pad/padStore'
 
 export default function TitleBar() {
   const [version, setVersion] = useState('')
   const remote = window.hub.platform.remote
+  // Steam's Game Mode: the window fills the screen and can't be moved or made smaller
+  const fullScreen = usePad(s => s.gameMode.gameMode)
   useEffect(() => {
     window.hub.updater.getVersion().then(({ version: v }) => {
       setVersion(v)
@@ -15,7 +18,7 @@ export default function TitleBar() {
   }, [])
 
   return (
-    <div className="flex items-center justify-between h-10 bg-pz-darker border-b border-pz-border drag-region px-4 flex-shrink-0">
+    <div data-pad-region className="flex items-center justify-between h-10 bg-pz-darker border-b border-pz-border drag-region px-4 flex-shrink-0">
       {/* Left: App icon + title */}
       <div className="flex items-center gap-2 no-drag">
         <div className="w-5 h-5 text-hub-accent">
@@ -46,6 +49,7 @@ export default function TitleBar() {
             Remote: {remote.host}
           </span>
         </>) : (<>
+        {!fullScreen && (<>
         <button
           onClick={() => window.hub.window.minimize()}
           className="w-10 h-10 flex items-center justify-center text-pz-muted hover:text-pz-text hover:bg-pz-border transition-colors"
@@ -60,6 +64,7 @@ export default function TitleBar() {
         >
           <Square size={12} />
         </button>
+        </>)}
         <button
           onClick={() => window.hub.window.close()}
           className="w-10 h-10 flex items-center justify-center text-pz-muted hover:text-white hover:bg-pz-red transition-colors"

@@ -11,13 +11,14 @@ import ReportProblemButton from '../report/ReportProblemButton'
 import { Details } from '../ds/Details'
 import { Button, Card, CardHeader, Switch } from '../ds'
 import { controllerOn, setControllerSupport } from '../gamepad'
+import { usePad, hintsOn } from '../pad/padStore'
 import ErrorBoundary from '../components/ErrorBoundary'
 import { GameIcon } from '../library/GameArt'
 import { useShell } from '../store'
 import AlertsSettings from '../notify/AlertsSettings'
 import RemoteHostsSettings from '../remote/RemoteHostsSettings'
 
-interface CoreSettingsView { steamcmdDir: string; steamApiKey?: string; controllerSupport?: boolean }
+interface CoreSettingsView { steamcmdDir: string; steamApiKey?: string; controllerSupport?: boolean; controllerHints?: boolean }
 
 // moved to the shared components; still exported from here for older imports
 export { Details }
@@ -33,6 +34,7 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
 
 export default function SettingsPage() {
   const { summaries, openWizard } = useShell()
+  const gameMode = usePad(p => p.gameMode)
   const [s, setS] = useState<CoreSettingsView | null>(null)
   const [startup, setStartup] = useState<boolean | null>(null)
   const [startupProblem, setStartupProblem] = useState<string | null>(null)
@@ -73,7 +75,17 @@ export default function SettingsPage() {
           <Switch checked={controllerOn(s)} disabled={!s}
             onChange={async on => { setControllerSupport(on); setS(await window.hub.appSettings.set({ controllerSupport: on })) }}
             label="Use a controller to move around the app"
-            description="D-pad or left stick moves, A clicks, B goes back, LB and RB switch tabs. Turn it off if a pad, wheel or other device moves things by itself." />
+            description="D-pad or left stick moves, A selects, B goes back, LB and RB switch tabs, the triggers scroll, Start opens Settings. Turn it off if a pad, wheel or other device moves things by itself." />
+          <Switch checked={hintsOn(s)} disabled={!s || !controllerOn(s)}
+            onChange={async on => { usePad.setState({ hintsOn: on }); setS(await window.hub.appSettings.set({ controllerHints: on })) }}
+            label="Show the controller's buttons along the bottom"
+            description="While you use a controller, a bar at the bottom says what each button does on that screen. It goes away when you use the mouse or keyboard." />
+          {(gameMode.gameMode || gameMode.deck) && (
+            <p className="text-sm text-hub-subtext">
+              {gameMode.gameMode ? "Running in Steam's Game Mode" : 'Running on a Steam Deck'}: the app starts ready for the controller.
+              To type, press A on a text box; if Steam's keyboard doesn't come up, press STEAM + X.
+            </p>
+          )}
         </Section>
 
         <AlertsSettings />

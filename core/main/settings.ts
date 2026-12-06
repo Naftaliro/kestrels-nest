@@ -28,9 +28,11 @@ export interface CoreSettings {
   setupGuideDone?: boolean
   // a game controller works the app (Settings > Controller). Missing = on
   controllerSupport?: boolean
+  // the controller's button hints along the bottom (Settings > Controller). Missing = on
+  controllerHints?: boolean
 }
 
-export const CORE_SETTING_KEYS: Array<keyof CoreSettings> = ['steamcmdDir', 'steamApiKey', 'playitEnabled', 'hidePublicIp', 'lastGameId', 'libraryInstalledOnly', 'setupGuideDone', 'controllerSupport']
+export const CORE_SETTING_KEYS: Array<keyof CoreSettings> = ['steamcmdDir', 'steamApiKey', 'playitEnabled', 'hidePublicIp', 'lastGameId', 'libraryInstalledOnly', 'setupGuideDone', 'controllerSupport', 'controllerHints']
 
 const home = () => process.env.HOME || os.homedir()
 const dataHome = () => process.env.XDG_DATA_HOME || join(home(), '.local', 'share')
@@ -68,6 +70,7 @@ export function cleanCorePatch(patch: unknown): Partial<CoreSettings> {
   if (typeof p.libraryInstalledOnly === 'boolean') out.libraryInstalledOnly = p.libraryInstalledOnly
   if (typeof p.setupGuideDone === 'boolean') out.setupGuideDone = p.setupGuideDone
   if (typeof p.controllerSupport === 'boolean') out.controllerSupport = p.controllerSupport
+  if (typeof p.controllerHints === 'boolean') out.controllerHints = p.controllerHints
   return out
 }
 

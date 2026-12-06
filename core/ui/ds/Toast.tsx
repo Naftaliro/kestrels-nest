@@ -2,11 +2,12 @@
 // blocking. Problems stay until closed (and are announced right away); the rest go by
 // themselves. Call `toast({ tone, title, body?, action? })` from anywhere.
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { CheckCircle2, Info, AlertTriangle, XCircle, X } from 'lucide-react'
 import { pushToast, type Toast, type ToastInput } from './logic'
 import { IconButton } from './Button'
+import { usePad } from '../pad/padStore'
 
 interface ToastStore { list: Toast[]; next: number }
 const useToasts = create<ToastStore>(() => ({ list: [], next: 1 }))
@@ -29,13 +30,18 @@ const ICONS = {
 }
 
 function ToastCard({ t }: { t: Toast }) {
+  // it waits while a keyboard or controller is on one of its buttons (reading it, about to press)
+  const [held, setHeld] = useState(false)
+  // with a controller in hand, getting to a toast's button takes a few presses: one with a
+  // button stays until it's pressed or closed
+  const padWaits = usePad(s => s.input.mode === 'pad') && !!(t.action || t.secondary)
   useEffect(() => {
-    if (!t.timeoutMs) return
+    if (!t.timeoutMs || held || padWaits) return
     const timer = setTimeout(() => dismissToast(t.id), t.timeoutMs)
     return () => clearTimeout(timer)
-  }, [t.id, t.timeoutMs])
+  }, [t.id, t.timeoutMs, held, padWaits])
   return (
-    <div role={t.tone === 'danger' ? 'alert' : 'status'}
+    <div data-toast data-toast-stays={!t.timeoutMs || undefined} role={t.tone === 'danger' ? 'alert' : 'status'} onFocus={() => setHeld(true)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setHeld(false) }}
       className="pointer-events-auto w-80 max-w-[calc(100vw-2rem)] flex items-start gap-3 rounded-xl border border-hub-border bg-hub-card shadow-xl p-4 animate-toast-in motion-reduce:animate-none">
       <div className="mt-0.5" aria-hidden>{ICONS[t.tone]}</div>
       <div className="flex-1 min-w-0">
@@ -44,11 +50,11 @@ function ToastCard({ t }: { t: Toast }) {
         {(t.action || t.secondary) && (
           <div className="mt-2 flex items-center gap-4 flex-wrap">
             {t.action && (
-              <button className="text-sm font-medium text-hub-accent hover:underline underline-offset-2"
+              <button data-toast-action className="text-sm font-medium text-hub-accent hover:underline underline-offset-2"
                 onClick={() => { t.action!.onClick(); dismissToast(t.id) }}>{t.action.label}</button>
             )}
             {t.secondary && (
-              <button className="text-sm text-hub-subtext hover:text-hub-text hover:underline underline-offset-2"
+              <button data-toast-action className="text-sm text-hub-subtext hover:text-hub-text hover:underline underline-offset-2"
                 onClick={() => { t.secondary!.onClick(); dismissToast(t.id) }}>{t.secondary.label}</button>
             )}
           </div>
@@ -63,7 +69,7 @@ function ToastCard({ t }: { t: Toast }) {
 export function Toaster() {
   const list = useToasts(s => s.list)
   return (
-    <div aria-live="polite" className="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 items-end pointer-events-none">
+    <div aria-live="polite" data-pad-region className="pad-room-toast fixed bottom-4 right-4 z-[60] flex flex-col gap-2 items-end pointer-events-none">
       {list.map(t => <ToastCard key={t.id} t={t} />)}
     </div>
   )

@@ -17,6 +17,8 @@ import { Toaster, toast } from './ds'
 import { isViewOnly, VIEW_ONLY_EVENT, VIEW_ONLY_TEXT } from './remote/viewOnly'
 import { useShell } from './store'
 import { useGamepad } from './gamepad'
+import { PadHints } from './pad/PadHints'
+import { PadSelect } from './pad/PadSelect'
 import { shouldOpenGuide } from './wizard/wizardLogic'
 import { startNotifyBridge } from './notify/notifyStore'
 import { startRemoteHostsBridge } from './remote/remoteHostsStore'
@@ -85,7 +87,7 @@ export default function Shell() {
 
   return (
     <div className="flex flex-col h-full bg-hub-base text-hub-text">
-      <a href="#main" className="skip-link" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
+      <a href="#main" data-pad-skip className="skip-link" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <TitleBar />
       <UpdateBanner />
       <div className="flex flex-1 overflow-hidden">
@@ -102,6 +104,9 @@ export default function Shell() {
       <JoinDialog />
       <ReportHost />
       <Toaster />
+      {/* the controller's drop-down list and its button hints (core/ui/gamepad.ts) */}
+      <PadSelect />
+      <PadHints />
     </div>
   )
 }

@@ -50,7 +50,10 @@ What stands between today and a download button.
 
 ## Phase 2: polish
 
-- **Steam Deck:** controller navigation and Game Mode (roadmap #7; the 1280x800 layout is done).
+- **Steam Deck:** controller navigation and Game Mode: **done** (branch `deck`, docs/CONTROLLER.md):
+  the whole app with a controller (spatial d-pad, A/B/X/Y, tabs, scrolling, Start/View), a hints
+  bar, Game Mode detection (full screen, starts in controller mode), Steam's keyboard asked for
+  on text boxes with STEAM + X always shown. Left: a run on a real Deck in Game Mode.
 - **Performance presets** per game, measured, not guessed (roadmap #10).
 - A **Devices** screen for headless hosts (roles today are command line only).
 - **Nexus Mods sign-in** (7 Days to Die, Palworld, Valheim's Nexus mods).
@@ -116,7 +119,7 @@ Ideas that build on what exists, none started:
 | 4 | Find the broken mod | Done for Valheim and PZ; more games as their logs are understood |
 | 5 | Game update warnings | Done |
 | 6 | Server alerts | Done (bell, desktop, Discord, tray) |
-| 7 | Steam Deck | 1280x800 layout done; controller navigation in phase 2 |
+| 7 | Steam Deck | 1280x800 layout done; controller and Game Mode done (docs/CONTROLLER.md), not yet run on a real Deck |
 | 8 | Headless server mode | Done, plus the desktop client, view-only devices and systemd scopes |
 | 9 | Compatibility pages | Done on the website (not published yet) |
 | 10 | Performance presets | Phase 2 |

@@ -9,5 +9,8 @@ describe('core settings from the window', () => {
     expect(cleanCorePatch({ controllerSupport: true })).toEqual({ controllerSupport: true })
     expect(cleanCorePatch({ controllerSupport: 'no' })).toEqual({})
     expect(CORE_SETTING_KEYS).toContain('controllerSupport')
+    expect(cleanCorePatch({ controllerHints: false })).toEqual({ controllerHints: false })
+    expect(cleanCorePatch({ controllerHints: 1 })).toEqual({})
+    expect(CORE_SETTING_KEYS).toContain('controllerHints')
   })
 })

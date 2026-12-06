@@ -109,7 +109,7 @@ export default function SetupWizard() {
 
   return (
     <div ref={root} role="dialog" aria-modal="true" aria-labelledby="wizard-title"
-      className="fixed inset-x-0 bottom-0 top-10 z-40 bg-hub-base overflow-y-auto fade-in">
+      className="pad-room fixed inset-x-0 bottom-0 top-10 z-40 bg-hub-base overflow-y-auto fade-in">
       <div className="min-h-full flex flex-col items-center justify-center p-8 max-[900px]:p-4">
         <div className="w-full max-w-2xl space-y-6">
           <div className="flex items-center gap-4 flex-wrap">
@@ -174,7 +174,7 @@ export default function SetupWizard() {
                   )
                 }} />
               <div className="flex justify-between">
-                <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={() => setStep('welcome')}>Back</Button>
+                <Button variant="ghost" data-pad-back icon={<ArrowLeft size={16} />} onClick={() => setStep('welcome')}>Back</Button>
               </div>
             </section>
           )}
@@ -205,7 +205,7 @@ export default function SetupWizard() {
                     }} />
                 )}
               <div className="flex justify-between gap-3 flex-wrap">
-                <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={() => setStep('goal')}>Back</Button>
+                <Button variant="ghost" data-pad-back icon={<ArrowLeft size={16} />} onClick={() => setStep('goal')}>Back</Button>
                 <div className="flex gap-3">
                   {gameId && !choices.find(c => c.game.id === gameId)?.installed && (
                     <Button onClick={() => { const g = GAMES.find(x => x.id === gameId); if (g) openOnSteam(g) }}>Get it on Steam</Button>
@@ -227,7 +227,7 @@ export default function SetupWizard() {
               </div>
               <JoinFlow onDone={id => { finish(); if (id) openGame(id, 'launch') }} />
               <div className="flex justify-between gap-3 flex-wrap">
-                <Button variant="ghost" icon={<ArrowLeft size={16} />} onClick={() => setStep('goal')}>Back</Button>
+                <Button variant="ghost" data-pad-back icon={<ArrowLeft size={16} />} onClick={() => setStep('goal')}>Back</Button>
                 <Button variant="ghost" onClick={finish}>I don't have a code yet</Button>
               </div>
             </section>

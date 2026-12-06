@@ -31,10 +31,13 @@ core/main/              Electron main, shared by every game
   process/              process supervisor + supervised controller, busy jobs, log tailing
   net/                  playit.gg, UPnP check and opt-in TCP port mapping, firewall runner (rule per game), Discord webhooks
   updater/              self-update (off while BRAND.releases is null)
-  platform/             Windows/Linux differences (from Knox linux-support)
+  platform/             Windows/Linux differences (from Knox linux-support); gameMode.ts: Steam Deck /
+                        Game Mode detection and Steam's on-screen keyboard (docs/CONTROLLER.md)
   security/             allowed paths, https-only, Workshop session lock-down
 core/ui/                the shell: library, game page + tabs, schema config editor, share dialog,
                         settings page, "coming soon" / "not on your OS" panels, our-fix badge
+  gamepad.ts, pad/      the controller: spatial d-pad, buttons, hints bar, the pad's drop-down list
+                        (pure parts unit tested; docs/CONTROLLER.md)
 games/index.ts          descriptors (pure)         games/main.ts  GameMain registry
 games/ui.ts             GameUi registry            games/preload.ts  per-game preload APIs
 games/<id>/
