@@ -28,6 +28,8 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+# 'a,b' arrives as one string when run with powershell -File
+$Repos = @($Repos -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $endpoints = @{ eastus = 'eus'; westus = 'wus'; westus2 = 'wus2'; westcentralus = 'wcus'; northeurope = 'neu'; westeurope = 'weu' }
 $endpoint = "https://$($endpoints[$Location]).codesigning.azure.net"
 
@@ -54,6 +56,8 @@ if (-not (Get-Command az -ErrorAction SilentlyContinue)) {
 }
 $azVersion = (& az version --only-show-errors | ConvertFrom-Json).'azure-cli'
 if ([version]$azVersion -lt [version]'2.75.0') { Stop-Setup "The Azure CLI is $azVersion; Artifact Signing needs 2.75 or newer: az upgrade" }
+Write-Host "Adding the CLI's artifact-signing commands (once)..."
+Invoke-AzCli extension add --name artifact-signing --upgrade | Out-Null
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Stop-Setup "GitHub's gh isn't installed: winget install -e --id GitHub.cli" }
 & gh auth status *> $null
 if ($LASTEXITCODE -ne 0) { Stop-Setup 'gh is not signed in: gh auth login' }
@@ -169,10 +173,11 @@ $tenant = $acct.tenantId
 $secret = Invoke-AzCli ad app credential reset --id $appId --years 2 --display-name github-actions --query password -o tsv
 $expires = (Get-Date).AddYears(2).ToString('yyyy-MM-dd')
 foreach ($repo in $Repos) {
-  $tenant | & gh secret set AZURE_TENANT_ID -R $repo
-  $appId | & gh secret set AZURE_CLIENT_ID -R $repo
-  $secret | & gh secret set AZURE_CLIENT_SECRET -R $repo
-  if ($LASTEXITCODE -ne 0) { Write-Host "Couldn't set the secrets on $repo (does it exist, and can gh write to it?)." -ForegroundColor Yellow; continue }
+  $failed = $false
+  $tenant | & gh secret set AZURE_TENANT_ID -R $repo; if ($LASTEXITCODE -ne 0) { $failed = $true }
+  $appId | & gh secret set AZURE_CLIENT_ID -R $repo; if ($LASTEXITCODE -ne 0) { $failed = $true }
+  $secret | & gh secret set AZURE_CLIENT_SECRET -R $repo; if ($LASTEXITCODE -ne 0) { $failed = $true }
+  if ($failed) { Write-Host "Couldn't set the secrets on $repo (does it exist, and can gh write to it?)." -ForegroundColor Yellow; continue }
   if ($Account -ne 'knoxlauncher') { & gh variable set AZURE_SIGNING_ACCOUNT -R $repo --body $Account }
   if ($CertProfile -ne 'knoxlauncher') { & gh variable set AZURE_CERT_PROFILE -R $repo --body $CertProfile }
   if ($Location -ne 'eastus') { & gh variable set AZURE_SIGNING_ENDPOINT -R $repo --body $endpoint }
