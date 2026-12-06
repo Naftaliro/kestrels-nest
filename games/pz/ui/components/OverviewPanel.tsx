@@ -240,7 +240,7 @@ function Banner({ icon, tone, children, onClose }: { icon: React.ReactNode; tone
     <div className={`flex items-center gap-3 text-sm rounded-lg px-4 py-3 border ${tone === 'yellow' ? 'bg-hub-warn/10 border-hub-warn/30' : 'bg-hub-danger/10 border-hub-danger/30'} text-hub-text`}>
       <span className={tone === 'yellow' ? 'text-hub-warn' : 'text-hub-danger'}>{icon}</span>
       {children}
-      {onClose && <button onClick={onClose} className="text-hub-muted hover:text-hub-text"><X size={14} /></button>}
+      {onClose && <button type="button" aria-label="Close" onClick={onClose} className="text-hub-muted hover:text-hub-text"><X size={14} /></button>}
     </div>
   )
 }
@@ -342,7 +342,7 @@ function InviteCard({ profile, net, playitOn, running, branch, gameVersion }: {
             </p>
           )}
           <div className="flex gap-2">
-            <input value={pasted} onChange={e => setPasted(e.target.value)} placeholder="something.gl.joinmc.link:12345" className="input text-xs py-1.5 font-mono" />
+            <input aria-label="playit address" value={pasted} onChange={e => setPasted(e.target.value)} placeholder="something.gl.joinmc.link:12345" className="input text-xs py-1.5 font-mono" />
             <button onClick={() => patchProfile(profile.id, () => ({ playitAddress: pasted.trim() }))} className={`${buttonClass('secondary', 'sm')} flex-shrink-0`}>Save</button>
           </div>
         </div>

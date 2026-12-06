@@ -64,8 +64,9 @@ What stands between today and a download button.
   next to "Server settings" on a modded server. Each file in data/ModConfigs is grouped by mod,
   with the form worked out from the file (the core's generic `jsonTree` codec), byte-for-byte
   saves, the core's undo history, and read only when the JSON is broken (docs/TERRARIA.md,
-  "Mod settings"). Still to do: a "Copy from my game" button for the player's own ModConfigs,
-  and the real scope from the mod's code instead of the name.
+  "Mod settings"). "Copy from my game" is **done** too: it copies files from the player's own
+  tModLoader ModConfigs, and replaced files go to the config history. Still to do: the real
+  scope from the mod's code instead of the name.
 - **Known limits** in each game's descriptor: **done** (branch `known-limits`): 44 limits over the
   10 games from their docs (anti-cheat, crossplay, versions, Proton, Linux libraries), with "Our
   fix" where the app works around one; on each game's Overview next to "On Windows" / "On Linux",
@@ -111,7 +112,11 @@ Ideas that build on what exists, none started:
 
 - **Community game modules:** the game descriptor is plain data; a documented SDK would let
   others add games, reviewed before inclusion.
-- Translations; accessibility pass (screen readers, keyboard-only).
+- Translations; accessibility pass (screen readers, keyboard-only). Started 2026-12-06: every
+  control in the library, each game's tabs and Settings has a name a screen reader reads (checked
+  through Chromium's accessibility tree on a test profile with a modded Terraria server; the
+  settings forms' fields read their label, help and problem). Not yet: a run with a real screen
+  reader, and the PZ screens that need a server to show (labelled, not run).
 - macOS, if a game list worth it appears.
 
 ## The first ten features (approved 2026-12-03)

@@ -94,7 +94,7 @@ export default function RollbackDialog({ profile, startWith, undo, job, onClose:
             <h3 className="font-semibold text-hub-text">{step.kind === 'working' || step.kind === 'done' ? (step.undo ? 'Undo going back' : 'Roll back the world') : 'Roll back the world'}</h3>
             <p className="text-xs text-hub-muted">{profile.name}{current?.version ? ` · game ${current.version}` : ''}{current && current.branch !== 'public' ? ` · ${current.label}` : ''}</p>
           </div>
-          {!busy && <button onClick={onClose} className="text-hub-muted hover:text-hub-text transition-colors"><X size={16} /></button>}
+          {!busy && <button type="button" aria-label="Close" onClick={onClose} className="text-hub-muted hover:text-hub-text transition-colors"><X size={16} /></button>}
         </div>
 
         <div className="px-6 pb-6 overflow-y-auto">

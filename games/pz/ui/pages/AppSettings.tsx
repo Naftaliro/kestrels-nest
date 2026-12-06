@@ -212,6 +212,7 @@ export default function AppSettings() {
           <div className="flex gap-2">
             <input
               type="password"
+              aria-label="Steam Web API key"
               value={apiKey}
               onChange={e => setApiKey(e.target.value)}
               onBlur={() => { if (apiKey.trim() !== (settings?.steamApiKey || '')) update({ steamApiKey: apiKey.trim() }) }}
@@ -241,13 +242,14 @@ export default function AppSettings() {
           {advanced && (
             <div className="pt-2 space-y-3 border-t border-hub-border">
               <div>
-                <label className="block text-sm font-medium text-hub-subtext mb-1.5">Game version (Steam branch)</label>
+                <label htmlFor="pz-branch" className="block text-sm font-medium text-hub-subtext mb-1.5">Game version (Steam branch)</label>
                 {branches === null ? (
                   <p className="text-xs text-hub-muted flex items-center gap-2"><Loader size={12} className="animate-spin" /> Asking Steam which versions it has...</p>
                 ) : branches.length === 0 ? (
                   <p className="text-xs text-hub-warn">Couldn't ask Steam which versions it has. Check your internet connection.</p>
                 ) : (
                   <select
+                    id="pz-branch"
                     value={serverUpdate?.chosenBranch || serverUpdate?.branch || (settings?.buildVersion === 'b41' ? 'legacy41' : 'public')}
                     onChange={e => pickBranch(e.target.value)}
                     className="input"

@@ -119,15 +119,6 @@
   .status-stopping {
     @apply inline-flex items-center gap-1.5 text-hub-danger text-xs font-medium;
   }
-
-  /* Tabs — mauve underline */
-  .tab-active {
-    @apply text-hub-accent border-b-2 border-hub-accent;
-  }
-
-  .tab-inactive {
-    @apply text-hub-muted hover:text-hub-text border-b-2 border-transparent;
-  }
 }
 
 /* "Skip to content" for keyboard users: invisible until focused */

@@ -3,7 +3,7 @@
 // format without a codec) open straight in the raw editor. Every save keeps the version
 // before, so "Undo last save" puts it back.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { Save, Undo2, FileCode, SlidersHorizontal, Search, AlertTriangle, Plus, Lock, Square } from 'lucide-react'
 import { EmptyState } from '../ds/EmptyState'
 import { Details } from '../ds/Details'
@@ -140,16 +140,16 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
           controls move to a second row, a button's words never break onto two lines */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-6 py-2 border-b border-hub-border">
         {formable && (
-          <div className="flex flex-shrink-0 rounded-md border border-hub-border overflow-hidden text-xs">
-            <button onClick={() => setMode('form')} className={`px-2.5 py-1 flex items-center gap-1 whitespace-nowrap ${mode === 'form' ? 'bg-hub-card text-hub-text' : 'text-hub-muted'}`}><SlidersHorizontal size={12} /> Form</button>
-            <button onClick={() => setMode('raw')} className={`px-2.5 py-1 flex items-center gap-1 whitespace-nowrap ${mode === 'raw' ? 'bg-hub-card text-hub-text' : 'text-hub-muted'}`}><FileCode size={12} /> Raw file</button>
+          <div role="group" aria-label="Show the file as" className="flex flex-shrink-0 rounded-md border border-hub-border overflow-hidden text-xs">
+            <button type="button" aria-pressed={mode === 'form'} onClick={() => setMode('form')} className={`px-2.5 py-1 flex items-center gap-1 whitespace-nowrap ${mode === 'form' ? 'bg-hub-card text-hub-text' : 'text-hub-muted'}`}><SlidersHorizontal size={12} /> Form</button>
+            <button type="button" aria-pressed={mode === 'raw'} onClick={() => setMode('raw')} className={`px-2.5 py-1 flex items-center gap-1 whitespace-nowrap ${mode === 'raw' ? 'bg-hub-card text-hub-text' : 'text-hub-muted'}`}><FileCode size={12} /> Raw file</button>
           </div>
         )}
         {mode === 'form' && (
           <>
             <div className="relative">
               <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-hub-muted" />
-              <input className="input py-1 pl-7 text-xs w-52" placeholder="Find a setting" value={query} onChange={e => setQuery(e.target.value)} />
+              <input type="search" aria-label="Find a setting" className="input py-1 pl-7 text-xs w-52" placeholder="Find a setting" value={query} onChange={e => setQuery(e.target.value)} />
             </div>
             <label className="text-xs text-hub-muted flex items-center gap-1.5 whitespace-nowrap" title="More settings, and each one's name in the file"><input type="checkbox" checked={advanced} onChange={e => setAdvanced(e.target.checked)} /> Advanced</label>
           </>
@@ -167,6 +167,7 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
         <textarea
           className="flex-1 m-4 p-3 font-mono text-xs bg-hub-crust border border-hub-border rounded-md text-hub-text resize-none select-text outline-none focus:border-hub-accent"
           spellCheck={false}
+          aria-label="The raw file"
           readOnly={doc.readOnly}
           value={raw}
           onChange={e => setRaw(e.target.value)}
@@ -229,12 +230,16 @@ function FieldRow({ field, value, present, invalidRaw, problem, onChange, showKe
   showKey: boolean
 }) {
   const [reveal, setReveal] = useState(false)
+  // the label, its help and what's wrong with the value, read out with the control
+  const id = useId()
+  const described = [field.help && `${id}-help`, invalidRaw !== undefined && `${id}-raw`, problem && `${id}-problem`].filter(Boolean).join(' ') || undefined
+  const a11y = { 'aria-labelledby': `${id}-label`, 'aria-describedby': described, 'aria-invalid': problem ? true : undefined }
   const input = (() => {
     if (field.readOnly) return <span className="text-sm text-hub-subtext font-mono truncate max-w-xs">{Array.isArray(value) ? value.join(field.separator || ',') : field.secret ? '••••••' : String(value)}</span>
     switch (field.type) {
       case 'bool':
         return (
-          <button type="button" role="switch" aria-checked={value === true} aria-label={field.label} onClick={() => onChange(value !== true)}
+          <button type="button" role="switch" aria-checked={value === true} {...a11y} onClick={() => onChange(value !== true)}
             className={`relative block w-10 h-6 rounded-full transition-colors ${value === true ? 'bg-hub-accent' : 'bg-hub-border'}`}>
             <span aria-hidden className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${value === true ? 'translate-x-4 bg-hub-crust' : 'bg-hub-text'}`} />
           </button>
@@ -242,40 +247,40 @@ function FieldRow({ field, value, present, invalidRaw, problem, onChange, showKe
       case 'json':
         return showKey
           ? <textarea className="input py-1 w-80 text-xs font-mono min-h-[2.25rem]" rows={String(value).length > 60 ? 4 : 1} spellCheck={false}
-              aria-label={`${field.label} (JSON)`} value={String(value)} onChange={e => onChange(e.target.value)} />
+              {...a11y} value={String(value)} onChange={e => onChange(e.target.value)} />
           : <JsonPreview text={String(value)} />
       case 'int':
       case 'float':
-        return <input type="number" className="input py-1 w-32 text-sm" min={field.min} max={field.max} step={field.step ?? (field.type === 'int' ? 1 : 0.1)}
+        return <input type="number" {...a11y} className="input py-1 w-32 text-sm" min={field.min} max={field.max} step={field.step ?? (field.type === 'int' ? 1 : 0.1)}
           value={String(value)} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
       case 'enum':
-        return <select className="input py-1 w-56 text-sm" value={String(value)} onChange={e => onChange(e.target.value)}>
+        return <select {...a11y} className="input py-1 w-56 text-sm" value={String(value)} onChange={e => onChange(e.target.value)}>
           {field.options?.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       case 'list':
-        return <input className="input py-1 w-72 text-sm" value={Array.isArray(value) ? value.join(', ') : String(value)}
+        return <input {...a11y} className="input py-1 w-72 text-sm" value={Array.isArray(value) ? value.join(', ') : String(value)}
           onChange={e => onChange(e.target.value.split(',').map(x => x.trim()).filter(Boolean))} />
       case 'password':
         return <div className="flex items-center gap-1">
-          <input type={reveal ? 'text' : 'password'} className="input py-1 w-56 text-sm" value={String(value)} onChange={e => onChange(e.target.value)} />
-          <button className="btn-ghost text-xs px-2 py-1" onClick={() => setReveal(r => !r)}>{reveal ? 'Hide' : 'Show'}</button>
+          <input type={reveal ? 'text' : 'password'} {...a11y} className="input py-1 w-56 text-sm" value={String(value)} onChange={e => onChange(e.target.value)} />
+          <button type="button" className="btn-ghost text-xs px-2 py-1" onClick={() => setReveal(r => !r)}>{reveal ? 'Hide' : 'Show'}</button>
         </div>
       default:
-        return <input className="input py-1 w-72 text-sm" value={String(value)} onChange={e => onChange(e.target.value)} />
+        return <input {...a11y} className="input py-1 w-72 text-sm" value={String(value)} onChange={e => onChange(e.target.value)} />
     }
   })()
   return (
     <div className="flex items-start gap-4 px-4 py-2.5">
       <div className="flex-1 min-w-0">
         <div className="text-sm text-hub-text flex items-center gap-2">
-          <span title={showKey ? undefined : `In the file: ${field.key}`}>{field.label}</span>
+          <span id={`${id}-label`} title={showKey ? undefined : `In the file: ${field.key}`}>{field.label}</span>
           {showKey && <span className="text-[10px] font-mono text-hub-muted">{field.key}</span>}
           {!present && <span className="text-[10px] text-hub-muted">(game default)</span>}
           {field.readOnly && <span className="text-[10px] text-hub-muted">(set by the app)</span>}
         </div>
-        {field.help && <p className="text-xs text-hub-muted mt-0.5">{field.help}</p>}
-        {invalidRaw !== undefined && <p className="text-xs text-hub-yellow mt-0.5 flex items-center gap-1"><AlertTriangle size={11} /> The file has "{invalidRaw}", which isn't a valid value.</p>}
-        {problem && <p className="text-xs text-hub-red mt-0.5">{problem}</p>}
+        {field.help && <p id={`${id}-help`} className="text-xs text-hub-muted mt-0.5">{field.help}</p>}
+        {invalidRaw !== undefined && <p id={`${id}-raw`} className="text-xs text-hub-yellow mt-0.5 flex items-center gap-1"><AlertTriangle size={11} /> The file has "{invalidRaw}", which isn't a valid value.</p>}
+        {problem && <p id={`${id}-problem`} className="text-xs text-hub-red mt-0.5">{problem}</p>}
       </div>
       <div className="flex-shrink-0 pt-0.5">{input}</div>
     </div>

@@ -9,6 +9,7 @@ import WorkshopBrowser from './WorkshopBrowser'
 import ModPackPanel from './ModPackPanel'
 import WorkshopPublish from './WorkshopPublish'
 import ConfirmDialog from '../../../../core/ui/components/ConfirmDialog'
+import { Tabs } from '../../../../core/ui/ds'
 import {
   addModsToProfile, downloadAndScan, scanMods, enabledIds, withEnabled, needsChoice, hasRealModId,
   missingRequirements, disabledRequirements, isLocalMod, modKey, listProblems,
@@ -118,21 +119,12 @@ export default function ModsPanel({ profile }: { profile: ServerProfile }) {
     <div className="flex flex-col h-full min-h-0">
       {/* Sub tabs */}
       <div className="flex items-center border-b border-pz-border bg-pz-darker px-4 flex-shrink-0">
-        {([
-          ['list', `Your mods (${profile.mods.length})`],
-          ['browse', 'Browse Workshop'],
-          ['pack', 'Modpacks'],
-          ['import', 'Import / Export'],
-        ] as const).map(([id, label]) => (
-          <button
-            key={id}
-            onClick={() => setSub(id)}
-            className={`px-4 py-2.5 text-sm font-medium transition-colors ${sub === id ? 'tab-active' : 'tab-inactive'}`}
-          >
-            {label}
-          </button>
-        ))}
-        <div className="flex-1" />
+        <Tabs<SubTab> label="Mod sections" value={sub} onChange={setSub} className="flex-1 min-w-0" tabs={[
+          { id: 'list', label: `Your mods (${profile.mods.length})` },
+          { id: 'browse', label: 'Browse Workshop' },
+          { id: 'pack', label: 'Modpacks' },
+          { id: 'import', label: 'Import / Export' },
+        ]} />
         {status !== 'stopped' && (
           <span className="text-xs text-pz-yellow flex items-center gap-1.5">
             <Info size={12} /> Mod changes apply next time the server starts
@@ -477,6 +469,7 @@ function ModRow({ profileId, mod, index, total, advanced, wrongBuild, download, 
             onChange={e => setIdDraft(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') { onSetId(idDraft); setEditing(false) } if (e.key === 'Escape') setEditing(false) }}
             className="input text-sm py-1"
+            aria-label="Mod ID"
             placeholder="Mod ID, several separated by ;"
             autoFocus
           />
@@ -575,6 +568,7 @@ function ImportExport({ profile }: { profile: ServerProfile }) {
             value={text}
             onChange={e => setText(e.target.value)}
             rows={5}
+            aria-label="Mod list to import"
             className="input font-mono text-xs resize-none select-text"
             placeholder={'WorkshopItems=2392709985;2200148440\nMods=\\ModA;\\ModB'}
           />
@@ -640,9 +634,9 @@ function SharePack({ profile }: { profile: ServerProfile }) {
         With the settings in it, anyone can also host a copy of this server: in this app they make a new server and pick <b>Copy a server pack</b>.
       </p>
       <div>
-        <label className="label">Address friends join with</label>
+        <label className="label" htmlFor="pz-share-address">Address friends join with</label>
         {/* dots when the Overview hides the public IP too (streams, screenshots) */}
-        <input type={hideAddress ? 'password' : 'text'} value={address} onChange={e => setAddress(e.target.value)} className="input text-sm" placeholder="Your public IP or playit address" />
+        <input id="pz-share-address" type={hideAddress ? 'password' : 'text'} value={address} onChange={e => setAddress(e.target.value)} className="input text-sm" placeholder="Your public IP or playit address" />
       </div>
       {profile.serverPassword && (
         <label className="flex items-center gap-2 text-xs text-pz-subtext">

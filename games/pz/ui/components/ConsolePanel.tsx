@@ -127,6 +127,7 @@ export default function ConsolePanel({ profile }: { profile: ServerProfile }) {
           <span className="flex items-center text-hub-accent font-mono text-sm mr-1">{'>'}</span>
           <input
             type="text"
+            aria-label="Server command"
             value={command}
             onChange={e => setCommand(e.target.value)}
             onKeyDown={onKeyDown}
@@ -134,7 +135,7 @@ export default function ConsolePanel({ profile }: { profile: ServerProfile }) {
             placeholder={canSend ? 'Type a server command... (↑↓ for history)' : status === 'starting' ? 'Wait for the server to finish starting...' : 'Server is not running'}
             disabled={!canSend}
           />
-          <button type="submit" disabled={!canSend || !command.trim()} className={buttonClass('primary', 'md')}><Send size={14} /></button>
+          <button type="submit" disabled={!canSend || !command.trim()} className={buttonClass('primary', 'md')} aria-label="Send"><Send size={14} /></button>
         </form>
         <p className="text-xs text-hub-muted mt-1 ml-5">
           Handy: <code>setaccesslevel &lt;name&gt; admin</code> · <code>kickuser &lt;name&gt;</code> · <code>banuser &lt;name&gt;</code> · <code>servermsg "hi"</code>

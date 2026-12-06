@@ -124,6 +124,7 @@ export default function ModPackPanel({ profile, onDone }: { profile: ServerProfi
             value={text}
             onChange={e => setText(e.target.value)}
             rows={3}
+            aria-label="Workshop collection links"
             className="input font-mono text-xs resize-none select-text"
             placeholder="https://steamcommunity.com/sharedfiles/filedetails/?id=..."
           />

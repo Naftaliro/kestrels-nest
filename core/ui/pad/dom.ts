@@ -395,7 +395,8 @@ export function actionTarget(which: 'x' | 'y'): HTMLElement | null {
 
 export function nameOf(el: HTMLElement | null): string | null {
   if (!el) return null
-  return el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || null
+  const by = el.getAttribute('aria-labelledby')?.split(' ').map(id => document.getElementById(id)?.innerText?.trim()).filter(Boolean).join(' ')
+  return el.getAttribute('aria-label') || by || el.innerText || el.getAttribute('title') || null
 }
 
 // what the hints along the bottom should say about the screen right now

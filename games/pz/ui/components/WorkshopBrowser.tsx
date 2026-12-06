@@ -334,6 +334,7 @@ export default function WorkshopBrowser({ addedIds, buildVersion, onAdd, searchR
           <input
             value={query}
             onChange={e => setQuery(e.target.value)}
+            aria-label="Search the Steam Workshop"
             placeholder="Search the Steam Workshop..."
             className="flex-1 bg-transparent py-1.5 text-sm text-pz-text placeholder:text-pz-muted outline-none"
           />
@@ -344,6 +345,7 @@ export default function WorkshopBrowser({ addedIds, buildVersion, onAdd, searchR
           onChange={e => { const s = e.target.value as Sort; setSort(s); if (!query.trim()) runSearch(query, s) }}
           className="bg-pz-dark border border-pz-border rounded-md px-2 py-1.5 text-sm text-pz-text"
           title="Sort"
+          aria-label="Sort"
         >
           {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>

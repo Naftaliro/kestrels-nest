@@ -179,7 +179,7 @@ function SettingRow({ def, value, changed, guide, showPath, onChange }: {
     )
   } else if (def.options) {
     control = (
-      <select value={String(value ?? '')} onChange={e => onChange(Number(e.target.value))} className="input w-52 py-1.5 text-sm">
+      <select aria-label={label} value={String(value ?? '')} onChange={e => onChange(Number(e.target.value))} className="input w-52 py-1.5 text-sm">
         {!def.options.some(o => o.value === value) && value !== undefined && <option value={String(value)}>{String(value)}</option>}
         {def.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
@@ -191,11 +191,12 @@ function SettingRow({ def, value, changed, guide, showPath, onChange }: {
     control = (
       <div className="flex items-center gap-2">
         {slider && (
-          <input type="range" min={def.min} max={def.max} step={step} value={n}
+          <input type="range" aria-label={`${label} (slider)`} min={def.min} max={def.max} step={step} value={n}
             onChange={e => onChange(Number(e.target.value))} className="w-32" />
         )}
         <input
           type="number"
+          aria-label={label}
           value={Number.isFinite(n) ? n : 0}
           min={def.min} max={def.max} step={step}
           onChange={e => { if (e.target.value !== '') onChange(Number(e.target.value)) }}
@@ -204,7 +205,7 @@ function SettingRow({ def, value, changed, guide, showPath, onChange }: {
       </div>
     )
   } else {
-    control = <input value={String(value ?? '')} onChange={e => onChange(e.target.value)} className="input w-64 py-1.5 text-sm" />
+    control = <input aria-label={label} value={String(value ?? '')} onChange={e => onChange(e.target.value)} className="input w-64 py-1.5 text-sm" />
   }
 
   return (

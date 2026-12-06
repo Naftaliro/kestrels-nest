@@ -254,6 +254,7 @@ export default function RawFileEditor() {
             value={currentContent}
             onChange={e => setCurrentContent(e.target.value)}
             spellCheck={false}
+            aria-label="File contents"
             className="w-full h-full bg-hub-mantle text-hub-text font-mono text-xs leading-relaxed p-4 rounded border border-hub-border resize-none focus:outline-none focus:border-hub-accent/50 placeholder-hub-muted"
             placeholder={
               activeTab === 'ini'
