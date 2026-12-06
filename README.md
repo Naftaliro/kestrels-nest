@@ -84,6 +84,7 @@ You need Node.js 22 and git. On Linux, building the pacman package also needs `b
 git clone <this repo>
 cd kestrels-nest
 npm ci
+node node_modules/electron/install.js   # once: npm ci doesn't run install scripts (.npmrc)
 npm run dev            # run it from source
 npx tsc --noEmit       # typecheck
 npx vitest run         # tests

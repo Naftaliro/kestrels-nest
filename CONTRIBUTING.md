@@ -56,7 +56,10 @@ npx tsc --noEmit
 npx vitest run
 ```
 
-Both must pass. For anything you can see, run it with `npm run dev` and look at it on a small
+Both must pass. `.npmrc` turns off packages' install scripts, so Electron's own program isn't
+downloaded by `npm ci`: before the first `npm run dev` (and after Electron is updated), get it
+with `node node_modules/electron/install.js`. The typecheck, the tests and packaged builds
+don't need it. For anything you can see, run it with `npm run dev` and look at it on a small
 window (1280x800) as well as a big one. Use a throwaway profile
 (`--user-data-dir=<some empty folder>`) and test copies of saves, never your real ones. Test
 servers should be private or unlisted.
