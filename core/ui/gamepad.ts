@@ -162,7 +162,7 @@ export function useGamepad() {
       state.held.clear()
     }
     // Listening costs CPU even with no controller: from the first gamepadconnected listener or
-    // getGamepads() call, Chromium polls every pad (Windows.Gaming.Input, ~3-4% of a core) for as
+    // getGamepads() call, Chromium polls every pad (1-6% of a core, more with a pad plugged in) for as
     // long as the page is visible. So only listen while it can matter: controller support on,
     // and the window focused (pad input is for the window you're in) or Steam's Game Mode /
     // a Deck, where the app is the screen. Removing the last listener stops the polling.

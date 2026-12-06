@@ -217,6 +217,13 @@ files, so it shrinks with app.asar, by somewhat less than the 5.6 MB the source 
   the same app focused, then blurred in the page): the two threads took about 0.2 s per 20 s
   focused and about 16 ms per 20 s blurred. While focused the polling still runs: that's what
   lets a pad pressed at any time take over.
+  Measured again later that day with a game controller plugged in and Steam running (the usual
+  setup for someone who plays with a pad): the polling thread took 1.1 to 1.25 s per 20 s
+  focused (about 6 % of a core) and nothing measurable blurred. Chromium polls at a fixed
+  60 per second; `--disable-features=EnableWindowsGamingInputDataFetcher` (the XInput reader
+  instead) made no difference (1.08 s). Cutting it further would mean not noticing a pad
+  pressed while the window has the focus, so it stays: the cost is only paid while you're in
+  the window.
 - **GPU process memory** (about 180 MB private of the build's 255 MB) is Chromium's own.
 - **Lucide icons used only by game screens** end up in 14 tiny shared chunks (0.1 to 0.8 KB).
   They load with the game's chunk, in parallel; merging them wasn't measurable.
