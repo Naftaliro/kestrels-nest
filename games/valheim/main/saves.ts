@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, statSync, promises as fsp } from 'fs'
 import { join, basename } from 'path'
 import type { CoreContext, SaveInfo, SaveProvider, SnapshotInfo } from '../../../shared/games/types'
+import { trackWork } from '../../../core/main/mods/modWork'
 import { createSnapshot, listSnapshots, restoreSnapshot, pruneSnapshots, deleteSnapshot, isSnapshotId, type SnapshotMeta } from '../../../core/main/backups/snapshots'
 import { DEFAULT_RETENTION } from '../../../core/main/backups/retention'
 import { discoverWorlds, planWorldUpload, serverDataPaths, type WorldInfo } from '../shared/worlds'
@@ -93,7 +94,8 @@ export async function uploadWorld(ctx: CoreContext, id: string, sourceSaveDir: s
   if (running(id)) return { success: false, message: 'Stop the server first.' }
   const world = worldsIn(sourceSaveDir).find(w => w.name === worldName)
   if (!world) return { success: false, message: `There's no world called ${worldName} there.` }
-  return serial(id, async () => {
+  // listed as running while it copies, so closing the app asks first
+  return serial(id, () => trackWork('world', `Bringing in ${worldName}`, async () => {
     const s = getServer(ctx, id)
     const base = saveDirOf(ctx, s)
     const plat = ctx.os === 'win32' ? 'win32' : 'linux'
@@ -108,7 +110,7 @@ export async function uploadWorld(ctx: CoreContext, id: string, sourceSaveDir: s
       updateServer(ctx, id, { world: plan.worldArg })
     }
     return { success: true, warnings: plan.warnings }
-  })
+  }))
 }
 
 export const valheimSaves: SaveProvider = {

@@ -391,7 +391,7 @@ L14 more 2026-12-06 Closing now also asks while a game server downloads (SteamCM
                    Steam games; Terraria and tModLoader), a backup is put back, or PZ updates,
                    rolls back, wipes or moves a world; "Close now" says what it does to each
                    (core/main/mods/modWork.ts trackWork, quitPlan.ts busyQuestion; tests in
-                   quitPlan.test.ts). Not covered: Valheim's world upload, WorldBox installs.
+                   quitPlan.test.ts), and Valheim's world upload. Not covered: WorldBox installs.
 L15 skipped        Palworld piped server dying with the app on Windows: by design (quit guard
                    stops it properly); own-console mode is a feature change.
 L16 fixed 9f7730a  CHAT lines are never joins/leaves/bans; JOINED/LEFT need a platform user id
