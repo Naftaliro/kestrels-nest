@@ -26,7 +26,8 @@
     /* Catppuccin Mocha — Base */
     background-color: #1e1e2e;
     color: #cdd6f4;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    /* the stack and why it's this order: tailwind.config.mjs fontFamily.sans */
+    font-family: theme('fontFamily.sans');
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;

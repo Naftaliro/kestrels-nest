@@ -260,7 +260,7 @@ export default function RawFileEditor() {
                 ? "# This file isn't there yet.\n# Start the server once to make it, or paste a .ini here and hit Save."
                 : "-- This file isn't there yet.\n-- Start the server once to make it, or paste a SandboxVars.lua here and hit Save."
             }
-            style={{ fontFamily: "'Consolas', 'Courier New', monospace" }}
+            style={{ fontFamily: "'Consolas', 'JetBrains Mono', 'Courier New', monospace" }}
           />
         )}
       </div>

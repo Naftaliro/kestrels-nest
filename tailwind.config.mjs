@@ -67,6 +67,14 @@ export default {
         mocha,
       },
       fontFamily: {
+        // The UI font (the body uses it too, core/ui/index.css). Windows: Segoe UI, as always.
+        // Linux: system-ui is the desktop's own UI font from its GTK settings (Ubuntu Sans on
+        // Ubuntu, Adwaita Sans or Cantarell on GNOME, Noto Sans on KDE and the Steam Deck),
+        // else fontconfig's default. Without it Chromium skipped straight to sans-serif, which
+        // is DejaVu Sans on Ubuntu and Debian: about 16% wider than Segoe UI, and with no
+        // semibold. Measured in docs/LINUX_TEST.txt, "Linux look". Roboto and sans-serif are
+        // for browsers without system-ui (a paired remote browser)
+        sans: ['-apple-system', 'BlinkMacSystemFont', "'Segoe UI'", 'system-ui', 'Roboto', 'sans-serif'],
         mono: ['JetBrains Mono', 'Consolas', 'monospace'],
       },
       keyframes: {
