@@ -461,8 +461,9 @@ export class CoopHost extends EventEmitter {
   private chatLine(line: ChatLine) {
     for (const g of this.guests.values()) this.sendJsonTo(g, { t: 'chat', ...line })
     this.emit('chat', line)
-    // the game shows what guests did in its own feed already
-    if (!line.system && !line.activity) this.bridge.send({ t: 'log', text: `${line.from}: ${line.text}` })
+    // the game shows what guests did in its own feed already. No angle brackets in the game's
+    // feed, like in names: Unity reads <size=...> and <color=...> there (review R2-L5)
+    if (!line.system && !line.activity) this.bridge.send({ t: 'log', text: `${line.from}: ${line.text.replace(/[<>]/g, '')}` })
   }
 
   private system(text: string) {
