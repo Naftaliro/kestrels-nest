@@ -18,7 +18,7 @@ import { makeWbHost, forgetGame, type WbHost } from './host'
 import { loadSettings, saveSettings, KEEP_RANGE } from './state'
 import {
   applyEnabledSet, autoUpdate, depsFor, getLatestPack, installOrUpdateNml, installSuite, installSuiteByUid, installedMods,
-  managerView, modsView, setEnabled, setManager, undoNml, uninstallSuite, updateSuite, type SuiteContext,
+  managerView, modsView, recoverModWork, setEnabled, setManager, undoNml, uninstallSuite, updateSuite, type SuiteContext,
 } from './suite'
 import { packMods } from './packs'
 import { wbProfiles } from './profiles'
@@ -392,11 +392,14 @@ export const worldboxMain: GameMain = {
   onReady: (ctx) => {
     ctxRef = ctxRef || ctx
     setSlotsWorkerFile(path.join(__dirname, 'worldboxSlots.js'))
-    // on start: update the suite if Kestrel's Nest is in charge, and watch for the game closing
+    // on start: undo a suite install the last run was closed in the middle of, update the suite
+    // if Kestrel's Nest is in charge, and watch for the game closing
+    void recoverModWork(sc, ctx).then(back => { if (back.length) changed('mods') }).catch(() => undefined)
     setTimeout(() => { void autoUpdate(sc, ctx, 'start').then(r => { if (r.ran) changed('mods') }) }, 8_000).unref?.()
     watchGame(ctx)
     modEvents.on('session-ended', e => {
       if (e.gameId !== 'worldbox') return
+      void recoverModWork(sc, ctx).catch(() => undefined)
       void autoUpdate(sc, ctx, 'game-closed').then(r => { if (r.ran) changed('mods') })
     })
   },

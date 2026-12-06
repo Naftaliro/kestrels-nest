@@ -21,6 +21,7 @@ import {
 } from './studio/slotsCore'
 import { handle, type RepairReply, type SlotCheck, type WorkerRequest } from './studio/slotsWorker'
 import type { WbHost } from './host'
+import { trackWork } from '../../../core/main/mods/modWork'
 
 
 // ── one writer at a time ──
@@ -175,7 +176,7 @@ export async function restoreSnapshot(wb: WbHost, d: SlotsDirs, id: unknown, slo
   const s = slot === undefined || slot === null ? snap.slot : cleanSlot(slot)
   mustHoldWorld(d.savesDir, s)
   await writeGuard(wb, d.savesDir, [s], confirmRunning)
-  const r = await withSlotWrite(() => send<{ snapshot: string | null }>({ op: 'restoreSnapshot', savesDir: d.savesDir, snapshotsRoot: d.snapshotsRoot, id: String(id), slot: s, keep: d.keep }))
+  const r = await trackWork('restore', `WorldBox: putting a backup back into slot ${s}`, () => withSlotWrite(() => send<{ snapshot: string | null }>({ op: 'restoreSnapshot', savesDir: d.savesDir, snapshotsRoot: d.snapshotsRoot, id: String(id), slot: s, keep: d.keep })))
   rememberWrite(d.savesDir, s)
   return r
 }
@@ -185,7 +186,7 @@ export async function restoreAutosave(wb: WbHost, d: SlotsDirs, id: unknown, slo
   const s = cleanSlot(slot)
   mustHoldWorld(d.savesDir, s)
   await writeGuard(wb, d.savesDir, [s], confirmRunning)
-  const r = await withSlotWrite(() => send<{ snapshot: string | null }>({ op: 'restoreAutosave', autosavesDir: d.autosavesDir, id, savesDir: d.savesDir, slot: s, snapshotsRoot: d.snapshotsRoot, keep: d.keep }))
+  const r = await trackWork('restore', `WorldBox: putting an autosave back into slot ${s}`, () => withSlotWrite(() => send<{ snapshot: string | null }>({ op: 'restoreAutosave', autosavesDir: d.autosavesDir, id, savesDir: d.savesDir, slot: s, snapshotsRoot: d.snapshotsRoot, keep: d.keep })))
   rememberWrite(d.savesDir, s)
   return r
 }
@@ -234,7 +235,7 @@ export async function repairSlot(wb: WbHost, d: SlotsDirs, slot: unknown, expect
   await writeGuard(wb, d.savesDir, [s], confirmRunning)
   const catalog = await assetCatalog(wb)
   if (!catalog) throw new SlotRefused(NO_CATALOG, 'no-catalog')
-  const r = await withSlotWrite(() => send<RepairReply>({ op: 'repair', savesDir: d.savesDir, slot: s, target: s, catalog, expectModifiedMs, snapshotsRoot: d.snapshotsRoot, keep: d.keep }))
+  const r = await trackWork('restore', `WorldBox: repairing the world in slot ${s}`, () => withSlotWrite(() => send<RepairReply>({ op: 'repair', savesDir: d.savesDir, slot: s, target: s, catalog, expectModifiedMs, snapshotsRoot: d.snapshotsRoot, keep: d.keep })))
   rememberWrite(d.savesDir, s)
   return r
 }

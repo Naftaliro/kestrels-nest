@@ -3,12 +3,13 @@
 // slot safety, and bringing WorldBox Studio's things over (and taking them back out).
 
 import { createHash } from 'crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs'
 import path from 'path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { makeTree, type Tree } from './testTree'
 import { makeWbHost, forgetGame } from './host'
-import { applyEnabledSet, installSuite, installedMods, managerView, modsView, setManager, autoUpdate, updateSuite, type SuiteContext } from './suite'
+import { applyEnabledSet, installSuite, installedMods, managerView, modsView, recoverModWork, setManager, autoUpdate, updateSuite, type SuiteContext } from './suite'
+import { modWorkRunning } from '../../../core/main/mods/modWork'
 import { saveSettings, loadSettings } from './state'
 import { wbProfiles } from './profiles'
 import { suiteCodec, wbConfigs } from './configs'
@@ -101,6 +102,49 @@ describe('mods and profiles', () => {
     const rec = await readRecordsFile(t.nmlDir)
     expect(rec.records.DEV_3HZ_WORLDBOX_CORESCALE.disabled).toBe(true)
     expect(existsSync(path.join(t.modsDir, 'CoreScale', 'mod.json'))).toBe(true)
+  })
+
+  it('puts back a suite install the last run was closed in the middle of, on start, never while WorldBox runs', async () => {
+    const { t, sc } = setup({ studio: true, studioPack: true, nml: true })
+    await installSuite(sc, t.ctx, ['CoreScale'])
+    const target = path.join(t.modsDir, 'CoreScale')
+    const old = readFileSync(path.join(target, 'mod.json'), 'utf8')
+    // closed half way through an update: the new mod.json is in, the old one sits in the journal's old/
+    const op = path.join(t.game, '.worldbox-studio-staging', 'op-1')
+    mkdirSync(path.join(op, 'old'), { recursive: true })
+    writeFileSync(path.join(op, 'old', 'mod.json'), old)
+    writeFileSync(path.join(target, 'mod.json'), '{"name":"half-new"}')
+    writeFileSync(path.join(op, 'journal.json'), JSON.stringify({ target, folder: 'CoreScale', phase: 'swapping', movedOut: ['mod.json'], movedIn: ['mod.json'] }))
+    // and a NeoModLoader download that never got moved into place
+    const g = (await sc.wb.game())!
+    mkdirSync(g.nativeModsDir, { recursive: true })
+    const download = `${g.nmlDll}.download-1-2`
+    writeFileSync(download, 'part')
+
+    writeFileSync(path.join(t.root, 'game-running'), '')
+    expect(await recoverModWork(sc, t.ctx)).toEqual([])
+    expect(existsSync(op)).toBe(true)
+    rmSync(path.join(t.root, 'game-running'))
+    expect(await recoverModWork(sc, t.ctx)).toEqual(['CoreScale'])
+    expect(readFileSync(path.join(target, 'mod.json'), 'utf8')).toBe(old)
+    expect(existsSync(path.join(t.game, '.worldbox-studio-staging'))).toBe(false)
+    expect(existsSync(download)).toBe(false)
+  })
+
+  it('runs mod changes asked for at the same time one after the other', async () => {
+    const { t, sc } = setup({ studio: true, studioPack: true, nml: true })
+    // each install first undoes half-done ones: one asked for while another is copying would
+    // undo that one's files
+    let firstDone = false
+    const first = installSuite(sc, t.ctx, ['CoreScale', 'LivingWorld']).finally(() => { firstDone = true })
+    const staging = path.join(t.game, '.worldbox-studio-staging')
+    while (!firstDone && !existsSync(staging)) await new Promise(r => setImmediate(r))
+    const second = installSuite(sc, t.ctx, ['SuiteHub'])
+    const out = [...await first, ...await second]
+    expect(out.every(o => o.ok)).toBe(true)
+    expect(modWorkRunning()).toEqual([])
+    expect((await installedMods(sc, t.ctx))!.map(m => m.uid).sort()).toEqual(['DEV_3HZ_WORLDBOX_CORESCALE', 'DEV_3HZ_WORLDBOX_LIVINGWORLD', 'DEV_3HZ_WORLDBOX_SUITEHUB'])
+    expect(existsSync(path.join(t.game, '.worldbox-studio-staging'))).toBe(false)
   })
 
   it('makes "My mods" from what is on, switches to Vanilla and back, and takes in-game changes', async () => {

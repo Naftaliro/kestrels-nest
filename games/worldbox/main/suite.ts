@@ -6,10 +6,11 @@
 
 import path from 'path'
 import { readFileSync } from 'fs'
+import { readdir, rm } from 'fs/promises'
 import type { CoreContext } from '../../../shared/games/types'
 import { httpRequest } from '../../../core/main/net/http'
 import {
-  discoverMods, fetchLatestNmlRelease, installNml, readNmlStatus, nmlUpdateState, parseNmlRelease, restoreNmlBackup, GameRunningError,
+  discoverMods, fetchLatestNmlRelease, installNml, readNmlStatus, nmlUpdateState, parseNmlRelease, recoverInterruptedInstalls, restoreNmlBackup, GameRunningError,
   type GameInstall, type NmlRelease,
 } from '../shared/mods'
 import { decideManager, type ManagerView } from '../shared/manager'
@@ -23,6 +24,7 @@ import { studioInfo, type StudioInfo } from './studioLink'
 import type { WbHost } from './host'
 import type { WbMod } from './profiles'
 import { errorText } from '../../../shared/errorText'
+import { trackModWork } from '../../../core/main/mods/modWork'
 
 export interface SuiteContext {
   wb: WbHost
@@ -72,6 +74,37 @@ export async function depsFor(sc: SuiteContext, ctx: CoreContext, pack?: SuitePa
   }
 }
 
+// ── one WorldBox mod change at a time ──
+// Every suite install first undoes installs an earlier run left half done (their journals in
+// the staging folder), so a second install running alongside would undo the first one's files
+// while it copies them; and on/off rewrites NML's records file, which installs write too.
+// Installs, updates, uninstalls, on/off, NeoModLoader and that clean-up queue up.
+let modQueue: Promise<unknown> = Promise.resolve()
+// (listed as running from the moment it's asked for, so closing asks about a queued one too)
+function modJob<T>(label: string, job: () => Promise<T>): Promise<T> {
+  const before = modQueue
+  const run = trackModWork(label, async () => { await before; return job() })
+  modQueue = run.catch(() => undefined)
+  return run
+}
+
+// Undo suite installs the app was closed in the middle of, and drop NeoModLoader downloads it
+// never moved into place. On start and when the game closes; never while WorldBox runs (it
+// has the mods open). The next install would do the same, but a half-swapped mod shouldn't
+// wait for one. Returns the mod folders put back.
+export async function recoverModWork(sc: SuiteContext, ctx: CoreContext): Promise<string[]> {
+  const d = await depsFor(sc, ctx)
+  if (!d || await d.isGameRunning().catch(() => true)) return []
+  return modJob('WorldBox: finishing an earlier mod change', async () => {
+    const back = await recoverInterruptedInstalls(d.install)
+    const stem = `${path.basename(d.install.nmlDll)}.download-`
+    const left = await readdir(d.install.nativeModsDir).catch(() => [] as string[])
+    for (const f of left) if (f.startsWith(stem)) await rm(path.join(d.install.nativeModsDir, f), { force: true }).catch(() => undefined)
+    if (back.length) ctx.log.warn(`worldbox: put back mods an unfinished install left half done: ${back.join(', ')}`)
+    return back
+  })
+}
+
 // ── NeoModLoader ──
 
 let nmlRelease: { at: number; release: NmlRelease | null; error?: string } | null = null
@@ -100,14 +133,14 @@ export async function installOrUpdateNml(sc: SuiteContext, ctx: CoreContext) {
   const { release, error } = await latestNml(sc, true)
   if (!release) throw new Error(`NeoModLoader's release page couldn't be read${error ? `: ${error}` : ''}.`)
   const f = fetcherFor(sc)
-  const r = await installNml({ install: d.install, release, fetchBytes: async (u) => Buffer.from(await f.bytes(u)), isGameRunning: d.isGameRunning })
+  const r = await modJob('WorldBox: NeoModLoader', () => installNml({ install: d.install, release, fetchBytes: async (u) => Buffer.from(await f.bytes(u)), isGameRunning: d.isGameRunning }))
   return { version: release.version, ...r }
 }
 
 export async function undoNml(sc: SuiteContext, ctx: CoreContext) {
   const d = await depsFor(sc, ctx)
   if (!d) throw new Error("WorldBox wasn't found.")
-  if (!(await restoreNmlBackup(d.install, d.isGameRunning))) throw new Error('There is no earlier NeoModLoader to go back to.')
+  if (!(await modJob('WorldBox: NeoModLoader', () => restoreNmlBackup(d.install, d.isGameRunning)))) throw new Error('There is no earlier NeoModLoader to go back to.')
 }
 
 // ── the Mods tab's state ──
@@ -163,14 +196,14 @@ export async function applyEnabledSet(sc: SuiteContext, ctx: CoreContext, on: Se
   const mods = (await installedMods(sc, ctx)) || []
   const changes = mods.filter(m => m.enabled !== on.has(m.uid)).map(m => ({ uid: m.uid, enabled: on.has(m.uid) }))
   if (!changes.length) return
-  const r = await coreSetEnabled(d, changes)
+  const r = await modJob('WorldBox: switching mods', () => coreSetEnabled(d, changes))
   if (!r.success) throw new Error(r.message || "The mods couldn't be switched.")
 }
 
 export async function setEnabled(sc: SuiteContext, ctx: CoreContext, changes: Array<{ uid: string; enabled: boolean }>) {
   const d = await depsFor(sc, ctx)
   if (!d) throw new Error("WorldBox wasn't found.")
-  return coreSetEnabled(d, changes)
+  return modJob('WorldBox: switching mods', () => coreSetEnabled(d, changes))
 }
 
 // Installing suite mods. Fresh installs are always fine (nobody else is putting them in);
@@ -185,7 +218,7 @@ export async function installSuite(sc: SuiteContext, ctx: CoreContext, folders: 
   const there = (f: string) => { const b = bundled.find(x => x.folder === f); return !!b && inv.mods.some(m => m.uid === b.decl.uid && (m.source === 'mods' || m.source === 'legacy-disabled')) }
   const updates = folders.filter(there)
   if (updates.length && !view.weMayUpdate) throw new Error(`${view.headline}. Kestrel's Nest doesn't update them while that's so.`)
-  const out = await installFromBundle(d, folders)
+  const out = await modJob('WorldBox: suite mods', () => installFromBundle(d, folders))
   if (opts.update || out.some(o => o.ok)) {
     // the in-game updater has to be off once an app keeps them up to date
     if (view.manager === 'kestrels-nest') await turnOffInGameUpdater(d.install, d.isGameRunning, d.modsConfigDir).catch(() => false)
@@ -216,7 +249,7 @@ export async function updateSuite(sc: SuiteContext, ctx: CoreContext) {
 export async function uninstallSuite(sc: SuiteContext, ctx: CoreContext, uid: string) {
   const d = await depsFor(sc, ctx)
   if (!d) throw new Error("WorldBox wasn't found.")
-  const r = await uninstallSuiteMod(d, uid)
+  const r = await modJob('WorldBox: suite mods', () => uninstallSuiteMod(d, uid))
   if (r.success) {
     const s = loadSettings(ctx.dataDir)
     if (!s.uninstalledSuite.includes(uid)) saveSettings(ctx.dataDir, { uninstalledSuite: [...s.uninstalledSuite, uid] })
@@ -252,7 +285,7 @@ export async function autoUpdate(sc: SuiteContext, ctx: CoreContext, why: 'start
     }
     const d = await depsFor(sc, ctx)
     if (!d?.pack) return { ran: false, note: 'There is no copy of the suite mods to update from yet.' }
-    const r = await autoUpdateSuite(d, { uninstalled: loadSettings(ctx.dataDir).uninstalledSuite })
+    const r = await modJob('WorldBox: suite mods', () => autoUpdateSuite(d, { uninstalled: loadSettings(ctx.dataDir).uninstalledSuite }))
     saveSettings(ctx.dataDir, { lastAutoUpdate: Date.now() })
     if (r.updated.length || r.installed.length) ctx.log.info(`worldbox: suite updated (${why}): ${[...r.updated, ...r.installed].join(', ')}`)
     return { ran: true, note: r.skipped || 'Up to date.', updated: r.updated, installed: r.installed }

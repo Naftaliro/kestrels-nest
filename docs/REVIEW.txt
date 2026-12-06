@@ -401,8 +401,14 @@ L14 more 2026-12-06 Closing now also asks while a game server downloads (SteamCM
                    Steam games; Terraria and tModLoader), a backup is put back, a world is
                    brought into a Valheim server, or PZ updates, rolls back, wipes or moves a
                    world; "Close now" says what it does to each (core/main/mods/modWork.ts
-                   trackWork, quitPlan.ts busyQuestion; tests in quitPlan.test.ts). Not
-                   covered: WorldBox installs.
+                   trackWork, quitPlan.ts busyQuestion; tests in quitPlan.test.ts).
+L14 more 2026-12-06 WorldBox too: suite mod installs, updates, uninstalls, on/off and
+                   NeoModLoader run one at a time (each install undoes half-done ones first, so
+                   two side by side could undo each other) and count as mod changes; putting a
+                   world backup or autosave back and repairing a world count as restores. A suite
+                   install cut off half way is now undone on start and when the game closes, not
+                   only before the next install (games/worldbox/main/suite.ts modJob,
+                   recoverModWork).
 L15 skipped        Palworld piped server dying with the app on Windows: by design (quit guard
                    stops it properly); own-console mode is a feature change.
 L16 fixed 9f7730a  CHAT lines are never joins/leaves/bans; JOINED/LEFT need a platform user id
