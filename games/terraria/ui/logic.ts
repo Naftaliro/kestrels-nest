@@ -29,7 +29,15 @@ export function milestones(state: ServerState, live: LiveInfo | null): Array<{ l
   ]
 }
 
-export const players = (n: number) => (n === 1 ? '1 player on' : `${n} players on`)
+// the same words as the other games' servers
+export const players = (n: number) => (n === 0 ? 'Nobody online' : n === 1 ? '1 player online' : `${n} players online`)
+
+// Which server program it is, for "Files and log". The version is unknown for a program the
+// app didn't install itself: then it says nothing rather than "null"
+export function programLine(s: { variant: 'vanilla' | 'tmodloader'; version: string | null; dotnet: string | null }): string {
+  if (s.variant === 'tmodloader') return `tModLoader${s.version ? ` ${s.version}` : ''}${s.dotnet ? ` with .NET ${s.dotnet}` : ''}, from the official release.`
+  return `Terraria server${s.version ? ` ${s.version}` : ''}, from the official release.`
+}
 
 export function ago(ms: number, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - ms) / 1000))

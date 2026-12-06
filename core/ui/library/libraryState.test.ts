@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from 'vitest'
 import { cardInfo, cardLine, isServerOnly, librarySummary, serverState } from './libraryState'
-import { presenceOf } from './serverPresence'
+import { presenceOf, onServerState } from './serverPresence'
 import { GAMES, gameById } from '../../../games/index'
 import type { GameSummary } from '../../../shared/games/types'
 
@@ -86,5 +86,21 @@ describe('the servers list as presence', () => {
     expect(presenceOf({ success: false, message: 'no' })).toBeNull()
     expect(presenceOf(null)).toBeNull()
     expect(presenceOf({ success: true })).toBeNull()
+  })
+
+  it("looks again when a game's server changes state, and stops listening when asked", () => {
+    const listeners = new Map<string, () => void>()
+    let removed = 0
+    const game = { on: (ch: string, fn: () => void) => { listeners.set(ch, fn); return () => { removed++ } } }
+    let looked = 0
+    const off = onServerState(game, () => { looked++ })
+    listeners.get('server:state')!()
+    listeners.get('server:state')!()
+    expect(looked).toBe(2)
+    off()
+    expect(removed).toBe(1)
+    // a game without events (or an old preload whose on() returns nothing) is just skipped
+    expect(() => onServerState(undefined, () => undefined)()).not.toThrow()
+    expect(() => onServerState({ on: () => undefined }, () => undefined)()).not.toThrow()
   })
 })

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { NotifyStore, HISTORY_MAX, type SecretBox } from './store'
+import { NotifyStore, HISTORY_MAX, FILL_IN_MS, fillsIn, type SecretBox } from './store'
 import { defaultNotifySettings } from '../../../shared/notify/settings'
 
 const URL1 = 'https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJ'
@@ -105,6 +105,25 @@ describe('notification history', () => {
     expect(new NotifyStore(dir, null).list()[0].title).toBe('t2')
     s.clear()
     expect(JSON.parse(readFileSync(join(dir, 'notification-history.json'), 'utf-8'))).toEqual([])
+  })
+
+  it('a join code a moment after "is up" fills in that alert instead of adding a second one', () => {
+    vi.useFakeTimers()
+    const s = new NotifyStore(dir, null)
+    const up = (at: number, joinCode?: string, profileId = 's-1') => ({ at, event: { gameId: 'valheim', profileId, kind: 'server-ready' as const, ...(joinCode ? { joinCode } : {}) }, title: 'GH is up', body: joinCode ? `Join code: ${joinCode}.` : 'Friends can join now.', tone: 'success' as const })
+    const a = s.add(up(1000))
+    s.markRead()
+    const b = s.add(up(4000, '123456'))
+    expect(b.id).toBe(a.id)
+    expect(s.list().map(h => h.body)).toEqual(['Join code: 123456.'])
+    expect(s.unread()).toBe(1)
+    // another server, a code-only alert with nothing to fill in, or much later: a new line
+    s.add(up(5000, undefined, 's-2'))
+    s.add(up(6000, '999999'))
+    expect(s.list()).toHaveLength(3)
+    expect(fillsIn(up(0), up(FILL_IN_MS + 1, '1'))).toBe(false)
+    expect(fillsIn(up(0), up(FILL_IN_MS, '1'))).toBe(true)
+    expect(fillsIn(up(0, '1'), up(10, '2'))).toBe(false)
   })
 
   it(`keeps at most ${HISTORY_MAX}`, () => {

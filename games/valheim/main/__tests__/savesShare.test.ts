@@ -34,7 +34,11 @@ describe('Valheim saves', () => {
     expect(r.success).toBe(true)
     expect(readFileSync(join(save, 'worlds_local', 'Midgard', '_main.1.db2'), 'utf-8')).toBe('day 1')
     const list = snapshotList(ctx, s.id)
-    expect(list.find(x => x.id === r.undoId)).toMatchObject({ undo: true })
+    expect(list.find(x => x.id === r.undoId)).toMatchObject({ undo: true, extra: { world: 'Midgard' } })
+    // the undo point says when it goes back to, in words (not the backup's id), and every
+    // backup, the ones made by hand too, names its world
+    expect(list.find(x => x.id === r.undoId)?.label).toBe(`Before going back to ${new Date(first!.createdAt).toLocaleString()}`)
+    expect(list.find(x => x.id === first!.id)).toMatchObject({ manual: true, extra: { world: 'Midgard' } })
     // the undo snapshot brings the newer world back
     await restore(ctx, s.id, r.undoId!)
     expect(readFileSync(join(save, 'worlds_local', 'Midgard', '_main.1.db2'), 'utf-8')).toBe('day 9, burned down')

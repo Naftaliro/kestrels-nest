@@ -34,6 +34,16 @@ export interface HistoryItem {
 
 export const HISTORY_MAX = 200
 
+// "Server is up" with its join code, right after the same server's "is up" without one (the
+// code comes a few seconds after the server is ready): the same news, completed
+export const FILL_IN_MS = 5 * 60_000
+export function fillsIn(prev: Pick<HistoryItem, 'at' | 'event'>, next: Pick<HistoryItem, 'at' | 'event'>): boolean {
+  const a = prev.event, b = next.event
+  return a.kind === 'server-ready' && b.kind === 'server-ready' && !a.joinCode && !!b.joinCode
+    && a.gameId === b.gameId && !!a.profileId && a.profileId === b.profileId
+    && next.at >= prev.at && next.at - prev.at <= FILL_IN_MS
+}
+
 function writeAtomic(path: string, text: string, privateFile = false) {
   const tmp = `${path}.tmp`
   writeFileSync(tmp, text, { encoding: 'utf-8', ...(privateFile ? { mode: 0o600 } : {}) })
@@ -149,6 +159,14 @@ export class NotifyStore {
 
   add(item: Omit<HistoryItem, 'id' | 'read'>): HistoryItem {
     const list = this.list()
+    // the join code arriving a moment after "is up" fills in that alert (same id, so the bell
+    // shows one line), instead of a second "is up"
+    if (list[0] && fillsIn(list[0], item)) {
+      const full: HistoryItem = { ...item, id: list[0].id, read: false }
+      this.history = [full, ...list.slice(1)]
+      this.persistHistory()
+      return full
+    }
     const full: HistoryItem = { ...item, id: (list[0]?.id ?? 0) + 1, read: false }
     this.history = [full, ...list].slice(0, HISTORY_MAX)
     this.persistHistory()

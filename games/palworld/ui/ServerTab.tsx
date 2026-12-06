@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Server, Play, Square, RotateCw, Plus, Download, Users, Shield, KeyRound, FolderOpen, CheckCircle2, Circle, Flame, Trash2, Globe, Megaphone, AlertTriangle, Undo2, Wrench, Copy, SlidersHorizontal, XCircle } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
-import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, toast, problemsTone } from '../../../core/ui/ds'
+import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, toast, problemsTone, LogBox } from '../../../core/ui/ds'
 import { ServerListingCard } from '../../../core/ui/game/ServerListing'
 import type { ServerVisibility } from '../../../shared/games/types'
 import { palworldGame } from '../module'
@@ -63,8 +63,11 @@ export default function ServerTab(_props: GameTabProps) {
 function ServerPage({ s }: { s: ServerView }) {
   const { states, refresh, os, installing, installLines } = usePal()
   const state = stateOf(s, states)
-  const status = serverStatus(state, s.live)
   const [busy, setBusy] = useState<string | null>(null)
+  // a restart goes through "stopping": say what's really happening
+  const status = busy === 'restart' && (state === 'stopping' || state === 'stopped')
+    ? { ...serverStatus(state, s.live), label: 'Restarting', tone: 'warn' as const, detail: 'Players get a short warning, the world is saved, then the server starts again.', pulse: true }
+    : serverStatus(state, s.live)
   const [error, setError] = useState<{ title: string; body: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [checksKey, setChecksKey] = useState(0)
@@ -406,7 +409,7 @@ function LogView({ id, live }: { id: string; live: boolean }) {
     const t = live ? setInterval(load, 3000) : null
     return () => { alive = false; if (t) clearInterval(t) }
   }, [id, live])
-  return <pre className="console-output max-h-80 overflow-auto text-xs bg-hub-base rounded-lg p-3 text-hub-subtext whitespace-pre-wrap">{lines.length ? lines.join('\n') : 'No log yet: start the server.'}</pre>
+  return <LogBox lines={lines} />
 }
 
 function CommandLine({ id }: { id: string }) {

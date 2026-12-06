@@ -10,7 +10,7 @@ import { Badge, Button, Card, CardHeader, Dialog, EmptyState, ErrorPanel, toast,
 import ConfirmDialog from '../../../core/ui/components/ConfirmDialog'
 import { call, FIELD, LABEL, HELP } from './api'
 import { useVh } from './store'
-import { snapshotReason, ago } from './logic'
+import { snapshotReason, snapshotLabel, ago } from './logic'
 
 interface Snap { id: string; createdAt: string; sizeBytes?: number; reason: string; undo?: boolean; manual?: boolean; label?: string; files: number; extra?: { world?: string; players?: number } }
 interface SavesInfo { snapshots: Snap[]; worlds: Array<{ name: string; sizeBytes: number; modifiedAt?: number; complete: boolean }>; running: boolean }
@@ -97,10 +97,10 @@ function ServerSaves({ id, name, world, everyMinutes }: { id: string; name: stri
                 <li key={s.id} className="px-5 py-3 flex items-center gap-3 flex-wrap">
                   <div className="flex-1 min-w-[220px]">
                     <p className="text-sm text-hub-text">{new Date(s.createdAt).toLocaleString()} <span className="text-hub-subtext">· {ago(Date.parse(s.createdAt))}</span></p>
-                    <p className="text-xs text-hub-subtext">{s.label || snapshotReason(s.reason, s.undo)}{s.extra?.world ? ` · ${s.extra.world}` : ''}{s.sizeBytes ? ` · ${humanBytes(s.sizeBytes)}` : ''}</p>
+                    <p className="text-xs text-hub-subtext">{snapshotLabel(s.label) || snapshotReason(s.reason, s.undo)}{s.extra?.world ? ` · ${s.extra.world}` : ''}{s.sizeBytes ? ` · ${humanBytes(s.sizeBytes)}` : ''}</p>
                   </div>
                   {s.undo && <Badge tone="info">Undo point</Badge>}
-                  {s.manual && <Badge tone="accent">Kept</Badge>}
+                  {s.manual && <Badge tone="accent" title="Backups you make yourself are never cleaned up to save space">Kept for good</Badge>}
                   <Button size="sm" icon={<History size={14} />} loading={busy === s.id} onClick={() => setRestoring(s)}>Go back to this</Button>
                 </li>
               ))}

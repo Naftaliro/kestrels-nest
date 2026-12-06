@@ -98,7 +98,7 @@ function ServerSaves({ s }: { s: ServerView }) {
                     <p className="text-xs text-hub-subtext">{x.label || REASONS[x.reason] || x.reason}{x.extra?.world ? ` · ${x.extra.world.replace(/\.wld$/, '')}` : ''}{x.extra?.players ? ` · ${x.extra.players} online` : ''}{x.sizeBytes ? ` · ${humanBytes(x.sizeBytes)}` : ''}</p>
                   </div>
                   {x.undo && <Badge tone="info">Undo point</Badge>}
-                  {x.manual && <Badge tone="accent">Kept</Badge>}
+                  {x.manual && <Badge tone="accent" title="Backups you make yourself are never cleaned up to save space">Kept for good</Badge>}
                   <Button size="sm" icon={<History size={14} />} loading={busy === x.id} onClick={() => setRestoring(x)}>Go back to this</Button>
                 </li>
               ))}

@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import { Server, Play, Square, RotateCw, Plus, Download, Users, Shield, FolderOpen, CheckCircle2, Circle, Flame, Trash2, Globe, Home, Megaphone, AlertTriangle, XCircle, KeyRound, ExternalLink, Save, History, Mountain, Sparkles, Copy } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
-import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, Segmented, Switch, toast, problemsTone } from '../../../core/ui/ds'
+import { Badge, Button, Card, CardHeader, Details, EmptyState, ErrorPanel, Segmented, Switch, toast, problemsTone, LogBox } from '../../../core/ui/ds'
 import ConfirmDialog from '../../../core/ui/components/ConfirmDialog'
 import { call, copyText, hub, FIELD, LABEL, HELP } from './api'
 import { useDst, stateOf, installServer } from './store'
@@ -378,7 +378,7 @@ function LogView({ id, shard, live }: { id: string; shard: 'master' | 'caves'; l
     const t = live ? setInterval(load, 3000) : null
     return () => { alive = false; if (t) clearInterval(t) }
   }, [id, shard, live])
-  return <pre className="console-output max-h-80 overflow-auto text-xs bg-hub-base rounded-lg p-3 text-hub-subtext whitespace-pre-wrap">{lines.length ? lines.join('\n') : 'No log yet: start the server.'}</pre>
+  return <LogBox lines={lines} />
 }
 
 function CommandLines({ id }: { id: string }) {

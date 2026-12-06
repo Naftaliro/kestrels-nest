@@ -30,7 +30,8 @@ export function takeSnapshot(ctx: CoreContext, id: string, reason: string, o: { 
     if (!existsSync(base)) return null
     const plat = ctx.os === 'win32' ? 'win32' : 'linux'
     const meta = await createSnapshot(snapshotsRoot(ctx, id), { base, paths: serverDataPaths(base, plat) }, {
-      reason, ...o, tolerateVanishing: o.tolerateVanishing ?? running(id),
+      // which world it holds, for the Saves list (a backup made by hand said nothing)
+      reason, ...o, extra: { world: s.world, ...o.extra }, tolerateVanishing: o.tolerateVanishing ?? running(id),
     })
     pruneSnapshots(snapshotsRoot(ctx, id), { ...DEFAULT_RETENTION, keepLast: s.snapshots.keepLast, dailyDays: s.snapshots.dailyDays })
     return meta
@@ -50,11 +51,15 @@ export function restore(ctx: CoreContext, id: string, snapshotId: string): Promi
   return serial(id, async () => {
     const s = getServer(ctx, id)
     const root = snapshotsRoot(ctx, id)
-    if (!listSnapshots(root).some(m => m.id === snapshotId)) return { success: false, message: 'That backup is gone.' }
+    const snap = listSnapshots(root).find(m => m.id === snapshotId)
+    if (!snap) return { success: false, message: 'That backup is gone.' }
     const base = saveDirOf(ctx, s)
     const plat = ctx.os === 'win32' ? 'win32' : 'linux'
-    // what's there now, so the restore can be undone
-    const undo = existsSync(base) ? await createSnapshot(root, { base, paths: serverDataPaths(base, plat) }, { reason: 'before-restore', undo: true, label: `Before restoring ${snapshotId.slice(0, 15)}` }) : null
+    // what's there now, so the restore can be undone (labelled like the other games' undo points)
+    const undo = existsSync(base) ? await createSnapshot(root, { base, paths: serverDataPaths(base, plat) }, {
+      reason: 'before-restore', undo: true, extra: { world: s.world },
+      label: `Before going back to ${new Date(snap.createdAt).toLocaleString()}`,
+    }) : null
     await restoreSnapshot(root, snapshotId, { base })
     return { success: true, ...(undo ? { undoId: undo.id } : {}) }
   })

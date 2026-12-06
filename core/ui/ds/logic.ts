@@ -60,8 +60,8 @@ export function toastTimeout(t: ToastInput): number {
   return t.action ? 8000 : 5000
 }
 
-// Adds a toast. The same message twice in a row isn't stacked (it replaces the old one), and
-// only the newest TOAST_MAX stay on screen
+// Adds a toast. The same message twice isn't stacked (it replaces the old one), and only the
+// newest TOAST_MAX stay on screen
 export function pushToast(list: Toast[], input: ToastInput, id: number, max = TOAST_MAX): Toast[] {
   const toast: Toast = {
     id, tone: input.tone || 'info', title: input.title,
@@ -70,8 +70,20 @@ export function pushToast(list: Toast[], input: ToastInput, id: number, max = TO
     ...(input.secondary ? { secondary: input.secondary } : {}),
     timeoutMs: toastTimeout(input),
   }
-  const rest = list.filter(t => !(t.title === toast.title && t.body === toast.body && t.tone === toast.tone))
+  // the same title and tone is the same news, told again with more in it ("GH is up" and then
+  // "GH is up, join code 123456"): the newer one replaces it. Problems only merge when they
+  // say exactly the same, so two different errors both stay
+  const same = (t: Toast) => t.title === toast.title && t.tone === toast.tone && (toast.tone !== 'danger' || t.body === toast.body)
+  const rest = list.filter(t => !same(t))
   return [...rest, toast].slice(-max)
+}
+
+// ── Logs ─────────────────────────────────────────────────────────────────────
+
+// A log box follows new lines while it's scrolled to the bottom (or near it); once someone
+// scrolls up to read, it stays where they are
+export function nearBottom(scrollTop: number, clientHeight: number, scrollHeight: number, slack = 24): boolean {
+  return scrollHeight - (scrollTop + clientHeight) <= slack
 }
 
 // ── Stepper ──────────────────────────────────────────────────────────────────

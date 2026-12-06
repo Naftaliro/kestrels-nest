@@ -130,3 +130,95 @@ asks Steam only for a server that's installed. The WorldBox profile count: profi
 `missingMods` (on in the profile, not on this PC) and the card says "not on this PC yet".
 For the rest of the sweep, the profile's PZ `serverInstallPath` was set to a folder that doesn't
 exist, and the driver opened the PZ page before anything else. SteamCMD didn't run again.
+
+## Round 3 (running servers)
+
+The "Needs a running game or server" list from above. The app was built from the worktree and
+driven over CDP (`C:\KNTest\polish3\scripts\p3.mjs`, port 9393, one step script per stage) with a
+throwaway profile (`C:\KNTest\polish3\profile`, a copy of round 2's), a fake home and the WorldBox
+test tree. The game data came from the `C:\GHTest` test profiles, and the servers ran from the
+folders already there: nothing was downloaded and SteamCMD didn't run. One server at a time, each
+stopped when its game was done:
+
+- Valheim: "GH Modded" (crossplay, BepInEx + Jotunn), port 2456
+- Terraria: "GH vanilla", port 7777, bound to 127.0.0.1
+- Palworld: "GH Palworld", 8211, REST 8212, with `-QueryPort=27115`. Palworld's query port is
+  27015 by default; netstat showed 27115.
+
+No firewall rule was added: the "Allow through the firewall" offer was never clicked.
+
+Shots are at 1280x800 and 1920x1080, full page (`-p2`, `-p3` continue down the page), with round
+1's automatic checks (`audit.js`) on each. Before the fixes: `C:\KNTest\polish3\shots\`. After:
+`C:\KNTest\polish3\after\` (prefixed `a-`).
+
+**Checked, per game, with the server running:**
+- the Server page (status, the start / ready / restart / stop steps, players, the log, Files)
+- Overview, Saves (Back up now, then the list), Configs and Mods
+- the toasts and the bell while starting, restarting and stopping
+
+For each game:
+- **Valheim:**
+  - The crossplay join code.
+  - Thunderstore: the most popular list and a search. The small mod Cron Job (with its
+    YamlDotNet) was added to the server's set while the server was stopped. The server then ran
+    with it, and the mod was removed again.
+  - Trying to add a mod while the server runs.
+- **Terraria:** the console: `say`, and Save now.
+- **Palworld:** a message to everyone (REST), and the admin password card.
+
+The renderer had no errors, and `app.log` had only session lines.
+
+| # | Where | Before | After | Shots (before → after) |
+|---|---|---|---|---|
+| 1 | Toasts and bell, every crossplay start | Two toasts: "GH Modded is up / Friends can join now", then "GH Modded is up / Join code: 933951". The bell got two entries for one start | The second one replaces the first. The ds `pushToast` merges a toast with the same title and tone (a danger toast only when its body is the same too, so two different errors both stay). NotifyStore fills in its newest entry when a server-ready with a join code follows one without, for the same server, within 5 min | `valheim-10-starting-*` → `a-valheim-10-ready-1280` |
+| 2 | Server log, all 6 server games | The box stayed at the top, so the newest lines were out of sight. Long lines (PlayFab ids) gave it a sideways scrollbar | New ds `LogBox`: it follows new lines while you're at the bottom and stays put once you scroll up. Long lines wrap, so there's no sideways scrollbar | `valheim-12-server-running-log-*` → `a-valheim-12-log-*` |
+| 3 | Valheim Mods, the server running | "Add" was still there. Clicking it failed, and "That mod wasn't added" showed at the top of the page, out of view | A warning: "GH Modded is running, so its mods are in use. Stop it to add, remove or turn mods on and off." with a "Stop the server" button next to it. Add, Update, Repair, the on/off boxes and Remove are off while it runs, and Find mods says "Stop GH Modded to change its mods.". A failed Add now shows its error by the search | `valheim-19-mod-adding-1280`, `valheim-20-*` → `a-valheim-15-mods-server-running-*`, `a-valheim-16-browse-popular-1280` |
+| 4 | Thunderstore search (all Thunderstore games) | The most popular list had r2modman and BepInExPack, each with "Add" | Hidden from search: the loader, its aliases and the mod manager apps (`hiddenFromSearch`, passed as `excludeNames` to `PackageIndex.search`) | `valheim-16-browse-popular-*` → `a-valheim-16-browse-popular-1280` |
+| 5 | Find mods | A mod already in the set still said "Add" | A green "Added" badge | same |
+| 6 | "Run this server with mods" | A native checkbox | The ds Switch with a line saying what it does. It's off while the server runs | `valheim-15-mods-server-*` → `a-valheim-15-*` |
+| 7 | Valheim Saves | An undo point said "Before restoring 20261203-134233" (the backup's id). A backup made by hand didn't name its world | "Before going back to 12/3/2026, 1:42:33 PM" (main side for new undo points; `snapshotLabel` turns the old ids into a date too). Every backup names its world | `valheim-24-saves-after-backup-*` → `a-valheim-24-saves-*` |
+| 8 | Valheim join code | The card stayed up while stopping and after. It said "It changes every time the server starts", but the server got 933951 again after a restart | The card only shows while starting or running. It now says "It can change when the server restarts: check it here." | `valheim-25-stopping-1280` → `a-valheim-27-restarting-1280` |
+| 9 | Restart, Valheim / Terraria / Palworld | The badge said "Stopping" / "Saving the world, then closing." during a restart | The badge says "Restarting", with "Saving the world, then starting it again." (Palworld: "Players get a short warning, the world is saved, then the server starts again."). Terraria restarts in about a second, so it's barely seen there | `valheim-27-restarting-1280`, `palworld-19-restarting-1280` → `a-valheim-27-*`, `a-palworld-19-*` |
+| 10 | Valheim Configs | Opened on the first server in the list, not the one picked on Server and Saves | Opens on the picked server. While that server runs: "The server is running: changes count from its next start." (as Terraria says) | `valheim-21-configs-running-*` → `a-valheim-21-configs-running-1280` |
+| 11 | Saves, 6 games | A badge said only "Kept" | "Kept for good", with a tooltip: backups you make yourself are never cleaned up | `*-saves-*` → `a-valheim-24-saves-*`, `a-terraria-24-saves-1280` |
+| 12 | Terraria Server, Files and log | "Terraria server null, from the official release." (version unknown for a server the app didn't install) | "Terraria server, from the official release." (`programLine`, also for tModLoader) | `terraria-12-server-running-1280-p2` → `a-terraria-11-ready-*` |
+| 13 | Terraria Server | The world line was on the status card and on the World card next to it | Only on the World card | `terraria-12-*` → `a-terraria-11-ready-*` |
+| 14 | Terraria players | "0 players on", but every other game says "Nobody online" | "Nobody online" / "1 player online" / "3 players online" | same |
+| 15 | Palworld status | "World 475CDA94... with 0 players, and 4 backups of the game's own." | "Saved world: nobody has joined it yet. Palworld keeps 5 backups of its own too." | `palworld-12-server-running-*` → `a-palworld-11-ready-*` |
+| 16 | Sidebar and header "Running" badges | Late or wrong: the poll skips while the window is hidden. Terraria still said "Running" after its stop, and Palworld had no badge while it ran | The badge updates when the window shows again and on every `server:state` event from a game's servers, so it changes the moment a server starts or stops | `terraria-21-stopped-1280` → `a-terraria-21-stopped-1280`, `a-palworld-*` (sidebar) |
+| 17 | Valheim stop | No toast. Terraria and Palworld say "Saved and stopped" | Says "Saved and stopped" too | `valheim-26-stopped-1280` → `a-valheim-26-stopped-1280` |
+
+New tests:
+- `core/ui/ds/logic.test.ts`: the toast merge, two errors staying, `nearBottom`
+- `core/main/notify/store.test.ts`: a join code filling in the entry
+- `shared/mods/thunderstore/packages.test.ts` (`excludeNames`) and `community.test.ts`
+  (`hiddenFromSearch`)
+- `core/ui/library/libraryState.test.ts` (`onServerState`)
+- `games/valheim/ui/logic.test.ts` (`snapshotLabel`)
+- `games/valheim/main/__tests__/savesShare.test.ts`: the undo label, and the world on every backup
+- `games/terraria/ui/logic.test.ts` (`players`, `programLine`)
+- `games/palworld/ui/logic.test.ts` (`worldLine`)
+
+Checks: `npx tsc --noEmit` clean, and `npx vitest run` gave 235 files passed / 18 skipped,
+2099 tests passed / 81 skipped. All three servers were stopped at the end (tasklist shows no
+valheim_server, TerrariaServer or PalServer), and the app was closed.
+
+**Left, and why:**
+- **The bell:** entries from before fix 1 stay doubled. Discord, if set up, still gets both "is
+  up" alerts: the second one carries the join code, which Discord needs. Folding them there would
+  mean holding back the first message.
+- **Palworld's log:** one line is garbled (the server writes it in another encoding). This needs a
+  look at how the log is read, not polish.
+- **Configs:** the form still shows raw keys (`name`, `crossplay`) next to the labels. This is
+  known from round 2 and is a ConfigEditor decision for all games.
+- **Terraria Saves:** they show the world's file name ("GH_Vanilla") while the Server tab says
+  "GH Vanilla". It's minor; the file name is what the folder holds.
+- **The Players card:** it has a lot of empty space while nobody is on. It fills once players
+  join, and that wasn't tested (no game client may run here).
+- **Thunderstore:** a game's loader pack under another name (e.g.
+  `BepInEx-BepInExPack_Valheim`, when it isn't in `loaderAliases`) is still listed. The fix is to
+  add it to that game's community config.
+- **Terraria Workshop mods:** installing one wasn't tried. It runs SteamCMD for the Workshop item,
+  and that was left out to keep the PC's load down and SteamCMD off.
+- **Two-player flows:** a real join, kick, ban or the player list with someone on all need a game
+  client, so they weren't tested.

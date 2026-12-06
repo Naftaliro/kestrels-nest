@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { trapIndex, listIndex, pushToast, toastTimeout, stepStates, progressText, humanBytes, humanDuration, TOAST_MAX, type Toast } from './logic'
+import { trapIndex, listIndex, pushToast, toastTimeout, stepStates, progressText, humanBytes, humanDuration, nearBottom, TOAST_MAX, type Toast } from './logic'
 import { contrast, TEXT, SURFACE, TONE_HEX, over, MOCHA } from '../design/tokens'
 
 describe('focus trap', () => {
@@ -50,11 +50,33 @@ describe('toasts', () => {
     expect(list).toHaveLength(1)
     expect(list[0].id).toBe(2)
   })
+  it('a newer word on the same news replaces the old toast (server up, then its join code)', () => {
+    let list = pushToast([], { title: 'GH is up', body: 'Friends can join now.', tone: 'success' }, 1)
+    list = pushToast(list, { title: 'GH is up', body: 'Join code: 123456.', tone: 'success' }, 2)
+    expect(list.map(t => [t.id, t.body])).toEqual([[2, 'Join code: 123456.']])
+  })
+  it('two different problems with the same title both stay', () => {
+    let list = pushToast([], { title: "That didn't work", body: 'A', tone: 'danger' }, 1)
+    list = pushToast(list, { title: "That didn't work", body: 'B', tone: 'danger' }, 2)
+    expect(list.map(t => t.body)).toEqual(['A', 'B'])
+    list = pushToast(list, { title: "That didn't work", body: 'B', tone: 'danger' }, 3)
+    expect(list.map(t => t.id)).toEqual([1, 3])
+  })
   it('problems stay until closed, the rest go by themselves', () => {
     expect(toastTimeout({ title: 'x', tone: 'danger' })).toBe(0)
     expect(toastTimeout({ title: 'x', tone: 'success' })).toBe(5000)
     expect(toastTimeout({ title: 'x', action: { label: 'Undo', onClick: () => undefined } })).toBe(8000)
     expect(toastTimeout({ title: 'x', tone: 'danger', timeoutMs: 3000 })).toBe(3000)
+  })
+})
+
+describe('log box', () => {
+  it('follows new lines only while it is at (or near) the bottom', () => {
+    expect(nearBottom(680, 320, 1000)).toBe(true)
+    expect(nearBottom(660, 320, 1000)).toBe(true)
+    expect(nearBottom(400, 320, 1000)).toBe(false)
+    // shorter than the box: nothing to scroll
+    expect(nearBottom(0, 320, 200)).toBe(true)
   })
 })
 

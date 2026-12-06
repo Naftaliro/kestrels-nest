@@ -6,12 +6,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { Server, Play, Square, RotateCw, Plus, Download, Users, Shield, FolderOpen, CheckCircle2, Circle, Trash2, Globe, Megaphone, AlertTriangle, Undo2, Wrench, Copy, XCircle, Map as MapIcon, Save } from 'lucide-react'
 import type { GameTabProps } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
-import { Badge, Button, Card, CardHeader, Details, Dialog, EmptyState, ErrorPanel, Segmented, toast, problemsTone } from '../../../core/ui/ds'
+import { Badge, Button, Card, CardHeader, Details, Dialog, EmptyState, ErrorPanel, Segmented, toast, problemsTone, LogBox } from '../../../core/ui/ds'
 import ConfirmDialog from '../../../core/ui/components/ConfirmDialog'
 import type { NewWorldOptions } from '../shared/worldGen'
 import { call, copyText, hub, FIELD, HELP } from './api'
 import { useTerraria, stateOf, installServer } from './store'
-import { serverStatus, milestones, players, ago, worldLine, createProblems, VARIANT_LABEL } from './logic'
+import { serverStatus, milestones, players, ago, worldLine, createProblems, programLine, VARIANT_LABEL } from './logic'
 import type { PreStartProblem, PreStartUndo, ServerView } from './types'
 import CreateServerDialog from './CreateServerDialog'
 import { ExistingWorldList, NewWorldFields } from './WorldPicker'
@@ -56,8 +56,11 @@ export default function ServerTab(_props: GameTabProps) {
 function ServerPage({ s }: { s: ServerView }) {
   const { states, refresh, installing, installLines } = useTerraria()
   const state = stateOf(s, states)
-  const status = serverStatus(state, s.live, !!s.newWorld)
   const [busy, setBusy] = useState<string | null>(null)
+  // a restart goes through "stopping": say what's really happening
+  const status = busy === 'restart' && (state === 'stopping' || state === 'stopped')
+    ? { ...serverStatus(state, s.live, !!s.newWorld), label: 'Restarting', tone: 'warn' as const, detail: 'Saving the world, then starting it again.', pulse: true }
+    : serverStatus(state, s.live, !!s.newWorld)
   const [error, setError] = useState<{ title: string; body: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [checksKey, setChecksKey] = useState(0)
@@ -91,7 +94,6 @@ function ServerPage({ s }: { s: ServerView }) {
             </li>
           ))}
         </ol>
-        <p className={HELP}>{worldLine(s.world, s.newWorld)}</p>
         {!s.installed && !on && (
           <div className="mt-4 rounded-lg border border-hub-border p-4 space-y-3">
             <p className="text-sm text-hub-text">{s.variant === 'tmodloader'
@@ -132,7 +134,7 @@ function ServerPage({ s }: { s: ServerView }) {
           {!on && <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} onClick={() => setDeleting(true)}>Remove this server</Button>}
         </div>
         {installing === s.id && s.installed && installLines.length > 0 && <p className="text-sm text-hub-subtext mt-2" aria-live="polite">{installLines[installLines.length - 1]}</p>}
-        {s.installed && <p className={HELP}>{s.variant === 'tmodloader' ? `tModLoader ${s.version}${s.dotnet ? ` with .NET ${s.dotnet}` : ''}` : `Terraria server ${s.version}`}, from the official release.</p>}
+        {s.installed && <p className={HELP}>{programLine(s)}</p>}
         <Details label="Server log"><LogView id={s.id} live={on} /></Details>
         <Details label="Command line"><CommandLine id={s.id} /></Details>
       </Card>
@@ -341,7 +343,7 @@ function LogView({ id, live }: { id: string; live: boolean }) {
     const t = live ? setInterval(load, 3000) : null
     return () => { alive = false; if (t) clearInterval(t) }
   }, [id, live])
-  return <pre className="console-output max-h-80 overflow-auto text-xs bg-hub-base rounded-lg p-3 text-hub-subtext whitespace-pre-wrap">{lines.length ? lines.join('\n') : 'No log yet: start the server.'}</pre>
+  return <LogBox lines={lines} />
 }
 
 function CommandLine({ id }: { id: string }) {
