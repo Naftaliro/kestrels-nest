@@ -16,6 +16,26 @@ export interface HttpRequest {
   allowHosts?: RegExp
   // called as the body arrives (downloads)
   onProgress?: (received: number, total: number | null) => void
+  // the slowest a body may arrive (default STALL); false: no floor
+  stall?: Stall | false
+}
+
+// timeoutMs only catches a connection that sends nothing at all: a site sending a byte every
+// few seconds would keep a download going for ever. So a body has to keep up at least this
+// much: under 60 KB in a minute (1 KB/s), which any working connection beats, and it stops
+export interface Stall { windowMs: number; minBytes: number }
+export const STALL: Stall = { windowMs: 60_000, minBytes: 60 * 1024 }
+
+export function stallWatch(onStall: () => void, o: Stall = STALL) {
+  let start = Date.now()
+  let bytes = 0
+  const t = setInterval(() => {
+    if (Date.now() - start < o.windowMs) return
+    if (bytes < o.minBytes) { clearInterval(t); onStall(); return }
+    start = Date.now(); bytes = 0
+  }, Math.max(1, Math.min(o.windowMs / 4, 15_000)))
+  t.unref?.()
+  return { add: (n: number) => { bytes += n }, stop: () => clearInterval(t) }
 }
 
 export interface HttpResult {
@@ -55,13 +75,20 @@ export function httpRequest(url: string, req: HttpRequest = {}, redirects = 0): 
       if (total && total > max) { res.destroy(); reject(new HttpError('The answer is bigger than allowed.')); return }
       const chunks: Buffer[] = []
       let got = 0
+      const watch = req.stall === false ? null : stallWatch(() => {
+        res.destroy()
+        reject(new HttpError('The download almost stopped: hardly anything arrived for a minute. Check the internet connection, then try again.'))
+      }, req.stall)
+      res.on('close', () => watch?.stop())
       res.on('data', (c: Buffer) => {
         got += c.length
+        watch?.add(c.length)
         if (got > max) { res.destroy(); reject(new HttpError('The answer is bigger than allowed.')); return }
         chunks.push(c)
         req.onProgress?.(got, total)
       })
       res.on('end', () => {
+        watch?.stop()
         const headers: Record<string, string> = {}
         for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) headers[k.toLowerCase()] = Array.isArray(v) ? v.join(', ') : String(v)
         resolve({ status, headers, body: new Uint8Array(Buffer.concat(chunks)), url })
