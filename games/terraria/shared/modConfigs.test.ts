@@ -34,7 +34,8 @@ describe('tModLoader mod settings: names', () => {
 
   it('splits the mod from the config, knowing mods with "_" in their name', () => {
     expect(splitModConfigName('CalamityMod_CalamityServerConfig')).toEqual({ mod: 'CalamityMod', config: 'CalamityServerConfig' })
-    expect(splitModConfigName('Better_Spawns_SpawnServerConfig')).toEqual({ mod: 'Better', config: 'Spawns_SpawnServerConfig' })
+    expect(splitModConfigName('Better_Spawns_SpawnServerConfig')).toEqual({ mod: 'Better_Spawns', config: 'SpawnServerConfig' })
+    expect(splitModConfigName('Better_Spawns_SpawnServerConfig', ['Better'])).toEqual({ mod: 'Better', config: 'Spawns_SpawnServerConfig' })
     expect(splitModConfigName('Better_Spawns_SpawnServerConfig', ['Better', 'Better_Spawns'])).toEqual({ mod: 'Better_Spawns', config: 'SpawnServerConfig' })
   })
 

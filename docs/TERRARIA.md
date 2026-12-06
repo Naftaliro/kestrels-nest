@@ -226,7 +226,8 @@ branches, `UI/Interface.cs`, `Config/EntityDefinition.cs` and ExampleMod's
 
 - **The list.** The picked server's files, grouped by mod. The mod is the longest internal name
   on the server (enabled.json and the `.tmod` headers) that the file name starts with, so a mod
-  with `_` in its name splits right. Names are spaced out ("Calamity Mod · Calamity Server
+  with `_` in its name splits right. For a mod the server doesn't have, the name is split at the
+  last `_` (config classes are C# names, which by convention have none). Names are spaced out ("Calamity Mod · Calamity Server
   Config"), and the Workshop title is used when known.
 - **Tags.**
   - "Client-side" when the config's name says client and not server. It's a guess from the name,

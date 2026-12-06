@@ -58,7 +58,9 @@ export function modConfigFileId(fileName: string): string | null {
 export function splitModConfigName(base: string, knownMods: string[] = []): { mod: string; config: string } {
   const hit = [...knownMods].sort((a, b) => b.length - a.length).find(m => base.startsWith(`${m}_`) && base.length > m.length + 1)
   if (hit) return { mod: hit, config: base.slice(hit.length + 1) }
-  const i = base.indexOf('_')
+  // a mod the server doesn't have: split at the last '_'. Config classes are C# names
+  // (PascalCase, no '_' by convention); mods' internal names do have them (Better_Spawns)
+  const i = base.lastIndexOf('_')
   return i > 0 ? { mod: base.slice(0, i), config: base.slice(i + 1) } : { mod: base, config: base }
 }
 
