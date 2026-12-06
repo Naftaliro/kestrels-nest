@@ -19,13 +19,15 @@ import RemoteNav from '../remote/RemoteNav'
 export { GameIcon } from './GameArt'
 
 const RAIL = 'max-[1099px]:hidden'
+// a button's own words in the narrow rail: not shown, still read out (the name and status)
+const RAIL_LABEL = 'max-[1099px]:sr-only'
 
 function NavButton({ icon, label, active, onClick }: { icon: React.ReactNode; label: string; active: boolean; onClick: () => void }) {
   return (
     <button onClick={onClick} aria-current={active ? 'page' : undefined} title={label}
       className={`w-full h-10 flex items-center gap-3 px-3 max-[1099px]:justify-center max-[1099px]:px-0 rounded-lg text-sm transition-colors ${
         active ? 'bg-hub-accent/15 text-hub-accent' : 'text-hub-subtext hover:text-hub-text hover:bg-hub-card'}`}>
-      {icon}<span className={RAIL}>{label}</span>
+      {icon}<span className={RAIL_LABEL}>{label}</span>
     </button>
   )
 }
@@ -86,11 +88,11 @@ export default function Library({ onRefresh }: { onRefresh: () => void }) {
             const tabStop = selectedIndex >= 0 ? i === selectedIndex : i === 0
             return (
               <li key={g.id}>
-                <button data-game={g.id} tabIndex={tabStop ? 0 : -1} onClick={() => openGame(g.id)} onPointerEnter={() => preloadGameUi(g.id)} onFocus={() => preloadGameUi(g.id)} aria-current={selected ? 'page' : undefined} title={g.name}
+                <button data-game={g.id} tabIndex={tabStop ? 0 : -1} onClick={() => openGame(g.id)} onPointerEnter={() => preloadGameUi(g.id)} onFocus={() => preloadGameUi(g.id)} aria-current={selected ? 'page' : undefined} title={`${g.name} · ${cardLine(info)}`}
                   className={`w-full flex items-center gap-3 p-2 max-[1099px]:justify-center rounded-lg text-left transition-colors ${
                     selected ? 'bg-hub-accent/15' : 'hover:bg-hub-card'} ${info.state === 'unsupported' ? 'opacity-70' : ''}`}>
                   <GameIcon game={g} size={40} installed={info.installed} />
-                  <span className={`min-w-0 flex-1 ${RAIL}`}>
+                  <span className={`min-w-0 flex-1 ${RAIL_LABEL}`}>
                     <span className={`block text-sm truncate ${selected ? 'text-hub-accent font-medium' : 'text-hub-text'}`}>{g.name}</span>
                     <span className="flex items-center gap-1.5 text-xs text-hub-muted min-w-0">
                       <span aria-hidden className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${info.server?.tone === 'success' || info.tone === 'success' ? 'bg-hub-success' : info.tone === 'info' ? 'bg-hub-info' : info.tone === 'warn' ? 'bg-hub-warn' : 'bg-hub-surface2'}`} />
