@@ -42,7 +42,7 @@ games/<id>/
   shared/               pure logic, unit tested
   main/                 GameMain (index.ts) and the game's own IPC
   preload.ts            the game's window API (scoped ipcRenderer)
-  ui/                   GameUi (index.ts) and the game's screens
+  ui/                   GameUi (index.ts) and the game's screens (screens.ts: loaded on demand)
 ```
 Games never import from other games. Core reaches games only through the four registries
 (`games/registry.test.ts` checks both rules).
@@ -55,6 +55,12 @@ Electron runs code in three places, so a game has three faces instead of one `Ga
 | `GameDescriptor` | `games/<id>/module.ts` | pure data: name, art, Steam app ids, per-OS support, capabilities, detection hints, default ports, mod sources, config files + schemas, roadmap, compatibility fixes |
 | `GameMain` | `games/<id>/main/index.ts` | `detect`, providers (`server`, `mods`, `configs`, `saves`, `share`, `playerLists`), `launch`, `registerIpc`, `allowedFolders`, `firewallEntries`, `diagnostics`, `onReady`, `compatFixes` |
 | `GameUi` | `games/<id>/ui/index.ts` | `Root` (mounted around all tabs), a panel per tab, a `SettingsPanel` |
+
+A game's screens are a chunk of their own, loaded the first time one shows (or when the game is
+pointed at in the sidebar, `GameUi.preload`): `ui/index.ts` stays small (ids, onboarding, the
+actions) and takes its components from `ui/screens.ts` through `core/ui/lazyScreens.tsx`. So the
+library starts without parsing any game's pages (docs/PERFORMANCE.md). Whatever shows a game's
+component needs a `<Suspense>` above it (the game page, Settings and the setup guide have one).
 
 A game with only a descriptor still shows up: the core detects it from its Steam app ids and
 markers, shows its tabs as "coming soon" with its roadmap lines (Valheim today).
