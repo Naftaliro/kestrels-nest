@@ -7,7 +7,7 @@ import { app } from 'electron'
 import { execFile } from 'child_process'
 import { join } from 'path'
 import { writeFileSync, mkdtempSync, rmSync } from 'fs'
-import { firewallQueryScript, psJson, type FirewallRuleInfo } from '../platform/winScripts'
+import { elevatedCmdScript, firewallQueryScript, psJson, type FirewallRuleInfo } from '../platform/winScripts'
 import { BRAND } from '../../../shared/brand'
 
 export function firewallRuleName(gameName: string): string {
@@ -49,7 +49,7 @@ export function runElevated(script: string): Promise<Error | null> {
   const dir = mkdtempSync(join(app.getPath('temp'), 'app-firewall-'))
   const path = join(dir, 'app-firewall.cmd')
   writeFileSync(path, script, { flag: 'wx' })
-  const ps = `try { Start-Process -FilePath cmd.exe -ArgumentList '/c','"${path.replace(/'/g, "''")}"' -Verb RunAs -Wait -WindowStyle Hidden; exit 0 } catch { exit 5 }`
+  const ps = elevatedCmdScript(path)
   return new Promise((resolve) => {
     execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true, timeout: 120000 }, (err) => {
       try { rmSync(dir, { recursive: true, force: true }) } catch { /* already gone */ }

@@ -6,7 +6,7 @@ import { join } from 'path'
 import {
   batText, quotedValue, updateScript,
   updaterWindowCommand, sendKeysScript,
-  firewallScript, firewallRemoveScript, firewallQueryScript, firewallState, FIREWALL_RULE, OLD_FIREWALL_RULE,
+  firewallScript, firewallRemoveScript, firewallQueryScript, firewallState, FIREWALL_RULE, OLD_FIREWALL_RULE, elevatedCmdScript,
   type FirewallRuleInfo, uninstallerFor, uninstallersFor, APP_EXE_NAMES, INSTALLER_UPDATE_ARGS, isNsisInstaller, folderSizeArgs, parseFolderSize,
   RELEASE_SIGNER, signatureQueryScript, signedByUs, type SignatureInfo,
   folderSignaturesScript, updatePackageProblem, expandArchiveScript, ARTIFACT_SIGNING_EKU, CODE_SIGNING_EKU, PS_UTF8_OUTPUT, psJson,
@@ -243,6 +243,26 @@ describe('firewall', () => {
       .toEqual({ upToDate: false, oldRule: true, anyRule: true })
     expect(firewallState(needed, [])).toEqual({ upToDate: false, oldRule: false, anyRule: false })
   })
+})
+
+// review R2-L4: cmd split a .cmd path with & or ( ) in it (a user folder like C:\Users\R&D)
+describe('elevatedCmdScript', () => {
+  it('asks for admin, double-quotes the path for cmd and escapes it for PowerShell', () => {
+    const ps = elevatedCmdScript("C:\\Users\\O'Neil & Co (x)\\Temp\\app-firewall-1\\app-firewall.cmd")
+    expect(ps).toContain(`-ArgumentList '/d','/c','""C:\\Users\\O''Neil & Co (x)\\Temp\\app-firewall-1\\app-firewall.cmd""' -Verb RunAs -Wait`)
+    expect(elevatedCmdScript('C:\\a.cmd', { elevate: false })).not.toContain('RunAs')
+  })
+})
+describe.runIf(process.platform === 'win32')('elevatedCmdScript on Windows', () => {
+  it('runs a .cmd whose folder has & ( ) and a quote in it, whole', () => {
+    const dir = join(mkdtempSync(join(tmpdir(), 'elev-')), "R&D (O'Neil) ^x")
+    mkdirSync(dir)
+    const marker = join(dir, 'ran.txt')
+    const cmd = join(dir, 'app-firewall.cmd')
+    writeFileSync(cmd, `@echo off\r\necho ran> "${marker}"\r\n`)
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', elevatedCmdScript(cmd, { elevate: false })])
+    expect(readFileSync(marker, 'utf8').trim()).toBe('ran')
+  }, 30000)
 })
 
 describe.runIf(process.platform === 'win32')('firewall on Windows', () => {

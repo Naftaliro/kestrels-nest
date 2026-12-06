@@ -165,6 +165,15 @@ export function firewallScript(entries: FirewallEntry[], rule = FIREWALL_RULE): 
   ].join('\r\n')
 }
 
+// PowerShell that runs a .cmd as admin (one "Allow" prompt) and waits for it. cmd /c drops the
+// first and last quote of its command line when the path has & ( ) ^ or @ in it (a user folder
+// like C:\Users\R&D\...), so the path goes in a second pair of quotes that cmd drops instead
+// (review R2-L4). An elevated process doesn't get this one's environment, so no %variable%.
+export function elevatedCmdScript(cmdPath: string, o: { elevate?: boolean } = {}): string {
+  const inner = `""${cmdPath}""`.replace(/'/g, "''")
+  return `try { Start-Process -FilePath cmd.exe -ArgumentList '/d','/c','${inner}'${o.elevate === false ? '' : ' -Verb RunAs'} -Wait -WindowStyle Hidden; exit 0 } catch { exit 5 }`
+}
+
 export function firewallRemoveScript(rule = FIREWALL_RULE): string {
   return ['@echo off', ...deleteOurRules(rule)].join('\r\n')
 }
