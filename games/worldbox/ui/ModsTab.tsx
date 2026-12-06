@@ -101,7 +101,7 @@ function NmlCard({ view, busy, running, run }: { view: ModsView; busy: string | 
       </div>
       {nml.checkError && <p className={HELP}>Couldn't check for a newer version: {nml.checkError}</p>}
       {nml.ncmsPresent && <p className={HELP}>The old NCMS loader is also in the game. NeoModLoader's own instructions say to remove it.</p>}
-      <p className={HELP}>From NeoModLoader's GitHub releases (WorldBoxOpenMods/ModLoader), checked against the size and checksum the release lists. The copy it replaces is kept so you can go back once.</p>
+      <p className={HELP} title="From NeoModLoader's GitHub releases (WorldBoxOpenMods/ModLoader), checked against the size and checksum the release lists.">Downloaded from NeoModLoader's official releases and checked before it goes in. The copy it replaces is kept, so you can go back once.</p>
     </Card>
   )
 }

@@ -101,9 +101,10 @@ Needs a decision
   (`games/pz/main/backupFolder.ts`).
 
 Bigger change
-- Advanced text on WorldBox Mods ("From NeoModLoader's GitHub releases (WorldBoxOpenMods/ModLoader),
-  checked against the size and checksum...") and Settings > Remote hosts (a command line) is
-  technical; acceptable behind a disclosure, but it's on screen.
+- ~~Advanced text on WorldBox Mods~~ Done 2026-12-06: it says "Downloaded from NeoModLoader's
+  official releases and checked before it goes in"; the repo and the checksum details are in its
+  tooltip. Settings > Remote hosts keeps its command line: a headless host is started from one
+  (the Devices screen on the roadmap replaces that).
 
 Needs a running game or server (not looked at)
 - Every server page while a server is running (status, players, console, PZ's server Overview),
