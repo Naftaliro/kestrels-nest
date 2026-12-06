@@ -95,8 +95,10 @@ The first seven items below were decided and done in round 2 (next section); the
 profile count was fixed on main. What's left:
 
 Needs a decision
-- **"Knox mod backups"** is the default folder name for PZ mod backups (old brand). Renaming it
-  moves people's data, so it needs a migration decision.
+- ~~"Knox mod backups" is the default folder name for PZ mod backups (old brand).~~ Decided
+  2026-12-06: a folder by that name (Knox Launcher's, or this app's from before) keeps being
+  used, so nothing moves and both apps share the copies; new setups get "Server mod backups"
+  (`games/pz/main/backupFolder.ts`).
 
 Bigger change
 - Advanced text on WorldBox Mods ("From NeoModLoader's GitHub releases (WorldBoxOpenMods/ModLoader),

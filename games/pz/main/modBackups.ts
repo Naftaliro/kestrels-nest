@@ -9,6 +9,7 @@ import { resolveDataPath } from './serverManager'
 import { folderSize, forgetFolderSize } from '../../../core/main/fs/folderSize'
 import { isWorkshopId, type ModInfo } from '../shared/modCore'
 import { knownInstalls, sameInstall } from './steamcmd'
+import { defaultBackupDir } from './backupFolder'
 
 // Mod backups: a copy of every Workshop mod the server downloads, in one folder. If a mod
 // gets pulled from the Workshop, or an update breaks something, the saved copy can be put
@@ -18,7 +19,7 @@ import { knownInstalls, sameInstall } from './steamcmd'
 const KEEP = 2
 
 export function backupDir(): string {
-  return loadSettings().modBackupDir || join(resolveDataPath(), 'Knox mod backups')
+  return loadSettings().modBackupDir || defaultBackupDir(resolveDataPath())
 }
 
 interface BackupMeta { workshopId: string; name?: string; savedAt: string; stamp: string }
