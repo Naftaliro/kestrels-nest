@@ -5,7 +5,9 @@
 
 export type ConfigFormat = 'ini' | 'kv' | 'json' | 'xml' | 'lua' | 'args' | 'yaml'
 
-export type FieldType = 'bool' | 'int' | 'float' | 'string' | 'password' | 'enum' | 'list'
+// json: a value the form has no input for (a list, a table, a colour), as one piece of JSON:
+// shown as it is, changed as JSON text under Advanced
+export type FieldType = 'bool' | 'int' | 'float' | 'string' | 'password' | 'enum' | 'list' | 'json'
 
 // Which side of the game a setting matters to: share codes only carry 'client' and 'both'
 export type ConfigSide = 'client' | 'server' | 'both'
@@ -83,6 +85,10 @@ export function parseValue(field: ConfigField, raw: string): ConfigValue | undef
     case 'string':
     case 'password':
       return raw
+    case 'json':
+      // one line, keys and spacing as JSON.stringify writes them, so the same value written
+      // differently isn't a change
+      try { return JSON.stringify(JSON.parse(s)) } catch { return undefined }
   }
 }
 
@@ -127,6 +133,9 @@ export function validateValue(field: ConfigField, value: unknown): string | null
       // a line break would end the setting and start another one in most config formats
       if (/[\r\n]/.test(value)) return "This can't have a line break in it."
       return null
+    case 'json':
+      if (typeof value !== 'string' || !value.trim()) return 'Enter a JSON value.'
+      try { JSON.parse(value); return null } catch { return "That isn't valid JSON." }
   }
 }
 
@@ -171,6 +180,7 @@ function defaultFor(field: ConfigField): ConfigValue {
     case 'float': return field.min ?? 0
     case 'enum': return field.options?.[0]?.value ?? ''
     case 'list': return []
+    case 'json': return 'null'
     default: return ''
   }
 }

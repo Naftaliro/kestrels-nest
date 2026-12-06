@@ -103,6 +103,10 @@ export interface ConfigFileDescriptor {
   // the game's main side gives this file's reader/writer (ConfigProvider.codec), so the form
   // works for a format the core has no codec of its own for (7 Days to Die's serverconfig.xml)
   gameCodec?: boolean
+  // for files a game lists per mod (ConfigProvider.files): the heading the file goes under in
+  // a picker (the mod's name), and a word or two about it ("Client-side", "Mod off")
+  group?: string
+  tags?: string[]
 }
 
 // A workaround WE provide for something that normally doesn't work on an OS or setup (a
@@ -726,6 +730,9 @@ export interface ConfigDocument {
   // what clears the lock, when there's a one-click way (the core's editor shows it as the
   // banner's button): 'stop-server' stops the scope's server
   lockedAction?: { kind: 'stop-server'; label: string }
+  // the file is there but its codec can't read it (JSON that doesn't parse): shown as text,
+  // never written (ConfigCodec.check)
+  readOnly?: boolean
 }
 
 export interface ConfigSaveResult {

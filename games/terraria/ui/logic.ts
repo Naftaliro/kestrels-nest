@@ -80,3 +80,28 @@ export const TERRARIA_ONBOARDING: Record<SetupGoal, GuideStep> = {
   host: { tab: 'server', target: SPOTLIGHT.createServer, title: 'Create your server', body: 'Pick Vanilla or Modded, name the world, and the app downloads the official server for you.' },
   join: { tab: 'launch', target: SPOTLIGHT.joinCode, title: "Use your friend's code", body: "Paste the code they sent: you get their address and, for a modded server, the same mods turned on in your tModLoader." },
 }
+
+// ── Mod settings (Configs tab) ──
+
+export const MOD_CONFIG_PREFIX = 'tml-'
+
+export interface ModConfigGroup {
+  mod: string
+  files: Array<{ id: string; config: string; tags: string[]; dim: boolean }>
+}
+
+// A server's mod settings files by mod, A to Z; in a mod, the ones that count on a server
+// before the ones that don't (client-side, mod off or gone)
+export function groupModConfigs(files: Array<{ id: string; label: string; group?: string; tags?: string[] }>): ModConfigGroup[] {
+  const by = new Map<string, ModConfigGroup['files']>()
+  for (const f of files) {
+    const mod = f.group || f.label.split(' · ')[0]
+    const config = f.label.startsWith(`${mod} · `) ? f.label.slice(mod.length + 3) : f.label
+    const tags = f.tags || []
+    const dim = tags.some(t => t === 'Client-side' || t === 'Mod off' || t === 'Not installed')
+    by.set(mod, [...(by.get(mod) || []), { id: f.id, config, tags, dim }])
+  }
+  return [...by.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([mod, list]) => ({ mod, files: list.sort((a, b) => Number(a.dim) - Number(b.dim) || a.config.localeCompare(b.config)) }))
+}

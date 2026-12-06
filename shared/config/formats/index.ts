@@ -10,6 +10,9 @@ export interface ConfigCodec {
   read(text: string): Record<string, string>
   // the file with these settings changed, everything else as it was
   write(text: string, changes: Record<string, string>): string
+  // why a text can't be saved as this file (it doesn't parse), null when it can. A raw save
+  // is refused with this message rather than writing a file the game can't read
+  check?(text: string): string | null
 }
 
 const CODECS: Partial<Record<ConfigFormat, ConfigCodec>> = {
