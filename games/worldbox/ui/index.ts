@@ -1,21 +1,19 @@
 // WorldBox's screens for the shell (GameUi).
+// The screens themselves load on demand (./screens, core/ui/lazyScreens.tsx).
 
 import type { GameUi } from '../../../shared/games/ui'
-import Root from './Root'
-import PlayTab from './PlayTab'
-import ModsTab from './ModsTab'
-import ConfigsTab from './ConfigsTab'
-import SavesTab from './SavesTab'
-import OverviewCards from './OverviewCards'
-import StudioImport from './StudioImport'
+import { lazyScreens } from '../../../core/ui/lazyScreens'
+
+const s = lazyScreens(() => import('./screens'))
 
 export const worldboxUi: GameUi = {
   id: 'worldbox',
-  Root,
-  tabs: { launch: PlayTab, mods: ModsTab, configs: ConfigsTab, saves: SavesTab },
-  OverviewCards,
-  ImportOffer: StudioImport,
+  Root: s.component('Root'),
+  tabs: { launch: s.component('PlayTab'), mods: s.component('ModsTab'), configs: s.component('ConfigsTab'), saves: s.component('SavesTab') },
+  OverviewCards: s.component('OverviewCards'),
+  ImportOffer: s.component('StudioImport'),
   onboarding: {
     play: { tab: 'launch', target: 'play', title: 'Press Play', body: 'WorldBox starts through Steam with the mods that are on.' },
   },
+  preload: s.preload,
 }

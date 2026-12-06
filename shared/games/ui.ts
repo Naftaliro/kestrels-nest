@@ -76,4 +76,7 @@ export interface GameUi {
   // (Project Zomboid: an existing Knox Launcher install)
   // onChanged: things came over or were taken back out (the Overview reloads its cards)
   ImportOffer?: ComponentType<{ where: 'guide' | 'overview'; onDone?: () => void; onChanged?: () => void }>
+  // loads the game's screens ahead of time (its own chunk, core/ui/lazyScreens.tsx): the
+  // sidebar calls it when the game is pointed at, so the page is ready when it's clicked
+  preload?: () => Promise<unknown>
 }

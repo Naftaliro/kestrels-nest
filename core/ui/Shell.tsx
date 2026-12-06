@@ -2,7 +2,7 @@
 // game or Settings on the right. Looks for installed games when it opens; on the very first
 // start the setup guide opens over it; join links open the Join dialog.
 
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import TitleBar from './components/TitleBar'
 import UpdateBanner from './components/UpdateBanner'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -92,7 +92,9 @@ export default function Shell() {
         <Library onRefresh={() => void detect()} />
         <main id="main" tabIndex={-1} className="flex-1 min-w-0 overflow-hidden outline-none">
           <ErrorBoundary key={view === 'game' ? gameId : view}>
-            {view === 'settings' ? <SettingsPage /> : view === 'library' ? <LibraryHome /> : <GamePage key={gameId} gameId={gameId} />}
+            <Suspense fallback={null}>
+              {view === 'settings' ? <SettingsPage /> : view === 'library' ? <LibraryHome /> : <GamePage key={gameId} gameId={gameId} />}
+            </Suspense>
           </ErrorBoundary>
         </main>
       </div>

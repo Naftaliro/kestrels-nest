@@ -2,7 +2,7 @@
 // and lands you on the right game tab with the next step pointed at. Skippable at every step;
 // Settings and the library can open it again.
 
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Gamepad2, Server, Link2, ArrowLeft, ArrowRight, Sparkles, Check } from 'lucide-react'
 import type { GameDescriptor } from '../../../shared/games/types'
 import type { SetupGoal } from '../../../shared/games/ui'
@@ -146,7 +146,7 @@ export default function SetupWizard() {
               {/* another app's setup to bring over (Knox Launcher for Project Zomboid) */}
               {GAMES.filter(g => g.status === 'ready').map(g => {
                 const Offer = gameUi(g.id)?.ImportOffer
-                return Offer ? <ErrorBoundary key={g.id}><Offer where="guide" /></ErrorBoundary> : null
+                return Offer ? <ErrorBoundary key={g.id}><Suspense fallback={null}><Offer where="guide" /></Suspense></ErrorBoundary> : null
               })}
               <p className="text-sm text-hub-muted">
                 {installedCount ? `Found ${installedCount} game${installedCount === 1 ? '' : 's'} through Steam.` : "Didn't find any of these games through Steam. That's fine: you can still look around, or join a friend."}

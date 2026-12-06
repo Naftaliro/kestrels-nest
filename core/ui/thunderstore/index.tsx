@@ -8,10 +8,14 @@ import type { GameNav, GameTabProps, GameUi } from '../../../shared/games/ui'
 import { Button, Card, CardHeader } from '../ds'
 import { call, listen, useModProgress, type ProfileView } from './api'
 import { clientOnboarding } from './logic'
-import PlayTab from './PlayTab'
-import ModsTab from './ModsTab'
-import ConfigsTab from './ConfigsTab'
-import SavesTab from './SavesTab'
+import { lazyScreens } from '../lazyScreens'
+
+// the tabs load on demand, one chunk for every Thunderstore client game (./screens)
+const screens = lazyScreens(() => import('./screens'))
+const PlayTab = screens.component('PlayTab')
+const ModsTab = screens.component('ModsTab')
+const ConfigsTab = screens.component('ConfigsTab')
+const SavesTab = screens.component('SavesTab')
 
 function OverviewCards({ game, nav }: GameTabProps) {
   const [v, setV] = useState<{ profiles: ProfileView[]; active: string | null } | null>(null)
@@ -47,5 +51,6 @@ export function thunderstoreClientUi(o: { id: string; name: string }): GameUi {
     tabs: { launch: PlayTab, mods: ModsTab, configs: ConfigsTab, saves: SavesTab },
     OverviewCards,
     onboarding: clientOnboarding(o.name),
+    preload: screens.preload,
   }
 }

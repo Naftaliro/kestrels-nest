@@ -4,7 +4,7 @@
 // own panel or the core's generic one (Configs: the schema editor). A "Next step" from the
 // setup guide shows above the tab it's for.
 
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Share2, FolderOpen } from 'lucide-react'
 import { gameById, tabsFor, TAB_LABELS, capabilitySupport } from '../../../games/index'
 import { gameUi } from '../../../games/ui'
@@ -79,7 +79,8 @@ export default function GamePage({ gameId }: { gameId: string }) {
       {game.status === 'ready' && <UpdateWarning gameId={gameId} gameName={game.shortName || game.name} onCheckMods={() => setTab(gameId, 'mods')} />}
       {showGuideHere && <GuideBanner key={`${guide.title}:${guide.target}`} guide={guide} onDismiss={clearGuide} />}
       <div className="flex-1 min-h-0" id="main-content" tabIndex={-1}>
-        <ErrorBoundary key={`${gameId}:${tab}`}>{panel}</ErrorBoundary>
+        {/* a game's screens load the first time they're shown (core/ui/lazyScreens.tsx) */}
+        <ErrorBoundary key={`${gameId}:${tab}`}><Suspense fallback={null}>{panel}</Suspense></ErrorBoundary>
       </div>
     </div>
   )
@@ -130,7 +131,7 @@ export default function GamePage({ gameId }: { gameId: string }) {
           })}
         </div>
       </div>
-      {Root ? <Root nav={nav}>{body}</Root> : body}
+      {Root ? <Suspense fallback={<div className="flex-1" />}><Root nav={nav}>{body}</Root></Suspense> : body}
       {sharing && <ShareDialog game={game} onClose={() => setSharing(false)} onCreateServer={() => { setSharing(false); createServer() }} onOpenMods={() => { setSharing(false); setTab(gameId, 'mods') }} />}
     </div>
   )

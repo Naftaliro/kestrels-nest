@@ -18,3 +18,9 @@ export const GAME_UIS: readonly GameUi[] = [pzUi, valheimUi, palworldUi, lethalC
 export function gameUi(id: string): GameUi | undefined {
   return GAME_UIS.find(g => g.id === id)
 }
+
+// starts loading a game's screens (their own chunk) before its page opens: pointing at the
+// game in the sidebar or the library is enough of a hint
+export function preloadGameUi(id: string): void {
+  void gameUi(id)?.preload?.().catch(() => undefined)
+}
