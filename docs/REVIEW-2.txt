@@ -1,0 +1,209 @@
+Kestrel's Nest - second code and security review (before the first public release), main @ 25d64d3
+=====================================================================================================
+
+Scope: main @ 25d64d3, reviewed as cbbeb4d (the same code: 25d64d3 also carried a Chromium test
+profile folder, KNTestsmokeprofile/, committed by mistake; cbbeb4d is that commit without it.
+Don't push 25d64d3 or anything built on it). Branch: worktree-agent-acfff0b77fc9a5d86.
+Earlier reviews: docs/REVIEW.txt (main @ 775aacc, M1-M7, L1-L16, I1-I6, fixed) and docs/HEADLESS.md
+section 7 (H1-H12, O1-O4). Not redone; code changed after them was read again.
+Method: static reading of the data paths from untrusted inputs to their sinks, by risk: network and
+cross-machine (WorldBox co-op, share codes, join links, the protocol handler, remote channel
+rules), mod and archive handling (Terraria, WorldBox, 7 Days to Die, Satisfactory, DST, Lethal
+Company / R.E.P.O., core/main/mods, shared/mods/thunderstore), the updater and the release / CI
+workflows, the "Report a problem" scrubber, the renderer (CSP, webview, openExternal, raw HTML),
+and the recent changes (platform/reuse.ts, ui/lazyScreens.tsx, SupervisedServer.cleanLine, server
+console input, spawning with user names, paths and arguments). Throwaway vitest PoCs and two
+PowerShell/cmd checks ran from an uncommitted scratch folder and the session's temp folder.
+Nothing was launched: no app, no game, no server, no SteamCMD, no WSL, no network scans.
+
+Test suite at cbbeb4d: 2123 passed, 81 skipped. After the fixes: 2134 passed, 81 skipped
+(npx vitest run); tsc --noEmit clean.
+
+Severity counts (this report): critical 0, high 0, medium 1, low 5, info 6.
+
+Threat model as in REVIEW.txt and HEADLESS.md section 3: the renderer is trusted code but treated
+as a defense-in-depth boundary; untrusted are share codes and join links, co-op peers (host and
+guests), Thunderstore / Workshop / ficsit.app / GitHub downloads, r2modman codes, server log
+lines, remote devices on a headless host (view or full access), and anyone who can push a tag.
+"Confirmed" = traced end to end in code and, where marked, reproduced with a PoC.
+
+
+=====================================================================
+MEDIUM
+=====================================================================
+
+R2-M1  "Report a problem" keeps an IP address that follows a word ending in "ver", "v" or
+       "build" ("server 203.0.113.5")                                   [confirmed, PoC]
+       shared/report/scrub.ts:121,129 (VERSION_BEFORE)
+       What: ipv4() leaves a dotted quad alone when the 12 characters before it end in a version
+       label, so "version 1.2.3.4" survives. The label had no word boundary: "server", "Server:",
+       "observer", "rebuild" and "dev" all end in one, and server logs say "server <address>"
+       all the time (DST, Valheim and Terraria join lines, co-op status, the headless host).
+       PoC: scrubText() returned these unchanged: "Connecting to server 203.0.113.5:2456",
+       "Joining server=198.51.100.7", "Server: 198.51.100.7", "observer 198.51.100.7",
+       "dev 10.1.2.3".
+       Impact: the report is made to be pasted into a public GitHub issue; it then carries the
+       public addresses of the host and of friends' PCs, which the report says it removes.
+       Fix: the label must start a word (no letter before it); camelCase labels
+       (AssemblyVersion=, FileVersion) still count.
+
+
+=====================================================================
+LOW
+=====================================================================
+
+R2-L1  "Open a GitHub issue" with a long report puts "What happened" in the link as typed,
+       not as scrubbed                                                [confirmed by reading]
+       core/ui/report/ReportDialog.tsx:90, core/ui/report/destinations.ts:55,
+       shared/report/report.ts newIssueLink
+       What: when the whole report doesn't fit in the issue URL (7000 characters), the link body
+       is "What happened" plus a note to paste the report. That text came from the dialog's own
+       state (raw), while everything else the person sees and sends went through scrubText; a
+       pasted error with a home path, user name or address went into the issue as it was.
+       Fix: newIssueLink takes "What happened" out of the scrubbed report (whatOfReport); the
+       dialog no longer passes the raw text.
+
+R2-L2  Release workflow pastes the tag name into a shell script         [confirmed by reading]
+       .github/workflows/release.yml:208-210 ("Create the draft release")
+       What: gh release create "${{ github.ref_name }}" ... --title "... ${{ github.ref_name }}"
+       is template text: a tag name with "$(...)" or a quote would run in the job that holds a
+       contents: write token. Today the build job's tag check (tag == package.json version)
+       has to pass first, so it needs a crafted commit and tag push rights; still the textbook
+       Actions injection pattern.
+       Fix: $GITHUB_REF_NAME / $GITHUB_REPOSITORY from the environment; a test reads every
+       workflow and refuses ${{ github.ref_name / ref / head_ref / base_ref / event.* / inputs.* }}
+       inside a run: script (core/main/updater/releaseWorkflow.test.ts). The rest of both
+       workflows is fine: pinned actions, persist-credentials false, read-only token except the
+       release job, secrets only in env, CI runs pull_request (not pull_request_target) with
+       ignore-scripts.
+
+R2-L3  The updater installs any release's file the window names, an older one too
+                                                                      [confirmed by reading]
+       core/main/updater/updater.ts:544 (updater:install), installWithSetup, installAppImage
+       What: updater:check only offers a newer release, but updater:install takes downloadUrl
+       and assetName from the window and checks only that the file is from this repo's
+       releases and (Windows) signed by us / (Linux) listed in the signed SHA256SUMS. Any older
+       release passes both, so a compromised window could roll the app back to a version with
+       bugs fixed since. The remote channel rules already deny updater:install to browsers.
+       Fix: install refuses a download whose release tag (in the URL) isn't newer than this
+       copy (downloadIsNewer; a tag that isn't plain numbers is refused). The tag path is
+       GitHub's, so an old file can't be offered under a new tag without publishing one.
+
+R2-L4  Firewall "Allow": the elevated .cmd breaks when its path has & ( ) ^ or @ in it
+                                                                      [confirmed, PoC]
+       core/main/net/firewall.ts:52 (runElevated)
+       What: Start-Process cmd.exe -ArgumentList '/c','"<path>"' -Verb RunAs. cmd /c drops the
+       first and last quote when the quoted text has a special character, then splits the path
+       there. The .cmd lives under the user's temp folder, so a profile folder like
+       C:\Users\R&D\ fails (PoC: "'D' is not recognized"), and the text after & runs as its own
+       command in the admin cmd (a program named after the rest of the path, looked up in
+       System32 and PATH). Mostly a "button does nothing" bug; the elevated half needs a
+       planted program and an odd user name.
+       Fix: elevatedCmdScript() in platform/winScripts.ts: /d /c ""<path>"" (cmd drops the outer
+       pair, the inner pair keeps the path whole; /d skips AutoRun commands in the admin cmd).
+       Tested by running a .cmd in a folder named R&D (O'Neil) ^x without elevation.
+
+R2-L5  WorldBox co-op: a guest's chat line goes to the game's own feed with angle brackets
+                                                                                [suspected]
+       games/worldbox/main/coop/host.ts:464 (chatLine -> bridge 'log')
+       What: names lose < and > (cleanName, so Unity rich text can't be used in them), chat text
+       didn't, and the host forwards "<name>: <text>" to the CoopHost mod's feed. If that feed
+       renders Unity rich text (the mod's source isn't in this repo), a guest can post
+       <size=400> or <color=...>[Host]</color> lines on the host's game screen. Suspected only.
+       Fix: angle brackets are dropped from the line sent to the game; the app's own chat
+       panel keeps them (it renders text, not markup).
+
+
+=====================================================================
+INFO / OBSERVATIONS
+=====================================================================
+
+R2-I1  Two downloads rest on https and a host allow-list only, with no checksum: the vanilla
+       Terraria dedicated-server zip (terraria.org) and the WorldBox suite pack's zipball
+       fallback (GitHub, used when the release has no asset with a sha256). Both are unpacked
+       through the checked zip reader into the app's own folders.
+R2-I2  Satisfactory mods: the sha256 is checked when ficsit.app lists one, and skipped when it
+       lists none (old versions). Same trust as the site itself.
+R2-I3  WorldBox co-op guests may pick the host's (or another guest's) display name, and the
+       host's chat colour (#cba6f7) is also the sixth guest colour (host.ts:277, rules.ts:114),
+       so the sixth guest to join can post chat that looks like the host's. Looks only: what a
+       guest may do comes from its own connection and level, never from its name. Cheap to fix later (reserve the host's
+       name and colour, number repeated names).
+R2-I4  The elevated firewall .cmd path still goes through cmd's %VAR% expansion (a user folder
+       with %...% in its name would break it); no environment can be passed to an elevated
+       process, so this stays.
+R2-I5  KNTestsmokeprofile/ (a Chromium profile, 118 files) was committed in 25d64d3; main was
+       amended to cbbeb4d. Make sure the old commit isn't pushed or tagged anywhere.
+R2-I6  WorldBox legacy:cleanup (removes the old suite's Windows scheduled task and files) is
+       desktop only by the remote rules (deny); its own body wasn't reviewed line by line.
+
+
+=====================================================================
+DONE WELL
+=====================================================================
+
+- WorldBox co-op: ephemeral X25519 + HKDF with HMAC proofs from both sides, AES-256-GCM with
+  counter IVs, per-guest rate limits and message limits, invite codes and levels
+  checked on the host, the game bridge on 127.0.0.1 with a token, every guest action re-checked
+  against the guest's level (mayUse) and clamped (brush size, coordinates, sequence numbers).
+- Remote channel rules: fail closed (unknown channel = deny), the new report channels are full
+  access only, clipboard / save-dialog / startup-timing channels denied to browsers, legacy
+  cleanup desktop only. Redaction cuts every stored secret from events for every device.
+- Archives: one zip reader with entry, size and ratio limits, safeRelativePath (Windows ".. ",
+  "..." and ". ." segments checked: they stay inside the root), the plan executor re-checks every
+  target against allowed roots after links. r2modman codes only write config extensions under
+  the profile; restored profile files only under BepInEx/config.
+- Spawning: shell:false everywhere, own-console servers through base64 PowerShell with MSVCRT
+  quoting, systemd-run scopes with the program after "--", console input with CR/LF replaced,
+  cleanLine wrapped so a game's parser can't break the log. DST Lua and cluster.ini values are
+  escaped or have line breaks removed; tokens are cleaned and shape-checked, written 0600.
+- Updater: Windows installs only files signed by the release signer (Authenticode, EKU, issuer);
+  the AppImage only with a SHA256SUMS signed by the Ed25519 release key; both fail closed while
+  BRAND.releases / BRAND.checksumsKey are unset.
+- Renderer: CSP default-src 'none', no dangerouslySetInnerHTML / innerHTML in core, games or
+  shared, openExternal / window.open / will-navigate only http(s), the Workshop webview pinned to
+  Steam's hosts in its own partition.
+- reuseFor (platform/reuse.ts) drops a failed answer and only caches the Steam path for a
+  minute; lazyScreens rethrows a failed chunk once into the error boundary and retries on reload.
+
+
+=====================================================================
+NOT COVERED
+=====================================================================
+
+- The CoopHost WorldBox mod, NML, tModLoader and other upstream code (not in this repo).
+- Satisfactory's pinned-certificate HTTPS API client and Palworld's REST client beyond their
+  call sites (core/main/net/pinnedHttps.ts has its own tests; not re-read).
+- Project Zomboid code (unchanged since REVIEW.txt), headless server internals (only the channel
+  rules changed since HEADLESS.md section 7), Discord / playit / UPnP.
+- Linux-only paths were read, not run (systemd-run, AppImage install, Proton fix).
+- No dependency audit (npm audit needs the network) and no review of electron-builder output or
+  installer scripts beyond the workflow.
+- UI components beyond a search for raw HTML, links and webviews.
+
+
+=====================================================================
+FIXES (branch worktree-agent-acfff0b77fc9a5d86, from cbbeb4d)
+=====================================================================
+
+Each fix has a regression test; the M1 and L4 tests were checked against the PoC inputs that
+failed before. Nothing else changes for the person using the app.
+
+MEDIUM
+R2-M1  fixed 73c09df  scrub.ts: a version label must start a word (or be camelCase);
+                      shared/report/scrub.test.ts "scrubs an address after a word that only
+                      ends like a version label" and "keeps versions with a label of their own".
+
+LOW
+R2-L1  fixed f9b37ab  whatOfReport(); newIssueLink takes "What happened" from the scrubbed report;
+                      openIssue no longer takes the raw text. shared/report/report.test.ts.
+R2-L2  fixed da67d60  release.yml uses $GITHUB_REF_NAME / $GITHUB_REPOSITORY;
+                      core/main/updater/releaseWorkflow.test.ts checks every workflow.
+R2-L4  fixed 64c657e  elevatedCmdScript() (winScripts.ts), used by runElevated;
+                      core/main/platform/winScripts.test.ts runs it on Windows.
+R2-L3  fixed a7bf4a0  downloadIsNewer() checked first in updater:install (exe, zip and AppImage);
+                      core/main/updater/updater.test.ts.
+R2-L5  fixed 354c4ec  host.ts drops < > from the line sent to the game's feed;
+                      games/worldbox/main/coop/coop.test.ts.
+
+INFO: R2-I1 - R2-I6 unchanged (observations).
