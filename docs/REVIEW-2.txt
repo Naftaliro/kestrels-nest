@@ -112,6 +112,9 @@ R2-L5  WorldBox co-op: a guest's chat line goes to the game's own feed with angl
        <size=400> or <color=...>[Host]</color> lines on the host's game screen. Suspected only.
        Fix: angle brackets are dropped from the line sent to the game; the app's own chat
        panel keeps them (it renders text, not markup).
+       Checked 2026-12-06 in the worldbox-suite repo: the mod's own Clean() (CoopHost Main.cs,
+       case "log") already drops < and > and control characters from every line before it's
+       shown, so this was never reachable; the app-side drop is a second layer.
 
 
 =====================================================================
