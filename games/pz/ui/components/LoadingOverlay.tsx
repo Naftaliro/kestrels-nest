@@ -8,8 +8,8 @@ export default function LoadingOverlay() {
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="bg-hub-card border border-hub-border rounded-xl p-8 flex flex-col items-center gap-4 max-w-sm w-full mx-4">
-        <Loader2 size={40} className="text-hub-accent animate-spin" />
+      <div role="status" aria-busy="true" className="bg-hub-card border border-hub-border rounded-xl p-8 flex flex-col items-center gap-4 max-w-sm w-full mx-4">
+        <Loader2 size={40} aria-hidden className="text-hub-accent animate-spin" />
         <div className="text-center">
           <p className="text-hub-text font-medium">{loadingMessage || 'Loading...'}</p>
         </div>

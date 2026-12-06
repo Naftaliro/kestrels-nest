@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   X, History, Loader, CheckCircle, AlertTriangle, XCircle, ChevronDown, ChevronRight, ArrowLeft, Copy, Gamepad2,
   Package, Settings2, FolderOpen, Play, Trash2,
@@ -9,7 +9,8 @@ import { quickPicks, whenLabel, dayLabel, REASON_LABELS, type QuickPickKey } fro
 import { formatBytes, everyMinutes } from '../lib/profile'
 import { useNavHold } from '../lib/leaveGuard'
 import { pzApi } from '../api'
-import { buttonClass } from '../../../../core/ui/ds'
+import { buttonClass, useFocusTrap } from '../../../../core/ui/ds'
+import { isTopModal } from '../../../../core/ui/ds/Dialog'
 
 type Check = Awaited<ReturnType<typeof pzApi.backups.check>>
 
@@ -83,15 +84,25 @@ export default function RollbackDialog({ profile, startWith, undo, job, onClose:
   }, [])
 
   const busy = step.kind === 'working'
+  // a dialog like the app's others: focus stays in it, Escape closes it (not while it works)
+  const box = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  useFocusTrap(box, true)
+  useEffect(() => {
+    if (busy) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && isTopModal(box.current)) { e.stopPropagation(); onClose() } }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  })
   const byId = (id?: string) => backups?.find(b => b.name === id)
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="bg-hub-card border border-hub-border rounded-xl max-w-2xl w-full mx-4 shadow-2xl flex flex-col max-h-[88vh]">
+    <div className="pad-room fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titleId} className="bg-hub-card border border-hub-border rounded-xl max-w-2xl w-full mx-4 shadow-2xl flex flex-col max-h-[88vh]">
         <div className="flex items-center gap-3 px-6 pt-5 pb-3">
           <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-hub-accent/20 text-hub-accent"><History size={20} /></div>
           <div className="flex-1">
-            <h3 className="font-semibold text-hub-text">{step.kind === 'working' || step.kind === 'done' ? (step.undo ? 'Undo going back' : 'Roll back the world') : 'Roll back the world'}</h3>
+            <h2 id={titleId} className="font-semibold text-hub-text">{step.kind === 'working' || step.kind === 'done' ? (step.undo ? 'Undo going back' : 'Roll back the world') : 'Roll back the world'}</h2>
             <p className="text-xs text-hub-muted">{profile.name}{current?.version ? ` · game ${current.version}` : ''}{current && current.branch !== 'public' ? ` · ${current.label}` : ''}</p>
           </div>
           {!busy && <button type="button" aria-label="Close" onClick={onClose} className="text-hub-muted hover:text-hub-text transition-colors"><X size={16} /></button>}
