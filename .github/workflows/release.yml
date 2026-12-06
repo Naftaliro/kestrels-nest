@@ -193,6 +193,8 @@ jobs:
           node scripts/checksums-key.mjs sign dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sig
           node scripts/checksums-key.mjs verify dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sig "$key"
 
+      # the tag goes in through the environment, never pasted into the script (a tag name is
+      # text anyone who can push one chooses)
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -205,8 +207,8 @@ jobs:
 
           Built by GitHub Actions from this tag. The Windows files are signed with Microsoft Artifact Signing, and the app checks that signature before installing an update. `SHA256SUMS.txt` lists the checksum of every file, and `SHA256SUMS.txt.sig` is its signature by the release key the Linux app checks before updating itself.
           NOTES
-          gh release create "${{ github.ref_name }}" dist/* \
-            --repo "${{ github.repository }}" \
-            --title "Kestrel's Nest ${{ github.ref_name }}" \
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Kestrel's Nest $GITHUB_REF_NAME" \
             --notes-file notes.md \
             --draft
