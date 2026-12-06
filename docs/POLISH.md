@@ -210,8 +210,10 @@ valheim_server, TerrariaServer or PalServer), and the app was closed.
 - **The bell:** entries from before fix 1 stay doubled. Discord, if set up, still gets both "is
   up" alerts: the second one carries the join code, which Discord needs. Folding them there would
   mean holding back the first message.
-- **Palworld's log:** one line is garbled (the server writes it in another encoding). This needs a
-  look at how the log is read, not polish.
+- ~~Palworld's log: one line is garbled.~~ Fixed on main 2026-12-06: it's the server's own glitch
+  (ASCII printed as UTF-16, glued to the next line). The parser already undid it; now the console
+  gets the repaired lines too, through a new `SupervisedServer.cleanLine` the supervisor applies
+  before anything else sees a line.
 - **Configs:** the form still shows raw keys (`name`, `crossplay`) next to the labels. This is
   known from round 2 and is a ConfigEditor decision for all games.
 - **Terraria Saves:** they show the world's file name ("GH_Vanilla") while the Server tab says

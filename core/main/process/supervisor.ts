@@ -41,6 +41,9 @@ export interface SuperviseOptions {
   stopTimeoutMs?: number
   // the game's own reading of each line (players, join codes, saves)
   parseLine?: (line: string) => ServerEvent | ServerEvent[] | null
+  // undoes a server's own output glitches before anything sees the line (one line in, the lines
+  // it really was out); the console, the parser and the ready/crash checks get the result
+  cleanLine?: (line: string) => string[]
 }
 
 // What a server that can outlive the app leaves behind while it runs
@@ -209,7 +212,13 @@ export class ProcessSupervisor {
     this.deps.onState?.(profileId, state, detail)
   }
 
-  private line(profileId: string, text: string) {
+  private line(profileId: string, raw: string) {
+    let lines = [raw]
+    try { lines = this.running.get(profileId)?.opts.cleanLine?.(raw) ?? lines } catch { /* keep it as it came */ }
+    for (const text of lines) this.oneLine(profileId, text)
+  }
+
+  private oneLine(profileId: string, text: string) {
     const r = this.running.get(profileId)
     this.deps.onLine?.(profileId, text)
     if (!r) return

@@ -381,6 +381,10 @@ export interface SupervisedServer<P extends ServerProfileBase = ServerProfileBas
   // can keep its own log-fed state tracker behind this; players() can read from it
   // part: which process printed it, for a server made of several (ServerProcessSpec.id)
   parseLine?(line: string, profile: P, part?: string): ServerEvent | ServerEvent[] | null
+  // undoes the server's own output glitches before the console, parseLine and the ready and
+  // crash checks see a line (Palworld prints one line as ASCII read as UTF-16): the lines it
+  // really was. Must return [line] for anything it doesn't recognize
+  cleanLine?(line: string): string[]
   // files to tail besides stdout (games that log to a file)
   logFiles?(profile: P, ctx: CoreContext): string[]
   // graceful stop (save then quit). The supervisor kills the tree after stopTimeoutMs

@@ -377,7 +377,8 @@ what worked. `diffPlayers` turns two polls into join/leave events.
 
 - First lines: `Setting breakpad minidump AppID = 1623730`, then `LogMemory` lines. Then comes
   `Game version is v1.0.5.102999` written as **UTF-16 into the UTF-8 stream** (mojibake, no newline before the next
-  engine line). `logParser.repairLine` fixes exactly that case.
+  engine line). `logParser.repairLine` fixes exactly that case, as the server's `cleanLine` (2026-12-06), so the
+  console shows the real text too, not only the parser.
 - Ready: `REST API started on port 8212` then `Running Palworld dedicated server on :8211`, at
   +2.74..2.85 s on this PC (5 runs). `READY_PATTERN = /Running Palworld dedicated server on :(\d+)/`.
 - Game lines look like `[2026-12-03 13:07:18] [LOG] REST accessed endpoint /v1/api/info OK`. They are

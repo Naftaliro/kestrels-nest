@@ -138,6 +138,39 @@ describe('process supervisor', () => {
     expect(sup.state('g')).toBe('stopped')
   })
 
+  it("hands the console, the parser and the ready check the game's cleaned-up lines", async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gh-sup-'))
+    const t = track()
+    cleanup.push(() => t.sup.stopAll())
+    const parsed: string[] = []
+    // a server whose ready line comes glued to another one behind a marker
+    await t.sup.start('c', fakeServer(dir, { ready: 'GLUED:Version 1|Game server is up' }), {
+      readyPattern: /^Game server is up$/,
+      gracefulStop: async h => { h.write('quit') },
+      stopTimeoutMs: 5000,
+      cleanLine: l => l.startsWith('GLUED:') ? l.slice(6).split('|') : [l],
+      parseLine: l => { parsed.push(l); return null },
+    })
+    await until(() => t.states.includes('running'))
+    expect(t.lines).toEqual(expect.arrayContaining(['Loading world...', 'Version 1', 'Game server is up']))
+    expect(t.lines.some(l => l.includes('GLUED'))).toBe(false)
+    expect(parsed).toEqual(expect.arrayContaining(['Version 1', 'Game server is up']))
+  })
+
+  it('a cleanLine that throws leaves the line as it came', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'gh-sup-'))
+    const t = track()
+    cleanup.push(() => t.sup.stopAll())
+    await t.sup.start('d', fakeServer(dir, { ready: 'Game server is up' }), {
+      readyPattern: /server is up/,
+      gracefulStop: async h => { h.write('quit') },
+      stopTimeoutMs: 5000,
+      cleanLine: () => { throw new Error('bug') },
+    })
+    await until(() => t.states.includes('running'))
+    expect(t.lines).toContain('Game server is up')
+  })
+
   it('types console lines as UTF-16 + CRLF for a server whose console reads UTF-16', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'gh-sup-'))
     const script = join(dir, 'utf16.js')

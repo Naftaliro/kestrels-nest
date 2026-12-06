@@ -9,7 +9,7 @@
 import { chmodSync, copyFileSync, existsSync, renameSync } from 'fs'
 import type { AdminApiProvider, CoreContext, LaunchSpec, PlayerInfo, PreStartProblem, ServerEvent, ServerProfileBase, ServerState, SupervisedServer } from '../../../shared/games/types'
 import { buildLaunch } from '../shared/launch'
-import { PalLogTracker, READY_PATTERN } from '../shared/logParser'
+import { PalLogTracker, READY_PATTERN, repairLine } from '../shared/logParser'
 import { createPalworldApi, gracefulStop, waitForApi, type PalPlayer, type PalworldApi } from '../shared/restApi'
 import { launchProfile, portClash, serverPorts, type StoredServer } from '../shared/storedServer'
 import { preStartProblems, PROBLEM, disabledWorldOptionName } from '../shared/preStart'
@@ -143,6 +143,9 @@ export function palworldServer(isRunning: (id: string) => boolean, ctxOf?: () =>
       return spec
     },
     readyPattern: READY_PATTERN,
+    // the "Game version is" line comes out as ASCII read as UTF-16 (CJK-looking text glued to
+    // the next line); the console shows what it really says
+    cleanLine: repairLine,
     parseLine: (line, p) => {
       const evs = eventsOf(p.id, line, ctxOf ? logFileOf(ctxOf(), p.id) : undefined)
       if (evs.some(e => e.kind === 'player-joined')) playedSince.set(p.id, true)

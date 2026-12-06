@@ -115,6 +115,7 @@ export function supervisedController<P extends ServerProfileBase>(
       stopTimeoutMs: provider.stopTimeoutMs,
       ...(graceful ? { gracefulStop: graceful } : {}),
       ...(provider.parseLine ? { parseLine: (line: string) => provider.parseLine!(line, p) } : {}),
+      ...(provider.cleanLine ? { cleanLine: provider.cleanLine } : {}),
     }
   }
 
