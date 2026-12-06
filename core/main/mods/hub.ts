@@ -71,7 +71,7 @@ export const updateWatcher = new UpdateWatcher({
   readText: p => { try { return readFileSync(p, 'utf-8') } catch { return null } },
   emit: e => modEvents.emit(e),
   now: () => new Date(),
-  processNames: () => runningProcessNames(HOST_OS === 'windows' ? 'win32' : 'linux'),
+  processNames: (wanted) => runningProcessNames(HOST_OS === 'windows' ? 'win32' : 'linux', wanted),
   onChanged: notify,
 })
 

@@ -96,6 +96,7 @@ const noKeys = (keys: string[], index = 0) => (args: unknown[]) => {
 
 export const CORE_RULES: Record<string, ChannelRule> = {
   'diagnostics:reportError': act('the window\'s own errors, for the diagnostics report (length-limited)'),
+  'diagnostics:startup': deny("the desktop window's startup timing (one log line); a browser's clock isn't the host's"),
   'diagnostics:copy': deny('puts the diagnostics on the host\'s clipboard; a browser gets the same facts through hub:report:build (Report a problem)'),
 
   'hub:report:build': act('the scrubbed problem report; it quotes recent app and server logs, so a view-only device never gets it'),

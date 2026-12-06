@@ -8,6 +8,7 @@ import { join, win32 } from 'path'
 import { existsSync } from 'fs'
 import { expandArchiveScript, folderSizeArgs, parseFolderSize } from './winScripts'
 import type { Platform } from './types'
+import { reuseFor } from './reuse'
 
 // Asks Windows directly instead of running tasklist: tasklist can take more than a few
 // seconds on a busy PC, and a slow answer used to count as "the server died", which
@@ -53,8 +54,11 @@ function runCommand(cmd: string, args: string[]): Promise<void> {
   })
 }
 
-// Where Steam is installed, from the registry
-function steamPath(): Promise<string | null> {
+// Where Steam is installed, from the registry. Each look is a reg.exe process, and every
+// game's detection, the library's pictures and the mod watcher ask: one answer stands for a
+// minute (reuse.ts)
+const steamPath = reuseFor(60_000, lookUpSteamPath)
+function lookUpSteamPath(): Promise<string | null> {
   return new Promise((resolve) => {
     execFile('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamPath'], { windowsHide: true, timeout: 5000 }, (err, stdout) => {
       if (err) return resolve(null)

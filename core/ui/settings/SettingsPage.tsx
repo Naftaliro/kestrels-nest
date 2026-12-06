@@ -1,7 +1,7 @@
 // The app's Settings page: a few app-wide things in plain words (technical bits behind
 // "Details"), then each game's own section.
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { FolderOpen, Power, LifeBuoy, Info, RefreshCw, Download, Sparkles, Gamepad2 } from 'lucide-react'
 import { GAMES, gameById } from '../../../games/index'
 import { GAME_UIS } from '../../../games/ui'
@@ -109,7 +109,7 @@ export default function SettingsPage() {
               <h2 className="flex items-center gap-3 text-lg font-semibold text-hub-text">
                 <GameIcon game={game} size={24} installed={summaries[u.id]?.installed} /> {game.name}
               </h2>
-              <ErrorBoundary><Panel /></ErrorBoundary>
+              <ErrorBoundary><Suspense fallback={null}><Panel /></Suspense></ErrorBoundary>
             </div>
           )
         })}

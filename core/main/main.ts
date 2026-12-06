@@ -31,9 +31,12 @@ import { enableServerScopes } from './process/systemdScope'
 import { captureConsole } from './report/recentLines'
 import { setupReportHandlers, scrubForReport } from './report/index'
 import { GAME_MAINS } from '../../games/main'
+import { markStartup, setupStartupTiming } from './startupTiming'
 
 // the app's recent log lines, kept in memory for "Report a problem" (scrubbed before shown)
 captureConsole()
+// every module of the main process is loaded (startup timing, docs/PERFORMANCE.md)
+markStartup('code')
 
 // vite-plugin-electron passes the dev server address when running `npm run dev`
 const devServerUrl = process.env.VITE_DEV_SERVER_URL
@@ -122,6 +125,7 @@ function createWindow() {
   } else {
     mainWindow.loadFile(join(__dirname, '../dist/index.html'))
   }
+  mainWindow.webContents.once('did-finish-load', () => markStartup('loaded'))
 
   // started at login ("Start with Windows"): stay out of the way on the taskbar
   if (process.argv.includes(STARTUP_ARG)) mainWindow.minimize()
@@ -201,8 +205,11 @@ app.on('web-contents-created', (_event, contents) => {
 app.whenReady().then(() => {
   // the second copy only had to hand over its command line
   if (!firstInstance) return
+  markStartup('ready')
+  setupStartupTiming()
   lockDownWorkshopSession()
   if (!headless) createWindow()
+  markStartup('window')
   setupJoinLinks(() => mainWindow)
   if (!headless) registerJoinProtocol()
 
@@ -375,6 +382,8 @@ app.whenReady().then(() => {
       secretValues: () => [...knownSecretValues(), ...notifyStore().allWebhookUrls()],
     })
   }
+
+  markStartup('setup')
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

@@ -109,6 +109,8 @@ export function makeHub(ipcRenderer: HubIpcRenderer, os: HostOS, remote: RemoteI
     diagnostics: {
       copy: () => ipcRenderer.invoke('diagnostics:copy'),
       reportError: (where: string, message: string) => ipcRenderer.send('diagnostics:reportError', where, message),
+      // how long the window took to show the library (wall-clock times, shared/startupTiming.ts)
+      startup: (t: { firstPaint?: number; shell?: number; library?: number }) => ipcRenderer.send('diagnostics:startup', t),
     },
 
     // "Report a problem": the report's text, already scrubbed (shared/report/scrub.ts), then

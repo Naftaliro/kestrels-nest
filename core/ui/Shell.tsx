@@ -2,7 +2,7 @@
 // game or Settings on the right. Looks for installed games when it opens; on the very first
 // start the setup guide opens over it; join links open the Join dialog.
 
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import TitleBar from './components/TitleBar'
 import UpdateBanner from './components/UpdateBanner'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -23,6 +23,7 @@ import { startRemoteHostsBridge } from './remote/remoteHostsStore'
 import { startServerPresence } from './library/serverPresence'
 import { GAMES, gameById } from '../../games/index'
 import type { GameSummary } from '../../shared/games/types'
+import { markShellRendered, markLibraryReady } from './startupTiming'
 
 export default function Shell() {
   const { view, gameId, setSummaries, setDetecting, wizardOpen } = useShell()
@@ -31,7 +32,8 @@ export default function Shell() {
 
   const detect = async () => {
     setDetecting(true)
-    try { setSummaries(await window.hub.library.detect() as GameSummary[]) } finally { setDetecting(false) }
+    // the first answer also ends the startup timing (docs/PERFORMANCE.md)
+    try { setSummaries(await window.hub.library.detect() as GameSummary[]) } finally { setDetecting(false); markLibraryReady() }
   }
 
   // server alerts: the bell's list, pop-ups, and "open this server" from a notification or the tray
@@ -54,6 +56,7 @@ export default function Shell() {
   }, [])
 
   useEffect(() => {
+    markShellRendered()
     void detect()
     // where the last session was, and whether this is the first start
     ;(async () => {
@@ -89,7 +92,9 @@ export default function Shell() {
         <Library onRefresh={() => void detect()} />
         <main id="main" tabIndex={-1} className="flex-1 min-w-0 overflow-hidden outline-none">
           <ErrorBoundary key={view === 'game' ? gameId : view}>
-            {view === 'settings' ? <SettingsPage /> : view === 'library' ? <LibraryHome /> : <GamePage key={gameId} gameId={gameId} />}
+            <Suspense fallback={null}>
+              {view === 'settings' ? <SettingsPage /> : view === 'library' ? <LibraryHome /> : <GamePage key={gameId} gameId={gameId} />}
+            </Suspense>
           </ErrorBoundary>
         </main>
       </div>

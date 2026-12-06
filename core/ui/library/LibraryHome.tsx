@@ -7,6 +7,7 @@ import { useRef } from 'react'
 import { Link2, Sparkles, Search } from 'lucide-react'
 import type { GameDescriptor } from '../../../shared/games/types'
 import { GAMES } from '../../../games/index'
+import { preloadGameUi } from '../../../games/ui'
 import { useShell } from '../store'
 import { hostPlatform } from '../art'
 import { cardInfo, librarySummary } from './libraryState'
@@ -24,7 +25,7 @@ function GameCard({ game }: { game: GameDescriptor }) {
   const info = cardInfo(game, summaries[game.id], hostPlatform(), servers[game.id])
   const dim = info.state === 'unsupported'
   return (
-    <article className={`group relative rounded-xl overflow-hidden border border-hub-border bg-hub-card hover:border-hub-surface2 transition-colors focus-within:ring-2 focus-within:ring-hub-accent ${dim ? 'opacity-75' : ''}`}>
+    <article onPointerEnter={() => preloadGameUi(game.id)} onFocus={() => preloadGameUi(game.id)} className={`group relative rounded-xl overflow-hidden border border-hub-border bg-hub-card hover:border-hub-surface2 transition-colors focus-within:ring-2 focus-within:ring-hub-accent ${dim ? 'opacity-75' : ''}`}>
       <div className="aspect-[460/215] bg-hub-mantle">
         <GameBanner game={game} installed={info.installed} />
       </div>

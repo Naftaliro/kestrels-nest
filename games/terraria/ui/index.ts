@@ -1,24 +1,21 @@
 // Terraria's screens for the shell (GameUi).
+// The screens themselves load on demand (./screens, core/ui/lazyScreens.tsx).
 
 import type { GameUi } from '../../../shared/games/ui'
-import Root from './Root'
-import PlayTab from './PlayTab'
-import ServerTab from './ServerTab'
-import ModsTab from './ModsTab'
-import ConfigsTab from './ConfigsTab'
-import SavesTab from './SavesTab'
-import OverviewCards from './OverviewCards'
-import { useTerraria } from './store'
+import { lazyScreens } from '../../../core/ui/lazyScreens'
 import { TERRARIA_ONBOARDING } from './logic'
+
+const s = lazyScreens(() => import('./screens'))
 
 export const terrariaUi: GameUi = {
   id: 'terraria',
-  Root,
-  tabs: { launch: PlayTab, server: ServerTab, mods: ModsTab, configs: ConfigsTab, saves: SavesTab },
-  OverviewCards,
+  Root: s.component('Root'),
+  tabs: { launch: s.component('PlayTab'), server: s.component('ServerTab'), mods: s.component('ModsTab'), configs: s.component('ConfigsTab'), saves: s.component('SavesTab') },
+  OverviewCards: s.component('OverviewCards'),
   actions: {
-    createServer: () => useTerraria.getState().openCreate(),
-    openServer: (id) => useTerraria.getState().select(id),
+    createServer: () => s.withScreens(m => m.useTerraria.getState().openCreate()),
+    openServer: (id) => s.withScreens(m => m.useTerraria.getState().select(id)),
   },
   onboarding: TERRARIA_ONBOARDING,
+  preload: s.preload,
 }

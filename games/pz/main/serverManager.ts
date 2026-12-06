@@ -607,6 +607,8 @@ export function serverDiagnostics(profileId: string) {
 
 // On app launch, pick back up any servers that were left running
 async function reattachRunning() {
+  // no servers made here, nothing to pick up: skip the process scan (a PowerShell start)
+  if (!listProfiles().length) return
   const pids = await findServerPids()
   if (pids.size === 0) return
   for (const profile of listProfiles()) {

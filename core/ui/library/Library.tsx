@@ -6,6 +6,7 @@
 import { useEffect, useRef } from 'react'
 import { Search, Settings, RefreshCw, LayoutGrid, Link2, X } from 'lucide-react'
 import { GAMES } from '../../../games/index'
+import { preloadGameUi } from '../../../games/ui'
 import { useShell } from '../store'
 import { hostPlatform } from '../art'
 import { cardInfo, cardLine } from './libraryState'
@@ -85,7 +86,7 @@ export default function Library({ onRefresh }: { onRefresh: () => void }) {
             const tabStop = selectedIndex >= 0 ? i === selectedIndex : i === 0
             return (
               <li key={g.id}>
-                <button data-game={g.id} tabIndex={tabStop ? 0 : -1} onClick={() => openGame(g.id)} aria-current={selected ? 'page' : undefined} title={g.name}
+                <button data-game={g.id} tabIndex={tabStop ? 0 : -1} onClick={() => openGame(g.id)} onPointerEnter={() => preloadGameUi(g.id)} onFocus={() => preloadGameUi(g.id)} aria-current={selected ? 'page' : undefined} title={g.name}
                   className={`w-full flex items-center gap-3 p-2 max-[1099px]:justify-center rounded-lg text-left transition-colors ${
                     selected ? 'bg-hub-accent/15' : 'hover:bg-hub-card'} ${info.state === 'unsupported' ? 'opacity-70' : ''}`}>
                   <GameIcon game={g} size={40} installed={info.installed} />
