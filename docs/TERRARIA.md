@@ -153,7 +153,7 @@ them.
 - **Stop.** `exit` (saves first). The core kills the process only after 120 s.
 - **Console actions.** Message to everyone (`say`), kick, ban, save now. Only a fixed list of commands is accepted.
 - **Pre-start checks.** Not installed; no world; a world too new for tModLoader; a port clash; XNA missing (Windows vanilla), whose one-click fix is the portable build (undoable); ICU missing (Linux tModLoader), with the install command for the distro and the one-click fix "Run without ICU" (undoable).
-- **Configs.** serverconfig.txt in the form editor: password, motd, secure, UPnP, Journey powers, npcstream, priority, and the vanilla-only rollbacks, slow liquids and secret seeds.
+- **Configs.** serverconfig.txt in the form editor: password, motd, secure, UPnP, Journey powers, npcstream, priority, and the vanilla-only rollbacks, slow liquids and secret seeds. "Mod settings" next to it shows a modded server's mod settings (see "Mod settings" below).
 - **Saves.**
   - Snapshots of the world (`.wld`, `.twld`, `.bak`, `.bak2`) plus serverconfig.txt and banlist.txt. They are made when the server stops, every N minutes while people play, and by hand.
   - A running server is asked to `save` first.
@@ -172,6 +172,97 @@ them.
   `tcpPorts`, branch `fixes`). Terraria lists each installed server's program with its TCP port
   (7777 by default; servers sharing a program share one entry, `games/terraria/main/firewall.ts`),
   and the Server tab offers "Allow through the firewall" (one admin prompt) on Windows.
+
+### Mod settings
+
+The Configs tab's "Mod settings" shows a tModLoader server's `<installDir>/data/ModConfigs/*.json`
+(`games/terraria/main/configs.ts`, `shared/modConfigs.ts`, `ui/ModSettings.tsx`).
+
+**The format (from tModLoader's source, checked 2026-12-06).** These are from
+`patches/tModLoader/Terraria/ModLoader/Config/ConfigManager.cs` on the `1.4.4` and `stable`
+branches, `UI/Interface.cs`, `Config/EntityDefinition.cs` and ExampleMod's
+`Common/Configs/ModConfigShowcases/*.cs`:
+
+- **File names.** One file per ModConfig class: `Mod.Name + "_" + config.Name + ".json"` in
+  `Main.SavePath/ModConfigs` (`ServerModConfigPath`, a `Server` subfolder, is declared but unused).
+- **Save.** `JsonConvert.SerializeObject` with `Formatting.Indented`, then `File.WriteAllText`.
+  That gives two-space indent, the OS's line endings (CRLF on Windows) and no newline at the end.
+- **Missing keys.** `DefaultValueHandling.IgnoreAndPopulate`: a member at its `[DefaultValue]`
+  (or its type's default when it has none) is left out of the file, and a missing key gets the
+  default on load. Reference types (lists, classes) are left out when they equal a fresh
+  instance (`ReferenceDefaultsPreservingResolver`). So a file usually lists only what was
+  changed, and the form can only show what's in it. `NullValueHandling.Ignore`: nulls aren't
+  written.
+- **Load.** `JsonConvert.PopulateObject`: unknown keys are skipped (and dropped at tModLoader's
+  next save of that config), and `ObjectCreationHandling.Replace` means a list or class in the
+  file replaces the default whole. A file that doesn't parse
+  (`JsonReaderException`/`JsonSerializationException`) is **deleted**, with a warning in the log,
+  and the mod runs on its defaults.
+- **Value types.**
+  - Nested classes are nested objects.
+  - `Color` is `"R, G, B, A"` and `Vector2` is `"X, Y"` (their `TypeConverter`s). An example in a
+    real file: Colored Damage Types' `"MeleeDamage": "15, 0, 0, 0"` inside nested objects.
+  - `ItemDefinition`, `NPCDefinition` and the like are objects `{"Mod": "...", "Name": "..."}`. Their
+    `ToFromStringConverter` refuses to convert *to* a string, so they are only strings as
+    dictionary keys (`"Terraria/GoldBar"`). `"Mod"` is left out for Terraria's own things (its
+    `[DefaultValue("Terraria")]`).
+  - Enums are numbers, unless the member has `[JsonConverter(typeof(StringEnumConverter))]`. Then
+    they are names.
+  - Json.NET also reads `//` and `/* */` comments and trailing commas.
+- **Scope.** `ConfigScope` is in the mod's code, not in the file. ServerSide configs are the
+  server's and are sent to players. ClientSide ones change only each player's own game, so they
+  do nothing on a server. The dedicated server's own mod menu lists only ServerSide configs.
+- **When files appear.** `ConfigManager.Load` reads the file, or `{}` when there is none, and never
+  writes. `Save` is called only when settings are saved:
+  - from the game's Mod Configuration menu (the player's own folder);
+  - by the server when an admin's in-game change to a ServerSide config is accepted
+    (`HandleInGameChangeConfigPacket`);
+  - from the dedicated server console's mod menu (`Interface.cs`).
+  So a fresh server's folder is often empty even after a start. Hosting guides say mods write
+  their file on first load; the source doesn't (not checked on a running server, which this
+  branch didn't start).
+
+**What the tab does.**
+
+- **The list.** The picked server's files, grouped by mod. The mod is the longest internal name
+  on the server (enabled.json and the `.tmod` headers) that the file name starts with, so a mod
+  with `_` in its name splits right. Names are spaced out ("Calamity Mod · Calamity Server
+  Config"), and the Workshop title is used when known.
+- **Tags.**
+  - "Client-side" when the config's name says client and not server. It's a guess from the name,
+    and the reason is shown.
+  - "Mod off" when the mod is installed but not enabled.
+  - "Not installed" when the mod isn't on the server.
+  - "Not valid JSON" when the file doesn't parse.
+
+  Files that don't count on a server are listed last in their mod and dimmed.
+- **No files.** A vanilla server gets "Vanilla servers have no mod settings". A modded server
+  with no files gets "Start the server once with its mods, then their settings show up here",
+  plus how tModLoader actually writes them, the mod settings folder and "Look again".
+- **The form.** It is the core's form editor. The schema is worked out from the file by
+  `shared/config/formats/jsonTree.ts`, which is generic and works for any JSON config without
+  a schema:
+  - true/false is a switch;
+  - a number is int or float as written (`5` vs `5.0`);
+  - text is a text field, and enums are shown as written (a name or a number);
+  - nested objects become sections ("Spawns › Bosses");
+  - lists, tables (objects whose keys aren't names), null, multi-line text and tModLoader's
+    special values (Color, Vector2, `{Mod, Name}` definitions) are `json` fields. They are shown
+    read only (a colour with a swatch) and can be changed as JSON text with **Advanced** on.
+  - Labels come from the key ("EnemySpawnRate" → "Enemy spawn rate"). Advanced shows the key
+    path (`Spawns.Bosses.MinPlayers`).
+- **Saving.** The codec changes only the characters of the values that changed: no change is
+  byte for byte the same file, and one change is one line. Indent, line endings, key order,
+  comments, keys the form doesn't show, and the missing default keys all stay as they were (a
+  key isn't added unless tModLoader dropped it between reading and saving). A JSON value is
+  written in the file's indent and line endings. The core writes atomically (temp file and
+  rename) and keeps the version before in the game's config history ("Undo last save"), as it
+  does for every config file.
+- **Broken files.** A file that doesn't parse is shown read only with the line and column, and
+  it is never written, from the form or the raw editor (the core refuses a raw save the codec's
+  `check` rejects). The message says tModLoader will delete it at the next start.
+- **When changes count.** The top line says changes count from the next start, and says so
+  plainly when the server is running.
 
 ## 5. Real-test evidence (Windows 11, 2026-12-03)
 

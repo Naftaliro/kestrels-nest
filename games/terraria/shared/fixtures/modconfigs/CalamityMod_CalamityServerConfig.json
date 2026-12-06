@@ -1,0 +1,7 @@
+{
+  "RemoveReforgeRNG": false,
+  "TownNPCSpawnRateMultiplier": 3,
+  "PlayerRespawnTime_BossAlive": 30,
+  "BossHealthBoost": 150.0,
+  "BossesStopWeather": true
+}

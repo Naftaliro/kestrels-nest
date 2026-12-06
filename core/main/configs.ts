@@ -30,13 +30,18 @@ export interface ConfigDeps {
 // Why a file can't be saved right now, in plain words (null: it can). A writeWhen 'stopped'
 // file is rewritten by the game while its server runs, so an edit made now would be lost
 export async function lockedReason(deps: ConfigDeps, file: ConfigFileDescriptor, scope: string | null): Promise<string | null> {
+  return (await lockOf(deps, file, scope))?.reason ?? null
+}
+
+// the lock and where it comes from: only the running server's lock goes away by stopping it
+async function lockOf(deps: ConfigDeps, file: ConfigFileDescriptor, scope: string | null): Promise<{ reason: string; byServer: boolean } | null> {
   // the game's own lock (GameMain.configs.locked), if it has one
   const own = deps.provider.locked ? await deps.provider.locked(file.id, scope, deps.ctx).catch(() => null) : null
-  if (own) return own
+  if (own) return { reason: own, byServer: false }
   if (file.writeWhen !== 'stopped' || !scope || !deps.serverState) return null
   const st = await deps.serverState(scope).catch(() => 'stopped' as ServerState)
   if (st === 'stopped' || st === 'crashed') return null
-  return `${deps.game.name} rewrites these settings while the server runs, so a change made now would be lost. Stop the server, then save.`
+  return { reason: `${deps.game.name} rewrites these settings while the server runs, so a change made now would be lost. Stop the server, then save.`, byServer: true }
 }
 
 // what the window sees instead of an app-managed secret
@@ -133,10 +138,13 @@ async function loadConfig(deps: ConfigDeps, fileId: unknown, scopeId: unknown): 
   const text = exists ? readFileSync(path!, 'utf-8') : ''
   if (text.length > MAX_CONFIG_BYTES) throw new Error('That file is too big to edit here.')
   const codec = codecOf(deps, file, scope)
-  const locked = await lockedReason(deps, file, scope)
+  // a file its codec can't read is shown, never written (the game's own words first, if any)
+  const unreadable = exists && codec?.check ? codec.check(text) : null
+  const lock = (await lockOf(deps, file, scope)) || (unreadable ? { reason: unreadable, byServer: false } : null)
   // a writeWhen 'stopped' lock goes away when the server stops, which the window can ask for
-  const action = locked && scope ? { lockedAction: { kind: 'stop-server' as const, label: 'Stop the server' } } : {}
-  return { file, codec, doc: { fileId: file.id, scopeId: scope, path, exists, text, values: codec ? codec.read(text) : null, ...(locked ? { lockedReason: locked, ...action } : {}) } }
+  // (a game's own lock, like a file that doesn't parse, doesn't)
+  const action = lock?.byServer && scope ? { lockedAction: { kind: 'stop-server' as const, label: 'Stop the server' } } : {}
+  return { file, codec, doc: { fileId: file.id, scopeId: scope, path, exists, text, values: codec ? codec.read(text) : null, ...(lock ? { lockedReason: lock.reason, ...action } : {}), ...(unreadable ? { readOnly: true } : {}) } }
 }
 
 // <game data>/config-history/<file id>/<scope>/<stamp>.txt, newest HISTORY_KEEP kept.
@@ -206,6 +214,9 @@ export async function writeConfigRaw(deps: ConfigDeps, fileId: unknown, scopeId:
   // the window's text has masks where the app's secrets are: the real values go back in
   const real = unmaskSecrets(text, codec, hiddenValues(file, codec, doc.text))
   if (doc.text === real) return { success: true, written: [] }
+  // a text the game couldn't read (JSON that doesn't parse) is never written
+  const bad = codec?.check?.(real)
+  if (bad) return { success: false, message: `${bad} It wasn't saved.` }
   if (doc.exists) keepHistory(deps, file, doc.scopeId, doc.text, codec)
   writeAtomic(doc.path, real)
   await deps.provider.afterWrite?.(file.id, doc.scopeId, codec ? codec.read(real) : {}, deps.ctx)

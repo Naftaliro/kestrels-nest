@@ -634,6 +634,23 @@ file is missing, as in tests). The game's own design, Studio coexistence and the
   through to `app_update` (the core's `installAppWith` already took it).
 - `games/sevendays`: a `SupervisedServer` with an `adminApi` over the game's telnet console (no
   HTTP), log file followed with `logFiles`, a data folder per server outside the program install.
+## JSON configs without a schema (Terraria's tModLoader mod settings)
+- **`shared/config/formats/jsonTree.ts`**: the form for a JSON config is worked out from the file
+  (`inferJsonSchema`), and `jsonTreeCodec()` reads and writes it by replacing only the changed
+  values' characters, so the rest of the file stays byte for byte. Keys are paths
+  (`Spawns.Bosses.MinPlayers`), nested objects become sections, and anything without an input
+  (lists, tables, a game's special values via `JsonTreeOptions.special`) is a field of the new
+  type `'json'`. It is read only in the form and can be changed as JSON text under Advanced.
+- **`ConfigCodec.check?(text)`**: `writeConfigRaw` refuses a raw save the codec says the game
+  can't read (JSON that doesn't parse), with the codec's message. A file already on disk that
+  fails the check is read with `ConfigDocument.readOnly` and a lock (the game's own words from
+  `ConfigProvider.locked` when it has some), so it's shown as text and never written.
+- **`ConfigFileDescriptor.group` / `tags`**: the heading a per-mod file goes under in a picker,
+  and a word or two about it ("Client-side", "Mod off").
+- **Locks.** A game's own lock (`ConfigProvider.locked`) no longer gets the "Stop the server"
+  button, which only clears the `writeWhen: 'stopped'` lock.
+- **Switches.** The form editor's booleans are switches (`role="switch"`) for every game.
+
 ## Satisfactory: a server run through its HTTPS API (branch `satisfactory`)
 
 - **Pinned HTTPS** (`core/main/net/pinnedHttps.ts`): `pinnedRequest(url, {method, headers, body,

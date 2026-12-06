@@ -1,0 +1,35 @@
+{
+  "EnemySpawnRate": 1.5,
+  "MaxSpawns": 12,
+  "AnnounceBosses": true,
+  "WelcomeMessage": "Welcome to the arena",
+  "Difficulty": "Hard",
+  "SpawnMode": 2,
+  "Spawns": {
+    "BossSpawnMultiplier": 0.75,
+    "Bosses": {
+      "AllowEyeOfCthulhu": false,
+      "MinPlayers": 2
+    }
+  },
+  "BannedItems": [
+    {
+      "Name": "RodofDiscord"
+    },
+    {
+      "Mod": "CalamityMod",
+      "Name": "NormalityRelocator"
+    }
+  ],
+  "BossBarColor": "255, 64, 64, 255",
+  "ArenaCenter": "0.5, 0.25",
+  "StarterItem": {
+    "Name": "CopperShortsword"
+  },
+  "LootMultipliers": {
+    "Terraria/GoldCoin": 2.0,
+    "CalamityMod/AuricBar": 0.5
+  },
+  "ExtraNPCs": [],
+  "RetiredSetting": 7
+}

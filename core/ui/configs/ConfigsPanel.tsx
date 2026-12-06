@@ -165,6 +165,7 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
         <textarea
           className="flex-1 m-4 p-3 font-mono text-xs bg-hub-crust border border-hub-border rounded-md text-hub-text resize-none select-text outline-none focus:border-hub-accent"
           spellCheck={false}
+          readOnly={doc.readOnly}
           value={raw}
           onChange={e => setRaw(e.target.value)}
         />
@@ -214,7 +215,8 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
 
 function FieldRow({ field, value, present, invalidRaw, problem, onChange, showKey }: {
   field: ConfigField; value: ConfigValue; present: boolean; invalidRaw?: string; problem?: string; onChange: (v: ConfigValue) => void
-  // the name in the file, for people who also edit it by hand (Advanced); a tooltip otherwise
+  // the name in the file, for people who also edit it by hand (Advanced); a tooltip otherwise.
+  // Also when 'json' values (lists, tables, colours) can be changed as JSON text
   showKey: boolean
 }) {
   const [reveal, setReveal] = useState(false)
@@ -222,7 +224,17 @@ function FieldRow({ field, value, present, invalidRaw, problem, onChange, showKe
     if (field.readOnly) return <span className="text-sm text-hub-subtext font-mono truncate max-w-xs">{Array.isArray(value) ? value.join(field.separator || ',') : field.secret ? '••••••' : String(value)}</span>
     switch (field.type) {
       case 'bool':
-        return <input type="checkbox" checked={value === true} onChange={e => onChange(e.target.checked)} />
+        return (
+          <button type="button" role="switch" aria-checked={value === true} aria-label={field.label} onClick={() => onChange(value !== true)}
+            className={`relative block w-10 h-6 rounded-full transition-colors ${value === true ? 'bg-hub-accent' : 'bg-hub-border'}`}>
+            <span aria-hidden className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform ${value === true ? 'translate-x-4 bg-hub-crust' : 'bg-hub-text'}`} />
+          </button>
+        )
+      case 'json':
+        return showKey
+          ? <textarea className="input py-1 w-80 text-xs font-mono min-h-[2.25rem]" rows={String(value).length > 60 ? 4 : 1} spellCheck={false}
+              aria-label={`${field.label} (JSON)`} value={String(value)} onChange={e => onChange(e.target.value)} />
+          : <JsonPreview text={String(value)} />
       case 'int':
       case 'float':
         return <input type="number" className="input py-1 w-32 text-sm" min={field.min} max={field.max} step={field.step ?? (field.type === 'int' ? 1 : 0.1)}
@@ -258,5 +270,28 @@ function FieldRow({ field, value, present, invalidRaw, problem, onChange, showKe
       </div>
       <div className="flex-shrink-0 pt-0.5">{input}</div>
     </div>
+  )
+}
+
+// A JSON value as it reads: text without its quotes (a colour gets a swatch), the rest as one
+// short line of JSON
+const COLOR = /^\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*$/
+
+function JsonPreview({ text }: { text: string }) {
+  let shown = text
+  let swatch: string | null = null
+  try {
+    const v = JSON.parse(text)
+    if (typeof v === 'string') {
+      shown = v
+      const m = COLOR.exec(v)
+      if (m) swatch = `rgba(${m[1]}, ${m[2]}, ${m[3]}, ${Math.min(255, Number(m[4])) / 255})`
+    }
+  } catch { /* shown as it is */ }
+  return (
+    <span className="flex items-center gap-2 max-w-xs" title={text.length > 48 ? text : undefined}>
+      {swatch && <span aria-hidden className="w-4 h-4 rounded border border-hub-border flex-shrink-0" style={{ background: swatch }} />}
+      <span className="text-sm text-hub-subtext font-mono truncate">{shown.length > 48 ? `${shown.slice(0, 47)}…` : shown}</span>
+    </span>
   )
 }

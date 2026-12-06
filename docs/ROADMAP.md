@@ -60,7 +60,12 @@ What stands between today and a download button.
 - "Server installed" vs "Installed" badges: **done** (branch `known-limits`): "Installed",
   "Server only", and "Server" / "Server running" next to it, in the library, sidebar, game page
   and setup guide (docs/ARCHITECTURE.md, "Installed, Server, Server only").
-- tModLoader mod configs in the Configs tab.
+- tModLoader mod configs in the Configs tab: **done**: "Mod settings"
+  next to "Server settings" on a modded server. Each file in data/ModConfigs is grouped by mod,
+  with the form worked out from the file (the core's generic `jsonTree` codec), byte-for-byte
+  saves, the core's undo history, and read only when the JSON is broken (docs/TERRARIA.md,
+  "Mod settings"). Still to do: a "Copy from my game" button for the player's own ModConfigs,
+  and the real scope from the mod's code instead of the name.
 - **Known limits** in each game's descriptor: **done** (branch `known-limits`): 44 limits over the
   10 games from their docs (anti-cheat, crossplay, versions, Proton, Linux libraries), with "Our
   fix" where the app works around one; on each game's Overview next to "On Windows" / "On Linux",

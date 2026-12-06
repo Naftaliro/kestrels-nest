@@ -139,11 +139,37 @@ describe("the game's own lock (ConfigProvider.locked)", () => {
     let reason: string | null = 'WorldBox is running.'
     const d = { ...deps, provider: { ...deps.provider, locked: async () => reason } }
     expect((await readConfig(d, 'server-ini', 'p1')).lockedReason).toBe('WorldBox is running.')
+    // stopping the scope's server wouldn't clear the game's own lock: no button for it
+    expect((await readConfig(d, 'server-ini', 'p1')).lockedAction).toBeUndefined()
     const before = readFileSync(ini, 'utf-8')
     expect(await writeConfigValues(d, 'server-ini', 'p1', { PVP: false })).toMatchObject({ success: false, message: 'WorldBox is running.' })
     expect((await writeConfigRaw(d, 'server-ini', 'p1', 'x=1')).success).toBe(false)
     expect(readFileSync(ini, 'utf-8')).toBe(before)
     reason = null
     expect((await writeConfigValues(d, 'server-ini', 'p1', { PVP: false })).success).toBe(true)
+  })
+})
+
+describe("the codec's check on raw saves (ConfigCodec.check)", () => {
+  it('a raw text the codec says is broken is refused, and the file stays', async () => {
+    const { deps, ini } = setup(INI)
+    const codec = { read: () => ({}), write: (t: string) => t, check: (t: string) => (t.includes('broken') ? 'That is broken.' : null) }
+    const d = { ...deps, provider: { ...deps.provider, codec: () => codec } }
+    expect(await writeConfigRaw(d, 'server-ini', 'p1', 'broken=1\n')).toEqual({ success: false, message: "That is broken. It wasn't saved." })
+    expect(readFileSync(ini, 'utf-8')).toBe(INI)
+    expect((await readConfig(d, 'server-ini', 'p1')).readOnly).toBeUndefined()
+    expect((await writeConfigRaw(d, 'server-ini', 'p1', 'fine=1\n')).success).toBe(true)
+  })
+
+  it('a file already broken is shown read only, and never written', async () => {
+    const { deps, ini } = setup('broken=1\n')
+    const codec = { read: () => ({}), write: (t: string) => t, check: (t: string) => (t.includes('broken') ? 'That is broken.' : null) }
+    const d = { ...deps, provider: { ...deps.provider, codec: () => codec } }
+    const doc = await readConfig(d, 'server-ini', 'p1')
+    expect(doc).toMatchObject({ readOnly: true, lockedReason: 'That is broken.', text: 'broken=1\n' })
+    expect(doc.lockedAction).toBeUndefined()
+    expect((await writeConfigRaw(d, 'server-ini', 'p1', 'fine=1\n')).success).toBe(false)
+    expect((await writeConfigValues(d, 'server-ini', 'p1', { PVP: false })).success).toBe(false)
+    expect(readFileSync(ini, 'utf-8')).toBe('broken=1\n')
   })
 })
