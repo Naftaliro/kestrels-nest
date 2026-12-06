@@ -7,7 +7,8 @@ What has to happen before the repo goes public on GitHub, and what was checked. 
 
 1. ~~License.~~ Decided 2026-12-05: **MIT**, like Knox Launcher and the WorldBox Suite.
    `LICENSE` is in the repo, `package.json` and the README say MIT.
-2. **History: push it all, or start fresh.** No passwords, keys or tokens are in any commit (see
+2. ~~History: push it all, or start fresh.~~ Decided 2026-12-06: **push the full history.**
+   The rest of this item is why it was a question. No passwords, keys or tokens are in any commit (see
    "What was checked"). The history does have personal bits that are already cleaned up in the
    files: the signer's real name (needed anyway, see 3), local paths of this PC, real WorldBox
    save names, and test names built on the owner's first name. Options:
@@ -18,7 +19,8 @@ What has to happen before the repo goes public on GitHub, and what was checked. 
    updater tests and the release workflow's checks. It has to be there: Windows updates are
    checked against it, and it's printed in every signed file's signature anyway (Knox Launcher
    already ships it publicly). Just be aware it's public once the repo is.
-4. **Internal test notes** (table below): keep, generalise or move out.
+4. ~~Internal test notes~~ Decided 2026-12-06: **keep them as they are for now** (the table
+   below stays as a list of what could be tidied later).
 5. ~~Google Fonts.~~ Done 2026-12-05: JetBrains Mono is bundled (`@fontsource/jetbrains-mono`,
    OFL), the CSP's font-src is `'self'` only, and the window makes no font requests.
 6. ~~AppImage updates trust `SHA256SUMS.txt` (integrity, not authenticity).~~ Done 2026-12-06:
@@ -74,7 +76,8 @@ The repo:
       license comments from the bundle, so this is where React's, Zustand's and Lucide's notices
       travel). Checked in a packaged Windows build 2026-12-05.
 - [ ] Add 2-3 screenshots under `docs/screenshots/` and link them in the README.
-- [ ] Decision 4 for the internal notes, then a last scan:
+- [ ] A last scan before the push (the notes stay, so expect hits in `docs/`; shipped code
+      and tests should have none):
       `git grep -nE "Users[\\/]root|/home/ubuntu|KNTest|GHTest|DESKTOP-"`.
 
 `shared/brand.ts` (and its twins):
