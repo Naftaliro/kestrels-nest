@@ -1,18 +1,15 @@
 // The Palworld servers and the module's own settings, as files in the app's data folder.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs'
-import { dirname } from 'path'
+import { existsSync, readFileSync, readdirSync, rmSync } from 'fs'
 import { randomBytes } from 'crypto'
 import type { CoreContext } from '../../../shared/games/types'
 import { applyEdit, isServerId, newServer, normalizeServer, type StoredServer } from '../shared/storedServer'
 import { DEFAULT_PORTS } from '../shared/constants'
 import { defaultInstallDir, serverDir, serverFile, serversDir, settingsFile } from './paths'
+import { writeJsonAtomic as writeJsonAtomicCore } from '../../../core/main/fsAtomic'
 
 export function writeJsonAtomic(path: string, value: unknown) {
-  mkdirSync(dirname(path), { recursive: true })
-  const tmp = `${path}.${process.pid}.tmp`
-  writeFileSync(tmp, JSON.stringify(value, null, 2))
-  renameSync(tmp, path)
+  writeJsonAtomicCore(path, value)
 }
 
 export function readJson<T>(path: string): T | null {

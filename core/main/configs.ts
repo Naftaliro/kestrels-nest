@@ -10,12 +10,13 @@
 // their place, in the values and in the raw text, a raw save puts the real value back, and
 // config history only ever holds the mask (undo puts the current value back).
 
-import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, renameSync } from 'fs'
-import { dirname, join } from 'path'
+import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync } from 'fs'
+import { join } from 'path'
 import type { ConfigDocument, ConfigFileDescriptor, ConfigProvider, ConfigSaveResult, CoreContext, GameDescriptor, ServerState } from '../../shared/games/types'
 import { changedValues, validateAll, type ConfigValues } from '../../shared/config/schema'
 import { codecFor, type ConfigCodec } from '../../shared/config/formats'
 import { insideRoots } from './security/allowedPaths'
+import { writeFileAtomic } from './fsAtomic'
 
 export interface ConfigDeps {
   game: GameDescriptor
@@ -178,10 +179,7 @@ export function keepConfigVersion(ctx: CoreContext, fileId: string, scope: strin
 
 // write next to it, then swap in: a crash mid-write never leaves half a config file
 function writeAtomic(path: string, text: string) {
-  mkdirSync(dirname(path), { recursive: true })
-  const tmp = `${path}.${process.pid}.tmp`
-  writeFileSync(tmp, text, 'utf-8')
-  renameSync(tmp, path)
+  writeFileAtomic(path, text)
 }
 
 export async function writeConfigValues(deps: ConfigDeps, fileId: unknown, scopeId: unknown, edited: unknown): Promise<ConfigSaveResult> {

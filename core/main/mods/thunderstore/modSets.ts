@@ -7,8 +7,8 @@
 // Every file change goes through the core's plan executor (allowed folders only, atomic
 // writes, what was replaced kept for undo).
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs'
-import { dirname, join, relative, sep } from 'path'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'fs'
+import { join, relative, sep } from 'path'
 import { randomBytes } from 'crypto'
 import type { ModFileOp, ModInstallPlan } from '../../../../shared/games/types'
 import type { HostPlatform } from '../../../../shared/games/types'
@@ -19,12 +19,10 @@ import { listZip, readZipEntry } from '../../../../shared/mods/thunderstore/zip'
 import { readProfileZip, buildProfileZip, isExportableProfileFile, type Profile, type ReadProfileResult } from '../../../../shared/mods/thunderstore/profileCode'
 import type { ThunderstoreCommunity } from '../../../../shared/mods/thunderstore/community'
 import type { IndexService } from './indexService'
+import { writeJsonAtomic as writeJsonAtomicCore } from '../../fsAtomic'
 
 export function writeJsonAtomic(path: string, value: unknown) {
-  mkdirSync(dirname(path), { recursive: true })
-  const tmp = `${path}.${process.pid}.tmp`
-  writeFileSync(tmp, JSON.stringify(value, null, 2))
-  renameSync(tmp, path)
+  writeJsonAtomicCore(path, value)
 }
 
 export function readJson<T>(path: string): T | null {

@@ -4,20 +4,18 @@
 // back before every start, so a hand edit can't cut the app off from its server. The program's
 // own serverconfig.xml is never touched (a server update would overwrite it anyway).
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
-import { dirname, join } from 'path'
+import { existsSync, readFileSync } from 'fs'
+import { join } from 'path'
 import type { CoreContext } from '../../../shared/games/types'
 import { SERVER_CONFIG_FILE, SHIPPED_CONFIG } from '../shared/constants'
 import { emptyServerConfig, readServerConfig, writeServerConfig } from '../shared/serverConfigXml'
 import { telnetKeyOf, type StoredServer } from '../shared/storedServer'
+import { writeFileAtomic } from '../../../core/main/fsAtomic'
 
 export const configPathOf = (s: Pick<StoredServer, 'dataDir'>) => join(s.dataDir, SERVER_CONFIG_FILE)
 
 function writeAtomic(path: string, text: string) {
-  mkdirSync(dirname(path), { recursive: true })
-  const tmp = `${path}.${process.pid}.tmp`
-  writeFileSync(tmp, text, 'utf-8')
-  renameSync(tmp, path)
+  writeFileAtomic(path, text)
 }
 
 /** The telnet password: none (this PC only) unless admin from other PCs is on; then the app's own. */

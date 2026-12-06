@@ -1,23 +1,19 @@
 // The Don't Starve Together servers and the module's own settings, as files in the app's
 // data folder.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'fs'
-import { dirname } from 'path'
+import { existsSync, readFileSync, readdirSync, rmSync } from 'fs'
 import { randomBytes } from 'crypto'
 import type { CoreContext } from '../../../shared/games/types'
 import { applyEdit, isServerId, newServer, normalizeServer, type StoredServer } from '../shared/storedServer'
 import { nextPorts, type Access } from '../shared/cluster'
 import type { WorldChoice } from '../shared/worldgen'
 import { dataRootOf, defaultInstallDir, serverDir, serverFile, serversDir, settingsFile } from './paths'
+import { writeFileAtomic as writeFileAtomicCore } from '../../../core/main/fsAtomic'
 
 // mode: the file's permissions from the moment it exists (Linux; the token file is 0600, so it is
 // never readable by others, not even for the moment before a chmod)
 export function writeFileAtomic(path: string, text: string, mode?: number) {
-  mkdirSync(dirname(path), { recursive: true })
-  const tmp = `${path}.${process.pid}.tmp`
-  rmSync(tmp, { force: true })
-  writeFileSync(tmp, text, mode === undefined ? undefined : { mode })
-  renameSync(tmp, path)
+  writeFileAtomicCore(path, text, { mode })
 }
 
 export const writeJsonAtomic = (path: string, value: unknown) => writeFileAtomic(path, JSON.stringify(value, null, 2))

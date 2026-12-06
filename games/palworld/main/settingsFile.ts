@@ -5,13 +5,13 @@
 // the same so the Configs tab isn't confusing). Only changed keys are written; everything
 // else stays byte for byte. The server must be stopped (it rewrites the file at shutdown).
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
-import { dirname } from 'path'
+import { existsSync, readFileSync } from 'fs'
 import type { CoreContext } from '../../../shared/games/types'
 import { PALWORLD_SETTINGS_CODEC, initialSettingsText } from '../shared/configSchema'
 import { serverPaths } from '../shared/paths'
 import { adminKeyOf, type StoredServer } from '../shared/storedServer'
 import { isSecretUnreadable } from '../../../core/main/security/secrets'
+import { writeFileAtomic } from '../../../core/main/fsAtomic'
 
 export const platformOf = (ctx: CoreContext): 'win32' | 'linux' => (ctx.os === 'win32' ? 'win32' : 'linux')
 
@@ -67,10 +67,7 @@ export function repairAdminPassword(ctx: CoreContext, s: StoredServer, running: 
 }
 
 function writeAtomic(path: string, text: string) {
-  mkdirSync(dirname(path), { recursive: true })
-  const tmp = `${path}.${process.pid}.tmp`
-  writeFileSync(tmp, text, 'utf-8')
-  renameSync(tmp, path)
+  writeFileAtomic(path, text)
 }
 
 export function readSettingsText(ctx: CoreContext, s: Pick<StoredServer, 'installDir'>): string | null {
