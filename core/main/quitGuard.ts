@@ -10,6 +10,7 @@
 import { app, dialog, BrowserWindow } from 'electron'
 import { BRAND } from '../../shared/brand'
 import type { ProcessSupervisor } from './process/supervisor'
+import type { Work } from './mods/modWork'
 import { BUSY_BUTTONS, QUIT_BUTTONS, busyChoice, busyQuestion, quitChoice, quitPlan, quitQuestion, signalStop } from './quitPlan'
 
 export interface RunningServer {
@@ -25,11 +26,12 @@ export interface RunningServer {
 // The window's close button and app.quit() both come through here. hideInstead: the user
 // turned on "keep servers running when the window closes" (tray, core/main/notify): the close
 // button then hides the window to the tray while servers run; quitting still asks
-// busyWork: mod changes being made right now (core/main/mods/modWork.ts); closing half way
-// asks too, and waitForWork lets "Finish first" wait for them
+// busyWork: work going on right now (mod changes, server downloads, backups being put back:
+// core/main/mods/modWork.ts); closing half way asks too, and waitForWork lets "Finish first"
+// wait for it
 export interface GuardOptions {
   hideInstead?: () => boolean
-  busyWork?: () => string[]
+  busyWork?: () => Array<string | Work>
   waitForWork?: (maxMs: number) => Promise<boolean>
 }
 

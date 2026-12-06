@@ -387,6 +387,11 @@ L13 skipped        Passwords on server command lines: how the games take them (d
 L14 partly 431b465 The quit guard now knows mod changes (M6). SteamCMD installs, snapshot
                    restores and world uploads still don't ask; a general busy registry is a
                    bigger change.
+L14 more 2026-12-06 Closing now also asks while a game server downloads (SteamCMD, the five
+                   Steam games; Terraria and tModLoader), a backup is put back, or PZ updates,
+                   rolls back, wipes or moves a world; "Close now" says what it does to each
+                   (core/main/mods/modWork.ts trackWork, quitPlan.ts busyQuestion; tests in
+                   quitPlan.test.ts). Not covered: Valheim's world upload, WorldBox installs.
 L15 skipped        Palworld piped server dying with the app on Windows: by design (quit guard
                    stops it properly); own-console mode is a feature change.
 L16 fixed 9f7730a  CHAT lines are never joins/leaves/bans; JOINED/LEFT need a platform user id

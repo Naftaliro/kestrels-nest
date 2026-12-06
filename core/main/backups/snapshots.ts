@@ -16,6 +16,7 @@
 import { promises as fsp, existsSync, readFileSync, readdirSync, rmSync, statSync, type Stats } from 'fs'
 import { join, relative, dirname, isAbsolute, sep } from 'path'
 import { planRetention, type RetentionPolicy } from './retention'
+import { trackWork } from '../mods/modWork'
 
 export interface SnapshotSource {
   // the save folder everything is relative to
@@ -176,7 +177,12 @@ export async function createSnapshot(root: string, src: SnapshotSource, o: Creat
 
 // Puts a snapshot's files back into the save folder (everything it holds replaces what's
 // there now; what it doesn't hold stays). The server must be stopped
-export async function restoreSnapshot(root: string, id: string, src: Pick<SnapshotSource, 'base'>): Promise<void> {
+export function restoreSnapshot(root: string, id: string, src: Pick<SnapshotSource, 'base'>): Promise<void> {
+  // listed as running while it goes, so closing the app asks first
+  return trackWork('restore', 'Putting a backup back', () => restoreNow(root, id, src))
+}
+
+async function restoreNow(root: string, id: string, src: Pick<SnapshotSource, 'base'>): Promise<void> {
   if (!isSnapshotId(id)) throw new Error('Unknown backup.')
   const meta = listSnapshots(root).find(m => m.id === id)
   if (!meta) throw new Error('That backup is gone.')

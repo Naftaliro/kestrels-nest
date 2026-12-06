@@ -23,7 +23,8 @@ import { IS_WINDOWS } from './platform/index'
 import { setupJoinLinks, joinLinkFromSecondLaunch, registerJoinProtocol } from './links'
 import { steamClientUrl, steamStoreWebUrl, validAppId, STEAM_ACTIONS, type SteamAction } from '../../shared/steam/steamUrl'
 import { GAMES } from '../../games/index'
-import { modRecoveryDone, modWorkRunning, modWorkIdle } from './mods/modWork'
+import { modRecoveryDone, workRunning, modWorkIdle, type Work } from './mods/modWork'
+import { busyJobs, type BusyKind } from './process/busy'
 import { debugSwitchesIn } from './security/debugSwitches'
 import { earlyHeadless, runHeadlessCli, startHeadless, handleStopSignals } from './remote/headless'
 import { setupRemoteClient, closeRemoteWindows } from './remote/clientElectron'
@@ -260,7 +261,7 @@ app.whenReady().then(() => {
   // (a mod change still being made asks too: closing half way leaves half a mod until the next start)
   // (not in Steam's Game Mode: there's no tray to come back from, and Steam would think the app
   // still runs with nothing on screen)
-  if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: () => !gameMode.gameMode && hideToTrayOnClose(), busyWork: modWorkRunning, waitForWork: modWorkIdle })
+  if (mainWindow) guardQuit(mainWindow, runningSupervised, { hideInstead: () => !gameMode.gameMode && hideToTrayOnClose(), busyWork: unfinishedWork, waitForWork: (maxMs: number) => modWorkIdle(maxMs, 250, () => busyJobs().some(j => !j.done)) })
   // Linux: logout, shutdown or a plain kill (SIGTERM, SIGHUP) can't be asked, so the servers
   // save and stop, then the app quits (headless has its own, below)
   if (!headless) stopOnSignals(runningSupervised)
@@ -427,3 +428,17 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
+
+// what the quit question lists: mod changes, server downloads and backups being put back
+// (mods/modWork.ts), and the jobs a server start waits for (process/busy.ts: PZ's game
+// updates, rollbacks, wipes and folder moves)
+const BUSY_WORK: Record<BusyKind, Work> = {
+  'game-update': { kind: 'install', label: 'Updating a game server' },
+  rollback: { kind: 'world', label: 'Rolling a world back' },
+  wipe: { kind: 'world', label: 'Wiping a world' },
+  'data-folder': { kind: 'world', label: 'Moving a world to its own folder' },
+}
+function unfinishedWork(): Work[] {
+  const all = [...workRunning(), ...busyJobs().filter(j => !j.done).map(j => BUSY_WORK[j.kind])]
+  return all.filter((w, i) => all.findIndex(x => x.kind === w.kind && x.label === w.label) === i)
+}

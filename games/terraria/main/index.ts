@@ -11,6 +11,7 @@ import type { CoreContext, GameCoreHooks, GameInstall, GameIpcMain, GameMain, Se
 import { terrariaGame } from '../module'
 import { detectFromDescriptor } from '../../../core/main/steam/detect'
 import { steamLibraries } from '../../../core/main/steam/steamcmd'
+import { trackWork } from '../../../core/main/mods/modWork'
 import { installDirProblem, insidePickedFolder } from '../../../core/main/security/allowedPaths'
 import { userAgentFor } from '../../../shared/brand'
 import { layoutOf, serverPorts, type StoredServer } from '../shared/storedServer'
@@ -95,9 +96,11 @@ async function installServer(ctx: CoreContext, s: StoredServer, force = false) {
   try {
     cleanLeftovers(ctx.os, s)
     const deps = realInstallDeps(userAgentFor(app.getVersion()))
-    const r = s.variant === 'tmodloader'
-      ? await installTml(ctx.os, s, deps, say, downloadsDir(ctx), { force })
-      : await installVanilla(ctx.os, s, deps, say, { force })
+    // listed as running while it goes, so closing the app asks first
+    const os = ctx.os
+    const r = await trackWork('install', s.variant === 'tmodloader' ? 'Downloading the tModLoader server' : 'Downloading the Terraria server', () => s.variant === 'tmodloader'
+      ? installTml(os, s, deps, say, downloadsDir(ctx), { force })
+      : installVanilla(os, s, deps, say, { force }))
     prepare(ctx, getServer(ctx, s.id))
     say(r.upToDate ? `Already up to date (${r.version}).` : `Installed ${r.version}.`)
     return r

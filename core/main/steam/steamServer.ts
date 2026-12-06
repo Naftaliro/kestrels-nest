@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, statfsSync, mkdirSync } from 'fs'
 import { dirname } from 'path'
 import { checkServerInstall, downloadGbFor, installOutcome, spaceProblem, type InstallCheck, type ServerOs, type SteamServerTemplate } from '../../../shared/steam/serverTemplate'
+import { trackWork } from '../mods/modWork'
 import { ensureSteamCmd, installAppWith, runSteamCmd, exclusive, steamProgress, type SteamCmdRun } from './steamcmd'
 
 export interface SteamServerDeps {
@@ -49,7 +50,14 @@ export interface InstallResult {
 
 // Install or update. validate: SteamCMD checks every file (slower, fixes a broken install).
 // branchArgs: a Steam beta branch (['-beta', 'v2.6']), passed to app_update as they are
-export async function installSteamServer(t: SteamServerTemplate, os: ServerOs, dir: string, deps: SteamServerDeps, o: { validate?: boolean; onLine?: (line: string) => void; branchArgs?: string[] } = {}): Promise<InstallResult> {
+type InstallOptions = { validate?: boolean; onLine?: (line: string) => void; branchArgs?: string[] }
+
+// listed as running while it goes, so closing the app asks first (core/main/mods/modWork.ts)
+export function installSteamServer(t: SteamServerTemplate, os: ServerOs, dir: string, deps: SteamServerDeps, o: InstallOptions = {}): Promise<InstallResult> {
+  return trackWork('install', `Downloading ${t.label}`, () => installNow(t, os, dir, deps, o))
+}
+
+async function installNow(t: SteamServerTemplate, os: ServerOs, dir: string, deps: SteamServerDeps, o: InstallOptions): Promise<InstallResult> {
   const say = o.onLine || (() => undefined)
   if (!t.platforms.includes(os)) return { success: false, message: `${t.label.replace(/^./, c => c.toUpperCase())} doesn't run on this system.` }
   const before = serverInstallState(t, os, dir, deps)

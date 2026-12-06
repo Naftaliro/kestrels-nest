@@ -2,6 +2,7 @@
 // Electron so it's tested. core/main/quitGuard.ts asks it.
 
 import { BRAND } from '../../shared/brand'
+import type { Work, WorkKind } from './mods/modWork'
 
 export type QuitChoice = 'stop' | 'keep' | 'cancel'
 
@@ -74,14 +75,29 @@ export function busyChoice(response: number): BusyChoice {
   return response === 0 ? 'wait' : response === 1 ? 'close' : 'cancel'
 }
 
-export function busyQuestion(work: string[]): { message: string; detail: string } {
+// what closing now does to each kind of unfinished work
+const CLOSE_NOW: Record<WorkKind, string> = {
+  mods: `the unfinished mod change is put back the next time you open ${BRAND.shortName}.`,
+  install: 'the server download stops; Install or Update finishes it later.',
+  restore: "the backup isn't put back; the world stays as it was.",
+  world: 'the world change stops part way; open the server to check it.',
+}
+
+// work: what's going on (a bare string is a mod change, as before)
+export function busyQuestion(work: Array<string | Work>): { message: string; detail: string } {
+  const items = work.map(w => typeof w === 'string' ? { kind: 'mods' as const, label: w } : w)
+  const kinds = [...new Set(items.map(w => w.kind))]
+  const onlyMods = kinds.length === 1 && kinds[0] === 'mods'
+  const message = onlyMods
+    ? (items.length === 1 ? 'Mods are still being changed.' : `${items.length} mod changes are still being made.`)
+    : (items.length === 1 ? `${items[0].label} isn't finished yet.` : `${items.length} things aren't finished yet.`)
   return {
-    message: work.length === 1 ? 'Mods are still being changed.' : `${work.length} mod changes are still being made.`,
+    message,
     detail: [
-      work.map(w => `• ${w}`).join('\n'),
+      items.map(w => `• ${w.label}`).join('\n'),
       '',
       'Finish first, then close: the app closes by itself when it is done.',
-      `Close now: the unfinished change is put back the next time you open ${BRAND.shortName}.`,
+      kinds.length === 1 ? `Close now: ${CLOSE_NOW[kinds[0]]}` : ['Close now:', ...kinds.map(k => `  ${CLOSE_NOW[k].replace(/^./, c => c.toUpperCase())}`)].join('\n'),
     ].join('\n'),
   }
 }

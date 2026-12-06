@@ -1,5 +1,54 @@
 import { describe, it, expect } from 'vitest'
-import { quitChoice, quitPlan, quitQuestion, signalStop, QUIT_BUTTONS } from './quitPlan'
+import { busyQuestion, quitChoice, quitPlan, quitQuestion, signalStop, QUIT_BUTTONS } from './quitPlan'
+import { modWorkIdle, modWorkRunning, trackWork, workRunning } from './mods/modWork'
+import { restoreSnapshot } from './backups/snapshots'
+import { mkdtempSync, rmSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+
+describe('the quit question knows about more than mod changes', () => {
+  it('words a server download and says what closing now does to it', () => {
+    const q = busyQuestion([{ kind: 'install', label: 'Downloading the Palworld server' }])
+    expect(q.message).toBe("Downloading the Palworld server isn't finished yet.")
+    expect(q.detail).toContain('Close now: the server download stops; Install or Update finishes it later.')
+  })
+
+  it('lists each kind once when several things are going on', () => {
+    const q = busyQuestion(['Valheim: mods', { kind: 'restore', label: 'Putting a backup back' }])
+    expect(q.message).toBe("2 things aren't finished yet.")
+    expect(q.detail).toContain('The unfinished mod change is put back')
+    expect(q.detail).toContain("The backup isn't put back")
+  })
+
+  it('keeps the mod-only wording', () => {
+    expect(busyQuestion(['A', 'B']).message).toBe('2 mod changes are still being made.')
+  })
+
+  it('tracks work by kind, and "finish first" waits for all of it', async () => {
+    let done!: () => void
+    const job = trackWork('install', 'Downloading the Test server', () => new Promise<void>(r => { done = r }))
+    expect(workRunning()).toContainEqual({ kind: 'install', label: 'Downloading the Test server' })
+    expect(modWorkRunning()).not.toContain('Downloading the Test server')
+    expect(await modWorkIdle(30, 5)).toBe(false)
+    done()
+    await job
+    expect(await modWorkIdle(30, 5)).toBe(true)
+    let other = true
+    const waiting = modWorkIdle(500, 5, () => other)
+    other = false
+    expect(await waiting).toBe(true)
+  })
+
+  it('a backup being put back is listed while it runs, and not after it fails', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'kn-quit-'))
+    try {
+      const p = restoreSnapshot(root, 'not-an-id', { base: root })
+      expect(workRunning().some(w => w.kind === 'restore')).toBe(true)
+      await expect(p).rejects.toThrow('Unknown backup.')
+      expect(workRunning().some(w => w.kind === 'restore')).toBe(false)
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  })
+})
 
 const a = { gameName: 'Valheim', profileId: 'a', label: 'Friday', detachable: true }
 const b = { gameName: 'Other', profileId: 'b', detachable: false }
