@@ -95,6 +95,9 @@ export default function ConsolePanel({ profile }: { profile: ServerProfile }) {
 
       <div
         ref={consoleRef}
+        tabIndex={0}
+        role="region"
+        aria-label="Server console"
         className="flex-1 overflow-y-auto p-4 bg-hub-mantle console-output select-text"
         onScroll={(e) => {
           const el = e.currentTarget

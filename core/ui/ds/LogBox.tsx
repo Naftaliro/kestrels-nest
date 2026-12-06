@@ -13,7 +13,9 @@ export function LogBox({ lines, empty = 'No log yet: start the server.', label =
     if (el && follow.current) el.scrollTop = el.scrollHeight
   }, [lines])
   return (
-    <pre ref={ref} tabIndex={0} aria-label={label}
+    // a named region people can scroll with the keyboard; not role="log", which would read every
+    // new line of a busy server out loud (start, stop and problems come as toasts)
+    <pre ref={ref} tabIndex={0} role="region" aria-label={label}
       onScroll={e => { const el = e.currentTarget; follow.current = nearBottom(el.scrollTop, el.clientHeight, el.scrollHeight) }}
       className="console-output max-h-80 overflow-y-auto overflow-x-hidden text-xs bg-hub-base rounded-lg p-3 text-hub-subtext whitespace-pre-wrap break-words">
       {lines.length ? lines.join('\n') : empty}
