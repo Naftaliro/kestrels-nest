@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { composeReport, newIssueLink, projectIsPublic, reportFileName, reportTitle, cleanWhat, MAX_ISSUE_URL, type ReportInput } from './report'
+import { composeReport, newIssueLink, projectIsPublic, reportFileName, reportTitle, cleanWhat, whatOfReport, MAX_ISSUE_URL, type ReportInput } from './report'
+import { scrubText } from './scrub'
 import { BRAND } from '../brand'
 
 const facts: ReportInput['facts'] = {
@@ -76,5 +77,18 @@ describe('GitHub', () => {
     const body = new URL(l.url).searchParams.get('body')!
     expect(body).toContain('Paste it below this line')
     expect(body).toContain('## What happened\n\nwww')
+  })
+  // review R2-L1: the short body took "What happened" as typed, not as scrubbed
+  it('a long report: "What happened" in the link comes from the scrubbed report', () => {
+    const what = 'It fails to reach 203.0.113.45 from C:\\Users\\alexk\\Desktop'
+    const report = scrubText(composeReport({ what, game: null, server: null, includeDiagnostics: true, facts, appLog: ['log line'.repeat(40)].concat(Array(400).fill('more log')), generatedAt: AT }), { homes: ['C:\\Users\\alexk'], users: ['alexk'] })
+    expect(whatOfReport(report)).toBe('It fails to reach <ip> from ~\\Desktop')
+    const l = newIssueLink({ title: 'x', report }, 'https://github.com/me/kestrels-nest', 2000)!
+    expect(l.fullReport).toBe(false)
+    const body = new URL(l.url).searchParams.get('body')!
+    expect(body).toContain('## What happened\n\nIt fails to reach <ip> from ~\\Desktop')
+    expect(body).not.toContain('203.0.113.45')
+    expect(body).not.toContain('alexk')
+    expect(whatOfReport(composeReport({ what: '', game: null, server: null, includeDiagnostics: false, facts, generatedAt: AT }))).toBe('')
   })
 })

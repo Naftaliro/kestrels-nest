@@ -87,7 +87,7 @@ export default function ReportDialog({ request, onClose }: { request: ReportRequ
         const name = await saveReport(b.text, b.fileName)
         if (name) toast({ tone: 'success', title: browser ? 'Report downloaded' : 'Report saved', body: name })
       } else {
-        const r = await openIssue({ title: b.title || reportTitle(what, gameById(gameId)?.name), text: b.text, what })
+        const r = await openIssue({ title: b.title || reportTitle('', gameById(gameId)?.name), text: b.text })
         if (r?.pasted) toast({ tone: 'info', title: 'The report is on your clipboard', body: 'It was too long for the link. Paste it into the issue where it says so.', timeoutMs: 15000 })
       }
     } catch (e) {

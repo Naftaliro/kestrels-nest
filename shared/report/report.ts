@@ -132,13 +132,22 @@ export interface IssueLink {
 }
 
 // The prefilled "new issue" link, or null while the project isn't public
+// The "What happened" part of a report composeReport made (after scrubbing, so the short issue
+// body below never has what the scrubber took out of the report)
+export function whatOfReport(report: string): string {
+  const m = /^## What happened\n\n([\s\S]*?)\n\n## About this report\n/.exec(report)
+  if (!m || m[1] === '(nothing written)') return ''
+  return m[1]
+}
+
+// what: only for a report that isn't composeReport's; by default it's taken from the report
 export function newIssueLink(o: { title: string; report: string; what?: string }, projectUrl: string = BRAND.projectUrl, max = MAX_ISSUE_URL): IssueLink | null {
   if (!projectIsPublic(projectUrl)) return null
   const base = `${projectUrl.replace(/\/$/, '')}/issues/new`
   const link = (body: string) => `${base}?title=${encodeURIComponent(o.title)}&body=${encodeURIComponent(body)}`
   const full = link(o.report)
   if (full.length <= max) return { url: full, fullReport: true }
-  let what = cleanWhat(o.what || '')
+  let what = cleanWhat(o.what ?? whatOfReport(o.report))
   const note = `<!-- ${BRAND.name} put the full report on your clipboard. Paste it below this line (Ctrl+V). -->\n\n`
   const short = () => `## What happened\n\n${what || '(see the report below)'}\n\n## Report\n\n${note}`
   // a very long description still has to fit: it's cut, the note stays
