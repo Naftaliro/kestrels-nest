@@ -8,12 +8,13 @@
 // time the links are read, and that file is deleted after.
 // No Electron here (the encryption is handed in), so it's tested on a temp folder.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, chmodSync, rmSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, chmodSync, rmSync } from 'fs'
 import { join } from 'path'
 import { normalizeNotifySettings, type NotifySettings } from '../../../shared/notify/settings'
 import type { AlertEvent, AlertTone } from '../../../shared/notify/events'
 import type { GameSecrets } from '../../../shared/games/types'
 import { createSecretStore, type SecretCipher } from '../security/secrets'
+import { writeFileAtomic } from '../fsAtomic'
 
 // false from available(): links are kept as plain text (Linux without a keyring), in a file
 // only this user can read
@@ -45,9 +46,7 @@ export function fillsIn(prev: Pick<HistoryItem, 'at' | 'event'>, next: Pick<Hist
 }
 
 function writeAtomic(path: string, text: string, privateFile = false) {
-  const tmp = `${path}.tmp`
-  writeFileSync(tmp, text, { encoding: 'utf-8', ...(privateFile ? { mode: 0o600 } : {}) })
-  renameSync(tmp, path)
+  writeFileAtomic(path, text, privateFile ? { mode: 0o600 } : {})
   if (privateFile) { try { chmodSync(path, 0o600) } catch { /* Windows: the profile folder is private already */ } }
 }
 

@@ -9,14 +9,15 @@
 //   last-good/<id>.json       the last working setup of each profile (mods, versions, settings files)
 //   last-good/<id>.before-rollback.json   what a rollback replaced, to undo it
 
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
-import { dirname, join } from 'path'
+import { existsSync, readFileSync, rmSync } from 'fs'
+import { join } from 'path'
 import type { CoreContext } from '../../../shared/games/types'
 import type { ModProfilesAdapter, ProfileSnapshot, ProfileSummary } from '../../../shared/mods/types'
 import { VANILLA } from '../../../shared/mods/types'
 import { cleanProfileName, copyName, uniqueName, specToBundle, bundleToSpec } from '../../../shared/mods/profiles'
 import { encodeShareCode, decodeShareCode } from '../../../shared/share/shareCode'
 import { sharePreview, type SharePreview } from '../../../shared/share/preview'
+import { writeJsonAtomic } from '../fsAtomic'
 
 export interface LastGood {
   buildId?: string
@@ -42,10 +43,7 @@ export interface ProfileListView {
 const safe = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80)
 
 function writeJson(path: string, value: unknown) {
-  mkdirSync(dirname(path), { recursive: true })
-  const tmp = `${path}.${process.pid}.tmp`
-  writeFileSync(tmp, JSON.stringify(value, null, 2))
-  renameSync(tmp, path)
+  writeJsonAtomic(path, value)
 }
 
 function readJson<T>(path: string): T | null {

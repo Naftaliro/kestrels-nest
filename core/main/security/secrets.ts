@@ -8,10 +8,11 @@
 // from the main side (and clears it again after a while if it's still there). Diagnostics and
 // share codes are checked against every stored value.
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
-import { dirname, join } from 'path'
+import { existsSync, readFileSync, renameSync } from 'fs'
+import { join } from 'path'
 import { randomInt } from 'crypto'
 import type { GameSecrets } from '../../../shared/games/types'
+import { writeFileAtomic } from '../fsAtomic'
 
 export interface SecretCipher {
   // the OS protects what this writes
@@ -75,10 +76,7 @@ export function createSecretStore(file: string, cipher: SecretCipher | null): Ga
     throw new SecretStoreError(`The app's saved passwords file was damaged. It was kept as ${aside}; the passwords in it have to be entered again.`)
   }
   const write = (all: SecretFile) => {
-    mkdirSync(dirname(file), { recursive: true })
-    const tmp = `${file}.${process.pid}.tmp`
-    writeFileSync(tmp, JSON.stringify(all, null, 2), { encoding: 'utf-8', mode: 0o600 })
-    renameSync(tmp, file)
+    writeFileAtomic(file, JSON.stringify(all, null, 2), { mode: 0o600 })
   }
   const useOs = () => !!cipher && cipher.available()
   const decode = (key: string, s: StoredSecret): string => {

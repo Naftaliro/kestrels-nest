@@ -6,10 +6,11 @@
 // (user.reg.kestrels-nest-backup); what was there before is remembered (<game data>/proton-fix.json)
 // so undo puts back exactly that, and only if the value is still ours.
 
-import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'fs'
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { dllOverride, loadsNativeFirst, looksLikeUserReg, removeDllOverride, setDllOverride, NATIVE_FIRST } from '../../../../shared/mods/thunderstore/protonFix'
 import { readJson, writeJsonAtomic } from './modSets'
+import { writeFileAtomic } from '../../fsAtomic'
 
 export interface ProtonFixTarget {
   // <library>/steamapps/compatdata/<appid>/pfx, or null when the game isn't installed for Proton
@@ -37,9 +38,7 @@ export function protonFixStatus(t: Pick<ProtonFixTarget, 'prefix' | 'dataDir'>):
 }
 
 function writeAtomic(path: string, text: string) {
-  const tmp = `${path}.kestrels-nest.tmp`
-  writeFileSync(tmp, text)
-  renameSync(tmp, path)
+  writeFileAtomic(path, text)
 }
 
 export async function applyProtonFix(t: ProtonFixTarget): Promise<{ success: boolean; message?: string }> {
