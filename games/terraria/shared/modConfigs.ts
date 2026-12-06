@@ -95,7 +95,7 @@ export function describeModConfig(e: ModConfigEntry, mods: ModOnServer[]): Confi
   const tags: string[] = []
   const notes: string[] = []
   let schema
-  try { if (e.text !== null) schema = inferJsonSchema(e.text, TML_JSON_OPTIONS) } catch { tags.push('Not valid JSON') }
+  try { if (e.text !== null) schema = inferJsonSchema(e.text, TML_JSON_OPTIONS) } catch { tags.push('Damaged file') }
   if (e.text === null) tags.push("Can't be read")
   if (looksClientSide(config)) { tags.push('Client-side'); notes.push(CLIENT_SIDE_NOTE) }
   if (!known) { tags.push('Not installed'); notes.push(`${modLabel} isn't on this server any more, so this file does nothing.`) }

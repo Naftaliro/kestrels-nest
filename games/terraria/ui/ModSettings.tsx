@@ -94,7 +94,7 @@ export default function ModSettings({ server, openMods }: { server: ServerView; 
 }
 
 function tagTone(tag: string): 'warn' | 'danger' | 'neutral' {
-  if (tag === 'Not valid JSON' || tag === "Can't be read") return 'danger'
+  if (tag === 'Damaged file' || tag === "Can't be read") return 'danger'
   if (tag === 'Client-side' || tag === 'Not installed' || tag === 'Mod off') return 'warn'
   return 'neutral'
 }

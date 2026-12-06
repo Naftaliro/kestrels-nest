@@ -143,7 +143,7 @@ describe('tModLoader mod settings: the list', () => {
     expect(by['tml-CalamityMod_CalamityServerConfig'].tags).toBeUndefined()
     expect(by['tml-CalamityMod_CalamityClientConfig'].tags).toEqual(['Client-side'])
     expect(by['tml-CalamityMod_CalamityClientConfig'].help).toMatch(/do nothing/)
-    expect(by['tml-AutoTrash_AutoTrashServerConfig']).toMatchObject({ tags: ['Not valid JSON', 'Mod off'] })
+    expect(by['tml-AutoTrash_AutoTrashServerConfig']).toMatchObject({ tags: ['Damaged file', 'Mod off'] })
     expect(by['tml-AutoTrash_AutoTrashServerConfig'].schema).toBeUndefined()
     expect(by['tml-Better_Spawns_SpawnServerConfig']).toMatchObject({ label: 'Better Spawns · Spawn Server Config' })
     expect(by['tml-GoneMod_GoneConfig'].tags).toEqual(['Not installed'])

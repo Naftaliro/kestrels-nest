@@ -233,7 +233,7 @@ branches, `UI/Interface.cs`, `Config/EntityDefinition.cs` and ExampleMod's
     and the reason is shown.
   - "Mod off" when the mod is installed but not enabled.
   - "Not installed" when the mod isn't on the server.
-  - "Not valid JSON" when the file doesn't parse.
+  - "Damaged file" when the file doesn't parse.
 
   Files that don't count on a server are listed last in their mod and dimmed.
 - **No files.** A vanilla server gets "Vanilla servers have no mod settings". A modded server

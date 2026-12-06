@@ -44,7 +44,7 @@ describe('Terraria mod settings (main side)', () => {
     const { deps, s } = setup()
     const files = await listConfigFiles(deps, s.id)
     expect(files.map(f => f.id)).toEqual(['serverconfig', 'tml-AutoTrash_AutoTrashServerConfig', 'tml-Better_Spawns_SpawnServerConfig', 'tml-BossTweaks_BossTweaksServerConfig', 'tml-CalamityMod_CalamityClientConfig', 'tml-CalamityMod_CalamityServerConfig'])
-    expect(files.find(f => f.id === 'tml-AutoTrash_AutoTrashServerConfig')).toMatchObject({ label: 'Auto Trash · Auto Trash Server Config', tags: ['Not valid JSON', 'Mod off'] })
+    expect(files.find(f => f.id === 'tml-AutoTrash_AutoTrashServerConfig')).toMatchObject({ label: 'Auto Trash · Auto Trash Server Config', tags: ['Damaged file', 'Mod off'] })
     expect(files.find(f => f.id === 'tml-BossTweaks_BossTweaksServerConfig')!.tags).toEqual(['Not installed'])
   })
 
