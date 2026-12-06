@@ -35,6 +35,13 @@ artwork.
 - `core/ui/gamepad.ts`: the hook (mounted by the shell). Polls `navigator.getGamepads()` once
   per frame, only while a standard-layout pad is connected and the switch is on. Turns presses
   into actions and runs them.
+  - It listens for pads (`gamepadconnected`) only while the switch is on and the window has
+    focus, or in Game Mode / on a Deck. Measured 2026-12-06 (Windows 11, no pad plugged in):
+    once a page listens or calls `getGamepads()`, Chromium polls every pad through
+    Windows.Gaming.Input for as long as the page is visible. That was most of the app's idle
+    CPU, about 0.5-1.1 s per 30 s on two browser-process threads, even with the window in the
+    background or the switch off. With the listener removed on blur, those threads drop to
+    about 16 ms per 20 s, and polling starts again on focus.
 - Pure logic, unit tested (vitest):
   - `core/ui/pad/input.ts`: the standard layout to actions; the left stick with a round dead zone
     (0.5 to count as pushed, 0.35 to let go, so it doesn't flicker); a stick held at start is

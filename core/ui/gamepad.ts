@@ -161,10 +161,34 @@ export function useGamepad() {
       cancelAnimationFrame(frame); frame = 0
       state.held.clear()
     }
-    const onSwitch = () => { syncRoot(); if (enabled) start(); else stop() }
+    // Listening costs CPU even with no controller: from the first gamepadconnected listener or
+    // getGamepads() call, Chromium polls every pad (Windows.Gaming.Input, ~3-4% of a core) for as
+    // long as the page is visible. So only listen while it can matter: controller support on,
+    // and the window focused (pad input is for the window you're in) or Steam's Game Mode /
+    // a Deck, where the app is the screen. Removing the last listener stops the polling.
+    let listening = false
+    const alwaysOn = () => { const g = usePad.getState().gameMode; return !!(g?.gameMode || g?.deck) }
+    const listen = (on: boolean) => {
+      if (on === listening) return
+      listening = on
+      if (on) {
+        window.addEventListener('gamepadconnected', start)
+        window.addEventListener('gamepaddisconnected', stop)
+        start()
+      } else {
+        window.removeEventListener('gamepadconnected', start)
+        window.removeEventListener('gamepaddisconnected', stop)
+        cancelAnimationFrame(frame); frame = 0
+        state.held.clear()
+      }
+    }
+    const sync = () => listen(enabled && (document.hasFocus() || alwaysOn()))
+    // focus moving into a webview blurs the window for a moment: look once it has settled
+    const onBlur = () => setTimeout(sync, 0)
+    window.addEventListener('focus', sync)
+    window.addEventListener('blur', onBlur)
+    const onSwitch = () => { syncRoot(); sync() }
     listeners.add(onSwitch)
-    window.addEventListener('gamepadconnected', start)
-    window.addEventListener('gamepaddisconnected', stop)
 
     // mouse, touch and keyboard take over from the controller (the hints and big ring go)
     const onMove = (e: MouseEvent) => feed({ kind: 'mousemove', x: e.screenX, y: e.screenY })
@@ -212,21 +236,23 @@ export function useGamepad() {
     void Promise.resolve(window.hub?.deck?.info?.()).then((info: GameModeInfo | undefined) => {
       if (!info) return
       usePad.setState({ gameMode: info })
+      sync()
       if (info.gameMode || info.deck) {
         feed({ kind: 'pad' })
         setTimeout(() => { if (usePad.getState().input.mode === 'pad' && (!document.activeElement || document.activeElement === document.body)) dom.focusInitial() }, 800)
       }
     }).catch(() => undefined)
 
-    start()
+    sync()
     return () => {
       listeners.delete(onSwitch)
+      listen(false)
+      window.removeEventListener('focus', sync)
+      window.removeEventListener('blur', onBlur)
       document.removeEventListener('focusin', mark)
       document.removeEventListener('focusout', markSoon)
       unsub()
       unsubShell()
-      window.removeEventListener('gamepadconnected', start)
-      window.removeEventListener('gamepaddisconnected', stop)
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mousedown', onDown, true)
       window.removeEventListener('wheel', onWheel)
