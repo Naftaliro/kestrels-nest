@@ -11,6 +11,8 @@ const T: SteamServerTemplate = {
 }
 const dir = process.platform === 'win32' ? 'C:\\GHTest\\pal' : '/tmp/pal'
 const os = process.platform === 'win32' ? 'win32' : 'linux'
+// the template's size for the OS the test runs on (Linux's server download is smaller)
+const gb = os === 'win32' ? 6 : 5
 const exe = os === 'win32' ? `${dir}\\PalServer.exe` : `${dir}/PalServer.sh`
 
 function deps(o: { installed?: boolean; free?: number | null; lines?: string[]; code?: number } = {}) {
@@ -41,7 +43,7 @@ describe('installing a server from its template', () => {
     const r = await installSteamServer(T, os, dir, d, { onLine: l => lines.push(l) })
     expect(r).toEqual({ success: true })
     expect(runs[0]).toContain('validate')
-    expect(lines).toContain('Downloading the Palworld server (about 6 GB the first time)...')
+    expect(lines).toContain(`Downloading the Palworld server (about ${gb} GB the first time)...`)
     expect(lines).toContain('Palworld server: downloading 42%')
   })
   it('checks for updates without validate when installed, and needs no free space', async () => {
@@ -54,7 +56,7 @@ describe('installing a server from its template', () => {
   it('stops before downloading when the drive is too full', async () => {
     const { d, runs } = deps({ free: 2 * 1024 ** 3 })
     const r = await installSteamServer(T, os, dir, d)
-    expect(r.message).toMatch(/needs about 6 GB/)
+    expect(r.message).toMatch(new RegExp(`needs about ${gb} GB`))
     expect(runs).toEqual([])
   })
   it('passes a beta branch to app_update when asked, and none otherwise', async () => {
