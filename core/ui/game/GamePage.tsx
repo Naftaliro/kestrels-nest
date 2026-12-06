@@ -105,9 +105,9 @@ export default function GamePage({ gameId }: { gameId: string }) {
             <IconButton label={info.serverOnly ? "Open the server's folder" : "Open the game's folder"} variant="secondary" icon={<FolderOpen size={16} />}
               className="bg-hub-base/80" onClick={() => window.hub.shell.openPath(summary.install!.dir)} />
           )}
-          {canShare && <Button icon={<Share2 size={16} />} className="bg-hub-base/80" onClick={() => setSharing(true)}>Share</Button>}
+          {canShare && <Button data-pad="y" icon={<Share2 size={16} />} className="bg-hub-base/80" onClick={() => setSharing(true)}>Share</Button>}
         </div>
-        <div className="relative flex gap-1 mt-3 overflow-x-auto overflow-y-hidden" role="tablist" aria-label={`${game.name} sections`}
+        <div className="relative flex gap-1 mt-3 overflow-x-auto overflow-y-hidden" role="tablist" data-pad-tabs aria-label={`${game.name} sections`}
           onKeyDown={e => {
             // left/right moves between tabs, like any tab bar; Home/End to the ends
             const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']

@@ -227,3 +227,32 @@ input[type="range"]::-webkit-slider-runnable-track {
     scroll-behavior: auto !important;
   }
 }
+
+/* Controller (core/ui/gamepad.ts). While a controller is in use (<html data-input="pad">) the
+   control it's on always has a thick Mauve ring, mouse focus or not: across the room or on a
+   7-inch screen, where you are has to be obvious. The ring follows data-pad-focus (set on
+   whatever has focus), not only :focus: Chromium drops :focus while the window isn't the
+   active one, and a controller can still be driving it. Things that are only focused so the
+   keyboard starts there (the page, headings: tabindex -1 without a role) get none. Tabs and
+   the sidebar's rows sit in boxes that clip, so their ring is drawn inside them */
+html[data-input="pad"] :is(:focus, [data-pad-focus]) {
+  outline: 3px solid #cba6f7 !important;
+  outline-offset: 2px !important;
+}
+html[data-input="pad"] :is(main, div[tabindex="-1"]:not([role]), h1[tabindex="-1"], h2[tabindex="-1"], h3[tabindex="-1"]):is(:focus, [data-pad-focus]) {
+  outline: none !important;
+}
+html[data-input="pad"] :is([role="tab"], nav button, [role="option"]):is(:focus, [data-pad-focus]) {
+  outline-offset: -3px !important;
+}
+/* a radio or tick box drawn as a card (the input itself is hidden): the ring goes on the card */
+label:has(> input.sr-only:focus-visible),
+html[data-input="pad"] label:has(> input.sr-only:is(:focus, [data-pad-focus])) {
+  outline: 3px solid #cba6f7;
+  outline-offset: 2px;
+}
+/* the controller hints along the bottom (core/ui/pad/PadHints.tsx) take 40px: the page, dialogs
+   and toasts make room for them */
+html[data-pad-hints] #root { padding-bottom: 40px; }
+html[data-pad-hints] .pad-room { bottom: 40px !important; }
+html[data-pad-hints] .pad-room-toast { bottom: 56px !important; }

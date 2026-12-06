@@ -196,6 +196,13 @@ export function makeHub(ipcRenderer: HubIpcRenderer, os: HostOS, remote: RemoteI
       open: (action: 'store' | 'install' | 'run', appId: number, web = false): Promise<boolean> => ipcRenderer.invoke('hub:steam:open', action, appId, web),
     },
 
+    // Steam Deck and Steam's Game Mode (core/main/platform/gameMode.ts): whether the app runs
+    // there (controller hints from the start, full screen), and Steam's on-screen keyboard
+    deck: {
+      info: (): Promise<{ deck: boolean; gameMode: boolean; why: string[] }> => ipcRenderer.invoke('hub:deck:info'),
+      keyboard: (): Promise<boolean> => ipcRenderer.invoke('hub:deck:keyboard'),
+    },
+
     // join links (<protocol>://join/<code>): told when one arrives, then take it (once)
     links: {
       take: (): Promise<string | null> => ipcRenderer.invoke('hub:link:take'),

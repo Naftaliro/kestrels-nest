@@ -20,7 +20,8 @@ export function openOnSteam(game: GameDescriptor, web = false) {
   if (game.steamAppId) void window.hub.steam.open('store', game.steamAppId, web)
 }
 
-function GameCard({ game }: { game: GameDescriptor }) {
+// first: the card a controller starts on
+function GameCard({ game, first }: { game: GameDescriptor; first?: boolean }) {
   const { summaries, servers, openGame } = useShell()
   const info = cardInfo(game, summaries[game.id], hostPlatform(), servers[game.id])
   const dim = info.state === 'unsupported'
@@ -32,7 +33,7 @@ function GameCard({ game }: { game: GameDescriptor }) {
       <div className="p-4 space-y-3">
         <div className="flex items-start gap-2">
           {/* the whole card opens the game: this button's ::after covers it */}
-          <button data-game-card className="min-w-0 flex-1 text-left text-base font-semibold text-hub-text leading-snug after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+          <button data-game-card data-pad-initial={first || undefined} className="min-w-0 flex-1 text-left text-base font-semibold text-hub-text leading-snug after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
             onClick={() => openGame(game.id, 'home')}>
             {game.name}
           </button>
@@ -75,12 +76,12 @@ export default function LibraryHome() {
             <h1 className="text-2xl font-semibold text-hub-text">Your games</h1>
             <p className="text-sm text-hub-subtext mt-1">{librarySummary(GAMES, summaries, os, servers)}</p>
           </div>
-          <Button icon={<Link2 size={16} />} onClick={() => openJoin()}>Join a friend</Button>
+          <Button data-pad="y" icon={<Link2 size={16} />} onClick={() => openJoin()}>Join a friend</Button>
           <Button variant="ghost" icon={<Sparkles size={16} />} onClick={openWizard}>Setup guide</Button>
         </header>
 
         <div ref={grid} onKeyDown={onKey} className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
-          {list.map(g => <GameCard key={g.id} game={g} />)}
+          {list.map((g, i) => <GameCard key={g.id} game={g} first={i === 0} />)}
         </div>
         {list.length === 0 && (
           <EmptyState compact icon={<Search size={24} />} title="No games match"
