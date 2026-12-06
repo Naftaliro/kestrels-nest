@@ -211,6 +211,14 @@ function compareVersions(a: string, b: string): number {
   return 0
 }
 
+// The release a download is from (the tag in its URL) is newer than this copy. The check only
+// offers newer releases, and install holds to that too: the window can't hand in an older
+// release's file, one that is signed and checksummed but has the bugs fixed since (review R2-L3)
+export function downloadIsNewer(downloadUrl: string, current: string): boolean {
+  const m = /\/releases\/download\/v?(\d+(?:\.\d+){0,3})\/[^/]+$/.exec(String(downloadUrl))
+  return !!m && compareVersions(m[1], current) > 0
+}
+
 function cleanTempDir(tempDir: string): void {
   try {
     if (originalFs.existsSync(tempDir)) {
@@ -545,6 +553,9 @@ export function setupUpdaterHandlers() {
     if (!BRAND.releases) return { success: false, message: 'There are no releases to update from yet.' }
     if (!downloadUrl || !assetName) {
       return { success: false, message: 'No download URL provided. Please update manually from the GitHub releases page.' }
+    }
+    if (!downloadIsNewer(downloadUrl, getCurrentVersion())) {
+      return { success: false, message: "That download isn't a newer release than this copy. Please update manually from the GitHub releases page." }
     }
     if (!IS_WINDOWS) return installAppImage(downloadUrl, assetName)
     if (/\.exe$/i.test(assetName)) return installWithSetup(downloadUrl, assetName)

@@ -118,7 +118,10 @@ const STEAM_LOGIN = /(\+login\s+)(?!anonymous\b)([^\s+]\S*)(\s+(?!\+)\S+)?/gi
 const STEAM_LOGGING_IN = /(Logging in user ')([^']+)(')/g
 
 const IPV4 = /(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d]|\.\d)/g
-const VERSION_BEFORE = /(?:version|ver|build|v)[\s:=]*$/i
+// a version label right before the dots: "version 1.2.3.4", "v1.2.3.4", "AssemblyVersion=1.0.0.1",
+// but not a word that only ends in one ("server 203.0.113.5", "observer", "dev")
+const VERSION_BEFORE = /(?<![A-Za-z])(?:version|ver|build|v)[\s:=]*$/i
+const CAMEL_VERSION_BEFORE = /[a-z0-9_](?:Version|VERSION|Ver|Build|BUILD)[\s:=]*$/
 const IPV6 = /(?<![\w:])[0-9A-Fa-f:]{2,39}(?:%[\w.-]+)?(?![\w:])/g
 
 function ipv4(text: string): string {
@@ -126,7 +129,8 @@ function ipv4(text: string): string {
     const parts = [a, b, c, d].map(Number)
     if (parts.some(n => n > 255)) return ip
     if (parts[0] === 127 || parts.every(n => n === 0)) return ip
-    if (VERSION_BEFORE.test(all.slice(Math.max(0, offset - 12), offset))) return ip
+    const before = all.slice(Math.max(0, offset - 12), offset)
+    if (VERSION_BEFORE.test(before) || CAMEL_VERSION_BEFORE.test(before)) return ip
     return '<ip>'
   })
 }

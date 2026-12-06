@@ -52,8 +52,9 @@ export async function saveReport(text: string, fileName: string): Promise<string
 
 // Opens the prefilled new-issue page in the browser. A report too long for a link goes on the
 // clipboard first, and the page asks to paste it. null: the project isn't public yet
-export async function openIssue(o: { title: string; text: string; what: string }): Promise<{ pasted: boolean } | null> {
-  const link = newIssueLink({ title: o.title, report: o.text, what: o.what })
+// text: the scrubbed report; a link too long for GitHub keeps its "What happened" part from it
+export async function openIssue(o: { title: string; text: string }): Promise<{ pasted: boolean } | null> {
+  const link = newIssueLink({ title: o.title, report: o.text })
   if (!link) return null
   if (!link.fullReport) await copyReport(o.text)
   if (inBrowser()) window.open(link.url, '_blank', 'noopener,noreferrer')

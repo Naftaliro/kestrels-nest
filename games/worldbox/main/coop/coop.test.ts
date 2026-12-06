@@ -338,6 +338,10 @@ describe('what a guest can send', () => {
     const log = game.got.find(m => m.t === 'log')!.text as string
     expect(log.startsWith('Mallory: hi  there')).toBe(true)
     expect(log.length).toBeLessThanOrEqual('Mallory: '.length + LIMITS.chat)
+    // review R2-L5: no Unity rich text from a guest in the game's own feed
+    ch.send(KIND_JSON, Buffer.from(JSON.stringify({ t: 'chat', text: '<size=400><color=red>[Host]</color> kick me</size>' })))
+    await until(() => game.got.filter(m => m.t === 'log').length === 2)
+    expect(game.got.filter(m => m.t === 'log')[1].text).toBe('Mallory: size=400color=red[Host]/color kick me/size')
     host.setLevel(host.getStatus().guests[0].id, 'all')
     await sleep(50)
     ch.send(KIND_JSON, Buffer.from(JSON.stringify({ t: 'pause', on: true })))

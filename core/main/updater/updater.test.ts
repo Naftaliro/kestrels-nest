@@ -8,7 +8,25 @@ vi.mock('electron', () => ({ ipcMain: { handle: () => undefined }, app: { getPat
 // Electron's unpatched fs, only there inside Electron
 vi.mock('original-fs', async () => ({ default: await import('fs') }))
 
-const { unpackAndCheckUpdate } = await import('./updater')
+const { unpackAndCheckUpdate, downloadIsNewer } = await import('./updater')
+
+// review R2-L3: install took any release's file the window named, an older (signed) one too
+describe('downloadIsNewer', () => {
+  const url = (tag: string, name = 'KestrelsNest-Setup-x.exe') => `https://github.com/me/kestrels-nest/releases/download/${tag}/${name}`
+  it('only a release newer than this copy', () => {
+    expect(downloadIsNewer(url('v1.2.0'), '1.1.9')).toBe(true)
+    expect(downloadIsNewer(url('v1.10.0'), '1.9.3')).toBe(true)
+    expect(downloadIsNewer(url('2.0.0', 'KestrelsNest-2.0.0-x86_64.AppImage'), '1.9.3')).toBe(true)
+    expect(downloadIsNewer(url('v1.2.0'), '1.2.0')).toBe(false)
+    expect(downloadIsNewer(url('v1.0.4'), '1.2.0')).toBe(false)
+  })
+  it("not a tag it can't read as a version", () => {
+    expect(downloadIsNewer(url('v9.9.9-beta'), '1.2.0')).toBe(false)
+    expect(downloadIsNewer(url('latest'), '1.2.0')).toBe(false)
+    expect(downloadIsNewer('https://github.com/me/kestrels-nest/releases/download/v9.0.0/', '1.2.0')).toBe(false)
+    expect(downloadIsNewer(undefined as unknown as string, '1.2.0')).toBe(false)
+  })
+})
 
 const zipOf = (dir: string, zip: string) => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
   `Compress-Archive -Path '${dir.replace(/'/g, "''")}\\*' -DestinationPath '${zip.replace(/'/g, "''")}'`])

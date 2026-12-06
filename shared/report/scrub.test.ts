@@ -227,4 +227,15 @@ describe('scrubText: people, links and places', () => {
   it('scrubs addresses that only look like versions without a label', () => {
     expect(scrubText('connected to 8.8.8.8 and 256.1.1.1')).toBe('connected to <ip> and 256.1.1.1')
   })
+  // review R2-M1: "server" ends in "ver", "dev" in "v"; the address after one was kept
+  it('scrubs an address after a word that only ends like a version label', () => {
+    expect(scrubText('Connecting to server 203.0.113.5:2456')).toBe('Connecting to server <ip>:2456')
+    expect(scrubText('Joining server=198.51.100.7')).toBe('Joining server=<ip>')
+    expect(scrubText('Server: 198.51.100.7, SERVER 10.1.2.3')).toBe('Server: <ip>, SERVER <ip>')
+    expect(scrubText('observer 198.51.100.7 dev 10.1.2.3 rebuild 203.0.113.45')).toBe('observer <ip> dev <ip> rebuild <ip>')
+  })
+  it('keeps versions with a label of their own, camelCase ones too', () => {
+    const text = 'v1.2.3.4 v 1.2.3.4 ver: 1.2.3.4 Build=1.2.3.4 AssemblyVersion=1.0.0.1 FileVersion 2.0.1.3 game_build 1.2.3.4'
+    expect(scrubText(text)).toBe(text)
+  })
 })
