@@ -106,7 +106,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, s
           <button key={o.id} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} data-id={o.id} onClick={() => onChange(o.id)}
             className={`flex-1 rounded-lg border text-left transition-colors ${tall ? 'p-3' : size === 'sm' ? 'h-8 px-3 text-xs' : 'h-10 px-3 text-sm'} ${
               on ? 'border-hub-accent bg-hub-accent/10 text-hub-text' : 'border-hub-border text-hub-subtext hover:border-hub-surface2 hover:text-hub-text'}`}>
-            <span className={`flex items-center gap-2 ${tall ? 'font-medium text-sm' : 'justify-center font-medium'}`}>{o.icon}{o.label}</span>
+            <span className={`flex items-center gap-2 ${tall ? 'font-medium text-sm' : 'justify-center font-medium whitespace-nowrap'}`}>{o.icon}{o.label}</span>
             {o.description && <span className="block text-xs text-hub-subtext mt-1">{o.description}</span>}
           </button>
         )

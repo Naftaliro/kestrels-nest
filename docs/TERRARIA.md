@@ -237,8 +237,10 @@ branches, `UI/Interface.cs`, `Config/EntityDefinition.cs` and ExampleMod's
 
   Files that don't count on a server are listed last in their mod and dimmed.
 - **No files.** A vanilla server gets "Vanilla servers have no mod settings". A modded server
-  with no files gets "Start the server once with its mods, then their settings show up here",
-  plus how tModLoader actually writes them, the mod settings folder and "Look again".
+  with no files gets "A mod saves its settings file only once someone changes a setting", with
+  the two ways to get one (change it in the game while on the server, or copy it from your own
+  game's ModConfigs), the mod settings folder and "Look again". (Starting the server doesn't
+  write them, see the format notes below.)
 - **The form.** It is the core's form editor. The schema is worked out from the file by
   `shared/config/formats/jsonTree.ts`, which is generic and works for any JSON config without
   a schema:

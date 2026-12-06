@@ -44,8 +44,8 @@ export default function ModSettings({ server, openMods }: { server: ServerView; 
       <div className="p-6 max-w-5xl">
         <EmptyState icon={<SlidersHorizontal size={28} />} title="No mod settings yet"
           body={<>
-            Start the server once with its mods, then their settings show up here.
-            <span className="block mt-2">tModLoader writes a mod's settings file when its settings are saved: by you as the host in the game's Mod Configuration menu (server-side settings are saved on the server), or copy the mod's file from your own game's tModLoader/ModConfigs folder into the mod settings folder.</span>
+            A mod saves its settings file only once someone changes a setting.
+            <span className="block mt-2">Change them in the game (Mod Configuration, while you're on this server), or copy the file from your own game's tModLoader/ModConfigs folder into the mod settings folder.</span>
           </>}
           action={{ label: 'Open Mods', onClick: openMods, icon: <Package size={16} /> }}
           secondary={{ label: 'Mod settings folder', onClick: () => { void call('servers:openFolder', server.id, 'modconfigs') }, icon: <FolderOpen size={16} />, variant: 'secondary' }} />
