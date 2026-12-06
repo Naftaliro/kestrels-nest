@@ -253,6 +253,21 @@ config-history (the last 10 versions of each edited file).
 - Library art: Steam's own header/capsule images from `appcache/librarycache` (old flat and new
   per-app layouts), sent to the window as data URLs; a Mocha placeholder otherwise.
 
+### Shared helpers every game uses
+- `shared/errorText.ts` `errorText(e)`: the one way an error becomes text people see. A file in
+  use, a full drive, no internet, a port taken or a missing program reads as what happened and
+  what to do, naming the file, with the system's code in brackets at the end; Electron's
+  "Error invoking remote method" prefix is dropped. Anything it doesn't know keeps its message.
+- `core/main/fsAtomic.ts` `writeFileAtomic` / `writeJsonAtomic`: write next to the file, then
+  swap it in; when the swap fails the copy next to it is removed, so a game's folder never gets
+  a stray `.tmp`. Takes a file mode (0600 for the saved passwords and alert settings).
+- `core/main/mods/modWork.ts` `trackWork(kind, label, job)`: work that closing the app would cut
+  off (`mods`, `install`, `restore`, `world`). While any runs, closing asks first, saying what
+  "Close now" does to each kind (`core/main/quitPlan.ts`); PZ's own busy jobs are merged in.
+- `core/ui/ds`: a card's `CardHeader` / `EmptyState` heading level follows how deep the card
+  sits (one h1 per screen, no skipped levels); `LogBox` is a named, keyboard-scrollable region,
+  not a live log, so a busy server isn't read out line by line.
+
 ## Changes from the draft, and why
 | Draft | Now | Why |
 |---|---|---|
