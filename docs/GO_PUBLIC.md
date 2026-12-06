@@ -5,8 +5,8 @@ What has to happen before the repo goes public on GitHub, and what was checked. 
 
 ## Decisions for the owner
 
-1. **License.** There's no LICENSE file yet, but `package.json` already says `"license": "MIT"`.
-   Pick one (options below), add the file, and make `package.json` match.
+1. ~~License.~~ Decided 2026-12-05: **MIT**, like Knox Launcher and the WorldBox Suite.
+   `LICENSE` is in the repo, `package.json` and the README say MIT.
 2. **History: push it all, or start fresh.** No passwords, keys or tokens are in any commit (see
    "What was checked"). The history does have personal bits that are already cleaned up in the
    files: the signer's real name (needed anyway, see 3), local paths of this PC, real WorldBox
@@ -26,7 +26,7 @@ What has to happen before the repo goes public on GitHub, and what was checked. 
    app) closes that before Linux users rely on self-updates.
 7. **SECURITY.md promises an answer within a week.** Change it if that's not realistic.
 
-## License options
+## License options (decided: MIT)
 
 Whatever you pick, Knox Launcher and WorldBox Studio code was copied in, and both are MIT under
 your own name, so any of these works.
@@ -68,12 +68,11 @@ it, and contributions get murky), or AGPL (only matters for hosted web services)
 
 The repo:
 - [ ] Create `<owner>/kestrels-nest` on GitHub (private first is fine, then flip it).
-- [ ] Add `LICENSE` (decision 1); `package.json` `"license"` matches it; fill in the README's
-      License section (it has a `GO_PUBLIC` marker).
-- [ ] Ship the notices with the app: add to `package.json` `build.extraResources`
-      `{ "from": "THIRD_PARTY_NOTICES.md", "to": "THIRD_PARTY_NOTICES.md" }` (and the LICENSE
-      the same way). Vite strips the libraries' license comments from the bundle, so this is
-      where React's, Zustand's and Lucide's notices travel. Check it in one packaged build.
+- [x] `LICENSE` (MIT), `package.json` and the README's License section (2026-12-05).
+- [x] The notices ship with the app: `build.extraResources` copies `LICENSE` and
+      `THIRD_PARTY_NOTICES.md` into the install's `resources` folder (Vite strips the libraries'
+      license comments from the bundle, so this is where React's, Zustand's and Lucide's notices
+      travel). Checked in a packaged Windows build 2026-12-05.
 - [ ] Add 2-3 screenshots under `docs/screenshots/` and link them in the README.
 - [ ] Decision 4 for the internal notes, then a last scan:
       `git grep -nE "Users[\\/]root|/home/ubuntu|KNTest|GHTest|DESKTOP-"`.

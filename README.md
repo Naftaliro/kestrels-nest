@@ -156,5 +156,4 @@ library comes from your own Steam install, not from this app.
 
 ## License
 
-<!-- GO_PUBLIC: fill in once LICENSE is chosen (docs/GO_PUBLIC.md). -->
-See [LICENSE](LICENSE). Third-party software used by the app: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT: see [LICENSE](LICENSE). Third-party software used by the app: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
