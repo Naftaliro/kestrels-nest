@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Copy } from 'lucide-react'
 import { Badge, Button, Dialog, toast } from '../../../core/ui/ds'
 import { call } from './api'
+import { errorText } from '../../../shared/errorText'
 
 interface Offer {
   fileName: string
@@ -50,10 +51,12 @@ function CopyFromGameDialog({ serverId, onClose, onCopied }: { serverId: string;
   const toggle = (name: string) => setPicked(p => { const n = new Set(p); if (n.has(name)) n.delete(name); else n.add(name); return n })
   const copy = async () => {
     setBusy(true)
-    const r = await call<{ copied: number }>('modconfigs:copyFromClient', serverId, [...picked]).catch(e => ({ success: false, message: String(e?.message || e), copied: 0 }))
+    const r = await call<{ copied: number; failed?: string[] }>('modconfigs:copyFromClient', serverId, [...picked]).catch(e => ({ success: false, message: errorText(e), copied: 0, failed: undefined }))
     setBusy(false)
     if (r.success === false) { toast({ tone: 'danger', title: "Couldn't copy the settings", body: r.message }); return }
-    toast({ tone: 'success', title: r.copied === 1 ? 'Copied 1 settings file' : `Copied ${r.copied} settings files`, body: 'They count from the next start. Undo last save puts a replaced file back.' })
+    const title = r.copied === 1 ? 'Copied 1 settings file' : `Copied ${r.copied} settings files`
+    if (r.failed?.length) toast({ tone: 'warn', title, body: `Not copied: ${r.failed.join(', ')}. ${r.message || ''}`.trim() })
+    else toast({ tone: 'success', title, body: 'They count from the next start. Undo last save puts a replaced file back.' })
     onCopied()
     onClose()
   }

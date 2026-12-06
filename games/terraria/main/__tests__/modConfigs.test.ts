@@ -154,6 +154,21 @@ describe('copy mod settings from my game', () => {
     expect(clientOffers(ctx, s, dir).find(o => o.fileName === 'AutoTrash_AutoTrashServerConfig.json')?.status).toBe('same')
   })
 
+  it('a file that can\'t be written doesn\'t stop the others, and leaves nothing behind', () => {
+    const { ctx, s, l } = setup()
+    const dir = client(s.installDir)
+    // a folder where the file would go: the rename onto it fails on every system
+    mkdirSync(join(l.modConfigsDir, 'AutoTrash_AutoTrashClientConfig.json'), { recursive: true })
+    const r = copyFromClient(ctx, s, dir, ['AutoTrash_AutoTrashClientConfig.json', 'AutoTrash_AutoTrashServerConfig.json'])
+    expect(r.copied).toBe(1)
+    expect(r.failed).toEqual(['AutoTrash_AutoTrashClientConfig.json'])
+    expect(r.message).toMatch(/\((EPERM|EISDIR|EACCES|ENOTEMPTY|EEXIST)\)$/)
+    expect(readdirSync(l.modConfigsDir).filter(f => f.endsWith('.tmp'))).toEqual([])
+    // only that one, and it fails: the reason comes back as the error
+    expect(() => copyFromClient(ctx, s, dir, ['AutoTrash_AutoTrashClientConfig.json'])).toThrow()
+    expect(readdirSync(l.modConfigsDir).filter(f => f.endsWith('.tmp'))).toEqual([])
+  })
+
   it('vanilla servers get nothing', () => {
     const { ctx, s } = setup('vanilla')
     expect(clientOffers(ctx, s, client(s.installDir))).toEqual([])

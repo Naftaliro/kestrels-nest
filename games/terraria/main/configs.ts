@@ -4,7 +4,7 @@
 // are the Server tab's (the app passes them on the command line and keeps them out of the
 // file). Changes count from the next start.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import type { ConfigProvider, CoreContext } from '../../../shared/games/types'
 import { layoutOf, type StoredServer } from '../shared/storedServer'
@@ -12,6 +12,7 @@ import { SERVERCONFIG_CODEC } from '../shared/configSchema'
 import { jsonProblem, jsonTreeCodec } from '../../../shared/config/formats/jsonTree'
 import { clientConfigOffers, describeModConfig, malformedReason, modConfigFileId, MOD_CONFIG_PREFIX, TML_JSON_OPTIONS, type ClientConfigOffer, type ModConfigEntry, type ModOnServer } from '../shared/modConfigs'
 import { keepConfigVersion } from '../../../core/main/configs'
+import { errorText } from '../../../shared/errorText'
 import { getServer, listServers } from './store'
 import { platformOf, prepare } from './server'
 import { serverModState } from './mods'
@@ -113,7 +114,7 @@ export function clientOffers(ctx: CoreContext, s: StoredServer, clientDir: strin
 // Copies the picked files into the server's ModConfigs. Only names the offer list has (so
 // nothing from outside that folder, and only files that parse); one the server already has
 // is kept in the config history first, so "Undo last save" puts it back
-export function copyFromClient(ctx: CoreContext, s: StoredServer, clientDir: string, names: unknown): { copied: number } {
+export function copyFromClient(ctx: CoreContext, s: StoredServer, clientDir: string, names: unknown): { copied: number; failed?: string[]; message?: string } {
   if (s.variant !== 'tmodloader') throw new Error('Mod settings are for modded (tModLoader) servers.')
   const wanted = new Set(Array.isArray(names) ? names.filter((n): n is string => typeof n === 'string') : [])
   const offers = clientOffers(ctx, s, clientDir).filter(o => wanted.has(o.fileName) && o.status !== 'same')
@@ -121,17 +122,28 @@ export function copyFromClient(ctx: CoreContext, s: StoredServer, clientDir: str
   const dir = layoutOf(platformOf(ctx), s).modConfigsDir
   mkdirSync(dir, { recursive: true })
   let copied = 0
+  // one file that can't be written (in use, say) doesn't stop the others
+  const failed: string[] = []
+  let problem: unknown = null
   for (const o of offers) {
     const text = client.get(o.fileName)?.text
     if (text == null) continue
     const dest = join(dir, o.fileName)
-    if (existsSync(dest)) {
-      try { keepConfigVersion(ctx, o.id, s.id, readFileSync(dest, 'utf-8')) } catch { /* nothing to keep */ }
-    }
     const tmp = `${dest}.${process.pid}.tmp`
-    writeFileSync(tmp, text, 'utf-8')
-    renameSync(tmp, dest)
-    copied++
+    try {
+      if (existsSync(dest)) {
+        try { keepConfigVersion(ctx, o.id, s.id, readFileSync(dest, 'utf-8')) } catch { /* nothing to keep */ }
+      }
+      writeFileSync(tmp, text, 'utf-8')
+      renameSync(tmp, dest)
+      copied++
+    } catch (e) {
+      rmSync(tmp, { force: true })
+      failed.push(o.fileName)
+      problem ??= e
+    }
   }
-  return { copied }
+  // nothing could be copied: say why
+  if (!copied && problem) throw problem
+  return failed.length ? { copied, failed, message: errorText(problem) } : { copied }
 }
