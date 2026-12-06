@@ -17,6 +17,7 @@ import tls from 'tls'
 import http from 'http'
 import { createHash, X509Certificate } from 'crypto'
 import { isLocalHost } from '../../../shared/net/adminApi'
+import { BodyCollector } from './http'
 
 export interface CertInfo {
   /** sha256 of the certificate (DER), base64 */
@@ -115,12 +116,14 @@ export function pinnedRequest(url: string, req: PinnedRequest): Promise<PinnedRe
         createConnection: () => socket,
         headers: { Host: u.host, ...(req.headers || {}), ...(body ? { 'Content-Length': String(body.length) } : {}) },
       }, (res) => {
-        const chunks: Buffer[] = []
+        // a save game can be big: straight into one buffer when the size is known
+        const said = Number(res.headers['content-length']) || null
+        const collected = new BodyCollector(said && said <= max ? said : null)
         let got = 0
         res.on('data', (c: Buffer) => {
           got += c.length
           if (got > max) { fail(new PinnedHttpsError('too-big', 'The answer is bigger than allowed.')); return }
-          chunks.push(c)
+          collected.add(c)
         })
         res.on('end', () => {
           if (done) return
@@ -129,7 +132,7 @@ export function pinnedRequest(url: string, req: PinnedRequest): Promise<PinnedRe
           const headers: Record<string, string> = {}
           for (const [k, v] of Object.entries(res.headers)) if (v !== undefined) headers[k.toLowerCase()] = Array.isArray(v) ? v.join(', ') : String(v)
           socket.end()
-          resolve({ status: res.statusCode || 0, headers, body: new Uint8Array(Buffer.concat(chunks)), cert })
+          resolve({ status: res.statusCode || 0, headers, body: collected.result(), cert })
         })
         res.on('error', e => fail(new PinnedHttpsError('offline', e.message)))
       })
