@@ -322,7 +322,7 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
   const clientModConfigs = () => clientFolders(ctx().os, paths().home, { documents: paths().documents, ...(process.env.XDG_DATA_HOME ? { xdgDataHome: process.env.XDG_DATA_HOME } : {}) }).tmlModConfigs
   ipc.handle('modconfigs:fromClient', wrap(async (id: unknown) => {
     const dir = clientModConfigs()
-    return { folder: dir, found: existsSync(dir), offers: clientOffers(ctx(), getServer(ctx(), id), dir) }
+    return { found: existsSync(dir), offers: clientOffers(ctx(), getServer(ctx(), id), dir) }
   }))
   ipc.handle('modconfigs:copyFromClient', wrap(async (id: unknown, names: unknown) => copyFromClient(ctx(), getServer(ctx(), id), clientModConfigs(), names)))
   ipc.handle('mods:clientRestore', wrap(async (backup: unknown) => {

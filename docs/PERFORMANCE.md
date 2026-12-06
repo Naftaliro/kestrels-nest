@@ -207,15 +207,18 @@ files, so it shrinks with app.asar, by somewhat less than the 5.6 MB the source 
   the first paint. It's Chromium's; turning off hardware acceleration would change rendering.
 - **The rest of main.js** (1.3 MB, about 25 ms to compile): splitting rarely used parts (headless
   server, remote client, updater) into lazy chunks could save a few ms. Not worth the risk here.
-- **The main process's idle native threads** (above): 3 to 7 % of a core in threads that aren't
-  the JavaScript one, in both builds, while a bare Electron window uses none. The next step is a
-  Windows performance trace (ETW, with stacks) of an idle app to see which part of Chromium or
-  Node they belong to.
+- **The main process's idle native threads** (above): found and fixed 2026-12-06. They were
+  Chromium's gamepad polling: the "Gamepad polling thread" and a Windows.Gaming.Input.dll worker
+  (named with GetThreadDescription and their start module, `scripts/threadstart.ps1`). They run
+  from the page's first `gamepadconnected` listener or `getGamepads()` call while the page is
+  visible, even with no pad, so the controller hook now listens only while the window has focus
+  or in Game Mode (docs/CONTROLLER.md). `idle.mjs`, same machine, one run each: 1.59 % of a core
+  before, 0.08 % after (whether that window had the focus wasn't checked). `padidle.mjs` (CDP,
+  the same app focused, then blurred in the page): the two threads took about 0.2 s per 20 s
+  focused and about 16 ms per 20 s blurred. While focused the polling still runs: that's what
+  lets a pad pressed at any time take over.
 - **GPU process memory** (about 180 MB private of the build's 255 MB) is Chromium's own.
 - **Lucide icons used only by game screens** end up in 14 tiny shared chunks (0.1 to 0.8 KB).
   They load with the game's chunk, in parallel; merging them wasn't measurable.
-- **@fontsource in app.asar**: `node_modules/@fontsource/jetbrains-mono` (1.7 MB) is packaged as a
-  runtime dependency, though Vite already copies the fonts into `dist/assets`. Its OFL licence
-  file only ships through that copy, and THIRD_PARTY_NOTICES.md lists the font under "Used but not
-  shipped", so moving it to devDependencies needs the licence text added to the notices first.
-  Left for that decision.
+- **@fontsource in app.asar**: done 2026-12-06. The package is a devDependency now (Vite copies
+  the fonts into `dist/assets`), and the OFL text is in THIRD_PARTY_NOTICES.md under "Shipped".
