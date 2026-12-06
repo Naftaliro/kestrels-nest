@@ -199,6 +199,10 @@ describe('worlds and snapshots', () => {
     expect(snapshotPaths(HOST, s).some(p => p.endsWith('Mod_Test.twld'))).toBe(true)
     const snap = await takeSnapshot(ctx, s.id, 'manual', { manual: true })
     expect(snap?.files).toBeGreaterThanOrEqual(2)
+    // the backup names the world as the game does (its header), not only by file name
+    const header = worldsIn(l.worldsDir, 'tmodloader').find(w => w.file === 'Mod_Test.wld')?.name
+    expect(header).toBeTruthy()
+    expect(snapshotList(ctx, s.id).find(m => m.id === snap!.id)?.extra).toMatchObject({ world: 'Mod_Test.wld', worldName: header })
     writeFileSync(join(l.worldsDir, 'Mod_Test.twld'), 'changed')
     const r = await restore(ctx, s.id, snap!.id)
     expect(r.success).toBe(true)

@@ -96,8 +96,10 @@ export function takeSnapshot(ctx: CoreContext, id: string, reason: string, o: Ta
     // a running server saves first, so the copy is a finished save
     if (live) await saveNow(id).catch(() => false)
     if (!existsSync(layoutOf(platform, s).worldPath)) return null
+    // the world's own name (from its header, "My World"), not only its file name ("My_World.wld")
+    const worldName = activeWorld(ctx, s)?.name
     const meta = await createSnapshot(snapshotsRoot(ctx, id), { base: s.installDir, paths: snapshotPaths(platform, s) }, {
-      reason, ...o, tolerateVanishing: live, extra: { world: s.worldFile, ...(o.extra || {}) },
+      reason, ...o, tolerateVanishing: live, extra: { world: s.worldFile, ...(worldName ? { worldName } : {}), ...(o.extra || {}) },
     })
     pruneSnapshots(snapshotsRoot(ctx, id), { ...DEFAULT_RETENTION, keepLast: s.snapshots.keepLast, dailyDays: s.snapshots.dailyDays })
     return meta

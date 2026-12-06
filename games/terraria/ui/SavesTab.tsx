@@ -14,7 +14,7 @@ import { useTerraria } from './store'
 import { ago, worldLine } from './logic'
 import type { ServerView, WorldView } from './types'
 
-interface Snap { id: string; createdAt: string; sizeBytes?: number; reason: string; undo?: boolean; manual?: boolean; label?: string; files: number; extra?: { world?: string; players?: number } }
+interface Snap { id: string; createdAt: string; sizeBytes?: number; reason: string; undo?: boolean; manual?: boolean; label?: string; files: number; extra?: { world?: string; worldName?: string; players?: number } }
 interface SavesInfo { snapshots: Snap[]; running: boolean; worlds: WorldView[] }
 
 const REASONS: Record<string, string> = { stop: 'When the server stopped', crash: 'After the server stopped unexpectedly', auto: 'While people played', manual: 'Made by you', 'before-restore': 'Before a restore', 'before-import': 'Before a world was brought in' }
@@ -95,7 +95,7 @@ function ServerSaves({ s }: { s: ServerView }) {
                 <li key={x.id} className="px-5 py-3 flex items-center gap-3 flex-wrap">
                   <div className="flex-1 min-w-[220px]">
                     <p className="text-sm text-hub-text">{new Date(x.createdAt).toLocaleString()} <span className="text-hub-subtext">· {ago(Date.parse(x.createdAt))}</span></p>
-                    <p className="text-xs text-hub-subtext">{x.label || REASONS[x.reason] || x.reason}{x.extra?.world ? ` · ${x.extra.world.replace(/\.wld$/, '')}` : ''}{x.extra?.players ? ` · ${x.extra.players} online` : ''}{x.sizeBytes ? ` · ${humanBytes(x.sizeBytes)}` : ''}</p>
+                    <p className="text-xs text-hub-subtext">{x.label || REASONS[x.reason] || x.reason}{x.extra?.worldName || x.extra?.world ? ` · ${x.extra.worldName || x.extra.world!.replace(/\.wld$/, '')}` : ''}{x.extra?.players ? ` · ${x.extra.players} online` : ''}{x.sizeBytes ? ` · ${humanBytes(x.sizeBytes)}` : ''}</p>
                   </div>
                   {x.undo && <Badge tone="info">Undo point</Badge>}
                   {x.manual && <Badge tone="accent" title="Backups you make yourself are never cleaned up to save space">Kept for good</Badge>}
