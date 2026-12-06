@@ -75,6 +75,7 @@ Added on branch valheim-app (2026-12-03):
 
 Not done / left for later:
 - PZ's own settings section still uses some technical words (Knox's screen as it was).
+  Done (checked 2026-12-06): the server and app settings read in plain words.
 
 Added on branch alerts (2026-12-03): server alerts, roadmap #6
 - core/main/notify: typed alert bus, notification service (history, toasts, desktop
@@ -113,8 +114,10 @@ Added on branch palworld-app (2026-12-03): Palworld, plus generic server pieces
 - games/palworld: module (ready), main, preload, ui. Details: docs/PALWORLD.md, "The app".
 Not done / for later:
 - Valheim not moved onto SteamServerTemplate (its main/index.ts is shared with profiles).
+  Done since: it installs through installSteamServer(VALHEIM_SERVER_TEMPLATE).
 - The core ConfigEditor doesn't render ConfigDocument.lockedReason itself (polish branch);
   saving is refused by the core anyway, and Palworld's tab shows a banner.
+  Done since: ConfigsPanel shows the reason with its way out ("Stop the server").
 - UPnP: checks, plus openTcpPort/closeTcpPort for WorldBox co-op (opt-in, leased, removed on
   stop); game server ports that get mapped later must use portsToOpen.
 - Notify webhook links could move to CoreContext.secrets (one place: notify/store.ts SecretBox).
