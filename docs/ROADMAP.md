@@ -115,7 +115,9 @@ Ideas that build on what exists, none started:
 - Translations; accessibility pass (screen readers, keyboard-only). Started 2026-12-06: every
   control in the library, each game's tabs and Settings has a name a screen reader reads (checked
   through Chromium's accessibility tree on a test profile with a modded Terraria server; the
-  settings forms' fields read their label, help and problem). Text contrast, measured on the
+  settings forms' fields read their label, help and problem). One h1 per screen and no skipped
+  heading levels (a card's title follows how deep the card is); save and result messages are
+  announced. Text contrast, measured on the
   same screens: everything is 4.5:1 or more except the muted text (Mocha overlay2) on a card
   (surface0), 4.45:1, kept because the next lighter Mocha colour is the subtext one; and the
   placeholder art's big initials, decoration hidden from screen readers. Not yet: a run with a
