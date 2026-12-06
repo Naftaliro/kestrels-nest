@@ -3,8 +3,9 @@
 //   <root>/<id>/files/<path relative to the save folder>   a full copy
 //   <root>/<id>/meta.json                                   written last: no meta, no snapshot
 //
-// A file that hasn't changed since the snapshot before (same size and modified time) is a
-// hard link to that snapshot's copy, so 24 snapshots of a world where only the database
+// A file that hasn't changed since the snapshot before (same size and modified time, and that
+// time well before the snapshot before was taken: see LINK_MARGIN_MS) is a hard link to that
+// snapshot's copy, so 24 snapshots of a world where only the database
 // changes don't take 24 copies of every chunk. Links only ever go between snapshots, never to
 // the live files (the game writes into those). Where links don't work (FAT drives) files are
 // copied. Each snapshot is still complete on its own.
@@ -30,6 +31,9 @@ export interface SnapshotMeta {
   version: 1
   id: string
   createdAt: string
+  // the PC's clock when it was taken (ms), for telling unchanged files apart (createdAt can be
+  // given by the caller); older snapshots don't have it and use createdAt
+  takenAt?: number
   reason: string
   label?: string
   // the top-level paths it holds, relative to the save folder, with /
@@ -112,6 +116,13 @@ export function listSnapshots(root: string): SnapshotMeta[] {
   return out.sort((a, b) => b.id.localeCompare(a.id))
 }
 
+// A file rewritten with the same size can keep its modified time where the drive's clock is
+// coarse (FAT and exFAT count in 2 s steps, some network shares in 1 s, and a share's clock can be
+// a little off from this PC's). So "same size and time" only counts as unchanged when that time is
+// this much before the snapshot before was taken: a write after it would carry a later time.
+// Files changed in the last few seconds before a snapshot are copied instead of linked.
+export const LINK_MARGIN_MS = 10_000
+
 async function pool<T>(items: T[], size: number, fn: (item: T) => Promise<void>) {
   let next = 0
   let failed: unknown = null
@@ -134,6 +145,8 @@ export async function createSnapshot(root: string, src: SnapshotSource, o: Creat
   while (existsSync(join(root, id))) { now = new Date(now.getTime() + 1); id = snapshotId(now, o.reason) }
   const dir = join(root, id)
   const prev = listSnapshots(root)[0]
+  const takenAt = Date.now()
+  const prevTaken = prev ? (typeof prev.takenAt === 'number' ? prev.takenAt : Date.parse(prev.createdAt)) : NaN
   let size = 0
   let linked = 0
   let copied = 0
@@ -146,7 +159,7 @@ export async function createSnapshot(root: string, src: SnapshotSource, o: Creat
       await fsp.mkdir(dirname(to), { recursive: true })
       const before = prev ? join(root, prev.id, 'files', rel) : null
       const pst = before ? await statOrNull(before) : null
-      if (pst && pst.size === st.size && Math.abs(pst.mtimeMs - st.mtimeMs) < 2) {
+      if (pst && pst.size === st.size && Math.abs(pst.mtimeMs - st.mtimeMs) < 2 && st.mtimeMs < prevTaken - LINK_MARGIN_MS) {
         try { await fsp.link(before!, to); linked++; size += st.size; return } catch { /* copy instead */ }
       }
       try {
@@ -166,7 +179,7 @@ export async function createSnapshot(root: string, src: SnapshotSource, o: Creat
   }
   if (!copied && !linked) { rmSync(dir, { recursive: true, force: true }); return null }
   const meta: SnapshotMeta = {
-    format: 'gh-snapshot', version: 1, id, createdAt: now.toISOString(), reason: o.reason,
+    format: 'gh-snapshot', version: 1, id, createdAt: now.toISOString(), takenAt, reason: o.reason,
     entries: [...new Set(paths.filter(p => existsSync(p)).map(p => toRel(src.base, p)))],
     files: copied + linked, sizeBytes: size, linked,
     ...(o.label ? { label: o.label } : {}), ...(o.manual ? { manual: true } : {}), ...(o.undo ? { undo: true } : {}), ...(o.extra ? { extra: o.extra } : {}),

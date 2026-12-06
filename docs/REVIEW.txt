@@ -360,8 +360,13 @@ L3  fixed 97b1ea1  Palworld install folder: localPath() then containment (inside
                    string prefix.
 L4  fixed ea2e924  processPath reads PowerShell's answer as UTF-8 (reproduced with a Cyrillic /
                    CJK folder).
-L5  skipped        Snapshot hard-link dedupe on coarse-mtime filesystems: needs a design
-                   choice (hash small files vs. mtime margin) and real exFAT/FAT testing.
+L5  fixed 2026-12-06 Mtime margin (not hashing: no extra reads of big worlds). A file is
+                   linked only when its time is more than 10 s (LINK_MARGIN_MS) before the
+                   snapshot it links to was taken (new takenAt, the PC's clock; older ones use
+                   createdAt), so a rewrite in the same 2 s FAT/exFAT step is copied. The core
+                   snapshots and PZ's backup store both; tests for the same-tick rewrite fail
+                   without it. Files changed in the last 10 s before a snapshot cost a copy.
+                   Not run on a real exFAT drive (none here).
 L6  fixed da0fc88  Undo of a config save keeps the text it replaces ("-before-undo" history
                    entry), so an undo can be undone.
 L7  fixed 3234679  Only ENOENT is an empty secret store; a file that can't be read refuses

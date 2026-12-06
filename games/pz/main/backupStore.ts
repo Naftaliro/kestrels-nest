@@ -23,6 +23,7 @@ import {
   type BackupManifest, type BackupReason, type BackupGame, type BackupMod,
 } from '../shared/backups'
 import { worldVersionFromMapT } from '../shared/gameVersion'
+import { LINK_MARGIN_MS } from '../../../core/main/backups/snapshots'
 
 export interface ServerFiles {
   // the server's data folder (Zomboid, or its -cachedir)
@@ -265,6 +266,11 @@ export async function createBackup(f: ServerFiles, opts: CreateOptions): Promise
   // the newest backup that has a file list is what unchanged files get linked to
   const prevBackup = (await listBackups(f)).find(b => !b.legacy && existsSync(join(b.dir, 'files.tsv')))
   const prev = prevBackup ? await readIndex(prevBackup.dir) : new Map<string, IndexEntry>()
+  // "same size and time" is only trusted for a time well before that backup was taken: a drive
+  // with a coarse clock (FAT/exFAT, 2 s steps) gives a rewrite in the same step the same time
+  const takenAt = Date.now()
+  const prevTaken = prevBackup ? (prevBackup.takenAt ?? Date.parse(prevBackup.createdAt)) : NaN
+  const settledBefore = BigInt(Math.floor(Number.isFinite(prevTaken) ? prevTaken - LINK_MARGIN_MS : 0)) * 1_000_000n
 
   // what goes in, as backup path -> live path
   const { files: worldFiles, dirs } = await walk(world)
@@ -302,7 +308,7 @@ export async function createBackup(f: ServerFiles, opts: CreateOptions): Promise
     const s = await statOrNull(src)
     if (!s || !s.isFile()) return
     const p = prev.get(rel)
-    if (linksWork && p && !isDb(rel) && p.size === s.size && p.mtimeNs === s.mtimeNs) {
+    if (linksWork && p && !isDb(rel) && p.size === s.size && p.mtimeNs === s.mtimeNs && s.mtimeNs < settledBefore) {
       try {
         // from the previous backup's copy, never from the live file
         await ops.link(toPath(prevBackup!.dir, rel), toPath(tmp, rel))
@@ -343,6 +349,7 @@ export async function createBackup(f: ServerFiles, opts: CreateOptions): Promise
     version: MANIFEST_VERSION,
     id,
     createdAt: now.toISOString(),
+    takenAt,
     reason: opts.reason,
     serverName: f.serverName,
     game: { ...opts.game, worldVersion: (await readWorldVersion(world)) ?? opts.game.worldVersion },

@@ -34,6 +34,10 @@ beforeEach(() => {
   write('Test.ini', 'PVP=true', configDir(f))
   write('Test_SandboxVars.lua', 'SandboxVars = { Zombies = 3 }', configDir(f))
   write('Other.ini', 'not ours', configDir(f))
+  // last saved an hour ago: only a file whose time is well before the backup before counts as
+  // unchanged (a coarse drive clock gives a rewrite in the same step the same time)
+  const hourAgo = new Date(Date.now() - 3_600_000)
+  for (const e of readdirSync(base, { recursive: true, withFileTypes: true })) if (e.isFile()) utimesSync(join(e.parentPath, e.name), hourAgo, hourAgo)
 })
 
 afterEach(() => { rmSync(base, { recursive: true, force: true }) })
@@ -202,9 +206,28 @@ describe('moving the backups to another folder', () => {
     rmSync(join(one.dir, 'world', 'map', '12', '34.bin'))
     expect(await backupsCopyProblem(backupsDir(f), to)).toMatch(/missing from the copy/)
   })
+  it("copies a chunk rewritten in the same clock tick as the backup before (FAT/exFAT's 2 s steps), never links it", async () => {
+    const live = join(worldDir(f), 'map', '12', '34.bin')
+    const tick = new Date(Math.floor(Date.now() / 2000) * 2000)
+    utimesSync(live, tick, tick)
+    const a = (await createBackup(f, opts(0)))!
+    expect(a.manifest.takenAt).toBeTypeOf('number')
+    // the server saves it again, same size, inside the same 2 s step
+    writeFileSync(live, 'CHUNK 12 34')
+    utimesSync(live, tick, tick)
+    const b = (await createBackup(f, opts(1)))!
+    expect(readFileSync(join(b.manifest.dir, 'world', 'map', '12', '34.bin'), 'utf-8')).toBe('CHUNK 12 34')
+    expect(readFileSync(join(a.manifest.dir, 'world', 'map', '12', '34.bin'), 'utf-8')).toBe('chunk 12 34')
+    // the chunk nobody touched for an hour is still shared
+    expect(ino(join(b.manifest.dir, 'world', 'map', '12', '35.bin'))).toBe(ino(join(a.manifest.dir, 'world', 'map', '12', '35.bin')))
+  })
+
   it('keeps the files the backups share as one file on disk, and the space they take', async () => {
     await createBackup(f, opts(0))
     writeFileSync(join(worldDir(f), 'map', '12', '35.bin'), 'chunk 12 35 changed!')
+    // changed half an hour ago (a new size), then left alone
+    const halfHourAgo = new Date(Date.now() - 1_800_000)
+    utimesSync(join(worldDir(f), 'map', '12', '35.bin'), halfHourAgo, halfHourAgo)
     await createBackup(f, opts(30))
     await createBackup(f, opts(60))
     // an old full copy from 1.5.1 too

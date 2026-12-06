@@ -40,6 +40,9 @@ export interface BackupManifest {
   // the backup's folder name
   id: string
   createdAt: string
+  // the PC's clock when it was taken (ms): createdAt can be given by the caller. Older backups
+  // don't have it
+  takenAt?: number
   reason: BackupReason
   serverName: string
   game: BackupGame
@@ -97,6 +100,7 @@ export function parseManifest(raw: unknown): BackupManifest | null {
     version: raw.version,
     id: raw.id,
     createdAt: raw.createdAt,
+    takenAt: num(raw.takenAt) || undefined,
     reason: raw.reason,
     serverName: typeof raw.serverName === 'string' ? raw.serverName : '',
     game,
