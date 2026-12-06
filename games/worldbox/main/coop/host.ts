@@ -18,7 +18,7 @@ import {
 import { GameBridge } from './bridge'
 import { BRAND } from '../../../../shared/brand'
 import {
-  activityWords, cleanCatalog, cleanChat, cleanName, cleanSeq, GUEST_COLORS, LIMITS, mayUse, RateLimit, RATES,
+  activityWords, cleanCatalog, cleanChat, cleanName, cleanSeq, GUEST_COLORS, HOST_COLOR, LIMITS, uniqueName, mayUse, RateLimit, RATES,
   type Catalog, type GuestLevel, type PowerInfo,
 } from '../../shared/coop/rules'
 import { listenPlan, type Ifaces, type Reach } from '../../shared/coop/reach'
@@ -274,7 +274,7 @@ export class CoopHost extends EventEmitter {
   chat(text: unknown) {
     const t = cleanChat(text)
     if (!t) return
-    this.chatLine({ at: Date.now(), from: this.name(), color: '#cba6f7', text: t })
+    this.chatLine({ at: Date.now(), from: this.name(), color: HOST_COLOR, text: t })
   }
 
   private name() { return cleanName(this.opts.hostName?.(), 'Host') }
@@ -343,7 +343,7 @@ export class CoopHost extends EventEmitter {
         let m: { t?: unknown; name?: unknown } | null
         try { m = parsePayload(kind, data, false) as typeof m } catch { m = null }
         if (!m || m.t !== 'join' || !this.status.hosting || this.guests.size >= LIMITS.maxGuests) { ch.destroy(); return }
-        this.addGuest(ch, cleanName(m.name), addr)
+        this.addGuest(ch, uniqueName(cleanName(m.name), [this.name(), ...[...this.guests.values()].map(g => g.name)]), addr)
       })
       ch.on('close', () => clearTimeout(timer))
     }, () => { release(); socket.destroy() })

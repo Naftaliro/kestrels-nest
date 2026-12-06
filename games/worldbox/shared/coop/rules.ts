@@ -111,7 +111,25 @@ export function activityWords(l: { text: string; pause?: boolean }): string {
   return `used ${l.text}`
 }
 
-export const GUEST_COLORS = ['#f5c2e7', '#89dceb', '#a6e3a1', '#fab387', '#f9e2af', '#cba6f7', '#94e2d5', '#f38ba8']
+/** The host's chat colour; no guest gets it, so nobody's chat can pass for the host's */
+export const HOST_COLOR = '#cba6f7'
+export const GUEST_COLORS = ['#f5c2e7', '#89dceb', '#a6e3a1', '#fab387', '#f9e2af', '#eba0ac', '#94e2d5', '#f38ba8']
+
+/**
+ * A guest's name as shown to everyone: the name they asked for, numbered when the host or
+ * another guest already has it ("Alex (2)"), compared without case or surrounding spaces. Looks
+ * only: what a guest may do comes from its own connection and level, never from its name.
+ */
+export function uniqueName(wanted: string, taken: readonly string[], max: number = LIMITS.name): string {
+  const key = (s: string) => s.trim().toLowerCase()
+  const used = new Set(taken.map(key))
+  if (!used.has(key(wanted))) return wanted
+  for (let n = 2; ; n++) {
+    const tail = ` (${n})`
+    const name = [...wanted].slice(0, Math.max(1, max - tail.length)).join('').trim() + tail
+    if (!used.has(key(name))) return name
+  }
+}
 
 const POWER_ID = /^[A-Za-z0-9_.:-]{1,80}$/
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/

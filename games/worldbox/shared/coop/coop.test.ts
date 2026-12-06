@@ -6,7 +6,7 @@ import {
   coopBundle, describeInvite, fromB64Url, inviteCode, inviteFromBundle, inviteFromCode, isCoopBundle, parseAddress, toB64Url, validHost,
   type CoopInvite,
 } from './invite'
-import { activityWords, cleanCatalog, cleanChat, cleanName, cleanSeq, isHarmful, mayUse, RateLimit, type PowerInfo } from './rules'
+import { activityWords, cleanCatalog, cleanChat, cleanName, cleanSeq, GUEST_COLORS, HOST_COLOR, isHarmful, mayUse, RateLimit, uniqueName, type PowerInfo } from './rules'
 import { listenPlan, localAddresses, type Ifaces } from './reach'
 
 const key = () => { const k = new Uint8Array(32); globalThis.crypto.getRandomValues(k); return k }
@@ -201,5 +201,26 @@ describe('what a guest may do', () => {
     expect(harm).toEqual({ tnt: true, tnt_timed: true, grenade: true, landmine: true, crabzilla: true, demolish: true, water_bomb: true, sheep: false })
     expect(mayUse('build', c.tabs[0].powers[0])).toBe(false)
     expect(isHarmful('tile_mountains', false)).toBe(false)
+  })
+})
+
+describe("nobody's chat passes for the host's", () => {
+  it('no guest gets the host colour', () => {
+    expect(GUEST_COLORS).not.toContain(HOST_COLOR)
+    expect(new Set(GUEST_COLORS).size).toBe(GUEST_COLORS.length)
+  })
+
+  it('a name the host or another guest has gets a number', () => {
+    expect(uniqueName('Sam', ['Alex'])).toBe('Sam')
+    expect(uniqueName('Alex', ['Alex'])).toBe('Alex (2)')
+    expect(uniqueName('alex', ['Alex '])).toBe('alex (2)')
+    expect(uniqueName('ALEX', ['Alex', 'alex (2)'])).toBe('ALEX (3)')
+  })
+
+  it('a numbered name stays within the name limit', () => {
+    const long = 'x'.repeat(24)
+    const n = uniqueName(long, [long], 24)
+    expect([...n].length).toBeLessThanOrEqual(24)
+    expect(n.endsWith(' (2)')).toBe(true)
   })
 })

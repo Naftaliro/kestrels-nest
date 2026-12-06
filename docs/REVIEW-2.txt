@@ -129,6 +129,8 @@ R2-I3  WorldBox co-op guests may pick the host's (or another guest's) display na
        so the sixth guest to join can post chat that looks like the host's. Looks only: what a
        guest may do comes from its own connection and level, never from its name. Cheap to fix later (reserve the host's
        name and colour, number repeated names).
+       Fixed 2026-12-06: HOST_COLOR is no guest's colour, and a name the host or another guest
+       has is numbered ("Alex (2)", rules.ts uniqueName).
 R2-I4  The elevated firewall .cmd path still goes through cmd's %VAR% expansion (a user folder
        with %...% in its name would break it); no environment can be passed to an elevated
        process, so this stays.
