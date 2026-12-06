@@ -6,6 +6,7 @@ import CommandBox from './CommandBox'
 import { isLinux, osPath } from '../lib/platform'
 import { pzApi } from '../api'
 import { Button } from '../../../../core/ui/ds'
+import { errorText } from '../../../../shared/errorText'
 
 type Phase = 'idle' | 'steamcmd' | 'server' | 'done' | 'error'
 
@@ -77,7 +78,7 @@ export default function InstallRunner({ steamcmdDir, serverDir, buildVersion, mo
       setPct(100)
       onDone?.()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
       setPhase('error')
       setShowLog(true)
     }

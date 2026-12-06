@@ -12,6 +12,7 @@
 import type { AlertEvent } from '../../../shared/notify/events'
 import { isPlayerAlert } from '../../../shared/notify/events'
 import { discordEmbed, playerBurstEmbed, webhookBody, type DiscordEmbed } from '../../../shared/notify/format'
+import { errorText } from '../../../shared/errorText'
 
 // status 0: it never got an answer (offline, DNS, timeout)
 export interface PostResult { status: number; retryAfterMs?: number; error?: string }
@@ -183,7 +184,7 @@ export class DiscordQueue {
     const batch = l.pending.splice(0, 10)
     l.sending = true
     let r: PostResult
-    try { r = await this.deps.post(l.url, webhookBody(batch, this.deps.username)) } catch (e) { r = { status: 0, error: e instanceof Error ? e.message : String(e) } }
+    try { r = await this.deps.post(l.url, webhookBody(batch, this.deps.username)) } catch (e) { r = { status: 0, error: errorText(e) } }
     l.sending = false
     // the target was removed or its link replaced while this was out
     if (this.lanes.get(targetId) !== l) { this.checkIdle(); return }

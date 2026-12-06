@@ -8,6 +8,7 @@ import { create } from 'zustand'
 import type { RemoteHostView } from '../../../shared/remote/client'
 import { toast } from '../ds'
 import { useShell } from '../store'
+import { errorText } from '../../../shared/errorText'
 
 interface RemoteHostsState {
   hosts: RemoteHostView[]
@@ -40,7 +41,7 @@ export async function checkHosts(): Promise<void> {
 }
 
 export async function openHost(id: string): Promise<void> {
-  const r = await window.hub.remoteHosts.open(id).catch(e => ({ ok: false as const, status: 'problem' as const, error: e instanceof Error ? e.message : String(e) }))
+  const r = await window.hub.remoteHosts.open(id).catch(e => ({ ok: false as const, status: 'problem' as const, error: errorText(e) }))
   if (r.ok) return
   const name = useRemoteHosts.getState().hosts.find(h => h.id === id)?.name || 'The host'
   const fix = r.status === 'removed' || r.status === 'cert-changed'

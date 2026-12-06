@@ -23,6 +23,7 @@ import { deviceCookieName, HOST_ID, parseOrigin, pinDecision, remoteNavigation, 
 import { electronCipher } from '../security/secrets'
 import { RemoteHostStore } from './hostStore'
 import { openProblem, RemoteClient, type ClientTransport, type HostRef, type HttpOutcome, type PeekResult } from './client'
+import { errorText } from '../../../shared/errorText'
 
 const MAX_ANSWER = 256 * 1024
 
@@ -82,7 +83,7 @@ const transport: ClientTransport = {
   request(ref, r) {
     return new Promise<HttpOutcome>(resolve => {
       let entry: Pinned
-      try { entry = pinnedSession(ref) } catch (e) { resolve({ kind: 'offline', detail: e instanceof Error ? e.message : String(e) }); return }
+      try { entry = pinnedSession(ref) } catch (e) { resolve({ kind: 'offline', detail: errorText(e) }); return }
       const o = parseOrigin(ref.origin)!
       const started = Date.now()
       let done = false
@@ -119,13 +120,13 @@ const transport: ClientTransport = {
         })
         req.on('error', err => {
           const m = entry.mismatch
-          const detail = err instanceof Error ? err.message : String(err)
+          const detail = errorText(err)
           if (m && (m.at >= started || !UNREACHABLE.test(detail))) finish({ kind: 'cert-changed', seen: m.fingerprint || null })
           else finish({ kind: 'offline', detail })
         })
         if (r.method === 'POST') req.write(JSON.stringify(r.body ?? {}))
         req.end()
-      })().catch(e => finish({ kind: 'offline', detail: e instanceof Error ? e.message : String(e) }))
+      })().catch(e => finish({ kind: 'offline', detail: errorText(e) }))
     })
   },
 

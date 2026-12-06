@@ -27,6 +27,7 @@ import { takeSnapshot, worldOfServer } from './saves'
 import { realProbe } from './fsProbe'
 import { logLine, startLog, flushLog } from './log'
 import { writeFileAtomic } from './files'
+import { errorText } from '../../../shared/errorText'
 
 export interface SatisfactoryProfile extends ServerProfileBase { port: number }
 
@@ -147,7 +148,7 @@ export function satisfactoryServer(ctxOf: () => CoreContext): SupervisedServer<S
         gracefulStop: async () => {
           let api
           try { api = (await connectAdmin(ctx, id)).api } catch (e) {
-            return { saved: false, shutdownAccepted: false, message: e instanceof Error ? e.message : String(e) }
+            return { saved: false, shutdownAccepted: false, message: errorText(e) }
           }
           return gracefulStop(api, getServer(ctx, id).sessionName)
         },
@@ -249,7 +250,7 @@ export async function afterReady(ctx: CoreContext, id: string): Promise<void> {
     setLive(id, { phase: 'ready', session: st.activeSessionName, players: st.numConnectedPlayers, playerLimit: st.playerLimit, techTier: st.techTier, apiProblem: undefined, certProblem: false })
   } catch (e) {
     const cert = e instanceof SfApiError && e.kind === 'certificate'
-    setLive(id, { phase: 'problem', apiProblem: e instanceof Error ? e.message : String(e), certProblem: cert })
+    setLive(id, { phase: 'problem', apiProblem: errorText(e), certProblem: cert })
     ctx.log.warn(`Satisfactory server ${id}: ${e instanceof Error ? e.message : e}`)
   }
 }

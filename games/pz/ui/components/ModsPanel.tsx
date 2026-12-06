@@ -19,6 +19,7 @@ import { sortModList, orderModIds, orderedModMaps, diffSnapshot, parseModLines }
 import { steamImageUrl } from '../../../../shared/steam/workshopItem'
 import { osPath } from '../lib/platform'
 import { pzApi } from '../api'
+import { errorText } from '../../../../shared/errorText'
 
 type SubTab = 'list' | 'browse' | 'pack' | 'import'
 
@@ -533,7 +534,7 @@ function ImportExport({ profile }: { profile: ServerProfile }) {
       setMsg({ tone: 'ok', text: `Added ${added} mod${added === 1 ? '' : 's'} (${workshopIds.length - added} were already in your list). They're downloading now.${skippedNote}` })
       setText('')
     } catch (e) {
-      setMsg({ tone: 'error', text: e instanceof Error ? e.message : String(e) })
+      setMsg({ tone: 'error', text: errorText(e) })
     } finally {
       setWorking(false)
     }

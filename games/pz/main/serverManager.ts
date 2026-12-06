@@ -33,6 +33,7 @@ import { pzPlatform } from './platform'
 import { StartWatch, quotedScriptLine, startFailureHint, requiredModHint, isProgressLine, type StartFailure } from './serverLog'
 import { startBlocker } from '../../../core/main/process/busy'
 import { folderSize } from '../../../core/main/fs/folderSize'
+import { errorText } from '../../../shared/errorText'
 
 // 'starting' = java is up but still loading the world/mods, 'running' = friends can join
 type Status = 'starting' | 'running' | 'stopping' | 'stopped'
@@ -623,7 +624,7 @@ async function startWithApp() {
   for (const profile of listProfiles()) {
     if (!profile.startWithApp || runningServers.has(profile.id)) continue
     emitConsoleOutput(profile.id, '[App] Starting because "Start when Knox Launcher opens" is on')
-    const r = await startServer(profile.id).catch(e => ({ success: false, message: e instanceof Error ? e.message : String(e) }))
+    const r = await startServer(profile.id).catch(e => ({ success: false, message: errorText(e) }))
     if (!r.success) emitConsoleOutput(profile.id, `[App] Couldn't start: ${r.message}`)
   }
 }
@@ -922,13 +923,13 @@ async function startServer(profileId: string, opts: { withoutBackup?: boolean } 
         emitConsoleOutput(profileId, `[App] ✓ Wrote ${serverName}.ini`)
         patchProfile(profileId, { lastStartedMods: modSnapshot(profile) })
       } catch (e) {
-        emitConsoleOutput(profileId, `[App] ⚠ Failed to write INI: ${e instanceof Error ? e.message : String(e)}`)
+        emitConsoleOutput(profileId, `[App] ⚠ Failed to write INI: ${errorText(e)}`)
       }
       try {
         writeProfileSandbox(serverName, dataPath, profile)
         emitConsoleOutput(profileId, `[App] ✓ Wrote ${serverName}_SandboxVars.lua`)
       } catch (e) {
-        emitConsoleOutput(profileId, `[App] ⚠ Failed to write SandboxVars: ${e instanceof Error ? e.message : String(e)}`)
+        emitConsoleOutput(profileId, `[App] ⚠ Failed to write SandboxVars: ${errorText(e)}`)
       }
     } else {
       emitConsoleOutput(profileId, `[App] Passthrough mode — using existing config files as-is`)
@@ -1010,7 +1011,7 @@ async function startServer(profileId: string, opts: { withoutBackup?: boolean } 
 
     return { success: true, message: `Server "${serverName}" launching...` }
   } catch (error: unknown) {
-    return { success: false, message: error instanceof Error ? error.message : String(error) }
+    return { success: false, message: errorText(error) }
   }
 }
 
@@ -1168,7 +1169,7 @@ export function setupServerHandlers() {
     try {
       return { success: true, players: knownPlayers(profile, resolveDataPath(profile.worldSavePath)) }
     } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   })
 
@@ -1191,7 +1192,7 @@ export function setupServerHandlers() {
       if (out) emitConsoleOutput(profileId, out)
       return actionResult(action, name, out || '')
     } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   })
 

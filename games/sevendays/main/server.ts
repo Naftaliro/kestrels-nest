@@ -22,6 +22,7 @@ import { listPlayers, saveWorld, say, shutdown, run, waitForConsole, TelnetError
 import { realProbe } from './fsProbe'
 import { activeSave, takeSnapshot } from './saves'
 import { modProblemsFor } from './mods'
+import { errorText } from '../../../shared/errorText'
 
 export interface SevenDaysProfile extends ServerProfileBase {
   port: number
@@ -143,7 +144,7 @@ export async function gracefulStop(ctx: CoreContext, s: StoredServer, o: { waitS
     await shutdown(t)
     return { saved, shutdownAccepted: true }
   } catch (e) {
-    return { saved, shutdownAccepted: false, message: e instanceof Error ? e.message : String(e) }
+    return { saved, shutdownAccepted: false, message: errorText(e) }
   }
 }
 
@@ -252,7 +253,7 @@ async function checkConsole(ctx: CoreContext, id: string) {
     // remembered for when it's stopped (the Configs and Server tabs explain the code)
     if (sandbox.code !== undefined) saveServer(ctx, { ...getServer(ctx, id), sandboxSeen: { code: sandbox.code, options: sandbox.options.filter(o => o.step !== o.defaultStep).slice(0, 200) } })
   } catch (e) {
-    live.set(id, { ...(live.get(id) || {}), consoleProblem: e instanceof Error ? e.message : String(e) })
+    live.set(id, { ...(live.get(id) || {}), consoleProblem: errorText(e) })
   }
 }
 

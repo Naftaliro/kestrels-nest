@@ -14,6 +14,7 @@ import { platform, paths, HOST_OS } from '../platform/index'
 import type { LibsAdvice } from '../../../shared/platform'
 import { libraryFolders } from './locations'
 import { realFs } from './realFs'
+import { errorText } from '../../../shared/errorText'
 
 // SteamCMD can't run here until the user installs something (Linux: its 32-bit libraries).
 // The message says what, the window also gets the command to copy
@@ -169,7 +170,7 @@ export async function downloadFile(url: string, dest: string, request: typeof ht
   try {
     r = await Promise.race([request(url, { maxBytes: limits.maxBytes, timeoutMs: limits.idleMs }), deadline])
   } catch (e) {
-    throw new Error(`The download tool couldn't be downloaded: ${e instanceof Error ? e.message : String(e)}`)
+    throw new Error(`The download tool couldn't be downloaded: ${errorText(e)}`)
   } finally {
     clearTimeout(timer)
   }

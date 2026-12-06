@@ -9,6 +9,7 @@ import { sendKeysScript, PS_UTF8_OUTPUT, psJson } from '../../../../core/main/pl
 import { isPidAlive, killProcessTree } from '../../../../core/main/platform/windows'
 import { patchStartBat, launcherScript, serverWindowCommand } from './winPzScripts'
 import type { PzServerPlatform, ServerLaunch } from './types'
+import { errorText } from '../../../../shared/errorText'
 
 // The window's title, which QuickEdit and SendKeys go by
 const windowTitle = (serverName: string) => `PZ Server - ${serverName}`
@@ -149,7 +150,7 @@ export const windowsPzPlatform: PzServerPlatform = {
       startBatName = writePatchedStartBat(o.serverDir, o.serverName, o.memoryMb)
       if (o.memoryMb) o.log(`[App] Memory: ${o.memoryMb} MB`)
     } catch (e) {
-      o.log(`[App] ⚠ Couldn't patch StartServer64.bat, using stock one: ${e instanceof Error ? e.message : String(e)}`)
+      o.log(`[App] ⚠ Couldn't patch StartServer64.bat, using stock one: ${errorText(e)}`)
     }
 
     // -cachedir always, so the game uses this server's data folder (world, db, log, its own

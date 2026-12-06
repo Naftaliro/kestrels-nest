@@ -11,6 +11,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import { BRAND } from '../../../shared/brand'
 import { needsPairing, statusText, statusTone, type InspectResult, type RemoteHostView } from '../../../shared/remote/client'
 import { checkHosts, openHost, remoteClientAvailable, useRemoteHosts } from './remoteHostsStore'
+import { errorText } from '../../../shared/errorText'
 
 // 64 hex digits in four lines of eight pairs: easier to compare with what the host printed
 export function fingerprintLines(fp: string): string[] {
@@ -58,7 +59,7 @@ function PairDialog({ open, onClose, repair }: { open: boolean; onClose: () => v
 
   const inspect = async () => {
     setBusy(true); setError('')
-    const r = await window.hub.remoteHosts.inspect(address).catch(e => ({ ok: false as const, error: e instanceof Error ? e.message : String(e) }))
+    const r = await window.hub.remoteHosts.inspect(address).catch(e => ({ ok: false as const, error: errorText(e) }))
     setBusy(false)
     if (!r.ok) { setError(r.error); return }
     setInfo(r)
@@ -73,7 +74,7 @@ function PairDialog({ open, onClose, repair }: { open: boolean; onClose: () => v
     if (!info) return
     setBusy(true); setError('')
     const r = await window.hub.remoteHosts.pair({ origin: info.origin, fingerprint: info.fingerprint, code, name, deviceName, ...(target ? { replaceId: target.id } : {}) })
-      .catch(e => ({ ok: false as const, reason: 'problem' as const, error: e instanceof Error ? e.message : String(e) }))
+      .catch(e => ({ ok: false as const, reason: 'problem' as const, error: errorText(e) }))
     setBusy(false)
     if (!r.ok) {
       setError(r.error)
@@ -164,7 +165,7 @@ function RenameDialog({ host, onClose }: { host: RemoteHostView | null; onClose:
   useEffect(() => { setName(host?.name || '') }, [host?.id])
   const save = async () => {
     if (!host) return
-    try { useRemoteHosts.getState().setHosts(await window.hub.remoteHosts.rename(host.id, name)); onClose() } catch (e) { toast({ tone: 'danger', title: 'Not renamed', body: e instanceof Error ? e.message : String(e) }) }
+    try { useRemoteHosts.getState().setHosts(await window.hub.remoteHosts.rename(host.id, name)); onClose() } catch (e) { toast({ tone: 'danger', title: 'Not renamed', body: errorText(e) }) }
   }
   return (
     <Dialog open={!!host} onClose={onClose} size="sm" title="Rename host"
@@ -234,7 +235,7 @@ export default function RemoteHostsSettings() {
         ? { tone: 'success', title: `${h.name} removed`, body: 'The host forgot this PC too.' }
         : { tone: 'info', title: `${h.name} removed from this app`, body: `The host couldn't be told. To remove this PC there too: kestrels-nest --revoke "${h.deviceName}" on the host.`, timeoutMs: 0 })
     } catch (e) {
-      toast({ tone: 'danger', title: 'Not removed', body: e instanceof Error ? e.message : String(e) })
+      toast({ tone: 'danger', title: 'Not removed', body: errorText(e) })
     }
   }
 

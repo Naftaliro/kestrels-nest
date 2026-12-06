@@ -11,6 +11,7 @@ import { localOnlyPorts, withoutLocalOnly } from '../../../shared/net/ports'
 import { IS_WINDOWS } from '../platform/index'
 import { firewallScript, firewallRemoveScript, firewallState, type FirewallEntry } from '../platform/winScripts'
 import { cachedFirewallRules, forgetFirewallRules, runElevated, firewallRuleName } from './firewall'
+import { errorText } from '../../../shared/errorText'
 
 export interface GameFirewallStatus {
   // Windows Firewall rules can be read and changed here
@@ -51,7 +52,7 @@ export async function gameFirewallStatus(gameId: unknown): Promise<GameFirewallS
 
 export function setupGameFirewallHandlers() {
   ipcMain.handle('hub:firewall:status', async (_e, gameId: unknown) => {
-    try { return { success: true, ...(await gameFirewallStatus(gameId)) } } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    try { return { success: true, ...(await gameFirewallStatus(gameId)) } } catch (e) { return { success: false, message: errorText(e) } }
   })
   // one admin prompt: the game's rule is replaced by one that covers every server it has now
   ipcMain.handle('hub:firewall:allow', async (_e, gameId: unknown) => {
@@ -63,7 +64,7 @@ export function setupGameFirewallHandlers() {
       forgetFirewallRules()
       if (err) return { success: false, message: "Windows didn't change the firewall (the admin prompt was cancelled or failed)." }
       return { success: true, ...(await gameFirewallStatus(gameId)) }
-    } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    } catch (e) { return { success: false, message: errorText(e) } }
   })
   ipcMain.handle('hub:firewall:remove', async (_e, gameId: unknown) => {
     try {
@@ -73,6 +74,6 @@ export function setupGameFirewallHandlers() {
       forgetFirewallRules()
       if (err) return { success: false, message: "Windows didn't change the firewall." }
       return { success: true, ...(await gameFirewallStatus(gameId)) }
-    } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    } catch (e) { return { success: false, message: errorText(e) } }
   })
 }

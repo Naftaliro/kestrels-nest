@@ -10,6 +10,7 @@ import { installDirProblem } from '../../../core/main/security/allowedPaths'
 import { enabledIds } from '../shared/modCore'
 import { sameFolder } from './dataPaths'
 import type { ServerProfile } from './profileManager'
+import { errorText } from '../../../shared/errorText'
 
 // ---------------------------------------------------------------------------
 // Small fix mods that ship with the app (repo folder local-mods/, packaged as an
@@ -87,7 +88,7 @@ export function setupLocalModHandlers() {
       const known = typeof installDir === 'string' && !installDirProblem(installDir) ? knownInstalls().find(d => sameInstall(d, installDir)) : undefined
       return { success: true, ...(known ? installedBuild(known) : { buildId: null, branch: 'public' }) }
     } catch (e) {
-      return { success: false, buildId: null, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, buildId: null, message: errorText(e) }
     }
   })
 
@@ -95,7 +96,7 @@ export function setupLocalModHandlers() {
     try {
       return { success: true, ...installLocalMods(modIds, worldSavePath) }
     } catch (e) {
-      return { success: false, installed: [], missing: modIds, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, installed: [], missing: modIds, message: errorText(e) }
     }
   })
 }

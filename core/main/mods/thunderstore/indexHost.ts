@@ -13,6 +13,7 @@ import {
   type ByteCache, type HttpFetch, type ResolveRequest, type ResolveResult, type SearchQuery, type SideHint, type SlimPackage,
 } from '../../../../shared/mods/thunderstore/packages'
 import { hiddenFromSearch, loaderAliasMap, type ThunderstoreCommunity } from '../../../../shared/mods/thunderstore/community'
+import { errorText } from '../../../../shared/errorText'
 
 export const THUNDERSTORE_HOSTS = /(^|\.)thunderstore\.io$/i
 
@@ -140,7 +141,7 @@ export class IndexHost {
       this.loading = this.client.loadIndex().then(i => {
         this.index = i; this.loadedAt = Date.now(); this.error = undefined; return i
       }, e => {
-        this.error = e instanceof Error ? e.message : String(e)
+        this.error = errorText(e)
         if (this.index) return this.index
         throw e
       }).finally(() => { this.loading = null })

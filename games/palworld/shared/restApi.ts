@@ -14,6 +14,7 @@ import type { ServerEvent } from '../../../shared/games/types'
 // ── Generic layer (now in shared/net/adminApi.ts, re-exported for this module) ──
 
 import { createJsonAdminClient, AdminApiError, waitForAdminApi, type FetchLike } from '../../../shared/net/adminApi'
+import { errorText } from '../../../shared/errorText'
 export { createJsonAdminClient, AdminApiError, isLocalHost, waitForAdminApi } from '../../../shared/net/adminApi'
 export type { FetchLike, AdminErrorKind, JsonAdminClient, JsonAdminClientOptions } from '../../../shared/net/adminApi'
 
@@ -154,7 +155,7 @@ export async function gracefulStop(api: Pick<PalworldApi, 'save' | 'shutdown'>, 
     await api.shutdown(wait, o.message ?? `Server is shutting down in ${wait} seconds. The world is saved.`)
     return { saved, shutdownAccepted: true }
   } catch (err) {
-    return { saved, shutdownAccepted: false, message: err instanceof Error ? err.message : String(err) }
+    return { saved, shutdownAccepted: false, message: errorText(err) }
   }
 }
 

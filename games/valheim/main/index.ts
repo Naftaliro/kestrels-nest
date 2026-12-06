@@ -43,6 +43,7 @@ import { ProfileService } from '../../../core/main/mods/profileService'
 import { DiagnoseService } from '../../../core/main/mods/diagnose'
 import { valheimProfiles } from './profiles'
 import { secretFieldValues, secretSet, storeValues } from '../../../shared/games/secrets'
+import { errorText } from '../../../shared/errorText'
 
 // where SteamCMD may put the server: the default folder, one a server already uses, or one the
 // user picked in a folder dialog; never a system folder (installDirProblem)
@@ -152,7 +153,7 @@ async function installServer(ctx: CoreContext, dir: string, validate: boolean): 
       const r = await installSteamServer(VALHEIM_SERVER_TEMPLATE, ctx.os, dir, realSteamServerDeps(ctx.steamcmdDir), { validate, onLine: send })
       return r.success ? { success: true } : { success: false, message: r.message }
     } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   })().finally(() => { installing = null })
   return installing
@@ -233,7 +234,7 @@ function profilesList(ctx: CoreContext) {
 const ok = <T extends object>(v: T) => ({ success: true, ...v })
 const wrap = (fn: (...a: any[]) => unknown) => async (_e: unknown, ...a: any[]) => {
   try { const r = await fn(...a); return r && typeof r === 'object' && 'success' in (r as object) ? r : ok((r ?? {}) as object) } catch (e) {
-    return { success: false, message: e instanceof Error ? e.message : String(e) }
+    return { success: false, message: errorText(e) }
   }
 }
 
@@ -290,7 +291,7 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
   ipc.handle('servers:commandLine', wrap(async (id: unknown) => {
     const s = getServer(ctx(), id)
     const why = startProblem(ctx(), s, [...running])
-    try { const l = launchFor(ctx(), s); return { exe: l.exe, args: redactArgs(l.args), problem: why } } catch (e) { return { problem: why || (e instanceof Error ? e.message : String(e)) } }
+    try { const l = launchFor(ctx(), s); return { exe: l.exe, args: redactArgs(l.args), problem: why } } catch (e) { return { problem: why || (errorText(e)) } }
   }))
   ipc.handle('servers:openFolder', wrap(async (id: unknown, which: unknown) => {
     const s = getServer(ctx(), id)

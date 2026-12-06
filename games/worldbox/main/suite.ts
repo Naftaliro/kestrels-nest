@@ -22,6 +22,7 @@ import { loadSettings, saveSettings } from './state'
 import { studioInfo, type StudioInfo } from './studioLink'
 import type { WbHost } from './host'
 import type { WbMod } from './profiles'
+import { errorText } from '../../../shared/errorText'
 
 export interface SuiteContext {
   wb: WbHost
@@ -88,7 +89,7 @@ async function latestNml(sc: SuiteContext, force = false): Promise<{ release: Nm
     const release = await fetchLatestNmlRelease(url => f.json(url))
     nmlRelease = { at: Date.now(), release }
   } catch (e) {
-    nmlRelease = { at: Date.now(), release: null, error: e instanceof Error ? e.message : String(e) }
+    nmlRelease = { at: Date.now(), release: null, error: errorText(e) }
   }
   return nmlRelease
 }

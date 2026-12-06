@@ -20,6 +20,7 @@ export const UPDATE_TEMP_FOLDER = `${BRAND.dataFolderName}-update`
 import { IS_WINDOWS } from '../platform/index'
 import { isAppImage, parseChecksums, childEnv } from '../platform/linuxCore'
 import { CHECKSUMS_SIG_ASSET, checksumsSignedBy } from './checksumSignature'
+import { errorText } from '../../../shared/errorText'
 
 // where releases come from (shared/brand.ts). While there are none, nothing matches these and
 // the check says so instead of asking GitHub
@@ -529,7 +530,7 @@ export function setupUpdaterHandlers() {
 
       return { success: true, ...info }
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : String(error)
+      const msg = errorText(error)
       return { success: false, message: msg, available: false, currentVersion }
     }
   })

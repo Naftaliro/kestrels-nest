@@ -10,6 +10,7 @@ import { projectIsPublic, reportTitle } from '../../../shared/report/report'
 import { Button, Details, Dialog, Field, Switch, inputClass, toast } from '../ds'
 import { useShell, type ReportRequest } from '../store'
 import { copyReport, inBrowser, openIssue, saveReport } from './destinations'
+import { errorText } from '../../../shared/errorText'
 
 interface ServerOption { id: string; name: string }
 interface Built { key: string; text: string; title: string; fileName: string }
@@ -71,7 +72,7 @@ export default function ReportDialog({ request, onClose }: { request: ReportRequ
   // "See what's included" shows the text as it is now (rebuilt a moment after typing stops)
   useEffect(() => {
     if (!preview || (built && built.key === key)) return
-    const t = setTimeout(() => { void build().catch(e => setError(e instanceof Error ? e.message : String(e))) }, built ? 700 : 0)
+    const t = setTimeout(() => { void build().catch(e => setError(errorText(e))) }, built ? 700 : 0)
     return () => clearTimeout(t)
   }, [preview, key])
 
@@ -91,7 +92,7 @@ export default function ReportDialog({ request, onClose }: { request: ReportRequ
         if (r?.pasted) toast({ tone: 'info', title: 'The report is on your clipboard', body: 'It was too long for the link. Paste it into the issue where it says so.', timeoutMs: 15000 })
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     } finally {
       setBusy(null)
     }

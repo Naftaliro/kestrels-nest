@@ -22,6 +22,7 @@ import { UpdateWatcher, type WatchedGame } from '../updates/updateWatch'
 import { modEvents } from '../updates/events'
 import { runningProcessNames } from '../updates/processes'
 import { HOST_OS } from '../platform/index'
+import { errorText } from '../../../shared/errorText'
 
 function withProfiles(): GameMain[] {
   return GAME_MAINS.filter(g => !!g.profiles)
@@ -85,7 +86,7 @@ const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => asy
     const r = await fn(...args)
     return { success: true, ...(r && typeof r === 'object' ? r : {}) }
   } catch (e) {
-    return { success: false, message: e instanceof Error ? e.message : String(e) }
+    return { success: false, message: errorText(e) }
   }
 }
 
@@ -144,7 +145,7 @@ export function setupModHub() {
       await launchWith(m.id, active && active !== VANILLA ? active : null)
       return { launched: true }
     } catch (e) {
-      return { launched: false, launchMessage: e instanceof Error ? e.message : String(e) }
+      return { launched: false, launchMessage: errorText(e) }
     }
   }))
   ipcMain.handle('hub:updates:rollback', wrap(async (gameId: unknown, targetKey: unknown) => {

@@ -20,6 +20,7 @@ import { hostProblem, originProblem, SECURITY_HEADERS } from './httpGuard'
 import { FailureLimiter } from './rateLimit'
 import type { DeviceRole, RemoteDecision } from './channels'
 import { pairHtml, PAIR_CSS, PAIR_JS } from './pairPage'
+import { errorText } from '../../../shared/errorText'
 
 export interface CallContext {
   device: PublicDevice
@@ -362,7 +363,7 @@ export class RemoteServer {
       return this.json(res, 200, { ok: true, result: toWire(clean) })
     } catch (e) {
       // the same as ipcRenderer.invoke rejecting: the handler threw
-      return this.json(res, 200, { ok: false, error: e instanceof Error ? e.message : String(e) })
+      return this.json(res, 200, { ok: false, error: errorText(e) })
     }
   }
 

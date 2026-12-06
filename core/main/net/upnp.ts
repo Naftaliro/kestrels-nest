@@ -7,6 +7,7 @@
 import dgram from 'dgram'
 import os from 'os'
 import http from 'http'
+import { errorText } from '../../../shared/errorText'
 
 // ── UPnP check ──────────────────────────────────────────────────────────────
 // Game servers ask the router to open their ports over UPnP. This asks the router whether that
@@ -118,7 +119,7 @@ async function soapCall(gw: Gateway, action: string, args: Record<string, string
     const desc = res.body.match(/<errorDescription>([^<]{0,120})<\/errorDescription>/)?.[1]
     return { body: null, error: `${code ?? res.status}${desc ? ` ${desc}` : ''}` }
   } catch (e) {
-    return { body: null, error: e instanceof Error ? e.message : String(e) }
+    return { body: null, error: errorText(e) }
   }
 }
 

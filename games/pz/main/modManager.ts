@@ -7,6 +7,7 @@ import { loadSettings } from './appSettings'
 import { steamImageUrl } from '../../../shared/steam/workshopItem'
 import { parseRequiredItems } from '../shared/collectionImport'
 import { workshopContentDir, listDirs, scanWorkshopItem, scanModFolders, PZ_APP_ID } from './modScan'
+import { errorText } from '../../../shared/errorText'
 
 export { parseModInfo }
 export type { ModInfo }
@@ -207,7 +208,7 @@ export function setupModHandlers() {
       if (!workshopIds?.length) return { success: true, mods: [] }
       return { success: true, mods: await fetchModDetails(workshopIds) }
     } catch (error: unknown) {
-      return { success: false, message: error instanceof Error ? error.message : String(error), mods: [] }
+      return { success: false, message: errorText(error), mods: [] }
     }
   })
 
@@ -217,7 +218,7 @@ export function setupModHandlers() {
       if (!children) return { success: true, isCollection: false, mods: [] }
       return { success: true, isCollection: true, mods: await fetchModDetails(children) }
     } catch (error: unknown) {
-      return { success: false, message: error instanceof Error ? error.message : String(error), isCollection: false, mods: [] }
+      return { success: false, message: errorText(error), isCollection: false, mods: [] }
     }
   })
 
@@ -227,7 +228,7 @@ export function setupModHandlers() {
       const pack = await resolveModPack(ids, withDeps !== false)
       return { success: true, ...pack }
     } catch (error: unknown) {
-      return { success: false, message: error instanceof Error ? error.message : String(error), mods: [], addedDeps: {}, collections: [], unchecked: [], depsChecked: false, details: [] }
+      return { success: false, message: errorText(error), mods: [], addedDeps: {}, collections: [], unchecked: [], depsChecked: false, details: [] }
     }
   })
 
@@ -243,7 +244,7 @@ export function setupModHandlers() {
       }))
       return { success: true, found }
     } catch (error: unknown) {
-      return { success: false, message: error instanceof Error ? error.message : String(error), found: {} }
+      return { success: false, message: errorText(error), found: {} }
     }
   })
 }

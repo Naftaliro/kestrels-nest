@@ -28,6 +28,7 @@ import { clusterPath, createClusterFiles, platformOf, prepareCluster, readCluste
 import { tailLog } from './log'
 import { addMods, downloadMods, modState, removeMod, setModEnabled, setModOptions } from './mods'
 import { exportBundle, importBundle, previewLines, friendPasswordKey } from './share'
+import { errorText } from '../../../shared/errorText'
 
 const running = new Set<string>()
 const isRunning = (id: string) => running.has(id)
@@ -102,7 +103,7 @@ function serverView(ctx: CoreContext, id: string) {
 const ok = <T extends object>(v: T) => ({ success: true, ...v })
 const wrap = (fn: (...a: any[]) => unknown) => async (_e: unknown, ...a: any[]) => {
   try { const r = await fn(...a); return r && typeof r === 'object' && 'success' in (r as object) ? r : ok((r ?? {}) as object) } catch (e) {
-    return { success: false, message: e instanceof Error ? e.message : String(e) }
+    return { success: false, message: errorText(e) }
   }
 }
 
@@ -179,7 +180,7 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
   }))
   ipc.handle('servers:commandLine', wrap(async (id: unknown) => {
     const s = getServer(ctx(), id)
-    try { return { lines: launchesFor(ctx(), s).map(l => ({ shard: l.shard, exe: l.launch.exe, args: l.launch.args })) } } catch (e) { return { problem: e instanceof Error ? e.message : String(e) } }
+    try { return { lines: launchesFor(ctx(), s).map(l => ({ shard: l.shard, exe: l.launch.exe, args: l.launch.args })) } } catch (e) { return { problem: errorText(e) } }
   }))
   ipc.handle('servers:openFolder', wrap(async (id: unknown, which: unknown) => {
     const s = getServer(ctx(), id)

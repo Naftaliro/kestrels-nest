@@ -3,6 +3,7 @@ import { execFile, spawn } from 'child_process'
 import { existsSync } from 'fs'
 import { join } from 'path'
 import net from 'net'
+import { errorText } from '../../../shared/errorText'
 
 // "Works with playit.gg": the user's own official playit agent, on their own account.
 // We never ship playit's binary or touch anyone's account. The app only:
@@ -111,7 +112,7 @@ export async function getPlayitState(): Promise<PlayitState> {
     response = await ipcRequest('get_state')
   } catch (e) {
     // pipe not there = service not running (or playit not installed at all)
-    const msg = e instanceof Error ? e.message : String(e)
+    const msg = errorText(e)
     if (/unsupported|unexpected/.test(msg)) return { ...base, installed: true, running: true, phase: 'unknown', error: msg }
     return base
   }

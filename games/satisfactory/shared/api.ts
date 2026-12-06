@@ -11,6 +11,7 @@
 // The transport is injected: the main side gives one that pins the server's self-signed
 // certificate (core/main/net/pinnedHttps.ts); tests give a fake. Pure.
 
+import { errorText } from '../../../shared/errorText'
 export interface SfHttpRequest {
   body: Uint8Array | string
   headers: Record<string, string>
@@ -322,13 +323,13 @@ export async function gracefulStop(api: Pick<SatisfactoryApi, 'saveGame' | 'shut
     if (st && !st.isGameRunning) saved = true
     else { await api.saveGame(stopSaveName(st?.activeSessionName || fallbackSession)); saved = true }
   } catch (e) {
-    message = e instanceof Error ? e.message : String(e)
+    message = errorText(e)
   }
   try {
     await api.shutdown()
     return { saved, shutdownAccepted: true, ...(message ? { message } : {}) }
   } catch (e) {
-    return { saved, shutdownAccepted: false, message: e instanceof Error ? e.message : String(e) }
+    return { saved, shutdownAccepted: false, message: errorText(e) }
   }
 }
 

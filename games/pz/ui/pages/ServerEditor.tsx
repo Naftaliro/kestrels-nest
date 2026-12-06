@@ -16,6 +16,7 @@ import { osPath, osFacts } from '../lib/platform'
 import { pzApi } from '../api'
 import { Button, Card, Details, PageHeader, Segmented, Field as DsField } from '../../../../core/ui/ds'
 import SaveBar from '../components/SaveBar'
+import { errorText } from '../../../../shared/errorText'
 
 type AppFields = Pick<ServerProfile, 'name' | 'description' | 'buildVersion' | 'serverInstallPath' | 'worldSavePath' | 'memory' | 'adminPassword' | 'serverPassword' | 'launchMode'>
 
@@ -52,7 +53,7 @@ export default function ServerEditor() {
   useEffect(() => {
     if (!profile) return
     setForm(appFields(profile))
-    loadIniSchema(profile).then(setSchema).catch(e => setLoadError(e instanceof Error ? e.message : String(e)))
+    loadIniSchema(profile).then(setSchema).catch(e => setLoadError(errorText(e)))
   }, [activeProfileId])
 
   const base = useMemo(() => deepMerge(schema?.fileValues || {}, (profile?.iniSettings || {}) as SettingsTree), [schema, profile?.iniSettings])
@@ -102,7 +103,7 @@ export default function ServerEditor() {
       setEdits({})
       say('ok', running ? 'Saved. Restart the server to use the new settings.' : 'Saved.')
     } catch (e) {
-      say('error', `Couldn't save: ${e instanceof Error ? e.message : String(e)}`)
+      say('error', `Couldn't save: ${errorText(e)}`)
     } finally {
       setSaving(false)
     }

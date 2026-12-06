@@ -30,6 +30,7 @@ import { terrariaFirewallEntries } from './firewall'
 import { cleanLeftovers, freeBytes, installState, installTml, installVanilla, realInstallDeps } from './install'
 import { addWorkshopMods, clientModState, listClientBackups, removeMod, restoreClientEnabled, serverModState, setClientEnabled, setModEnabled, updateWorkshopMods, workshopIdsFrom } from './mods'
 import { exportBundle, importBundle, preview, friendPasswordKey } from './share'
+import { errorText } from '../../../shared/errorText'
 
 const running = new Set<string>()
 const isRunning = (id: string) => running.has(id)
@@ -105,7 +106,7 @@ async function installServer(ctx: CoreContext, s: StoredServer, force = false) {
     say(r.upToDate ? `Already up to date (${r.version}).` : `Installed ${r.version}.`)
     return r
   } catch (e) {
-    const m = e instanceof Error ? e.message : String(e)
+    const m = errorText(e)
     say(`Failed: ${m}`)
     return { success: false, message: m }
   } finally {
@@ -150,7 +151,7 @@ function serverView(ctx: CoreContext, id: string) {
 const ok = <T extends object>(v: T) => ({ success: true, ...v })
 const wrap = (fn: (...a: any[]) => unknown) => async (_e: unknown, ...a: any[]) => {
   try { const r = await fn(...a); return r && typeof r === 'object' && 'success' in (r as object) ? r : ok((r ?? {}) as object) } catch (e) {
-    return { success: false, message: e instanceof Error ? e.message : String(e) }
+    return { success: false, message: errorText(e) }
   }
 }
 
@@ -244,7 +245,7 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
   ipc.handle('servers:log', wrap(async (id: unknown, n: unknown) => ({ lines: tailLog(logFileOf(ctx(), getServer(ctx(), id).id), Math.min(2000, Number(n) || 300)) })))
   ipc.handle('servers:commandLine', wrap(async (id: unknown) => {
     const s = getServer(ctx(), id)
-    try { const l = launchFor(ctx(), s); return { exe: l.exe, args: redactArgs(l.args) } } catch (e) { return { problem: e instanceof Error ? e.message : String(e) } }
+    try { const l = launchFor(ctx(), s); return { exe: l.exe, args: redactArgs(l.args) } } catch (e) { return { problem: errorText(e) } }
   }))
   ipc.handle('servers:command', wrap(async (id: unknown, cmd: unknown, arg: unknown) => {
     const s = getServer(ctx(), id)

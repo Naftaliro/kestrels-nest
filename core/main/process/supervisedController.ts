@@ -14,6 +14,7 @@ import type { CoreContext, PlayerInfo, PreStartProblem, PreStartUndo, ServerCont
 import { ProcessSupervisor, readRunRecords, type SupervisorDeps, type SuperviseOptions } from './supervisor'
 import { startPlayerPoller, type PlayerPoller } from './playerPoller'
 import { addUndo, dropUndo, listUndos, takeUndo } from './preStartUndo'
+import { errorText } from '../../../shared/errorText'
 
 export interface SupervisedControllerDeps extends SupervisorDeps {
   // where pre-start fixes keep their undo points (none: fixes can't be undone, so they're refused)
@@ -99,7 +100,7 @@ export function supervisedController<P extends ServerProfileBase>(
       try {
         stopReports.set(p.id, await api.gracefulStop())
       } catch (e) {
-        stopReports.set(p.id, { saved: false, shutdownAccepted: false, message: e instanceof Error ? e.message : String(e) })
+        stopReports.set(p.id, { saved: false, shutdownAccepted: false, message: errorText(e) })
       }
       const r = stopReports.get(p.id)!
       if (!r.shutdownAccepted) deps.onLine?.(p.id, `The server couldn't be asked to save and stop${r.message ? `: ${r.message}` : ''}. It will be closed after the timeout.`)
@@ -155,7 +156,7 @@ export function supervisedController<P extends ServerProfileBase>(
       return { success: true }
     } catch (e) {
       started.delete(id)
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   }
 

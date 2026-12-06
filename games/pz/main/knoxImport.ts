@@ -23,6 +23,7 @@ import { loadCoreSettings, saveCoreSettings, removeCoreSettings, type CoreSettin
 import { settings as notifySettings, importLegacyDiscord, removeWebhookTargets } from '../../../core/main/notify/state'
 import { gameDataDir } from '../../../core/main/paths'
 import type { BuildFacts } from '../shared/gameVersion'
+import { errorText } from '../../../shared/errorText'
 
 type Env = Record<string, string | undefined>
 
@@ -207,7 +208,7 @@ export async function importKnox(ke: KnoxEnv, onStep: (step: ImportStep, state: 
       importLegacyDiscord(legacy.map(d => ({ gameId: 'pz', profileId: d.profileId, serverName: d.serverName, webhook: d.webhook, playerEvents: d.playerEvents })))
       added.webhookTargetIds = notifySettings().webhooks.filter(t => !before.has(t.id)).map(t => t.id)
     } catch (e) {
-      mark(i => i.area === 'discord' && i.status === 'add', 'skip', `Didn't come over: ${e instanceof Error ? e.message : String(e)}`)
+      mark(i => i.area === 'discord' && i.status === 'add', 'skip', `Didn't come over: ${errorText(e)}`)
     }
   }
   mark(i => i.area === 'discord' && i.status === 'add' && !added.profileIds.includes(i.profileId || ''), 'already')

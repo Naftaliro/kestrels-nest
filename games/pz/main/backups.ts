@@ -21,6 +21,7 @@ import { planRetention, checkCompat, isBackupId, type BackupReason, type BackupG
 import { versionOf, versionFromLog, worldVersionOf, branchLabel, steamSwitchSteps, shortVersion, isBranchName } from '../shared/gameVersion'
 import { PRIVATE_INI_KEYS, SECRET_INI_KEYS } from '../shared/serverPack'
 import { oneAtATime, whileBusy, busyJobs, dismissJob, onBusyChange, startBlocker } from '../../../core/main/process/busy'
+import { errorText } from '../../../shared/errorText'
 
 // ---------------------------------------------------------------------------
 // World backups for every server: before each start, every so often while it runs, by hand,
@@ -135,7 +136,7 @@ async function backupNow(profileId: string, reason: BackupReason, opts: { prune?
   if (!r) return null
   lastBackupAt.set(profileId, Date.now())
   say(profileId, `✓ Backed up the world (${mb(r.manifest.newBytes)} new, ${((Date.now() - started) / 1000).toFixed(1)} s)${r.linksUnsupported ? '. This drive can\'t share files between backups, so each one is a full copy.' : ''}`)
-  if (opts.prune !== false) await prune(profileId).catch(e => say(profileId, `⚠ Couldn't tidy up old backups: ${e instanceof Error ? e.message : String(e)}`))
+  if (opts.prune !== false) await prune(profileId).catch(e => say(profileId, `⚠ Couldn't tidy up old backups: ${errorText(e)}`))
   usageCache.delete(profileId)
   emitChanged(profileId)
   return r.manifest
@@ -147,7 +148,7 @@ export function takeBackup(profileId: string, reason: BackupReason, opts: { prun
   const serverName = getProfile(profileId)?.name
   run.then(
     made => { if (made) alerts.publish({ gameId: 'pz', kind: 'backup-done', profileId, serverName }) },
-    e => alerts.publish({ gameId: 'pz', kind: 'backup-failed', profileId, serverName, detail: e instanceof Error ? e.message : String(e) }),
+    e => alerts.publish({ gameId: 'pz', kind: 'backup-failed', profileId, serverName, detail: errorText(e) }),
   )
   return run
 }
@@ -208,7 +209,7 @@ export async function backupBeforeStart(profile: ServerProfile, opts: { withoutB
       if (gameChanged) say(profile.id, `The game server changed version since this world last ran, backing it up first.`)
       await takeBackup(profile.id, gameChanged ? 'before-game-update' : 'start')
     } catch (e) {
-      const why = e instanceof Error ? e.message : String(e)
+      const why = errorText(e)
       say(profile.id, `⚠ Backup failed: ${why}`)
       if (gameChanged && !opts.withoutBackup) {
         const learned = learnedBuilds()
@@ -281,7 +282,7 @@ async function tick(profileId: string) {
   try {
     if (await takeBackup(profileId, 'scheduled')) played.set(profileId, false)
   } catch (e) {
-    say(profileId, `⚠ Backup failed: ${e instanceof Error ? e.message : String(e)}`)
+    say(profileId, `⚠ Backup failed: ${errorText(e)}`)
   } finally {
     ticking.delete(profileId)
   }
@@ -294,7 +295,7 @@ async function tick(profileId: string) {
  */
 export async function whileDownForRestart(profileId: string, kind: 'mod-update' | 'daily') {
   if (kind === 'mod-update') {
-    try { await takeBackup(profileId, 'before-mod-update') } catch (e) { say(profileId, `⚠ Backup failed: ${e instanceof Error ? e.message : String(e)}`) }
+    try { await takeBackup(profileId, 'before-mod-update') } catch (e) { say(profileId, `⚠ Backup failed: ${errorText(e)}`) }
   }
   const profile = getProfile(profileId)
   const settings = loadSettings()
@@ -308,7 +309,7 @@ export async function whileDownForRestart(profileId: string, kind: 'mod-update' 
     const r = await runServerInstall(exe, profile.serverInstallPath, () => undefined, true, profile.buildVersion)
     say(profileId, r.success ? '✓ Game server updated.' : `⚠ The game server update didn't work: ${r.message}`)
   } catch (e) {
-    say(profileId, `⚠ The game server update didn't work: ${e instanceof Error ? e.message : String(e)}`)
+    say(profileId, `⚠ The game server update didn't work: ${errorText(e)}`)
   }
 }
 
@@ -330,7 +331,7 @@ async function backUpFor(servers: ServerProfile[]): Promise<string[]> {
     try {
       await takeBackup(p.id, 'before-game-update')
     } catch (e) {
-      throw new Error(`Couldn't back up "${p.name}" before the update, so nothing was updated: ${e instanceof Error ? e.message : String(e)}`)
+      throw new Error(`Couldn't back up "${p.name}" before the update, so nothing was updated: ${errorText(e)}`)
     }
   }
   return servers.map(p => p.id)
@@ -490,7 +491,7 @@ function rollbackNow(profileId: string, id: string, opts: RollbackOptions, progr
       // not tidied up here, the backup being restored could be the one that would go
       before = await backupNow(profileId, 'before-rollback', { prune: false })
     } catch (e) {
-      return fail(`Couldn't back up the world as it is now, so nothing was changed: ${e instanceof Error ? e.message : String(e)}`)
+      return fail(`Couldn't back up the world as it is now, so nothing was changed: ${errorText(e)}`)
     }
 
     const branchBefore = installedBuild(install).branch
@@ -505,7 +506,7 @@ function rollbackNow(profileId: string, id: string, opts: RollbackOptions, progr
         const r = await runServerInstall(exe, install, (line) => progress(steamProgress(line, `Switching the game server to ${to}`)), true, profile.buildVersion, opts.switchBranch)
         if (!r.success) return fail(`Couldn't switch the game server to ${to}: ${r.message}. Nothing else was changed.`)
       } catch (e) {
-        return fail(`Couldn't switch the game server to ${to}: ${e instanceof Error ? e.message : String(e)}. Nothing else was changed.`)
+        return fail(`Couldn't switch the game server to ${to}: ${errorText(e)}. Nothing else was changed.`)
       } finally {
         hookSkips.delete(profileId)
       }
@@ -523,7 +524,7 @@ function rollbackNow(profileId: string, id: string, opts: RollbackOptions, progr
         hookSkips.add(profileId)
         try { await runServerInstall(steamcmdExe(settings), install, () => undefined, true, profile.buildVersion, branchBefore) } catch { /* said below */ } finally { hookSkips.delete(profileId) }
       }
-      return fail(`Couldn't put the world back (${e instanceof Error ? e.message : String(e)}). Your world is still the way it was.`)
+      return fail(`Couldn't put the world back (${errorText(e)}). Your world is still the way it was.`)
     }
     lastBackupAt.delete(profileId)
     forgetFolderSize(worldDir(files))
@@ -598,7 +599,7 @@ export function setupBackupHandlers() {
   const send = (channel: string, ...args: unknown[]) => { ipcMain.send(channel, ...args) }
   const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => async (_e: unknown, ...args: A) => {
     try { return { success: true, ...(await fn(...args)) } } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   }
   const profileOrThrow = (profileId: string) => {
@@ -644,7 +645,7 @@ export function setupBackupHandlers() {
       const made = await takeBackup(profileId, 'manual')
       return made ? { success: true, message: 'Backup made.' } : { success: false, noWorld: true, message: 'No world to back up yet.' }
     } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   })
 
@@ -679,7 +680,7 @@ export function setupBackupHandlers() {
     try {
       return await rollback(profileId, id, opts || {}, progressFor(profileId), true)
     } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   })
 
@@ -701,7 +702,7 @@ export function setupBackupHandlers() {
       if (r.success) patchProfile(profileId, { lastRollback: undefined })
       return r
     } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   })
 
@@ -747,7 +748,7 @@ export function setupBackupHandlers() {
       return { ...r, message: [r.message.replace(/([^.])$/, '$1.'), again.note].filter(Boolean).join(' '), stillStopped: again.stillStopped }
     } catch (e) {
       const again = await startAgain(false)
-      return { success: false, message: [e instanceof Error ? e.message : String(e), again.note].filter(Boolean).join(' '), stillStopped: again.stillStopped }
+      return { success: false, message: [errorText(e), again.note].filter(Boolean).join(' '), stillStopped: again.stillStopped }
     }
 
     // the ones that ran go back on, also when the update didn't work (their worlds weren't

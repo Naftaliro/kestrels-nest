@@ -8,6 +8,7 @@ import { dirname } from 'path'
 import { checkServerInstall, downloadGbFor, installOutcome, spaceProblem, type InstallCheck, type ServerOs, type SteamServerTemplate } from '../../../shared/steam/serverTemplate'
 import { trackWork } from '../mods/modWork'
 import { ensureSteamCmd, installAppWith, runSteamCmd, exclusive, steamProgress, type SteamCmdRun } from './steamcmd'
+import { errorText } from '../../../shared/errorText'
 
 export interface SteamServerDeps {
   // the SteamCMD program (downloaded the first time)
@@ -75,6 +76,6 @@ async function installNow(t: SteamServerTemplate, os: ServerOs, dir: string, dep
     if (!after.ok) return { success: false, message: after.message || `The download finished, but some of the server's files aren't there. Try again.` }
     return { success: true, ...(after.buildId ? { buildId: after.buildId } : {}), ...(before.buildId ? { previousBuildId: before.buildId } : {}) }
   } catch (e) {
-    return { success: false, message: e instanceof Error ? e.message : String(e) }
+    return { success: false, message: errorText(e) }
   }
 }

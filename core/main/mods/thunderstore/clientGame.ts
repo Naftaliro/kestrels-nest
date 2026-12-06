@@ -51,6 +51,7 @@ import {
 } from './modSets'
 import { bepinexProfiles } from './profilesAdapter'
 import { applyProtonFix, undoProtonFix, protonFixStatus, type ProtonFixTarget } from './protonFix'
+import { errorText } from '../../../../shared/errorText'
 
 export interface ClientSavesSpec {
   // the save folder, under the Windows user folder (Proton: the prefix's steamuser)
@@ -89,7 +90,7 @@ const userAgent = () => userAgentFor(app?.getVersion?.() ?? '0.0.0')
 const ok = <T extends object>(v: T) => ({ success: true, ...v })
 const wrap = (fn: (...a: any[]) => unknown) => async (_e: unknown, ...a: any[]) => {
   try { const r = await fn(...a); return r && typeof r === 'object' && 'success' in (r as object) ? r : ok((r ?? {}) as object) } catch (e) {
-    return { success: false, message: e instanceof Error ? e.message : String(e) }
+    return { success: false, message: errorText(e) }
   }
 }
 

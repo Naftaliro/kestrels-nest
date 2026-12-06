@@ -7,6 +7,7 @@ import { loadSettings } from './appSettings'
 import { knownDataFolder } from './appFolders'
 import { isServerName, expandEnvVars } from '../../../core/main/security/allowedPaths'
 import { expandDataPath } from './dataPaths'
+import { errorText } from '../../../shared/errorText'
 
 // %USERPROFILE%\Zomboid or ~/Zomboid when it's empty, and other %VARS% expanded too
 function profileServerDir(p: Pick<ServerProfile, 'worldSavePath'>): string {
@@ -70,7 +71,7 @@ export function setupFileHandlers() {
     try {
       return { success: true, ...configSources(profileId) }
     } catch (error: unknown) {
-      return { success: false, message: error instanceof Error ? error.message : String(error) }
+      return { success: false, message: errorText(error) }
     }
   })
 
@@ -85,7 +86,7 @@ export function setupFileHandlers() {
       writeFileSync(iniPath, mergeIni(readIfThere(iniPath) || '', settings), 'utf-8')
       return { success: true }
     } catch (error: unknown) {
-      return { success: false, message: error instanceof Error ? error.message : String(error) }
+      return { success: false, message: errorText(error) }
     }
   })
 
@@ -99,7 +100,7 @@ export function setupFileHandlers() {
       writeFileSync(luaPath, mergeSandbox(existing, settings, !isGameWritten(existing)), 'utf-8')
       return { success: true }
     } catch (error: unknown) {
-      return { success: false, message: error instanceof Error ? error.message : String(error) }
+      return { success: false, message: errorText(error) }
     }
   })
 }

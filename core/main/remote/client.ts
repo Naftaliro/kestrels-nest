@@ -9,6 +9,7 @@ import { HOST_ID, isLoopbackHost, normalizeFingerprint, originOf, parseHostAddre
   type InspectResult, type OpenResult, type PairInput, type PairResult, type RemoteHostView, type RemoteScheme, type RemoteStatus } from '../../../shared/remote/client'
 import { viewOf, type RemoteHost, type RemoteHostStore } from './hostStore'
 import { BRAND } from '../../../shared/brand'
+import { errorText } from '../../../shared/errorText'
 
 // A session to talk to a host through: its partition, the origin, and the one certificate it
 // accepts there (null: plain http on this computer)
@@ -199,7 +200,7 @@ export class RemoteClient {
         deviceName: typeof device.name === 'string' ? device.name : deviceName,
       }, r.token, this.now())
     } catch (e) {
-      return fail('problem', e instanceof Error ? e.message : String(e))
+      return fail('problem', errorText(e))
     }
     this.statuses.set(host.id, { status: 'online', checkedAt: this.now() })
     // paired again: the host's old entry for this PC goes (best effort; its key is gone here)

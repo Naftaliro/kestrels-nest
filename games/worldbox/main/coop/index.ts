@@ -17,6 +17,7 @@ import { CoopHost, type HostStatus } from './host'
 import { CoopGuest, type GuestStatus } from './guest'
 import { loadCoopSettings, saveCoopSettings, type CoopSettings } from './settings'
 import type { MapLayer, MapUpdate } from './wire'
+import { errorText } from '../../../../shared/errorText'
 
 export type CoopWho = 'host' | 'guest'
 export interface MapPush { who: CoopWho; layer: number; w: number; h: number; blocks: { x: number; y: number; w: number; h: number; rgba: Uint8Array }[] }
@@ -134,7 +135,7 @@ function hookQuit() {
 // ── IPC ─────────────────────────────────────────────────────────────────────
 
 const ok = <T extends object>(v: T) => ({ success: true, ...v })
-const fail = (e: unknown) => ({ success: false, message: e instanceof Error ? e.message : String(e) })
+const fail = (e: unknown) => ({ success: false, message: errorText(e) })
 
 export function registerCoopIpc(ipc: GameIpcMain, ctx: CoreContext, deps: CoopDeps) {
   ipcOut = ipc

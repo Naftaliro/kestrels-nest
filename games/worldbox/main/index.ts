@@ -35,6 +35,7 @@ import { COOPHOST_UID } from './coop/bridge'
 import { describeInvite, inviteFromBundle, isCoopBundle } from '../shared/coop/invite'
 import { describeBundle, encodeShareCode } from '../../../shared/share/shareCode'
 import { legacyBackupRoot, legacyCleanup, legacyView, readLegacyRecord } from './legacyLink'
+import { errorText } from '../../../shared/errorText'
 
 let ctxRef: CoreContext | null = null
 let ipcOut: GameIpcMain | null = null
@@ -77,7 +78,7 @@ const wrap = (fn: (...a: any[]) => unknown) => async (_e: unknown, ...a: any[]) 
     return r && typeof r === 'object' && 'success' in (r as object) ? r : ok((r ?? {}) as object)
   } catch (e) {
     if (e instanceof GameRunningError) return { success: false, code: 'game-running', message: 'WorldBox is running. Close it first, then try again.' }
-    return { success: false, message: e instanceof Error ? e.message : String(e), ...(e instanceof SlotRefused ? { code: e.code } : {}) }
+    return { success: false, message: errorText(e), ...(e instanceof SlotRefused ? { code: e.code } : {}) }
   }
 }
 
@@ -315,10 +316,10 @@ export const worldboxMain: GameMain = {
       return snapshotEntries(snapshotsRootOf(ctx.dataDir), slot).map(s => ({ id: s.id, saveId, createdAt: s.created, label: s.reason || undefined, sizeBytes: s.bytes, ...(/before restoring/i.test(s.reason) ? { undo: true } : {}) }))
     },
     snapshot: async (saveId, ctx) => {
-      try { await snapshotNow(wb, await slotDirs(ctx), slotOfSaveId(saveId)); return { success: true } } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+      try { await snapshotNow(wb, await slotDirs(ctx), slotOfSaveId(saveId)); return { success: true } } catch (e) { return { success: false, message: errorText(e) } }
     },
     restore: async (saveId, snapshotId, ctx) => {
-      try { await restoreSnapshot(wb, await slotDirs(ctx), snapshotId, slotOfSaveId(saveId), false); return { success: true } } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+      try { await restoreSnapshot(wb, await slotDirs(ctx), snapshotId, slotOfSaveId(saveId), false); return { success: true } } catch (e) { return { success: false, message: errorText(e) } }
     },
   },
   share: {

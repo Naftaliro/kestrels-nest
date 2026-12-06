@@ -7,6 +7,7 @@ import { folderSize } from '../../../core/main/fs/folderSize'
 import { copyBackupsFolder, backupsCopyProblem } from './backupStore'
 import { whileBusy, oneAtATime } from '../../../core/main/process/busy'
 import { expandDataPath, ownDataFolder, sameFolder, sharingWith, serverFiles, backupsFolder } from './dataPaths'
+import { errorText } from '../../../shared/errorText'
 
 export { sameFolder, sharingWith }
 
@@ -68,7 +69,7 @@ export async function useOwnDataFolder(profileId: string, isRunning: (id: string
     }
   } catch (e) {
     await rm(to, { recursive: true, force: true }).catch(() => undefined)
-    return { success: false, message: `Nothing was changed, the copy didn't work: ${e instanceof Error ? e.message : String(e)}` }
+    return { success: false, message: `Nothing was changed, the copy didn't work: ${errorText(e)}` }
   }
   await mkdir(to, { recursive: true })
   patchProfile(profileId, { worldSavePath: target })
@@ -86,7 +87,7 @@ export function setupDataFolderHandlers(isRunning: (id: string) => Promise<boole
       // no start while the files move, and no backup or restore of them meanwhile
       return await whileBusy({ profileId }, 'data-folder', 'Moving the files...', () => oneAtATime(profileId, () => useOwnDataFolder(profileId, isRunning)))
     } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   })
 }

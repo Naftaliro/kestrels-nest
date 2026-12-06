@@ -28,6 +28,7 @@ import {
 
 export { SteamCmdNeedsLibs, steamLibraries, ensureSteamCmd, worthRetrying, steamProgress }
 import type { LibsAdvice } from '../../../shared/platform'
+import { errorText } from '../../../shared/errorText'
 
 const PZ_SERVER_APP_ID = '380870'
 
@@ -125,7 +126,7 @@ export function setupSteamCmdHandlers() {
       return { success: true, path, message: 'SteamCMD ready' }
     } catch (error: unknown) {
       if (error instanceof SteamCmdNeedsLibs) return { success: false, message: error.advice.message, command: error.advice.command }
-      const msg = error instanceof Error ? error.message : String(error)
+      const msg = errorText(error)
       return { success: false, message: `Couldn't download SteamCMD (${msg}). Check your internet connection and try again` }
     }
   })
@@ -133,14 +134,14 @@ export function setupSteamCmdHandlers() {
   ipcMain.handle('steamcmd:installServer', async (event, { steamcmdPath, installDir, channel, buildVersion, branch }) => {
     const sender = event.sender
     let dir: string
-    try { dir = await allowedInstallDir(installDir) } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    try { dir = await allowedInstallDir(installDir) } catch (e) { return { success: false, message: errorText(e) } }
     return runServerInstall(steamcmdPath, dir, (line) => { if (!sender.isDestroyed()) sender.send(pzReplyChannel(channel), line) }, false, buildVersion, branch)
   })
 
   ipcMain.handle('steamcmd:updateServer', async (event, { steamcmdPath, installDir, channel, buildVersion, branch }) => {
     const sender = event.sender
     let dir: string
-    try { dir = await allowedInstallDir(installDir) } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    try { dir = await allowedInstallDir(installDir) } catch (e) { return { success: false, message: errorText(e) } }
     return runServerInstall(steamcmdPath, dir, (line) => { if (!sender.isDestroyed()) sender.send(pzReplyChannel(channel), line) }, true, buildVersion, branch)
   })
 
@@ -152,7 +153,7 @@ export function setupSteamCmdHandlers() {
       else clearBranchChoice(dir)
       return { success: true }
     } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   })
 
@@ -168,7 +169,7 @@ export function setupSteamCmdHandlers() {
     const send = (payload: ModDownloadEvent) => { if (!sender.isDestroyed()) sender.send(pzReplyChannel(channel), payload) }
     let dir: string
     try { dir = installDir ? knownInstall(installDir) : loadSettings().serverInstallPath } catch (e) {
-      return { success: false, done: [], failed: Array.isArray(workshopIds) ? workshopIds.map(String) : [], message: e instanceof Error ? e.message : String(e) }
+      return { success: false, done: [], failed: Array.isArray(workshopIds) ? workshopIds.map(String) : [], message: errorText(e) }
     }
     const result = await downloadMods(workshopIds, send, dir)
     backupAfterDownload(result.done, dir)
@@ -348,7 +349,7 @@ export async function runServerInstall(
     if (unsafe) throw new Error(unsafe)
     if (branch !== undefined && branch !== null && !isBranchName(branch)) throw new Error(`"${String(branch)}" isn't a Steam branch.`)
   } catch (error: unknown) {
-    return { success: false, message: error instanceof Error ? error.message : String(error) }
+    return { success: false, message: errorText(error) }
   }
   // from here until it's done no server on this install starts (busy.ts): not while the
   // worlds are backed up, not while it waits for SteamCMD, not while SteamCMD runs
@@ -442,7 +443,7 @@ async function installNow(
       throw new Error(installFailureMessage(code, output, installDir))
     })
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : String(error)
+    const msg = errorText(error)
     return { success: false, message: msg }
   }
 }
@@ -478,7 +479,7 @@ export function downloadMods(
       checkedDir(installDir)
       if (!existsSync(exe)) exe = await ensureSteamCmd(settings.steamcmdDir)
     } catch (e) {
-      return { success: false, done: [], failed: [...bad, ...workshopIds], message: `Couldn't get SteamCMD: ${e instanceof Error ? e.message : String(e)}` }
+      return { success: false, done: [], failed: [...bad, ...workshopIds], message: `Couldn't get SteamCMD: ${errorText(e)}` }
     }
     if (!existsSync(installDir)) mkdirSync(installDir, { recursive: true })
 

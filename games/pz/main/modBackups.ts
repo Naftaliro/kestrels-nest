@@ -10,6 +10,7 @@ import { folderSize, forgetFolderSize } from '../../../core/main/fs/folderSize'
 import { isWorkshopId, type ModInfo } from '../shared/modCore'
 import { knownInstalls, sameInstall } from './steamcmd'
 import { defaultBackupDir } from './backupFolder'
+import { errorText } from '../../../shared/errorText'
 
 // Mod backups: a copy of every Workshop mod the server downloads, in one folder. If a mod
 // gets pulled from the Workshop, or an update breaks something, the saved copy can be put
@@ -124,7 +125,7 @@ export async function useBackup(workshopId: string, dataDir: string): Promise<{ 
 export function setupModBackupHandlers() {
   const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => async (_e: unknown, ...args: A) => {
     try { return { success: true, ...(await fn(...args)) } } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   }
 

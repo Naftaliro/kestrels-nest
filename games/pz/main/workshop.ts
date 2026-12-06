@@ -10,6 +10,7 @@ import { allowedFolder } from '../../../core/main/security/allowedPaths'
 import { enabledIds, isWorkshopId } from '../shared/modCore'
 import { buildWorkshopTxt, readWorkshopId, cantUploadReason } from '../../../shared/steam/workshopItem'
 import { playerDataDir } from './client'
+import { errorText } from '../../../shared/errorText'
 
 // ---------------------------------------------------------------------------
 // Fix mods on the Workshop: a local fix mod only reaches players if they copy it
@@ -121,7 +122,7 @@ export async function useWorkshopCopy(profileId: string, modId: string, workshop
 export function setupWorkshopHandlers() {
   const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => async (_e: unknown, ...args: A) => {
     try { return { success: true, ...(await fn(...args)) } } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   }
   ipcMain.handle('workshop:prepare', wrap((profileId: string, modId: string) => prepareUpload(profileId, modId)))

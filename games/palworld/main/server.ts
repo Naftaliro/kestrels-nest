@@ -23,6 +23,7 @@ import { ensureSettings, apiPasswordOf, platformOf } from './settingsFile'
 import { activeWorld, takeSnapshot } from './saves'
 import { realProbe } from './fsProbe'
 import { logLine, startLog, flushLog } from './log'
+import { errorText } from '../../../shared/errorText'
 
 export interface PalworldProfile extends ServerProfileBase {
   port: number
@@ -235,7 +236,7 @@ async function checkApi(ctx: CoreContext, id: string) {
     const info = await waitForApi(apiFor(ctx, s), { timeoutMs: 60_000 })
     live.set(id, { version: info.version, worldId: info.worldguid, serverName: info.servername })
   } catch (e) {
-    live.set(id, { ...(live.get(id) || {}), apiProblem: e instanceof Error ? e.message : String(e) })
+    live.set(id, { ...(live.get(id) || {}), apiProblem: errorText(e) })
   }
 }
 

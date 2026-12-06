@@ -17,6 +17,7 @@ import type { SettingValue, SettingsTree } from '../../shared/gameConfig'
 import { pzApi } from '../api'
 import { Button, Card, PageHeader } from '../../../../core/ui/ds'
 import SaveBar from '../components/SaveBar'
+import { errorText } from '../../../../shared/errorText'
 
 // World & zombies: every sandbox setting, read from the game's own SandboxVars.lua
 export default function SandboxEditor() {
@@ -33,7 +34,7 @@ export default function SandboxEditor() {
 
   useEffect(() => {
     if (!profile) return
-    loadSandboxSchema(profile).then(setSchema).catch(e => setLoadError(e instanceof Error ? e.message : String(e)))
+    loadSandboxSchema(profile).then(setSchema).catch(e => setLoadError(errorText(e)))
   }, [activeProfileId])
 
   const say = (tone: 'ok' | 'error', text: string) => { setNote({ tone, text }); setTimeout(() => setNote(null), 5000) }
@@ -57,7 +58,7 @@ export default function SandboxEditor() {
       setEdits({})
       say('ok', running ? 'Saved. Restart the server to use the new settings.' : 'Saved.')
     } catch (e) {
-      say('error', `Couldn't save: ${e instanceof Error ? e.message : String(e)}`)
+      say('error', `Couldn't save: ${errorText(e)}`)
     } finally {
       setSaving(false)
     }

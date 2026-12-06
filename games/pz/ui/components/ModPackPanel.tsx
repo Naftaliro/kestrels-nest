@@ -6,6 +6,7 @@ import { patchProfile, formatBytes } from '../lib/profile'
 import { parseWorkshopIds, comparePack } from '../../shared/modCore'
 import { planImport, importSummary } from '../../shared/collectionImport'
 import { pzApi } from '../api'
+import { errorText } from '../../../../shared/errorText'
 
 interface PackResult {
   ids: string[]
@@ -58,7 +59,7 @@ export default function ModPackPanel({ profile, onDone }: { profile: ServerProfi
       if (res.mods.length === 0) { setError('Steam says that collection is empty (or private).'); return }
       setResult({ ids: res.mods, details: res.details, addedDeps: res.addedDeps, collections: res.collections, unchecked: res.unchecked, depsChecked: res.depsChecked })
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     } finally {
       setBusy(false)
       setPhase('')
@@ -93,7 +94,7 @@ export default function ModPackPanel({ profile, onDone }: { profile: ServerProfi
       })
       setApplied({ summary: removed ? `${summary} Removed ${removed} that weren't in the pack.` : summary, wrongBuild: done.wrongBuild })
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     } finally {
       setBusy(false)
       setPhase('')

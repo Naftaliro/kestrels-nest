@@ -4,6 +4,7 @@ import { formatBytes } from '../lib/profile'
 import { isWorkshopId } from '../../shared/modCore'
 import { steamImageUrl } from '../../../../shared/steam/workshopItem'
 import { pzApi } from '../api'
+import { errorText } from '../../../../shared/errorText'
 
 // The real Steam Workshop in a webview. We don't scrape anything to find mods any more:
 // the user browses Steam normally and we watch which item page they're on, then use
@@ -188,7 +189,7 @@ export default function WorkshopBrowser({ addedIds, buildVersion, onAdd, searchR
         setItem(prev => (prev && prev.id === id ? { ...prev, required: req.mods } : prev))
       }
     } catch (e) {
-      setItem({ id, loading: false, required: [], error: e instanceof Error ? e.message : String(e) })
+      setItem({ id, loading: false, required: [], error: errorText(e) })
     }
   }
 

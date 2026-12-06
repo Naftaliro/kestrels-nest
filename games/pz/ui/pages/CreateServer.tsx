@@ -20,6 +20,7 @@ import { ServerListingChoice } from '../../../../core/ui/game/ServerListing'
 import { DEFAULT_VISIBILITY } from '../../../../shared/games/listing'
 import type { ServerVisibility } from '../../../../shared/games/types'
 import { PZ_LISTING, pzPublic } from '../../shared/listing'
+import { errorText } from '../../../../shared/errorText'
 
 type Step = 0 | 1 | 2
 
@@ -141,7 +142,7 @@ export default function CreateServer() {
       if (workshopIds.length > 0) void downloadAndScan(saved.id, workshopIds)
       openServer(saved.id, 'mods')
     } catch (e) {
-      setPackError(e instanceof Error ? e.message : String(e))
+      setPackError(errorText(e))
     } finally {
       setCreating(false)
     }
@@ -201,7 +202,7 @@ export default function CreateServer() {
       }
       openServer(saved.id, thenMods || modded ? 'mods' : 'overview')
     } catch (e) {
-      setCreateError(e instanceof Error ? e.message : String(e))
+      setCreateError(errorText(e))
     } finally {
       setCreating(false)
     }

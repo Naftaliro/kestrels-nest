@@ -4,6 +4,7 @@
 
 import { parentPort, workerData } from 'worker_threads'
 import { IndexHost, type IndexHostDeps, type IndexRequest } from './indexHost'
+import { errorText } from '../../../../shared/errorText'
 
 const host = new IndexHost(workerData as IndexHostDeps)
 
@@ -11,6 +12,6 @@ parentPort?.on('message', async (m: { id: number; req: IndexRequest }) => {
   try {
     parentPort!.postMessage({ id: m.id, ok: true, value: await host.handle(m.req) })
   } catch (e) {
-    parentPort!.postMessage({ id: m.id, ok: false, error: e instanceof Error ? e.message : String(e) })
+    parentPort!.postMessage({ id: m.id, ok: false, error: errorText(e) })
   }
 })

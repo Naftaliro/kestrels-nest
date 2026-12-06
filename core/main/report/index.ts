@@ -24,6 +24,7 @@ import { isHeadless } from '../remote/headless'
 import { recentAppErrors } from '../diagnostics'
 import { recentAppLog, recentServerLines } from './recentLines'
 import { desktopName, gameLines, linuxDistro, linuxPackage, windowsName } from './systemFacts'
+import { errorText } from '../../../shared/errorText'
 
 export interface ReportDeps {
   // every secret value the app keeps for the games (stores, server profiles) and webhook links
@@ -192,7 +193,7 @@ export async function buildReport(o: ReportOptions): Promise<BuiltReport> {
 }
 
 const ok = <T extends object>(v: T) => ({ success: true as const, ...v })
-const fail = (e: unknown) => ({ success: false as const, message: e instanceof Error ? e.message : String(e) })
+const fail = (e: unknown) => ({ success: false as const, message: errorText(e) })
 
 export function setupReportHandlers(d: ReportDeps) {
   deps = d

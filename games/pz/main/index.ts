@@ -37,6 +37,7 @@ import { scanWorkshopItem, scanModFolders, listDirs } from './modScan'
 import { buildOfBranch } from '../shared/gameVersion'
 import { gameDataDir } from '../../../core/main/paths'
 import { DiagnoseService } from '../../../core/main/mods/diagnose'
+import { errorText } from '../../../shared/errorText'
 
 async function detect(): Promise<GameInstall | null> {
   const game = await findGame().catch(() => null)
@@ -164,7 +165,7 @@ const pzCtx = (): CoreContext => ({ os: HOST_OS === 'windows' ? 'win32' : 'linux
 
 function setupClientModHandlers() {
   const wrap = (fn: (...a: any[]) => Promise<unknown>) => async (_e: unknown, ...a: any[]) => {
-    try { return { success: true, ...((await fn(...a)) as object || {}) } } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    try { return { success: true, ...((await fn(...a)) as object || {}) } } catch (e) { return { success: false, message: errorText(e) } }
   }
   ipcMain.handle('clientMods:installed', wrap(async () => ({ mods: await clientDeps.installed() })))
   ipcMain.handle('clientMods:profile', wrap(async (id: unknown) => {
@@ -191,7 +192,7 @@ function setupKnoxImportHandlers() {
   const ke = () => ({ os: HOST_OS, env: process.env })
   let running = false
   const wrap = (fn: () => Promise<object>) => async () => {
-    try { return { success: true, ...(await fn()) } } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    try { return { success: true, ...(await fn()) } } catch (e) { return { success: false, message: errorText(e) } }
   }
   ipcMain.handle('knox:scan', wrap(async () => scanKnox(ke())))
   ipcMain.handle('knox:import', wrap(async () => {

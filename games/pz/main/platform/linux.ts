@@ -15,6 +15,7 @@ import { myUid, runtimeDir, home, linuxPlatform } from '../../../../core/main/pl
 import { serverScopeLaunch } from '../../../../core/main/process/systemdScope'
 import { serverNameOf, pickServerPids, patchVmMemory, outputFileName, gameDataFolderFor } from './linuxPz'
 import type { PzServerPlatform, ServerLaunch } from './types'
+import { errorText } from '../../../../shared/errorText'
 
 // Linux paths, also when the tests run this on Windows
 const { join } = posix
@@ -99,7 +100,7 @@ function setMemory(serverDir: string, memoryMb: number, log: (line: string) => v
     writeFileSync(file, patched, 'utf-8')
     log(`[App] Memory: ${memoryMb} MB`)
   } catch (e) {
-    log(`[App] ⚠ Couldn't set the memory in ProjectZomboid64.json, the game's own setting is used: ${e instanceof Error ? e.message : String(e)}`)
+    log(`[App] ⚠ Couldn't set the memory in ProjectZomboid64.json, the game's own setting is used: ${errorText(e)}`)
   }
 }
 

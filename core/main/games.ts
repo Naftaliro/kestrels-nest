@@ -38,6 +38,7 @@ import { forwardToRemote } from './remote/bridge'
 import { userDataDir } from './paths'
 import { serverScopeLaunch } from './process/systemdScope'
 import { rememberServerLine } from './report/recentLines'
+import { errorText } from '../../shared/errorText'
 
 const log = (id: string) => ({
   info: (msg: string) => console.log(`[${id}] ${msg}`),
@@ -215,13 +216,13 @@ async function detectOne(id: string): Promise<GameSummary> {
     detected.set(id, summary)
     return summary
   } catch (e) {
-    return { id, installed: false, error: e instanceof Error ? e.message : String(e) }
+    return { id, installed: false, error: errorText(e) }
   }
 }
 
 const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => async (_e: unknown, ...args: A) => {
   try { return { success: true, ...(await fn(...args)) } } catch (e) {
-    return { success: false, message: e instanceof Error ? e.message : String(e) }
+    return { success: false, message: errorText(e) }
   }
 }
 
@@ -274,13 +275,13 @@ export function setupGames() {
   }))
   ipcMain.handle('hub:configs:read', wrap(async (id: unknown, fileId: unknown, scopeId: unknown) => ({ doc: await readConfig(configDeps(id), fileId, scopeId) })))
   ipcMain.handle('hub:configs:writeValues', async (_e, id: unknown, fileId: unknown, scopeId: unknown, values: unknown) => {
-    try { return await writeConfigValues(configDeps(id), fileId, scopeId, values) } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    try { return await writeConfigValues(configDeps(id), fileId, scopeId, values) } catch (e) { return { success: false, message: errorText(e) } }
   })
   ipcMain.handle('hub:configs:writeRaw', async (_e, id: unknown, fileId: unknown, scopeId: unknown, text: unknown) => {
-    try { return await writeConfigRaw(configDeps(id), fileId, scopeId, text) } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    try { return await writeConfigRaw(configDeps(id), fileId, scopeId, text) } catch (e) { return { success: false, message: errorText(e) } }
   })
   ipcMain.handle('hub:configs:undo', async (_e, id: unknown, fileId: unknown, scopeId: unknown) => {
-    try { return await undoLastConfigSave(configDeps(id), fileId, scopeId) } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    try { return await undoLastConfigSave(configDeps(id), fileId, scopeId) } catch (e) { return { success: false, message: errorText(e) } }
   })
   ipcMain.handle('hub:configs:history', wrap(async (id: unknown, fileId: unknown, scopeId: unknown) => ({ history: await configHistory(configDeps(id), fileId, scopeId) })))
   // the descriptor's files plus the game's files for this scope right now (one per mod)
@@ -332,7 +333,7 @@ export function setupGames() {
       if (!main?.share) return { success: false, message: "That code is for a game this app can't use codes for yet." }
       return { ...(await main.share.importBundle(decoded.bundle, contextFor(main.id))), gameId: main.id }
     } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   })
 
@@ -361,7 +362,7 @@ export function setupGames() {
       const r = await c.start(profileId)
       if (!r.success) return { success: false, message: r.message || "It didn't start.", ...(r.problems ? { problems: r.problems } : {}) }
       return { success: true }
-    } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    } catch (e) { return { success: false, message: errorText(e) } }
   })
   ipcMain.handle('hub:servers:stop', wrap(async (id: unknown, profileId: unknown) => {
     const c = controllerOf(mainOf(id))
@@ -384,14 +385,14 @@ export function setupGames() {
       const c = ctlFor(id, profileId)
       if (!c.fixPreStart || typeof problemId !== 'string') return { success: false, message: 'Nothing to fix here.' }
       return await c.fixPreStart(profileId as string, problemId)
-    } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    } catch (e) { return { success: false, message: errorText(e) } }
   })
   ipcMain.handle('hub:servers:undoFix', async (_e, id: unknown, profileId: unknown, undoId: unknown) => {
     try {
       const c = ctlFor(id, profileId)
       if (!c.undoPreStartFix || typeof undoId !== 'string') return { success: false, message: 'Nothing to undo.' }
       return await c.undoPreStartFix(profileId as string, undoId)
-    } catch (e) { return { success: false, message: e instanceof Error ? e.message : String(e) } }
+    } catch (e) { return { success: false, message: errorText(e) } }
   })
 
   // ── Secrets the app keeps for a game: copied from here, never sent to the window ──

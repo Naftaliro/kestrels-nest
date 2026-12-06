@@ -11,6 +11,7 @@ import { useNavHold } from '../lib/leaveGuard'
 import { pzApi } from '../api'
 import { buttonClass, useFocusTrap } from '../../../../core/ui/ds'
 import { isTopModal } from '../../../../core/ui/ds/Dialog'
+import { errorText } from '../../../../shared/errorText'
 
 type Check = Awaited<ReturnType<typeof pzApi.backups.check>>
 
@@ -73,7 +74,7 @@ export default function RollbackDialog({ profile, startWith, undo, job, onClose:
     setProgress('')
     setStep({ kind: 'working', undo: isUndo })
     let result: RollbackResult
-    try { result = await go() } catch (e) { result = { success: false, message: e instanceof Error ? e.message : String(e) } }
+    try { result = await go() } catch (e) { result = { success: false, message: errorText(e) } }
     setStep({ kind: 'done', result, undo: isUndo })
     // the game version may have changed with it
     load()

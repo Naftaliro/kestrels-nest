@@ -10,6 +10,7 @@ import { resolveDataPath } from './dataFolder'
 import { serverStatus } from './serverManager'
 import { whileBusy, oneAtATime } from '../../../core/main/process/busy'
 import { sameFolder } from './dataPaths'
+import { errorText } from '../../../shared/errorText'
 
 // One of the servers' own data folders, and a plain server name: a wipe deletes this folder,
 // so nothing the window sends can point it anywhere else (..\..\ or another drive)
@@ -38,7 +39,7 @@ export function setupWorldHandlers() {
 
       return { success: true, exists: true, sizeBytes, sizeMb, path: worldPath }
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : String(error)
+      const msg = errorText(error)
       return { success: false, message: msg }
     }
   })
@@ -56,7 +57,7 @@ export function setupWorldHandlers() {
         return wipeWorld(serverName, dataPath, worldPath)
       }))
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : String(error)
+      const msg = errorText(error)
       return { success: false, message: msg }
     }
   })

@@ -35,6 +35,7 @@ import { GAME_MAINS } from '../../games/main'
 import { markStartup, setupStartupTiming } from './startupTiming'
 import { detectGameMode, keyboardRequest, KEYBOARD_GAP_MS } from './platform/gameMode'
 import { spawn } from 'child_process'
+import { errorText } from '../../shared/errorText'
 
 // the app's recent log lines, kept in memory for "Report a problem" (scrubbed before shown)
 captureConsole()
@@ -378,7 +379,7 @@ app.whenReady().then(() => {
       if (holdsStoredSecret(content)) return { success: false, message: 'That file holds a password the app keeps. Open it from the Configs tab.' }
       return { success: true, content }
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : String(error)
+      const msg = errorText(error)
       return { success: false, message: msg }
     }
   })
@@ -394,7 +395,7 @@ app.whenReady().then(() => {
       writeFileSync(resolved, String(content), 'utf-8')
       return { success: true }
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : String(error)
+      const msg = errorText(error)
       return { success: false, message: msg }
     }
   })

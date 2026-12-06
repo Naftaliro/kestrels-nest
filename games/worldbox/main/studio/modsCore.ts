@@ -3,6 +3,7 @@
 
 import { promises as fs } from 'fs'
 import path from 'path'
+import { errorText } from '../../../../shared/errorText'
 import {
   analyzePlayerLog, dependencyProblems, dependents, discoverMods, fetchLatestNmlRelease,
   formatDiagnosticReport, GameRunningError, LinkedModError, installNml, installSuiteMod, listBundledMods,
@@ -56,7 +57,7 @@ export function friendlyError(e: unknown): string {
     return "A mod file is in use or can't be changed. Close WorldBox (and anything else using the game folder) and try again."
   }
   if (err?.code === 'ENOSPC') return 'The drive is full.'
-  return err?.message || String(e)
+  return errorText(e)
 }
 
 // ---------- bundled packs (cached: they only change with an app update) ----------

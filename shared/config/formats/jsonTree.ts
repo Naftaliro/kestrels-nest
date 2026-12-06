@@ -17,6 +17,7 @@
 
 import type { ConfigField, ConfigSchema } from '../schema'
 import type { ConfigCodec } from './index'
+import { errorText } from '../../errorText'
 
 // ── A parse that remembers where every value is ─────────────────────────────
 
@@ -375,7 +376,7 @@ function applyOne(text: string, key: string, raw: string, opts: JsonTreeOptions)
 
 export function writeJsonTree(text: string, changes: Record<string, string>, opts: JsonTreeOptions = {}): string {
   try { parseJsonTree(text) } catch (e) {
-    throw new Error(`The file isn't valid JSON, so it isn't changed: ${e instanceof Error ? e.message : String(e)}`)
+    throw new Error(`The file isn't valid JSON, so it isn't changed: ${errorText(e)}`)
   }
   let out = text
   for (const [k, v] of Object.entries(changes)) out = applyOne(out, k, v, opts)
@@ -384,7 +385,7 @@ export function writeJsonTree(text: string, changes: Record<string, string>, opt
 
 // Why this text can't be saved (it doesn't parse), null when it can
 export function jsonProblem(text: string): string | null {
-  try { parseJsonTree(text); return null } catch (e) { return e instanceof Error ? e.message : String(e) }
+  try { parseJsonTree(text); return null } catch (e) { return errorText(e) }
 }
 
 export function jsonTreeCodec(opts: JsonTreeOptions = {}): ConfigCodec {

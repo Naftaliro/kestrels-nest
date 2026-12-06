@@ -9,6 +9,7 @@ import {
 } from './wire'
 import { cleanCatalog, cleanChat, cleanName, isLevel, LIMITS, type Catalog, type GuestLevel } from '../../shared/coop/rules'
 import type { CoopInvite } from '../../shared/coop/invite'
+import { errorText } from '../../../../shared/errorText'
 
 export interface GuestStatus {
   state: 'idle' | 'connecting' | 'joined' | 'left'
@@ -142,7 +143,7 @@ function friendly(e: unknown): string {
     if (e.code === 'version') return e.message
     if (e.code === 'not-coop') return "Something answered at that address, but it isn't a WorldBox co-op host."
   }
-  const msg = e instanceof Error ? e.message : String(e)
+  const msg = errorText(e)
   if (/ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ENOTFOUND|EAI_AGAIN|No answer in time|timed out/i.test(msg)) {
     return "Couldn't reach the host. Check they're hosting and sent their latest code, and that you're on the same network or Tailscale (or they let friends in over the internet)."
   }

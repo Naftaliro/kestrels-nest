@@ -21,6 +21,7 @@ import {
   PACK_FORMAT, PACK_VERSION, PACK_MAX_BYTES, validatePack, cleanHostSettings, checkPack, modFingerprint, launchUrl, isSafeRelPath, accountProblem, parseJoinAddress, publicIni,
   packGameErrors, type ServerPack, type PackLocalMod, type PackHost, type ClientState, type PackGame,
 } from '../shared/serverPack'
+import { errorText } from '../../../shared/errorText'
 
 // ---------------------------------------------------------------------------
 // Play mode: the player's side. Find the game, compare the player's mods with a
@@ -343,7 +344,7 @@ export async function installPackFixes(pack: ServerPack, dataDir: string): Promi
 export function setupClientHandlers() {
   const wrap = <A extends unknown[], R>(fn: (...args: A) => Promise<R> | R) => async (_e: unknown, ...args: A) => {
     try { return { success: true, ...(await fn(...args)) } } catch (e) {
-      return { success: false, message: e instanceof Error ? e.message : String(e) }
+      return { success: false, message: errorText(e) }
     }
   }
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { BRAND } from '../../../shared/brand'
 import { Download, X, ExternalLink, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react'
+import { errorText } from '../../../shared/errorText'
 
 interface UpdateInfo {
   available: boolean
@@ -88,7 +89,7 @@ export default function UpdateBanner() {
       }
     } catch (err) {
       if (isManual) {
-        setErrorMsg(err instanceof Error ? err.message : 'Unknown error checking for updates')
+        setErrorMsg(errorText(err))
         setState('error')
       } else {
         setState('idle')
@@ -119,7 +120,7 @@ export default function UpdateBanner() {
         setState('error')
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unknown error during installation')
+      setErrorMsg(errorText(err))
       setState('error')
     }
   }
