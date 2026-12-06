@@ -23,6 +23,7 @@ import { startRemoteHostsBridge } from './remote/remoteHostsStore'
 import { startServerPresence } from './library/serverPresence'
 import { GAMES, gameById } from '../../games/index'
 import type { GameSummary } from '../../shared/games/types'
+import { markShellRendered, markLibraryReady } from './startupTiming'
 
 export default function Shell() {
   const { view, gameId, setSummaries, setDetecting, wizardOpen } = useShell()
@@ -31,7 +32,8 @@ export default function Shell() {
 
   const detect = async () => {
     setDetecting(true)
-    try { setSummaries(await window.hub.library.detect() as GameSummary[]) } finally { setDetecting(false) }
+    // the first answer also ends the startup timing (docs/PERFORMANCE.md)
+    try { setSummaries(await window.hub.library.detect() as GameSummary[]) } finally { setDetecting(false); markLibraryReady() }
   }
 
   // server alerts: the bell's list, pop-ups, and "open this server" from a notification or the tray
@@ -54,6 +56,7 @@ export default function Shell() {
   }, [])
 
   useEffect(() => {
+    markShellRendered()
     void detect()
     // where the last session was, and whether this is the first start
     ;(async () => {
