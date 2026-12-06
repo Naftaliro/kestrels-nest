@@ -134,6 +134,8 @@ R2-I4  The elevated firewall .cmd path still goes through cmd's %VAR% expansion 
        process, so this stays.
 R2-I5  KNTestsmokeprofile/ (a Chromium profile, 118 files) was committed in 25d64d3; main was
        amended to cbbeb4d. Make sure the old commit isn't pushed or tagged anywhere.
+       Checked 2026-12-06: no branch or tag contains 25d64d3 (it was never pushed; git drops it
+       on its own), and .git/info/exclude now also keeps .claude/worktrees out of commits.
 R2-I6  WorldBox legacy:cleanup (removes the old suite's Windows scheduled task and files) is
        desktop only by the remote rules (deny); its own body wasn't reviewed line by line.
 
