@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, symlinkSync, readdirSync, appendFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { executePlan, undoPlan, planProblems, listUndo, recoverInterrupted } from './planExecutor'
+import { executePlan, undoPlan, undoLatestPlan, planProblems, listUndo, recoverInterrupted } from './planExecutor'
 import type { ModInstallPlan } from '../../../shared/games/types'
 
 function setup() {
@@ -117,6 +117,24 @@ describe('running a mod install plan', () => {
     appendFileSync(join(dir, 'journal.jsonl'), JSON.stringify({ kind: 'created-file', path: join(t.game, 'half.dll') }) + '\n')
     expect(await recoverInterrupted(t.undo)).toBe(1)
     expect(existsSync(join(t.game, 'half.dll'))).toBe(false)
+  })
+
+  it('knows which change is the newest even when several happen in the same millisecond', async () => {
+    const t = setup()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 6, 18, 0, 0, 0))
+    try {
+      const ids: string[] = []
+      for (let i = 0; i < 6; i++) {
+        const r = await executePlan({ target: { kind: 'game', dir: t.game }, ops: [{ op: 'write', path: `f${i}.txt`, bytesBase64: '' }] }, { allowedRoots: [t.game], undoDir: t.undo, label: `change ${i}` })
+        ids.push(r.undoId!)
+      }
+      // the clock never moved: the order still follows the order they were made in
+      expect(listUndo(t.undo).map(u => u.label)).toEqual(['change 5', 'change 4', 'change 3', 'change 2', 'change 1', 'change 0'])
+      await undoLatestPlan(t.undo, ids[5])
+      expect(existsSync(join(t.game, 'f5.txt'))).toBe(false)
+      await expect(undoLatestPlan(t.undo, ids[3])).rejects.toThrow(/most recent/)
+    } finally { vi.useRealTimers() }
   })
 
   it('keeps only the newest undo folders', async () => {

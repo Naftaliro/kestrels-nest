@@ -16,6 +16,7 @@ import type { ModFileOp, ModInstallPlan } from '../../../shared/games/types'
 import { insideRoots } from '../security/allowedPaths'
 import type { HostOS } from '../platform/index'
 import { modRecoveryDone, trackModWork } from './modWork'
+import { nextStampMs, stampText } from '../clockStamp'
 
 export interface ExecuteOptions {
   // every path the plan writes, renames, deletes or chmods must be inside one of these
@@ -164,8 +165,10 @@ async function rollback(entries: JournalEntry[]) {
   }
 }
 
+// Ids sort by time, and "the newest change" is the first of them (undo, and which ones are kept):
+// nextStampMs keeps two changes in the same millisecond in the order they were made
 function newId(): string {
-  return `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomBytes(3).toString('hex')}`
+  return `${stampText(nextStampMs())}-${randomBytes(3).toString('hex')}`
 }
 
 export async function executePlan(plan: ModInstallPlan, o: ExecuteOptions): Promise<PlanResult> {

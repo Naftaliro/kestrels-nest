@@ -17,6 +17,7 @@ import { changedValues, validateAll, type ConfigValues } from '../../shared/conf
 import { codecFor, type ConfigCodec } from '../../shared/config/formats'
 import { insideRoots } from './security/allowedPaths'
 import { writeFileAtomic } from './fsAtomic'
+import { nextStampMs, stampText } from './clockStamp'
 
 export interface ConfigDeps {
   game: GameDescriptor
@@ -154,7 +155,9 @@ function keepHistory(deps: ConfigDeps, file: ConfigFileDescriptor, scope: string
   const dir = join(deps.ctx.dataDir, 'config-history', file.id, scope || 'client')
   mkdirSync(dir, { recursive: true })
   const secrets = hiddenValues(file, codec, text)
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  // newest last when sorted: a later stamp each time (nextStampMs), never a "-2" (which sorts
+  // before ".txt"); the counter is only for a clock that went back
+  const stamp = stampText(nextStampMs())
   let name = `${stamp}${suffix}.txt`
   for (let i = 2; existsSync(join(dir, name)); i++) name = `${stamp}${suffix}-${i}.txt`
   writeFileSync(join(dir, name), maskSecrets(text, codec, secrets), 'utf-8')

@@ -106,4 +106,21 @@ describe('L6: undo of a config save keeps what it replaces', () => {
     expect((await undoLastConfigSave(deps, fileId, 's1')).success).toBe(true)
     expect(readFileSync(ini, 'utf-8')).toBe(good)
   })
+
+  it('undo puts back the save before the last one, even when several saves happen in the same millisecond', async () => {
+    const { deps, fileId, ini } = palSetup()
+    const v1 = readFileSync(ini, 'utf-8')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 6, 18, 0, 0, 0))
+    try {
+      for (const rate of ['2.000000', '3.000000', '4.000000']) {
+        const doc = await readConfig(deps, fileId, 's1')
+        expect((await writeConfigRaw(deps, fileId, 's1', doc.text.replace(/ExpRate=[\d.]+/, `ExpRate=${rate}`))).success).toBe(true)
+      }
+      // the clock never moved: undo still goes back one save at a time, newest first
+      expect((await undoLastConfigSave(deps, fileId, 's1')).success).toBe(true)
+      expect(readFileSync(ini, 'utf-8')).toContain('ExpRate=3.000000')
+      expect(v1).toContain('ExpRate=1.000000')
+    } finally { vi.useRealTimers() }
+  })
 })
