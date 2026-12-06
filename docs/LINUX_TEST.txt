@@ -610,3 +610,8 @@ Not covered
 - Noto Sans here was Ubuntu's 2020 package with only Regular and Bold, so its semibold drew as
   Bold; Arch's and Fedora's Noto Sans have the semibold and medium weights.
 - Right-to-left or CJK locales, and fonts other than the five measured.
+- Scaling, partly covered on Windows (2026-12-06, C:/KNTest/hidpi/hidpi.mjs): every tab of every
+  game, the library and Settings at the small CSS sizes a scaled screen leaves (1024x600 at 125%,
+  1280x720 at 150%, 960x540 at 200%, set through CDP). Nothing stuck out sideways and there were
+  no renderer errors; the sidebar turns into its icon rail below 1100 px as designed. A real
+  Linux desktop's fractional scaling (Wayland, Xwayland blur) is still unchecked.
