@@ -191,7 +191,7 @@ export default function RawFileEditor() {
           value={searchQuery}
           onChange={e => { setSearchQuery(e.target.value); setSearchIndex(0) }}
           onKeyDown={e => { if (e.key === 'Enter') { e.shiftKey ? jumpPrev() : jumpNext() } }}
-          className="flex-1 bg-transparent text-sm text-hub-text placeholder:text-hub-muted outline-none"
+          className="flex-1 bg-transparent text-sm text-hub-text placeholder:text-hub-muted rounded-sm"
         />
         {searchQuery && (
           <span className="text-xs text-hub-muted flex-shrink-0">

@@ -327,7 +327,7 @@ export default function WorkshopBrowser({ addedIds, buildVersion, onAdd, searchR
         </button>
 
         <form
-          className="flex-1 min-w-48 flex items-center gap-2 bg-pz-dark border border-pz-border rounded-md px-2"
+          className="flex-1 min-w-48 flex items-center gap-2 bg-pz-dark border border-pz-border rounded-md px-2 focus-within:border-hub-accent"
           onSubmit={e => { e.preventDefault(); runSearch() }}
         >
           <Search size={14} className="text-pz-muted" />
