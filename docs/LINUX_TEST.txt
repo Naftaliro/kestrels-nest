@@ -469,3 +469,144 @@ hard-linked node_modules.
 Needs the user's Linux PC: the Terraria and tModLoader clients joining these servers, the
 player's own folders (XDG_DATA_HOME, Flatpak Steam's Workshop folder) for "Match my tModLoader",
 and whether Steam/crossplay joins to a Linux vanilla server need UDP 7777 open.
+
+
+Linux look (2026-12-06)
+=======================
+
+Every screenshot before this was taken on Windows, in Segoe UI. This round looked at the app on
+Linux: which font it really draws with, and what that does to every screen.
+
+Method
+- Same machine (WSL2, WSLg, Ubuntu 26.04.1). The worktree's sources were copied (rsync, no
+  git) into ~/kn-linux-visual/repo with node_modules hard-linked from ~/kn-main-tests (same lock
+  file), built with `npx vite build`, run from the repo with Electron 44.12 (`--no-sandbox`, CDP
+  on 127.0.0.1:9411). Every run had HOME and the XDG folders in ~/kn-linux-visual/home (the data
+  folder landed in its .config/kestrels-nest and .local/share/kestrels-nest), a fake Steam setup
+  there (native Steam behind ~/.steam links, a second library, the Flatpak's Steam, Proton
+  prefixes: 8 games "installed"), and a fresh data folder per run. No game, server or SteamCMD.
+- Fonts were switched per run without installing anything: files in the throwaway
+  ~/.local/share/fonts (Noto Sans, Cantarell, Adwaita Sans unpacked from Ubuntu's .debs with
+  dpkg-deb -x; the PC's own Segoe UI copied in for the Windows baseline, local only and deleted
+  afterwards) and a gtk-font-name in its ~/.config/gtk-3.0/settings.ini to stand in for a
+  desktop's font setting.
+- A CDP driver (scripts kept outside the repo, C:\KNTest\linux-visual\scripts) went through
+  every screen at 1280x800 and 1920x1080, scrolling each page: the setup guide's three steps,
+  the library, all 10 games' tabs (Overview with "On Linux" and known limits, Play, Server, Mods,
+  Configs, Saves), Share (Valheim), Join a friend (empty and with a bad code), Settings, Report a
+  problem, a toast, and Terraria's Configs > Mod settings with the five fixture files from
+  games/terraria/shared/fixtures/modconfigs in a tModLoader server made through the app's IPC
+  (not installed). About 300 shots per run. For each screen it also saved every text box's line
+  count and whether it was cut off, so two runs could be compared box by box (a box that wraps
+  onto more lines, or gets cut off, with another font). CSS.getPlatformFontsForNode said which
+  font each style really drew with.
+
+Which font it drew with (body stack -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+sans-serif)
+- None of the named fonts exist on Linux, so Chromium took sans-serif, which is fontconfig's
+  default: DejaVu Sans here (and on Ubuntu/Debian unless Noto Sans is installed), Noto Sans where
+  it is installed (fontconfig prefers it: Fedora, Arch/CachyOS with noto-fonts, KDE, SteamOS).
+  The desktop's own UI font was never used, even when installed: Ubuntu Sans was on this system
+  and the app drew DejaVu Sans.
+- system-ui does follow the desktop: with gtk-font-name set it resolved to Ubuntu Sans, Adwaita
+  Sans or Cantarell; with none it falls back to fontconfig's default like sans-serif.
+- Width of one UI line at 14px ("Start the server and invite your friends 0123"): Segoe UI 269
+  px, Cantarell 269, Ubuntu Sans 276, Noto Sans 289, Adwaita Sans 290, DejaVu Sans 313 (+16%).
+  DejaVu Sans also has no medium or semibold, so every font-semibold heading draws in Bold.
+- What the desktops use for their UI (from their documentation, not checked on each one):
+  Ubuntu 24.04 and later Ubuntu Sans; GNOME 48 and later (Fedora 42+) Adwaita Sans, Cantarell
+  before; KDE Plasma (Kubuntu, Fedora KDE, CachyOS's default, the Deck's desktop mode) Noto Sans
+  10 pt. SteamOS 3 is Arch with KDE Plasma, so Noto Sans; Steam's own interface uses Motiva Sans,
+  which ships inside the Steam client and isn't available to other programs. In Game Mode the
+  app runs under gamescope without Plasma; its GTK settings file (written by Plasma) and
+  fontconfig's default both point to Noto Sans, so that's what it should draw with there too.
+  Not checked on a real Deck.
+
+Findings, Segoe UI baseline against the Linux fonts (counted box by box over all screens; a
+box counted once per screen it's on)
+- DejaVu Sans: 264 boxes took one more line (all paragraphs and descriptions, which wrap fine),
+  and two real breaks:
+  * The config editor's toolbar (core ConfigsPanel, used by every game's Configs and Terraria's
+    Mod settings): "Raw file" and "Undo last save" broke onto two lines inside their buttons at
+    1280 (shots stock--tr-modsettings-f1-1280.png).
+  * Terraria's Mod settings list cut the config names short ("Spawns Spawn Ser...", "Boss Tweaks
+    Server...", "Calamity Server Co...") with no way to read the rest. Segoe UI already cut two
+    of them at 1280 (segoe--tr-modsettings-f1-1280.png).
+  Wraps that are fine: "Don't Starve Together" on its library card takes two lines; Lethal
+  Company's "Our fix" title in the known limits wraps under its badge.
+- Noto Sans (the Deck, KDE, Fedora): 134 boxes one line longer, same two breaks but milder (the
+  toolbar held, two list names cut).
+- Nothing went off the window, nothing overlapped, no horizontal scroll bars, at either size.
+- Icons and baselines: badges, the guide's step numbers, the tab bar, the controller glyphs and
+  the toast all line up in every font.
+- Scroll bars: the app styles its own (::-webkit-scrollbar, 6 px, Mocha colours) and Chromium
+  on Linux draws those exactly as on Windows; no GTK or overlay scroll bars appeared.
+- Title bar: the window is frameless (frame: false) on every OS, with the app's own minimise,
+  maximise and close at the right; it draws the same on Linux. In Game Mode (full screen) only
+  the bell and close show. A real window manager's behaviour (dragging, edge resizing of a
+  frameless window, double-click to maximise) can't be judged in WSLg.
+- Tray and desktop notifications: nothing shows in WSLg (no tray host, no notification daemon,
+  as in the first round). The app says nothing about it; Settings > Tray icon already notes that
+  GNOME without the AppIndicator extension shows no tray icons. The Desktop notifications switch
+  stays on with nothing to show it on such a desktop; left as it is (there's no reliable way to
+  ask Linux whether a notification daemon will show anything).
+- Linux-only text read right: the "On Linux" card (Works / Works through Proton / Planned), the
+  "Through Proton" badges, Lethal Company's and R.E.P.O.'s Proton fix, Valheim's Flatpak note,
+  Terraria's libicu limit, the Linux tray note, "Start Kestrel's Nest when I log in to my
+  computer". Nothing says Windows where it shouldn't.
+- Game Mode (KESTRELS_NEST_GAME_MODE=1 SteamDeck=1, Noto Sans, 1280x800): the controller hints
+  bar is there from the start, all hints fit (the longest set ends at 830 px of 1280), the
+  glyphs' letters are centred, the page and dialogs make room for the bar, minimise and maximise
+  are gone. Shots deck--gm-*.png.
+- Not about fonts: Terraria's Mod settings showed "No settings match." for a file that has no
+  settings in it ({} in the fixture), with nothing typed in the search.
+
+Fixed (generic, in the UI code)
+- The font stack: tailwind.config.mjs fontFamily.sans is now -apple-system, BlinkMacSystemFont,
+  'Segoe UI', system-ui, Roboto, sans-serif, and the body uses it (index.css
+  theme('fontFamily.sans')), so font-sans and the body can't drift apart again (UpdateBanner's
+  notes used Tailwind's default stack). Windows keeps Segoe UI (it comes first and is always
+  there): the Segoe baseline run after the change differs from before only by the two list
+  names below. On Linux the app now draws with the desktop's own font: Ubuntu Sans on Ubuntu,
+  Adwaita Sans/Cantarell on GNOME, Noto Sans on KDE and the Deck, and with real semibold where
+  the font has it. With no desktop setting it's still fontconfig's default (DejaVu Sans on a bare
+  Ubuntu), the worst case, which now holds too.
+- The config editor's toolbar wraps as a whole (flex-wrap; buttons and the Advanced box keep
+  their words on one line), so in a narrow pane or a wide font Undo and Save move to a second
+  row instead of breaking inside the buttons.
+- Terraria's Mod settings list shows each config's whole name, on two lines when it must,
+  with its badge at the top, on every OS.
+- An empty config form says "There are no settings in this file yet." (or to turn on Advanced
+  when every setting is an advanced one); "No settings match." is only for a search.
+- PZ's raw file editor (Consolas, Courier New, monospace) now has the bundled JetBrains Mono
+  before Courier New, so Linux gets the app's code font instead of DejaVu Sans Mono. Windows
+  keeps Consolas.
+- No bundled UI font: with the desktop's font the app looks native on each desktop, the
+  measured fonts are within 8% of Segoe UI's width except DejaVu Sans, and the layout now holds
+  even with DejaVu Sans. A bundled font (Inter, Noto Sans) would make Linux look the same
+  everywhere but unlike the desktop around it, and Windows wouldn't use it anyway.
+
+After the fix, against the Segoe baseline: Ubuntu Sans (gtk-font-name "Ubuntu Sans 11") 79
+boxes one line longer and nothing cut off; DejaVu Sans with no desktop setting 304 boxes one
+line longer (the mod list names now wrap instead of being cut) and nothing cut off; neither
+breaks a button.
+
+Shots (before/after pairs, C:\KNTest\linux-visual\shots, named <run>--<screen>.png; every shot
+of every run stays in WSL under ~/kn-linux-visual/shots/<run>)
+- Runs: segoe (Windows baseline), stock (DejaVu Sans, as Ubuntu without a desktop setting), noto
+  (Noto Sans: SteamOS, KDE, Fedora), then after the fix: ubuntu-after (desktop font Ubuntu Sans),
+  stock-after (DejaVu Sans), segoe-after (Windows look unchanged), deck (Game Mode, Noto Sans).
+- The font: stock--library-1280.png against ubuntu-after--library-1280.png.
+- The toolbar and the list: stock--tr-modsettings-f1-1280.png against
+  stock-after--tr-modsettings-f3-1280.png and ubuntu-after--tr-modsettings-f1-1280.png; Windows:
+  segoe--tr-modsettings-f1-1280.png against segoe-after--tr-modsettings-f1-1280.png.
+
+Not covered
+- A real Steam Deck (Game Mode under gamescope, its real font settings and its screen), and a
+  real desktop session: GNOME and KDE themes, a desktop's text scaling (system-ui takes only the
+  desktop font's family; the app's text sizes are its own), HiDPI and
+  fractional scaling (WSLg runs at 100%), Wayland versus X11 window decorations, a window
+  manager's handling of the frameless window, a tray host and a notification daemon.
+- Noto Sans here was Ubuntu's 2020 package with only Regular and Bold, so its semibold drew as
+  Bold; Arch's and Fedora's Noto Sans have the semibold and medium weights.
+- Right-to-left or CJK locales, and fonts other than the five measured.

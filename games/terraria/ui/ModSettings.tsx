@@ -64,9 +64,11 @@ export default function ModSettings({ server, openMods }: { server: ServerView; 
               const on = f.id === file.id
               return (
                 <button key={f.id} type="button" onClick={() => setFileId(f.id)} aria-current={on ? 'true' : undefined}
-                  className={`w-full text-left px-4 py-1.5 text-sm flex items-center gap-2 ${on ? 'bg-hub-accent/15 text-hub-accent' : 'text-hub-text hover:bg-hub-card'} ${f.dim ? 'opacity-60' : ''}`}>
-                  <span className="truncate flex-1">{f.config}</span>
-                  {f.tags.slice(0, 1).map(t => <Badge key={t} tone={tagTone(t)} className="flex-shrink-0">{t}</Badge>)}
+                  className={`w-full text-left px-4 py-1.5 text-sm flex items-start gap-2 ${on ? 'bg-hub-accent/15 text-hub-accent' : 'text-hub-text hover:bg-hub-card'} ${f.dim ? 'opacity-60' : ''}`}>
+                  {/* the whole name, on two lines if it must: cut off, "Boss Tweaks Server Con..."
+                      couldn't be told apart from the next one (and wider Linux fonts cut more) */}
+                  <span className="flex-1 min-w-0 break-words">{f.config}</span>
+                  {f.tags.slice(0, 1).map(t => <Badge key={t} tone={tagTone(t)} className="flex-shrink-0 mt-px">{t}</Badge>)}
                 </button>
               )
             })}

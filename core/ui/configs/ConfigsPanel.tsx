@@ -136,11 +136,13 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
-      <div className="flex items-center gap-2 px-6 py-2 border-b border-hub-border">
+      {/* a narrow pane or a wider UI font (Linux, docs/LINUX_TEST.txt "Linux look"): the
+          controls move to a second row, a button's words never break onto two lines */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-6 py-2 border-b border-hub-border">
         {formable && (
-          <div className="flex rounded-md border border-hub-border overflow-hidden text-xs">
-            <button onClick={() => setMode('form')} className={`px-2.5 py-1 flex items-center gap-1 ${mode === 'form' ? 'bg-hub-card text-hub-text' : 'text-hub-muted'}`}><SlidersHorizontal size={12} /> Form</button>
-            <button onClick={() => setMode('raw')} className={`px-2.5 py-1 flex items-center gap-1 ${mode === 'raw' ? 'bg-hub-card text-hub-text' : 'text-hub-muted'}`}><FileCode size={12} /> Raw file</button>
+          <div className="flex flex-shrink-0 rounded-md border border-hub-border overflow-hidden text-xs">
+            <button onClick={() => setMode('form')} className={`px-2.5 py-1 flex items-center gap-1 whitespace-nowrap ${mode === 'form' ? 'bg-hub-card text-hub-text' : 'text-hub-muted'}`}><SlidersHorizontal size={12} /> Form</button>
+            <button onClick={() => setMode('raw')} className={`px-2.5 py-1 flex items-center gap-1 whitespace-nowrap ${mode === 'raw' ? 'bg-hub-card text-hub-text' : 'text-hub-muted'}`}><FileCode size={12} /> Raw file</button>
           </div>
         )}
         {mode === 'form' && (
@@ -149,14 +151,14 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
               <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-hub-muted" />
               <input className="input py-1 pl-7 text-xs w-52" placeholder="Find a setting" value={query} onChange={e => setQuery(e.target.value)} />
             </div>
-            <label className="text-xs text-hub-muted flex items-center gap-1.5" title="More settings, and each one's name in the file"><input type="checkbox" checked={advanced} onChange={e => setAdvanced(e.target.checked)} /> Advanced</label>
+            <label className="text-xs text-hub-muted flex items-center gap-1.5 whitespace-nowrap" title="More settings, and each one's name in the file"><input type="checkbox" checked={advanced} onChange={e => setAdvanced(e.target.checked)} /> Advanced</label>
           </>
         )}
         {!doc.exists && <span className="text-xs text-hub-subtext truncate ml-2">Not made yet: saving creates it.</span>}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {message && <span className={`text-xs ${message.ok ? 'text-hub-green' : 'text-hub-red'}`}>{message.text}</span>}
-          <button className="btn-ghost text-xs py-1" onClick={undo} title="Put back the version before the last save"><Undo2 size={12} /> Undo last save</button>
-          <button className="btn-primary text-xs py-1" onClick={save} disabled={!dirty || saving || !!doc.lockedReason || Object.keys(problems).length > 0}
+          <button className="btn-ghost text-xs py-1 whitespace-nowrap" onClick={undo} title="Put back the version before the last save"><Undo2 size={12} /> Undo last save</button>
+          <button className="btn-primary text-xs py-1 whitespace-nowrap" onClick={save} disabled={!dirty || saving || !!doc.lockedReason || Object.keys(problems).length > 0}
             title={doc.lockedReason || undefined}><Save size={12} /> Save</button>
         </div>
       </div>
@@ -182,7 +184,13 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
               </div>
             </section>
           ))}
-          {form && form.sections.length === 0 && <p className="text-sm text-hub-muted">No settings match.</p>}
+          {form && form.sections.length === 0 && (
+            <p className="text-sm text-hub-muted">
+              {query.trim() ? 'No settings match.'
+                : !file.schema?.fields.length ? 'There are no settings in this file yet.'
+                : 'Every setting in this file is an advanced one: turn on Advanced to see them.'}
+            </p>
+          )}
           {form && form.unknownKeys.length > 0 && (
             <p className="text-xs text-hub-muted">{form.unknownKeys.length} more setting(s) in the file aren't in this form. They stay as they are; the raw file shows them.</p>
           )}
