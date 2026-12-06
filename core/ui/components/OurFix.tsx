@@ -55,7 +55,7 @@ export function FixCard({ gameId, fix, on, onChange }: { gameId: string; fix: Co
         <Button variant={on ? 'secondary' : 'primary'} loading={busy} onClick={flip}>
           {on ? 'Turn the fix off' : 'Try our fix'}
         </Button>
-        {message && <span className={`text-xs ${message.ok ? 'text-hub-green' : 'text-hub-yellow'}`}>{message.text}</span>}
+        <span role="status" className={`text-xs empty:hidden ${message?.ok ? 'text-hub-green' : 'text-hub-yellow'}`}>{message?.text}</span>
       </div>
     </div>
   )

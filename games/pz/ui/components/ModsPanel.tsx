@@ -575,7 +575,7 @@ function ImportExport({ profile }: { profile: ServerProfile }) {
           <button onClick={() => runImport(text)} disabled={working || !text.trim()} className="btn-primary">
             {working ? <Loader size={14} className="animate-spin" /> : <FileText size={14} />} Import
           </button>
-          {msg && <p className={`text-xs ${msg.tone === 'ok' ? 'text-pz-green' : 'text-pz-red'}`}>{msg.text}</p>}
+          <p role="status" className={`text-xs empty:hidden ${msg?.tone === 'ok' ? 'text-pz-green' : 'text-pz-red'}`}>{msg?.text}</p>
         </div>
 
         <div className="card p-5 space-y-3">
@@ -651,7 +651,7 @@ function SharePack({ profile }: { profile: ServerProfile }) {
       <button onClick={save} disabled={busy} className="btn-primary">
         {busy ? <Loader size={14} className="animate-spin" /> : <Download size={14} />} Save server pack
       </button>
-      {msg && <p className={`text-xs ${msg.tone === 'ok' ? 'text-pz-green' : 'text-pz-red'}`}>{msg.text}</p>}
+      <p role="status" className={`text-xs empty:hidden ${msg?.tone === 'ok' ? 'text-pz-green' : 'text-pz-red'}`}>{msg?.text}</p>
     </div>
   )
 }

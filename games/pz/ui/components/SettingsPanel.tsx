@@ -371,7 +371,7 @@ function DataFolderCard({ profile, running }: { profile: ServerProfile; running:
           {running && <p className="text-hub-muted">Stop the server first.</p>}
         </div>
       )}
-      {result && <p className={`text-xs ${result.ok ? 'text-hub-accent' : 'text-hub-danger'}`}>{result.text}</p>}
+      <p role="status" className={`text-xs empty:hidden ${result?.ok ? 'text-hub-accent' : 'text-hub-danger'}`}>{result?.text}</p>
       <ConfirmDialog
         isOpen={confirm}
         title="Give this server its own folder?"

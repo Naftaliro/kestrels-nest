@@ -165,7 +165,7 @@ function PlayitIntegrated({ compact = false }: { compact?: boolean }) {
         </p>
       )}
       {state?.notices.map((n, i) => <p key={i} className="text-xs text-hub-warn">{n}</p>)}
-      {msg && <p className="text-xs text-hub-warn">{msg}</p>}
+      <p role="status" className="text-xs text-hub-warn empty:hidden">{msg}</p>
 
       <label className="flex items-center gap-3 cursor-pointer pt-1">
         <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} className="accent-hub-accent w-4 h-4" />

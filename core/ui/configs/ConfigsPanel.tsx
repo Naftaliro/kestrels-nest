@@ -156,7 +156,7 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
         )}
         {!doc.exists && <span className="text-xs text-hub-subtext truncate ml-2">Not made yet: saving creates it.</span>}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          {message && <span className={`text-xs ${message.ok ? 'text-hub-green' : 'text-hub-red'}`}>{message.text}</span>}
+          <span role="status" className={`text-xs empty:hidden ${message?.ok ? 'text-hub-green' : 'text-hub-red'}`}>{message?.text}</span>
           <button className="btn-ghost text-xs py-1 whitespace-nowrap" onClick={undo} title="Put back the version before the last save"><Undo2 size={12} /> Undo last save</button>
           <button className="btn-primary text-xs py-1 whitespace-nowrap" onClick={save} disabled={!dirty || saving || !!doc.lockedReason || Object.keys(problems).length > 0}
             title={doc.lockedReason || undefined}><Save size={12} /> Save</button>
