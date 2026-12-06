@@ -176,7 +176,7 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
           {form?.sections.map(sec => (
             <section key={sec.category}>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-hub-muted mb-2">{sec.category}</h3>
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-hub-muted mb-2">{sec.category}</h2>
               <div className="card divide-y divide-hub-border">
                 {sec.fields.map(ff => (
                   <FieldRow key={ff.field.key} field={ff.field} value={ff.field.key in edited ? edited[ff.field.key] : ff.value}

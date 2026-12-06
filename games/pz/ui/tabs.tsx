@@ -147,7 +147,7 @@ export function SavesTab(_props: GameTabProps) {
       <div className="max-w-5xl space-y-4">
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
-            <h1 className="text-2xl font-semibold text-hub-text">Backups</h1>
+            <h2 className="text-2xl font-semibold text-hub-text">Backups</h2>
             <p className="text-sm text-hub-subtext mt-0.5">A copy of the world is made every time the server starts. Go back to one if something goes wrong.</p>
           </div>
           {pick.profiles.length > 1 && <ServerPicker label="Saves" pick={pick} />}

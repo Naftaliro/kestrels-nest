@@ -222,7 +222,7 @@ export default function CreateServer() {
         {step === 0 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-semibold text-hub-text">What should your server be called?</h1>
+              <h2 className="text-2xl font-semibold text-hub-text">What should your server be called?</h2>
               <p className="text-sm text-hub-subtext mt-1">Players see it in the game.</p>
             </div>
             <Field label="Server name" error={nameTaken ? 'You already have a server with that name.' : undefined}>
@@ -290,7 +290,7 @@ export default function CreateServer() {
         {step === 1 && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-semibold text-hub-text">How hard should it be?</h1>
+              <h2 className="text-2xl font-semibold text-hub-text">How hard should it be?</h2>
               <p className="text-sm text-hub-subtext mt-1">You can fine-tune everything later.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -336,7 +336,7 @@ export default function CreateServer() {
         {step === 2 && !modded && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-semibold text-hub-text">Want any mods?</h1>
+              <h2 className="text-2xl font-semibold text-hub-text">Want any mods?</h2>
               <p className="text-sm text-hub-subtext mt-1">
                 Mods get downloaded automatically, and your friends' games grab them when they join. You can always add or remove them later.
               </p>

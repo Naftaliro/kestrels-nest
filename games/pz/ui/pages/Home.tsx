@@ -31,7 +31,7 @@ export default function Home() {
       <div className="max-w-5xl">
         <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
           <div>
-            <h1 className="text-2xl font-semibold text-hub-text">Your servers</h1>
+            <h2 className="text-2xl font-semibold text-hub-text">Your servers</h2>
             <p className="text-sm text-hub-subtext mt-0.5">
               {profiles.length} server{profiles.length !== 1 ? 's' : ''}
               {running > 0 && <span className="text-hub-success"> · {running} running</span>}

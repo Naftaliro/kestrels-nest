@@ -61,7 +61,7 @@ export default function Play({ onPasteCode }: { onPasteCode?: () => void } = {})
       <div className="max-w-2xl space-y-4">
         <div className="flex items-end gap-3 flex-wrap">
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl font-semibold text-hub-text">Play</h1>
+            <h2 className="text-2xl font-semibold text-hub-text">Play</h2>
             <p className="text-sm text-hub-subtext mt-1">Join a friend's server with exactly the mods and fixes they use.</p>
           </div>
           {servers.length > 0 && onPasteCode && <Button variant="primary" data-spotlight="join-code" onClick={onPasteCode}>Paste a code</Button>}

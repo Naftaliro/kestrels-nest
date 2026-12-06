@@ -20,7 +20,7 @@ export function PageHeader({ title, subtitle, onBack, backLabel = 'Back', action
       <div className="flex items-center gap-3 flex-wrap">
         {onBack && <IconButton label={backLabel} data-pad-back icon={<ArrowLeft size={18} />} onClick={onBack} className="-ml-2" />}
         <div className="flex-1 min-w-[12rem]">
-          <h1 className="text-lg font-semibold text-hub-text leading-tight truncate">{title}</h1>
+          <h2 className="text-lg font-semibold text-hub-text leading-tight truncate">{title}</h2>
           {subtitle && <div className="text-sm text-hub-subtext mt-0.5 truncate">{subtitle}</div>}
         </div>
         {actions && <div className="flex items-center gap-2 flex-wrap justify-end">{actions}</div>}

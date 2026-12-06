@@ -4,6 +4,7 @@
 
 import type { ReactNode } from 'react'
 import { Button } from './Button'
+import { useCardDepth } from './Card'
 
 export interface ActionSpec {
   label: string
@@ -29,6 +30,9 @@ export interface EmptyStateProps {
 }
 
 export function EmptyState({ icon, title, body, action, secondary, compact, children }: EmptyStateProps) {
+  // on the page: under its title (h2); in a card: under the card's title
+  const depth = useCardDepth()
+  const H = `h${Math.min(6, depth ? depth + 2 : 2)}` as 'h2'
   return (
     <div className={`flex flex-col items-center text-center ${compact ? 'gap-3 py-6 px-4' : 'gap-5 p-8'}`}>
       {icon && (
@@ -37,7 +41,7 @@ export function EmptyState({ icon, title, body, action, secondary, compact, chil
         </div>
       )}
       <div className="space-y-1.5 max-w-md">
-        <h2 className={`${compact ? 'text-base' : 'text-xl'} font-semibold text-hub-text`}>{title}</h2>
+        <H className={`${compact ? 'text-base' : 'text-xl'} font-semibold text-hub-text`}>{title}</H>
         {body && <div className="text-sm text-hub-subtext">{body}</div>}
       </div>
       {(action || secondary) && (

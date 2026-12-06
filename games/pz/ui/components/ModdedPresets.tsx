@@ -71,7 +71,7 @@ export function ReadyToBuild({ preset, difficulty, serverBuild, backupsOn, creat
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-pz-text">Ready to build "{preset.label}"</h1>
+        <h2 className="text-xl font-semibold text-pz-text">Ready to build "{preset.label}"</h2>
         <p className="text-sm text-pz-subtext mt-1">{preset.tagline}</p>
       </div>
 

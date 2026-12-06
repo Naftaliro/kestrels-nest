@@ -82,7 +82,7 @@ export default function Setup() {
         {step === 'install' && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-semibold text-hub-text">First, get the game server</h1>
+              <h2 className="text-2xl font-semibold text-hub-text">First, get the game server</h2>
               <p className="text-sm text-hub-subtext mt-1">
                 It's the free program that runs your world, separate from the game you play. You only do this once.
               </p>
@@ -138,7 +138,7 @@ export default function Setup() {
         {step === 'finish' && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-semibold text-hub-text">Almost done</h1>
+              <h2 className="text-2xl font-semibold text-hub-text">Almost done</h2>
               <p className="text-sm text-hub-subtext mt-1">Two quick things so your friends can actually get in. You can skip both and do them later in Settings.</p>
             </div>
 
