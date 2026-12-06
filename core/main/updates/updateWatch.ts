@@ -38,7 +38,8 @@ export interface WatchDeps {
   readText(path: string): string | null
   emit(e: ModEvent): void
   now(): Date
-  processNames(): Promise<string[]>
+  // the programs running now; `wanted`: the names asked about (a look on Windows only asks for those)
+  processNames(wanted: string[]): Promise<string[]>
   // something the window shows changed for this game (warnings, last working setup)
   onChanged?(gameId: string): void
 }
@@ -202,7 +203,7 @@ export class UpdateWatcher {
   async pollClients(): Promise<void> {
     const games = this.d.games().filter(g => g.adapter.clientProcessNames?.(g.ctx.os).length)
     if (!games.length) return
-    const names = await this.d.processNames()
+    const names = await this.d.processNames(games.flatMap(g => g.adapter.clientProcessNames!(g.ctx.os)))
     for (const g of games) {
       const up = anyRunning(names, g.adapter.clientProcessNames!(g.ctx.os))
       const cur = this.clients.get(g.id)

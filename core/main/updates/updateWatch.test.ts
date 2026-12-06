@@ -9,7 +9,7 @@ import { DiagnoseService } from '../mods/diagnose'
 import { memoryAdapter, mod } from '../mods/testAdapter'
 import { UpdateWatcher, type WatchedGame } from './updateWatch'
 import type { ModEvent } from './events'
-import { parseTasklistCsv, anyRunning } from './processes'
+import { parseTasklistCsv, anyRunning, tasklistRuns } from './processes'
 
 // an appmanifest as Steam writes it (trimmed)
 const acf = (appId: number, build: string, dir = 'Valheim') => `"AppState"
@@ -38,6 +38,8 @@ let alertsOut: unknown[] = []
 let lib: string
 let clock: number
 let procs: string[]
+// the names each process look asked about
+let asked: string[][]
 let events: ModEvent[]
 
 beforeEach(() => {
@@ -48,6 +50,7 @@ beforeEach(() => {
   ctx = { os: 'win32', dataDir: join(root, 'data'), steamcmdDir: '', log: { info() {}, warn() {}, error() {} }, notify: a => { alertsOut.push(a) } }
   clock = Date.UTC(2026, 11, 3, 12)
   procs = []
+  asked = []
   events = []
 })
 afterEach(() => rmSync(root, { recursive: true, force: true }))
@@ -69,7 +72,7 @@ function setup(o: { serverTargets?: WatchTarget[]; crash?: boolean } = {}) {
     readText: p => { try { return readFileSync(p, 'utf-8') } catch { return null } },
     emit: e => events.push(e),
     now: () => new Date(clock),
-    processNames: async () => procs,
+    processNames: async (wanted) => { asked.push(wanted); return procs },
     onChanged: id => changed.push(id),
   })
   return { a, service, diagnose, w, changed, g }
@@ -212,5 +215,24 @@ describe('process names', () => {
     expect(anyRunning(['Valheim.exe'], ['valheim.exe'])).toBe(true)
     expect(anyRunning(['ProjectZomboid6'], ['ProjectZomboid64'])).toBe(true)
     expect(anyRunning(['ProjectZomboid'], ['ProjectZomboid64'])).toBe(false)
+  })
+
+  it('looks only for the programs it watches: one filtered tasklist per name', () => {
+    expect(tasklistRuns()).toEqual([['/FO', 'CSV', '/NH']])
+    expect(tasklistRuns([])).toEqual([])
+    // the same name twice (any case) is one look; a space in a name is fine (no shell)
+    expect(tasklistRuns(['valheim.exe', 'Valheim.EXE', 'Lethal Company.exe'])).toEqual([
+      ['/FO', 'CSV', '/NH', '/FI', 'IMAGENAME eq valheim.exe'],
+      ['/FO', 'CSV', '/NH', '/FI', 'IMAGENAME eq Lethal Company.exe'],
+    ])
+    // a name that can't go in a filter: the full list, like before
+    expect(tasklistRuns(['a"b.exe'])).toEqual([['/FO', 'CSV', '/NH']])
+    expect(tasklistRuns(['val*'])).toEqual([['/FO', 'CSV', '/NH']])
+  })
+
+  it('the watcher asks for the names of the games it watches', async () => {
+    const { w } = setup()
+    await w.pollClients()
+    expect(asked).toEqual([['valheim.exe']])
   })
 })

@@ -158,7 +158,7 @@ export function makeThunderstoreClientGame(spec: ClientGameSpec): GameMain & { f
     return windowsUserPath(spec.saves.folder, { os: ctx.os === 'win32' ? 'windows' : 'linux', home: homedir(), proton: prefixOf(install) })
   }
 
-  const running = async (ctx: CoreContext) => anyRunning(await runningProcessNames(ctx.os), spec.processNames)
+  const running = async (ctx: CoreContext) => anyRunning(await runningProcessNames(ctx.os, spec.processNames), spec.processNames)
 
   // ── downloads and the community's package index ──
   let index: IndexService | null = null

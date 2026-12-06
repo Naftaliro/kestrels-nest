@@ -25,12 +25,31 @@ export function anyRunning(running: string[], wanted: string[]): boolean {
   })
 }
 
-function windowsNames(): Promise<string[]> {
+// The tasklist runs for a look. Listing every process costs tasklist and the app about 0.3 s of
+// CPU together; asking for one program by name (IMAGENAME filter: tasklist skips every other
+// process) about a tenth of that each (docs/PERFORMANCE.md). So: one filtered run per name
+// asked about, and the full list only when no names are given (or one can't go in a filter)
+export function tasklistRuns(wanted?: readonly string[]): string[][] {
+  const all = [['/FO', 'CSV', '/NH']]
+  if (!wanted) return all
+  const names = wanted.filter((n, i) => wanted.findIndex(m => m.toLowerCase() === n.toLowerCase()) === i)
+  if (names.some(n => !n || /["*\r\n]/.test(n))) return all
+  return names.map(n => ['/FO', 'CSV', '/NH', '/FI', `IMAGENAME eq ${n}`])
+}
+
+function tasklist(args: string[]): Promise<string[]> {
   return new Promise(resolve => {
-    execFile('tasklist', ['/FO', 'CSV', '/NH'], { windowsHide: true, timeout: 15000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
+    execFile('tasklist', args, { windowsHide: true, timeout: 15000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
       resolve(err ? [] : parseTasklistCsv(String(stdout)))
     })
   })
+}
+
+// one after the other: a few small runs every so often, never a burst
+async function windowsNames(wanted?: readonly string[]): Promise<string[]> {
+  const out: string[] = []
+  for (const args of tasklistRuns(wanted)) out.push(...await tasklist(args))
+  return out
 }
 
 function linuxNames(): string[] {
@@ -44,8 +63,10 @@ function linuxNames(): string[] {
   return out
 }
 
-export async function runningProcessNames(os: 'win32' | 'linux' | 'darwin'): Promise<string[]> {
-  if (os === 'win32') return windowsNames()
+// The programs running now, by name. With `wanted`, Windows only looks for those (the answer
+// holds the ones running); Linux reads /proc either way. Compare with anyRunning
+export async function runningProcessNames(os: 'win32' | 'linux' | 'darwin', wanted?: readonly string[]): Promise<string[]> {
+  if (os === 'win32') return windowsNames(wanted)
   if (os === 'linux') return linuxNames()
   return []
 }
