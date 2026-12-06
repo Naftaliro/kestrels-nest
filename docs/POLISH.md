@@ -214,8 +214,9 @@ valheim_server, TerrariaServer or PalServer), and the app was closed.
   (ASCII printed as UTF-16, glued to the next line). The parser already undid it; now the console
   gets the repaired lines too, through a new `SupervisedServer.cleanLine` the supervisor applies
   before anything else sees a line.
-- **Configs:** the form still shows raw keys (`name`, `crossplay`) next to the labels. This is
-  known from round 2 and is a ConfigEditor decision for all games.
+- ~~Configs: the form still shows raw keys next to the labels.~~ Decided 2026-12-06 (all games):
+  the name in the file shows only with **Advanced** on (for people who also edit the file by
+  hand); otherwise it's the label's tooltip.
 - **Terraria Saves:** they show the world's file name ("GH_Vanilla") while the Server tab says
   "GH Vanilla". It's minor; the file name is what the folder holds.
 - **The Players card:** it has a lot of empty space while nobody is on. It fills once players

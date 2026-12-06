@@ -149,7 +149,7 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
               <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-hub-muted" />
               <input className="input py-1 pl-7 text-xs w-52" placeholder="Find a setting" value={query} onChange={e => setQuery(e.target.value)} />
             </div>
-            <label className="text-xs text-hub-muted flex items-center gap-1.5"><input type="checkbox" checked={advanced} onChange={e => setAdvanced(e.target.checked)} /> Advanced</label>
+            <label className="text-xs text-hub-muted flex items-center gap-1.5" title="More settings, and each one's name in the file"><input type="checkbox" checked={advanced} onChange={e => setAdvanced(e.target.checked)} /> Advanced</label>
           </>
         )}
         {!doc.exists && <span className="text-xs text-hub-subtext truncate ml-2">Not made yet: saving creates it.</span>}
@@ -176,7 +176,7 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
               <div className="card divide-y divide-hub-border">
                 {sec.fields.map(ff => (
                   <FieldRow key={ff.field.key} field={ff.field} value={ff.field.key in edited ? edited[ff.field.key] : ff.value}
-                    present={ff.present} invalidRaw={ff.invalidRaw} problem={problems[ff.field.key]} onChange={v => set(ff.field, v)} />
+                    present={ff.present} invalidRaw={ff.invalidRaw} problem={problems[ff.field.key]} onChange={v => set(ff.field, v)} showKey={advanced} />
                 ))}
               </div>
             </section>
@@ -212,8 +212,10 @@ export function ConfigEditor({ gameId, file, scopeId }: { gameId: string; file: 
   )
 }
 
-function FieldRow({ field, value, present, invalidRaw, problem, onChange }: {
+function FieldRow({ field, value, present, invalidRaw, problem, onChange, showKey }: {
   field: ConfigField; value: ConfigValue; present: boolean; invalidRaw?: string; problem?: string; onChange: (v: ConfigValue) => void
+  // the name in the file, for people who also edit it by hand (Advanced); a tooltip otherwise
+  showKey: boolean
 }) {
   const [reveal, setReveal] = useState(false)
   const input = (() => {
@@ -245,8 +247,8 @@ function FieldRow({ field, value, present, invalidRaw, problem, onChange }: {
     <div className="flex items-start gap-4 px-4 py-2.5">
       <div className="flex-1 min-w-0">
         <div className="text-sm text-hub-text flex items-center gap-2">
-          {field.label}
-          <span className="text-[10px] font-mono text-hub-muted">{field.key}</span>
+          <span title={showKey ? undefined : `In the file: ${field.key}`}>{field.label}</span>
+          {showKey && <span className="text-[10px] font-mono text-hub-muted">{field.key}</span>}
           {!present && <span className="text-[10px] text-hub-muted">(game default)</span>}
           {field.readOnly && <span className="text-[10px] text-hub-muted">(set by the app)</span>}
         </div>
