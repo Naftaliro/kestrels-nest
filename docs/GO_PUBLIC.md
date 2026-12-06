@@ -21,9 +21,9 @@ What has to happen before the repo goes public on GitHub, and what was checked. 
 4. **Internal test notes** (table below): keep, generalise or move out.
 5. ~~Google Fonts.~~ Done 2026-12-05: JetBrains Mono is bundled (`@fontsource/jetbrains-mono`,
    OFL), the CSP's font-src is `'self'` only, and the window makes no font requests.
-6. **AppImage updates** trust `SHA256SUMS.txt` from the same release (integrity, not
-   authenticity; docs/REVIEW.txt L12). Signing the checksums (minisign or GPG, key pinned in the
-   app) closes that before Linux users rely on self-updates.
+6. ~~AppImage updates trust `SHA256SUMS.txt` (integrity, not authenticity).~~ Done 2026-12-06:
+   the checksums are signed with an Ed25519 release key pinned in the app (docs/SIGNING.md, "The
+   Linux release key"). Left: make the key (two minutes).
 7. **SECURITY.md promises an answer within a week.** Change it if that's not realistic.
 
 ## License options (decided: MIT)
@@ -85,6 +85,8 @@ The repo:
 - [ ] `releases: { owner: '<owner>', repo: 'kestrels-nest' }`. Until this is set the updater
       never looks and the release workflow refuses to make a release.
 - [ ] `releaseSigner`: exactly the name on the Azure certificate (docs/SIGNING.md step 6).
+- [ ] `checksumsKey` and the `CHECKSUMS_SIGNING_KEY` secret (docs/SIGNING.md, "The Linux
+      release key").
 - [ ] `joinPageUrl`: the website's join page once kestrel-site is published (optional; null
       keeps join links app-only).
 - [ ] Identity values freeze at the first public release: `appId` (`dev.3hz.kestrelsnest`, so

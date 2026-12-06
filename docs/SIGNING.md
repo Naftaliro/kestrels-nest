@@ -85,18 +85,39 @@ Kestrel's Nest only needs the variables above.
 Keep the client secret only in GitHub. If it leaks: delete it under the app registration,
 make a new one, update the three repos.
 
+## The Linux release key (two minutes, no Azure)
+
+Linux has no code signing like Windows', so the AppImage updater checks something else: every
+release's `SHA256SUMS.txt` is signed with a key only the release workflow has, and the app
+carries the public half (`BRAND.checksumsKey`). It installs no update whose checksums aren't
+signed by that key, so someone who could change a release's files still couldn't make Linux
+copies install them. The release workflow stops while the key isn't set up.
+
+1. In the repo folder: `node scripts/checksums-key.mjs new ../kestrels-nest-release-key.pem`
+   (any path outside the repo). It prints a line like `checksumsKey: 'Xy...',`.
+2. Put that line into `shared/brand.ts` in place of `checksumsKey: null as null | string,` and
+   commit it (the public half is meant to be public).
+3. `gh secret set CHECKSUMS_SIGNING_KEY -R <owner>/kestrels-nest < ../kestrels-nest-release-key.pem`
+4. Keep a copy of the `.pem` file somewhere safe and offline (a password manager's secure note
+   is fine), then delete the file. If it's lost, installed Linux copies can't take updates
+   signed with a new key until people download one release by hand; if it leaks, make a new key
+   and ship the change in a release signed with the old one, like changing the signer below.
+
 ## Before the first Kestrel's Nest release
 
 - Go through [GO_PUBLIC.md](GO_PUBLIC.md) first: the repo has to be public, with its license,
   before the first release.
 - `shared/brand.ts`: set `releases` to the public repo (`{ owner, repo }`) and `projectUrl`;
   until then the workflow stops ("BRAND.releases is null").
+- The Linux release key (above): `checksumsKey` in `shared/brand.ts` and the
+  `CHECKSUMS_SIGNING_KEY` secret.
 - `package.json` version and the tag must match (`v0.1.0` for 0.1.0).
 - The first signed release is the one people install by hand; every later one arrives through
   the updater.
 
 ## Changing the signer later
 
-Installed copies only take Windows updates signed with the name they shipped with. To change
+Installed copies only take Windows updates signed with the name they shipped with (and Linux
+updates whose checksums are signed with the key they shipped with; the same applies to it). To change
 the name: make one release still signed with the old name whose `releaseSigner` is the new
 name; after people have that, sign with the new name.

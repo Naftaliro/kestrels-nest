@@ -19,6 +19,7 @@ import { BRAND, userAgentFor } from '../../../shared/brand'
 export const UPDATE_TEMP_FOLDER = `${BRAND.dataFolderName}-update`
 import { IS_WINDOWS } from '../platform/index'
 import { isAppImage, parseChecksums, childEnv } from '../platform/linuxCore'
+import { CHECKSUMS_SIG_ASSET, checksumsSignedBy } from './checksumSignature'
 
 // where releases come from (shared/brand.ts). While there are none, nothing matches these and
 // the check says so instead of asking GitHub
@@ -370,10 +371,14 @@ async function installWithSetup(downloadUrl: string, assetName: string): Promise
 //
 // The AppImage is one file, so the update is: download the new one next to it, check it, and
 // swap it in. Linux has no code signing like Windows' to check, so the check is the release's
-// own SHA256SUMS.txt, written by the same GitHub Actions run that built the AppImage:
+// own SHA256SUMS.txt, written by the same GitHub Actions run that built the AppImage and signed
+// with the release key (checksumSignature.ts; BRAND.checksumsKey):
 //   1. Only this repo's release downloads, a plain file name, and only when running as an AppImage
-//   2. Download the new AppImage into the same folder (so the swap is one rename) and the checksums
-//   3. Check it's an AppImage and its SHA-256 is the one in SHA256SUMS.txt
+//   2. Download the new AppImage into the same folder (so the swap is one rename), the checksums
+//      and their signature
+//   3. Check the checksums are signed by BRAND.checksumsKey (a build without a key, which no
+//      release is, only checks the download is whole), it's an AppImage, and its SHA-256 is the
+//      one in SHA256SUMS.txt
 //   4. Make it a program, rename it over the running one (which keeps running from its own
 //      copy until it closes), then start the new one once this one has quit
 
@@ -403,6 +408,8 @@ async function installAppImage(downloadUrl: string, assetName: string): Promise<
   const partial = path.join(dir, `.${path.basename(target)}.update`)
   const tempDir = path.join(app.getPath('temp'), UPDATE_TEMP_FOLDER)
   const sumsPath = path.join(tempDir, CHECKSUMS_ASSET)
+  const sigPath = path.join(tempDir, CHECKSUMS_SIG_ASSET)
+  const key = BRAND.checksumsKey
   const cleanup = () => { try { fs.rmSync(partial, { force: true }) } catch { /* gone */ } cleanTempDir(tempDir) }
   try {
     fs.accessSync(dir, fs.constants.W_OK)
@@ -417,6 +424,7 @@ async function installAppImage(downloadUrl: string, assetName: string): Promise<
     await downloadFile(downloadUrl, partial, (pct) => safeSend('updater:progress', { stage: 'Downloading update...', pct }))
     // the checksums file sits next to it in the same release
     await downloadFile(downloadUrl.slice(0, -assetName.length) + CHECKSUMS_ASSET, sumsPath, () => undefined)
+    if (key) await downloadFile(downloadUrl.slice(0, -assetName.length) + CHECKSUMS_SIG_ASSET, sigPath, () => undefined)
   } catch (err) {
     cleanup()
     return { success: false, message: `Download failed: ${(err as Error).message}` }
@@ -432,7 +440,12 @@ async function installAppImage(downloadUrl: string, assetName: string): Promise<
       cleanup()
       return { success: false, message: `The download isn't an AppImage. ${manual}` }
     }
-    const want = parseChecksums(fs.readFileSync(sumsPath, 'utf-8')).get(assetName)
+    const sums = fs.readFileSync(sumsPath)
+    if (key && !checksumsSignedBy(sums, fs.readFileSync(sigPath, 'utf-8'), key)) {
+      cleanup()
+      return { success: false, message: `The release's checksums aren't signed by ${BRAND.name}'s release key, so the update wasn't installed. ${manual}` }
+    }
+    const want = parseChecksums(sums.toString('utf-8')).get(assetName)
     if (!want) {
       cleanup()
       return { success: false, message: `The release doesn't list a checksum for ${assetName}, so it wasn't installed. ${manual}` }

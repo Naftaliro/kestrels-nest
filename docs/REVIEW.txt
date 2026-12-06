@@ -377,6 +377,12 @@ L12 partly 94b141a The signer name moved to BRAND.releaseSigner (one place). Sti
                    decision before releases are turned on: confirm the signer for this product
                    and sign SHA256SUMS for AppImage updates (the updater stays inert while
                    BRAND.releases is null).
+L12 fixed 2026-12-06 The signer is decided (same as Knox Launcher, 2026-12-05). SHA256SUMS.txt is
+                   signed with an Ed25519 release key (scripts/checksums-key.mjs, secret
+                   CHECKSUMS_SIGNING_KEY); the public half is pinned in BRAND.checksumsKey and the
+                   AppImage updater refuses checksums not signed by it
+                   (core/main/updater/checksumSignature.ts). The release workflow stops while the
+                   key isn't set up. Left for the owner: make the key (docs/SIGNING.md).
 L13 skipped        Passwords on server command lines: how the games take them (documented).
 L14 partly 431b465 The quit guard now knows mod changes (M6). SteamCMD installs, snapshot
                    restores and world uploads still don't ask; a general busy registry is a

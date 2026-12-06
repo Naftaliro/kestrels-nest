@@ -3,8 +3,9 @@
 //
 // Two kinds of values:
 // - Display (name, shortName, projectUrl): change any time, nothing breaks.
-// - releaseSigner: installed copies only take Windows updates signed with this name, so after
-//   the first release a new name needs one last release signed with the old one (docs/SIGNING.md).
+// - releaseSigner, checksumsKey: installed copies only take updates signed with these (Windows:
+//   the name on the certificate; Linux: the key that signs SHA256SUMS.txt), so after the first
+//   release a new one needs one last release signed with the old one (docs/SIGNING.md).
 // - Identity (appId, dataFolderName, protocol, exeName, desktopFile, runKeyValue, fileTag,
 //   shareCodePrefix, windowsToolsFolder): where people's settings live, what join links and
 //   share codes look like, the names of files the app leaves in game folders. Free to change
@@ -37,6 +38,12 @@ export const BRAND = {
   // core/main/platform/winScripts.ts signedByUs). The same signer as Knox Launcher (decided
   // 2026-12-05; docs/SIGNING.md). It must equal the name Azure puts on the certificate, exactly
   releaseSigner: 'Mitchell Berg',
+  // the public half of the key that signs each release's SHA256SUMS.txt (Ed25519, base64url "x",
+  // made by scripts/checksums-key.mjs; core/main/updater/checksumSignature.ts). The Linux
+  // AppImage updater installs nothing whose checksums aren't signed by it, and the release
+  // workflow refuses to make a release while it's null. Like releaseSigner: installed copies only
+  // trust the key they shipped with, so a new key needs one release signed with the old one
+  checksumsKey: null as null | string,
   // sent as the User-Agent on the app's own https requests
   userAgent: 'kestrels-nest-app',
   // the project's page, named in the User-Agent mod sites see (Thunderstore asks clients to
