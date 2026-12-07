@@ -12,6 +12,7 @@ import type { CoreContext, GameCoreHooks, GameInstall, GameIpcMain, GameMain, Se
 import { satisfactoryGame } from '../module'
 import { detectFromDescriptor } from '../../../core/main/steam/detect'
 import { installSteamServer, realSteamServerDeps, serverInstallState } from '../../../core/main/steam/steamServer'
+import { trackWork } from '../../../core/main/mods/modWork'
 import { SATISFACTORY_SERVER_TEMPLATE } from '../shared/serverTemplate'
 import { SATISFACTORY_CLIENT_APP_ID, SERVER_BINARY, STARTING_LOCATIONS } from '../shared/constants'
 import { adminKeyOf, joinKeyOf, portClash, publicView, serverPorts, tokenKeyOf, type StoredServer } from '../shared/storedServer'
@@ -314,12 +315,15 @@ function registerIpc(ipc: GameIpcMain, ctx0: CoreContext, core: GameCoreHooks) {
     if (!h) throw new Error("That file isn't a Satisfactory save the app can read.")
     const taken = listServers(ctx()).find(o => o.id !== s.id && o.sessionName.toLowerCase() === h.sessionName.toLowerCase())
     if (taken) throw new Error(`That save is of the world "${h.sessionName}", which "${taken.name}" plays. Each server needs its own world.`)
-    // what this server played before stays in its snapshots
-    await takeSnapshot(ctx(), s.id, 'before-upload', { label: `Before loading ${basename(file)}` }).catch(() => null)
-    const name = cleanSaveName(basename(file)) || h.sessionName
-    await apiFor(ctx(), s.id, { timeoutMs: 120_000 }).uploadSaveGame(name, bytes, { load: true })
-    saveServer(ctx(), { ...getServer(ctx(), s.id), sessionName: h.sessionName })
-    return { session: h.sessionName, saveName: name }
+    // listed as running while it uploads, so closing the app asks first
+    return trackWork('world', `Bringing in ${h.sessionName}`, async () => {
+      // what this server played before stays in its snapshots
+      await takeSnapshot(ctx(), s.id, 'before-upload', { label: `Before loading ${basename(file)}` }).catch(() => null)
+      const name = cleanSaveName(basename(file)) || h.sessionName
+      await apiFor(ctx(), s.id, { timeoutMs: 120_000 }).uploadSaveGame(name, bytes, { load: true })
+      saveServer(ctx(), { ...getServer(ctx(), s.id), sessionName: h.sessionName })
+      return { session: h.sessionName, saveName: name }
+    })
   }))
 
   // mods (server, from ficsit.app)

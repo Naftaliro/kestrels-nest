@@ -409,6 +409,9 @@ L14 more 2026-12-06 WorldBox too: suite mod installs, updates, uninstalls, on/of
                    install cut off half way is now undone on start and when the game closes, not
                    only before the next install (games/worldbox/main/suite.ts modJob,
                    recoverModWork).
+L14 fixed 2026-12-06 Every world import counts now: Terraria (copy into the server's Worlds
+                   folder) and Satisfactory (save uploaded to a running server) like Valheim's.
+                   Those are all the world imports the app has (searched 2026-12-06).
 L15 skipped        Palworld piped server dying with the app on Windows: by design (quit guard
                    stops it properly); own-console mode is a feature change.
 L16 fixed 9f7730a  CHAT lines are never joins/leaves/bans; JOINED/LEFT need a platform user id

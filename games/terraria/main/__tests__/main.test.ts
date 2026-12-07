@@ -11,6 +11,7 @@ import { planNewWorld, snapshotPaths, worldsIn, importWorld, takeSnapshot, snaps
 import { installVanilla, installTml, installState, type InstallDeps } from '../install'
 import { readWorkshopItem, serverModState, addWorkshopMods, setModEnabled, removeMod, workshopIdsFrom, setClientEnabled, restoreClientEnabled, listClientBackups } from '../mods'
 import { layoutOf } from '../../shared/storedServer'
+import { workRunning } from '../../../../core/main/mods/modWork'
 import { crc32 } from '../../shared/unzip'
 import { PROBLEM } from '../../shared/preStart'
 import { AUTOTRASH_TMOD, VANILLA_1462_WLD, TML_1449_WLD, bytesOf } from '../../shared/fixtures/bytes'
@@ -192,7 +193,13 @@ describe('worlds and snapshots', () => {
     expect(worldsIn(src, 'tmodloader').map(w => [w.file, !!w.tooNew, w.modded])).toEqual(expect.arrayContaining([['Mod_Test.wld', false, true], ['New_One.wld', true, false]]))
     expect((await importWorld(ctx, s, sources, 0, 'New_One.wld')).success).toBe(false)
     expect((await importWorld(ctx, s, sources, 0, '..\\x.wld')).success).toBe(false)
-    const im = await importWorld(ctx, s, sources, 0, 'Mod_Test.wld')
+    // listed as running while it copies (closing asks first), and not once it's done
+    const importing = importWorld(ctx, s, sources, 0, 'Mod_Test.wld')
+    let seen = false
+    for (let i = 0; i < 20 && !seen; i++) { seen = workRunning().some(w => w.kind === 'world'); await Promise.resolve() }
+    const im = await importing
+    expect(seen).toBe(true)
+    expect(workRunning().some(w => w.kind === 'world')).toBe(false)
     expect(im).toMatchObject({ success: true, worldFile: 'Mod_Test.wld' })
     const l = layoutOf(HOST, getServer(ctx, s.id))
     expect(readFileSync(join(l.worldsDir, 'Mod_Test.twld'), 'utf-8')).toBe('modded part')

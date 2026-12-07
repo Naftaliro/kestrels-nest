@@ -8,6 +8,7 @@ import { basename, join } from 'path'
 import type { CoreContext, SaveInfo, SaveProvider, SnapshotInfo } from '../../../shared/games/types'
 import { createSnapshot, deleteSnapshot, isSnapshotId, listSnapshots, pruneSnapshots, restoreSnapshot, type SnapshotMeta } from '../../../core/main/backups/snapshots'
 import { DEFAULT_RETENTION } from '../../../core/main/backups/retention'
+import { trackWork } from '../../../core/main/mods/modWork'
 import { layoutOf, type StoredServer } from '../shared/storedServer'
 import { worldFamily, sizeOf, versionLabel, canLoad } from '../shared/worldFile'
 import { planAutocreate, worldFileName, type NewWorldOptions } from '../shared/worldGen'
@@ -170,7 +171,8 @@ export function importWorld(ctx: CoreContext, s: StoredServer, sources: WorldSou
   if (s.variant === 'tmodloader' && !canLoad(h.version, WORLD_VERSION.tml144)) {
     return Promise.resolve({ success: false, message: `That world was saved by ${versionLabel(h.version)}; tModLoader is still on Terraria 1.4.4 and can't load it.` })
   }
-  return serial(s.id, async () => {
+  // listed as running while it copies, so closing the app asks first
+  return serial(s.id, () => trackWork('world', `Bringing in ${h.name}`, async () => {
     const platform = platformOf(ctx)
     const l = layoutOf(platform, s)
     mkdirSync(l.worldsDir, { recursive: true })
@@ -187,7 +189,7 @@ export function importWorld(ctx: CoreContext, s: StoredServer, sources: WorldSou
     const notes: string[] = []
     if (s.variant === 'vanilla' && existsSync(join(src.dir, `${fam.base}.twld`))) notes.push(' It was a modded world: the modded parts stay in its .twld, which a vanilla server ignores.')
     return { success: true, worldFile: file, message: `"${h.name}" (${sizeOf(h.width)}, ${copied} file${copied === 1 ? '' : 's'}) is now this server's world.${notes.join('')}` }
-  })
+  }))
 }
 
 /** A new world for the server's next start (it makes it with these settings). */
