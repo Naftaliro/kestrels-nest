@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, dialog, shell, session, screen } from 'electron'
-import { firstWindowSize } from './windowSize'
+import { firstWindowSize, startMaximized } from './windowSize'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { setupUpdaterHandlers } from './updater/updater'
@@ -129,8 +129,9 @@ function createWindow() {
     // Game Mode has no desktop around the window: it fills the screen
     fullscreen: gameMode.gameMode,
   })
-  // a Deck in desktop mode: still a window, as big as the screen (it's 1280x800 anyway)
-  if (gameMode.deck && !gameMode.gameMode) mainWindow.maximize()
+  // a Deck in desktop mode: still a window, as big as the screen (it's 1280x800 anyway); the
+  // same on any screen without room around the window (windowSize.ts startMaximized)
+  if (!gameMode.gameMode && (gameMode.deck || startMaximized(workArea))) mainWindow.maximize()
 
   if (devServerUrl) {
     mainWindow.loadURL(devServerUrl)
