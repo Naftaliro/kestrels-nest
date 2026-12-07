@@ -1,16 +1,17 @@
 # Roadmap
 
-Updated 2026-12-04. The first ten features (approved 2026-12-03) are at the bottom, with where
-each one ended up.
+Updated 2026-12-07: v0.1.0 is out, and the next plan ("Next, agreed 2026-12-07") is below. The
+first ten features (approved 2026-12-03) are at the bottom, with where each one ended up.
 
 ## The end goal
 
 One app for every game you play with friends: **host it, mod it, set it up, share it**, on
 Windows and Linux, without ever opening a config file. Its center is "join my exact setup": one
 code or link gives a friend the same mods, versions, settings and server address, for any game.
-Later, our own mods, made for playing together and installed through the app. No cheats, ever.
+Later, our own mods, made for playing together and installed through the app. The app never
+runs cheats or touches anti-cheat; for single-player it can point to Wand.
 
-## Where we are (v0.1.0, not released)
+## Where we are (v0.1.0, released 2026-12-07)
 
 - **10 games:** Project Zomboid, Valheim, Palworld, Lethal Company, R.E.P.O., Terraria,
   WorldBox, 7 Days to Die, Satisfactory, Don't Starve Together.
@@ -26,9 +27,41 @@ Later, our own mods, made for playing together and installed through the app. No
 - **Moving in:** Knox Launcher and WorldBox Studio imports.
 - **Website:** built (kestrel-site), not published on purpose.
 
-## Phase 1: first release
+## Next, agreed 2026-12-07
 
-What stands between today and a download button.
+Each item is its own branch, with research written up first and a real run before it's merged.
+
+1. **Wand for single-player** (small). A card on the Play tab of games Wand supports, linking to
+   the game's Wand page (checked 2026-12-07: Project Zomboid, Valheim, Palworld, Lethal Company,
+   R.E.P.O., Terraria, 7 Days to Die, Satisfactory, Don't Starve Together; Enshrouded, V Rising,
+   Factorio, Core Keeper and ARK: Survival Ascended once they're in; none for Minecraft,
+   Hytale, Rust or WorldBox). Wand's own rules forbid multiplayer use, and the card says so.
+2. **Friends join without port forwarding, on every server game.** `core/main/net/playit.ts`
+   (playit.gg tunnels through the user's own playit agent) and `core/main/net/upnp.ts` (router
+   check, CGNAT) exist, but only Project Zomboid uses playit. Make it core: each server declares
+   its ports, the Server tab offers a tunnel, and join addresses and share codes carry it.
+3. **Hytale** (GAMES_CATALOG.md #9): official server through `hytale-downloader`, a managed
+   Java 25 runtime (shared with Minecraft), CurseForge plugins and asset packs. Hytale has no
+   client mods by design, so server mods only. A "Recommended by the admin" server card for
+   the owner's community server (a hobby server; name, address and blurb from the owner).
+4. **Minecraft: Java Edition** (#8): vanilla, Paper, Fabric, NeoForge; Modrinth first, then
+   CurseForge; server.properties as a form; whitelist and ops; backups. Bedrock later.
+5. **Discord bot** (from Phase 4): each owner makes their own bot (their token, kept with the
+   OS's protection), so there's no shared bot or service to run; `/status`, `/start`, `/stop`,
+   `/backup`, limited to the roles the owner picks.
+6. **Listings:** winget (`Naftaliro.KestrelsNest`, a manifest per release) and Flathub (a
+   Flatpak wrapping the release build; Deck users install from Discover).
+7. **More games** from Phase 3: Rust, Enshrouded, Factorio, V Rising, Core Keeper, ARK:
+   Survival Ascended, then the rest.
+8. **Website, demo video, screenshots:** Catppuccin Mocha with the Knox Launcher site as the
+   reference; found in search: a page per game for what people type ("how to host a Valheim
+   server"), structured data on every page, the pages in 3hz.dev's sitemap, Search Console and
+   Bing Webmaster Tools (the owner signs in). Publishing only with the owner's OK each time.
+
+## Phase 1: first release (done 2026-12-07)
+
+What stood between the app and a download button. Left from it: the website (Next, item 8),
+WorldBox checks 12, 14 and 15, and test-leftover cleanup.
 
 1. **Public repo and identity:** repo name (`kestrels-nest`), `BRAND.projectUrl`, the
    website's source link. The identity values in `shared/brand.ts` freeze at this release.
