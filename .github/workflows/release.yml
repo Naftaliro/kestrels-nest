@@ -82,7 +82,7 @@ jobs:
           [ -n "$signer" ] || { echo "no releaseSigner in shared/brand.ts"; exit 1; }
           echo "SIGNER=$signer" >> "$GITHUB_ENV"
           echo "Signer: $signer"
-          if ! grep -qE "^\s*checksumsKey: '[A-Za-z0-9_-]{43}'," shared/brand.ts; then
+          if ! grep -qE "^\s*checksumsKey: '[A-Za-z0-9_-]{43}'( as [^,]+)?," shared/brand.ts; then
             echo "shared/brand.ts: BRAND.checksumsKey isn't set, so Linux copies couldn't check who made an update (docs/SIGNING.md)"
             [ "$UNSIGNED_OK" = "true" ] || exit 1
           fi
@@ -188,7 +188,7 @@ jobs:
         env:
           CHECKSUMS_SIGNING_KEY: ${{ secrets.CHECKSUMS_SIGNING_KEY }}
         run: |
-          key="$(sed -nE "s/^\s*checksumsKey: '([A-Za-z0-9_-]{43})',.*/\1/p" shared/brand.ts)"
+          key="$(sed -nE "s/^\s*checksumsKey: '([A-Za-z0-9_-]{43})'( as [^,]+)?,.*/\1/p" shared/brand.ts)"
           [ -n "$key" ] || { echo "BRAND.checksumsKey isn't set"; exit 1; }
           node scripts/checksums-key.mjs sign dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sig
           node scripts/checksums-key.mjs verify dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sig "$key"

@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
+import { BRAND } from '../../../shared/brand'
 
 const DIR = join(__dirname, '..', '..', '..', '.github', 'workflows')
 const CHOSEN_BY_OTHERS = /\$\{\{[^}]*\b(github\.(ref_name|ref|head_ref|base_ref|event)\b|inputs\.)/
@@ -37,6 +38,30 @@ describe('release and CI workflows', () => {
       expect(bad.map(b => `${f}:${b.line}: ${b.text.trim()}`)).toEqual([])
     })
   }
+  // release.yml reads shared/brand.ts with grep/sed; a change to how a line there is written
+  // (say, a type note after the value) must not make the release think a value is missing
+  it('release.yml reads the signer, the release key and the releases setting out of brand.ts as they are', () => {
+    const yml = readFileSync(join(DIR, 'release.yml'), 'utf8')
+    const brand = readFileSync(join(__dirname, '..', '..', '..', 'shared', 'brand.ts'), 'utf8').split(/\r?\n/)
+    // a POSIX ERE as used here (\s, groups, {n}) reads the same as a JS regex
+    const sedValue = (field: string) => {
+      const m = new RegExp(`sed -nE "s/(\\^\\\\s\\*${field}: [^"]+?)/\\\\1/p" shared/brand\\.ts`).exec(yml)
+      expect(m, `release.yml reads ${field} with sed`).toBeTruthy()
+      const re = new RegExp(m![1])
+      return brand.map(l => re.exec(l)).find(Boolean)?.[1]
+    }
+    const grepMatches = (field: string) => {
+      const m = new RegExp(`grep -qE "(\\^\\\\s\\*${field}:[^"]*)" shared/brand\\.ts`).exec(yml)
+      expect(m, `release.yml checks ${field} with grep`).toBeTruthy()
+      const re = new RegExp(m![1])
+      return brand.some(l => re.test(l))
+    }
+    expect(sedValue('releaseSigner')).toBe(BRAND.releaseSigner)
+    expect(sedValue('checksumsKey')).toBe(BRAND.checksumsKey)
+    expect(grepMatches('checksumsKey')).toBe(BRAND.checksumsKey !== null)
+    expect(grepMatches('releases')).toBe(BRAND.releases === null)
+  })
+
   it('the check sees one', () => {
     const lines = scriptLines('    steps:\n      - name: x\n        run: |\n          gh release create "${{ github.ref_name }}"\n      - run: echo ${{ inputs.unsigned }}\n')
     expect(lines.filter(l => CHOSEN_BY_OTHERS.test(l.text)).map(l => l.line)).toEqual([4, 5])
