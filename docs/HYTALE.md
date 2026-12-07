@@ -27,24 +27,59 @@ Started 2026-12-07 (roadmap "Next", item 3). Only what official pages say is mar
   now); monetization rules (merchant of record, no gambling or NFTs, odds shown) are the
   operator's business, not the app's; 0% revenue share until 2028-01-13.
 
-## From community guides, to check against the official server manual
+## The official server manual (read 2026-12-07)
 
-The manual (support.hytale.com, "Hytale Server Manual") refuses automated reading (HTTP 403);
-read it in a browser before building.
+[Hytale Server Manual](https://support.hytale.com/hc/en-us/articles/45326769420827-Hytale-Server-Manual)
+(it blocks automated readers; read in a normal browser window).
 
-- Files: Hypixel's `hytale-downloader` (signs in with the owner's Hytale account on first use),
-  or `java -jar HytaleServer.jar --bootstrap` then `/update setup` (the manual's route).
-- Java 25; about 4 GB of memory.
-- Start: `java -Xmx3G -jar HytaleServer.jar --assets Assets.zip --bind 0.0.0.0:<port>`.
-- Port: UDP (QUIC); guides disagree on the default (5520, 3500 in the manual's example, 25565).
-- First start: `/auth login device` in the server console, approved on the owner's account.
-- Mods: `mods/` for plugins and asset packs; `earlyplugins/` with `--accept-early-plugins`.
-- Mods are published on CurseForge (Hypixel's partner for the 2026 modding contest; its role
-  beyond that unconfirmed).
+- **Machine:** any device with 4 GB of memory or more and **Java 25** (Adoptium recommended),
+  x64 or arm64. View distance drives RAM; Hypixel recommends a maximum of 12 chunks.
+- **Files, three ways:** copy `Server/` and `Assets.zip` from the player's own launcher install
+  (Windows `%appdata%\Hytale\installelease\package\game\latest`, Linux
+  `$XDG_DATA_HOME/Hytale/...`); the `hytale-downloader` CLI ("best for production", OAuth2,
+  `-patchline pre-release`, `-print-version`, `-download-path`); or **bootstrap**:
+  `java -jar HytaleServer.jar --bootstrap`, `/auth login device`, `/update setup`, which lays
+  out `game/{Assets.zip,start.sh,start.bat,Server/{HytaleServer.jar,auth.enc,auth.key,config.json}}`.
+  The app uses the downloader (or bootstrap) so updates work; copying from the launcher is the
+  offline fallback when the player already has the game.
+- **Start:** from `Server/`: `java [@../jvm.options] -XX:AOTCache=HytaleServer.aot -jar
+  HytaleServer.jar --assets ../Assets.zip --backup --backup-dir backups --backup-frequency 30`.
+  Flags: `--bind` (default `0.0.0.0:5520`), `--auth-mode authenticated|offline`,
+  `--accept-early-plugins`, `--disable-sentry`, `--backup*`.
+- **Authentication:** `/auth login device` in the console prints a code for
+  accounts.hytale.com/device (expires in 900 s); credentials are kept in `auth.enc`/`auth.key`.
+  500 servers per game license. The app shows the code and link in the Server tab and the owner
+  approves it on their own account.
+- **Network:** **UDP 5520 only** (QUIC); no TCP. NAT traversal is usually fine; symmetric NAT
+  may need a VPS. So the "no port forwarding" tunnel must carry UDP.
+- **Files in Server/:** `logs/`, `mods/` (plugins `.jar` and packs `.zip`, e.g. from
+  CurseForge), `universe/worlds/<world>/config.json` (seed, PvP, fall damage, NPC spawning,
+  game time...), `bans.json`, `config.json`, `permissions.json`, `whitelist.json`. Config files
+  are read at start and rewritten by in-game actions: **edit only while the server is stopped**.
+- **Updates:** built in. The server checks hourly, stages to `updater/staging/`, and exits
+  with **code 8** to be restarted by its wrapper, which swaps only binaries and assets. Config
+  `Update` block: `Enabled`, `CheckIntervalSeconds`, `Patchline`, `RunBackupBeforeUpdate`,
+  `AutoApplyMode` (`Disabled`/`WhenEmpty`/`Scheduled`). The app runs the server itself (not
+  start.bat), so it does the wrapper's job: on exit 8, apply the staged files, snapshot,
+  restart. `HYTALE_DISABLE_UPDATES` turns it off.
+- **Versions:** client and server must be on the exact same protocol, so servers must update
+  as soon as Hytale does (a +/-2 tolerance is "coming soon"). The app updates when empty by
+  default and says why players can't join when versions differ.
+- **Optional plugins** from Hypixel's partners: `Nitrado:Query` (player counts over HTTP, which
+  the app could read), `Nitrado:PerformanceSaver`.
+- **Coming:** a server discovery catalogue (opt-in, self-rated), parties, integrated payments,
+  SRV records (not supported yet), official API endpoints.
 
-## Plan (after the manual is read)
+## "Recommended by the admin": Histatu Network
 
-Server create/start/stop with the owner's device login done in the app's console view, a
-managed Java 25 runtime (shared with Minecraft later), world snapshots before updates, CurseForge
-plugins and asset packs, the UDP port through the core's "no port forwarding" tunnel, and a
-"Recommended by the admin" server card for the owner's community server.
+The owner plays on it; a hobby server, nothing paid. Shown on the Hytale page as a card labeled
+"Recommended by the admin". From histatu.net (2026-12-07):
+- Name: Histatu Network. Address: `play.histatu.net` (default port).
+- Line: "A legacy Minecraft network reborn for Hytale. Competitive survival, MMO progression,
+  and the first custom co-op raid bosses on Hytale." Survival, Skyblock (Hyblock), Landclaim, a
+  24/7 dungeon world; "Everything is earnable through gameplay", donations "never a paywall".
+- Links: website https://histatu.net, Discord https://discord.gg/A6erMb9eBS.
+- Brand colour `#89130b` (white text). Image: the site's Open Graph picture (1200x630), only
+  with the owner's OK to use their art; otherwise the app's own initials art.
+- Buttons: "Copy address", "Join their Discord", "Website". Self-reported claims ("#1",
+  player counts) are not repeated in the app.
