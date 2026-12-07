@@ -45,6 +45,23 @@ function Invoke-AzCli {
   return $out
 }
 
+# A GitHub secret, its exact bytes on gh's stdin (never on a command line). Not through a
+# PowerShell pipe: depending on the console's input encoding that puts a byte-order mark in front
+# of the value, and Azure then rejects the tenant id as invalid
+function Set-GhSecret([string]$name, [string]$repo, [string]$value) {
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = (Get-Command gh).Source
+  $psi.Arguments = "secret set $name -R $repo"
+  $psi.UseShellExecute = $false
+  $psi.RedirectStandardInput = $true
+  $p = [System.Diagnostics.Process]::Start($psi)
+  $bytes = (New-Object System.Text.UTF8Encoding $false).GetBytes($value)
+  $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+  $p.StandardInput.Close()
+  $p.WaitForExit()
+  return $p.ExitCode
+}
+
 # the signer name the apps check updates against (shared/brand.ts)
 $brand = Join-Path $PSScriptRoot '..\shared\brand.ts'
 $signer = if (Test-Path $brand) { ([regex]"releaseSigner:\s*'([^']+)'").Match((Get-Content -Raw $brand)).Groups[1].Value } else { '' }
@@ -229,9 +246,9 @@ $secret = Invoke-AzCli ad app credential reset --id $appId --append --years 2 --
 $expires = (Get-Date).AddYears(2).ToString('yyyy-MM-dd')
 foreach ($repo in $Repos) {
   $failed = $false
-  $tenant | & gh secret set AZURE_TENANT_ID -R $repo; if ($LASTEXITCODE -ne 0) { $failed = $true }
-  $appId | & gh secret set AZURE_CLIENT_ID -R $repo; if ($LASTEXITCODE -ne 0) { $failed = $true }
-  $secret | & gh secret set AZURE_CLIENT_SECRET -R $repo; if ($LASTEXITCODE -ne 0) { $failed = $true }
+  foreach ($pair in @(@('AZURE_TENANT_ID', $tenant), @('AZURE_CLIENT_ID', $appId), @('AZURE_CLIENT_SECRET', $secret))) {
+    if ((Set-GhSecret $pair[0] $repo $pair[1]) -ne 0) { $failed = $true }
+  }
   if ($failed) { Write-Host "Couldn't set the secrets on $repo (does it exist, and can gh write to it?)." -ForegroundColor Yellow; continue }
   if ($Account -ne 'knoxlauncher') { & gh variable set AZURE_SIGNING_ACCOUNT -R $repo --body $Account }
   if ($CertProfile -ne 'knoxlauncher') { & gh variable set AZURE_CERT_PROFILE -R $repo --body $CertProfile }
