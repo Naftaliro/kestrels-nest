@@ -58,9 +58,10 @@ Each item is its own branch, with research written up first and a real run befor
    Survival Ascended, then the rest.
 8. **Ideas agreed 2026-12-07:** a status page per server for friends, translations (Spanish,
    Portuguese, German, Russian first), "Will my PC handle it?", off-site backups.
-9. **Friends and activity (proposed, not decided):** first Discord Rich Presence (no accounts,
-   no server, free); later, if wanted, opt-in accounts with friends and activity on a small
-   free-tier backend, signed in with Discord or Steam, private by default.
+9. **Friends and activity: on hold** (owner's call, 2026-12-07) until there are more users.
+   Neither Discord Rich Presence nor accounts for now; the notes (sign-in with Discord or Steam,
+   private by default, free-tier backend, privacy policy and 13+ rule) stay for when it's
+   reconsidered.
 10. **Website, demo video, screenshots:** Catppuccin Mocha with the Knox Launcher site as the
    reference; found in search: a page per game for what people type ("how to host a Valheim
    server"), structured data on every page, the pages in 3hz.dev's sitemap, Search Console and
