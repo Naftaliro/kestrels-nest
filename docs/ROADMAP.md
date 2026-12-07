@@ -44,8 +44,11 @@ Each item is its own branch, with research written up first and a real run befor
    Java 25 runtime (shared with Minecraft), CurseForge plugins and asset packs. Hytale has no
    client mods by design, so server mods only. A "Recommended by the admin" server card for
    the owner's community server (a hobby server; name, address and blurb from the owner).
-4. **Minecraft: Java Edition** (#8): vanilla, Paper, Fabric, NeoForge; Modrinth first, then
-   CurseForge; server.properties as a form; whitelist and ops; backups. Bedrock later.
+4. **Minecraft: Java Edition** (#8): servers only (vanilla, Paper, Fabric, NeoForge; Modrinth
+   first, then CurseForge; one-click modpack servers; server.properties as a form; whitelist,
+   ops, backups). Playing stays with **Prism Launcher**, credited by name: a share code becomes
+   a modpack file (`.mrpack`) Prism imports, and "Play with these mods" hands it to Prism when
+   it's installed. No Prism code is copied (it's GPL-3.0; this app is MIT). Bedrock later.
 5. **Discord bot** (from Phase 4): each owner makes their own bot (their token, kept with the
    OS's protection), so there's no shared bot or service to run; `/status`, `/start`, `/stop`,
    `/backup`, limited to the roles the owner picks.
@@ -53,7 +56,12 @@ Each item is its own branch, with research written up first and a real run befor
    Flatpak wrapping the release build; Deck users install from Discover).
 7. **More games** from Phase 3: Rust, Enshrouded, Factorio, V Rising, Core Keeper, ARK:
    Survival Ascended, then the rest.
-8. **Website, demo video, screenshots:** Catppuccin Mocha with the Knox Launcher site as the
+8. **Ideas agreed 2026-12-07:** a status page per server for friends, translations (Spanish,
+   Portuguese, German, Russian first), "Will my PC handle it?", off-site backups.
+9. **Friends and activity (proposed, not decided):** first Discord Rich Presence (no accounts,
+   no server, free); later, if wanted, opt-in accounts with friends and activity on a small
+   free-tier backend, signed in with Discord or Steam, private by default.
+10. **Website, demo video, screenshots:** Catppuccin Mocha with the Knox Launcher site as the
    reference; found in search: a page per game for what people type ("how to host a Valheim
    server"), structured data on every page, the pages in 3hz.dev's sitemap, Search Console and
    Bing Webmaster Tools (the owner signs in). Publishing only with the owner's OK each time.
