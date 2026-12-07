@@ -18,6 +18,7 @@ export const satisfactoryGame: GameDescriptor = {
   status: 'ready',
   art: { accent: 'yellow', initials: 'SF', tagline: 'Build factories on an alien planet, together.' },
   steamAppId: SATISFACTORY_CLIENT_APP_ID,
+  wand: 'https://www.wemod.com/cheats/satisfactory-trainers',
   serverSteamAppId: SATISFACTORY_SERVER_APP_ID,
   serverAnonymous: true,
   // the game is Windows-only (Linux: Proton; the Epic version isn't supported); the dedicated

@@ -17,6 +17,7 @@ export const sevenDaysGame: GameDescriptor = {
   status: 'ready',
   art: { accent: 'red', initials: '7D', tagline: 'Scavenge by day, survive the horde by night.' },
   steamAppId: SEVENDAYS_CLIENT_APP_ID,
+  wand: 'https://www.wemod.com/cheats/7-days-to-die-trainers',
   serverSteamAppId: SEVENDAYS_SERVER_APP_ID,
   serverAnonymous: true,
   // the game, its dedicated server and modlets all have native Windows and Linux builds

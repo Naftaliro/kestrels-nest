@@ -15,6 +15,7 @@ export const repoGame: GameDescriptor = {
   status: 'ready',
   art: { accent: 'green', initials: 'RP', tagline: "Co-op horror: haul valuables out with physics, and don't break them." },
   steamAppId: REPO_APP_ID,
+  wand: 'https://www.wemod.com/cheats/repo-trainers',
   // a Windows game; Linux plays it through Proton, where mods need our fix (or a launch option)
   platforms: {
     win32: { client: 'native', server: 'unsupported', mods: 'native' },

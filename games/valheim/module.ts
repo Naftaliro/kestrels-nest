@@ -12,6 +12,7 @@ export const valheimGame: GameDescriptor = {
   status: 'ready',
   art: { accent: 'teal', initials: 'VH', tagline: 'A brutal exploration and survival game.' },
   steamAppId: 892970,
+  wand: 'https://www.wemod.com/cheats/valheim-trainers',
   serverSteamAppId: 896660,
   serverAnonymous: true,
   // native Linux builds of the game and the dedicated server; BepInEx has a Linux loader
