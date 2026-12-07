@@ -99,13 +99,13 @@ The repo:
 - [ ] kestrel-site: `site.config.mjs` `releasesUrl` and the source link point at the new repo.
 
 GitHub settings:
-- [ ] Settings > Code security: turn on **Private vulnerability reporting** (SECURITY.md relies
+- [x] Settings > Code security: turn on **Private vulnerability reporting** (SECURITY.md relies
       on it), secret scanning and push protection, Dependabot alerts.
-- [ ] Settings > Actions > General: "Require approval for all outside collaborators" for fork
+- [x] Settings > Actions > General: "Require approval for all outside collaborators" for fork
       pull requests; default workflow permissions "Read repository contents".
-- [ ] Branch protection on `main`: pull requests only, CI must pass.
+- [x] Branch protection on `main`: pull requests only, CI must pass. Done 2026-12-07 when the repo went public: the three CI checks required, no force pushes or deletion, conversations resolved; admins may still push directly (one maintainer, no one else to approve a pull request).
 - [x] Azure signing secrets (docs/SIGNING.md). (`ci.yml`'s actions are pinned to commits, like `release.yml`'s.) Done 2026-12-07 (scripts/azure-signing.ps1 finish).
-- [ ] Description, topics (game-server, mod-manager, electron...), and the website link.
+- [x] Description, topics (game-server, mod-manager, electron...), and the website link. Description and topics done; the website link waits for kestrel-site.
 
 First release: docs/SIGNING.md "Before the first Kestrel's Nest release", then
 docs/RELEASE_CHECK.md.
