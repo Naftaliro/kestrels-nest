@@ -615,3 +615,39 @@ Not covered
   1280x720 at 150%, 960x540 at 200%, set through CDP). Nothing stuck out sideways and there were
   no renderer errors; the sidebar turns into its icon rail below 1100 px as designed. A real
   Linux desktop's fractional scaling (Wayland, Xwayland blur) is still unchecked.
+
+
+Distro install checks (2026-12-07)
+==================================
+
+Podman (rootless) in WSL Ubuntu 26.04.1; scripts in C:/KNTest/linux-distros (distro-check.sh,
+run.sh, build-linux.sh, kde-check.sh). Each run: a fresh container, the package installed the way
+that distro's users install it, the app started as a normal user with a throwaway HOME on a
+1280x800 Xvfb screen, then: still running after 25 s, a visible "Kestrel's Nest" window, a
+screenshot, the desktop entry (desktop-file-validate), and its output searched for errors.
+Packages: first the release workflow's own Linux build (run 47850684208), then a WSL build of
+e89116c after the fix below.
+
+- Debian 13 (trixie), `apt install ./kestrels-nest_0.1.0_amd64.deb`: FOUND AND FIXED. The .deb
+  installed but the app didn't start: "libasound.so.2: cannot open shared object file" (ldd: the
+  only missing library). electron-builder's default Depends leave ALSA out; a desktop install
+  always has it, a minimal one doesn't. package.json deb.depends = the defaults plus libasound2
+  (Debian 13 and Ubuntu 24.04+ install libasound2t64, which provides it). Rebuilt: installs,
+  starts, window shown, no errors.
+- Arch Linux (CachyOS's base), `pacman -U kestrels-nest-0.1.0-x86_64.pacman`: every dependency
+  came from the Arch repos (the pacman.depends list from 2026-12-04 holds), starts, window shown,
+  setup guide renders, no errors. Desktop entry clean: Exec=/opt/kestrels-nest/kestrels-nest %U
+  (unquoted, so generic xdg-open handles join links), MimeType x-scheme-handler/kestrelsnest.
+- Fedora 43 (no package of ours): the AppImage with APPIMAGE_EXTRACT_AND_RUN=1 (containers have
+  no FUSE), starts, window shown, renders, no errors.
+- Screenshots: C:/KNTest/linux-distros/out/<distro>/shot.png.
+
+Not covered, and why
+- A KDE Plasma session (CachyOS's default, the Deck's desktop mode): tried in an Arch container.
+  Plasma 6.8 is Wayland only (no startplasma-x11 any more), and kwin_wayland would not start
+  there: first its cap_sys_nice file capability (a rootless container refuses to run it; dropped
+  with setcap -r), then no DRM/GPU device. Without KWin there is no plasmashell, so no tray host
+  or notification server to check against. Needs a VM (installing one needs an admin prompt) or
+  the real machine. Note for that test: in a Plasma Wayland session Electron 44 runs through
+  Xwayland unless started with --ozone-platform=wayland; both should be looked at.
+- Steam Deck Game Mode under gamescope: same reason (gamescope needs Vulkan on a GPU).
