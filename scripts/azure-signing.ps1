@@ -31,7 +31,6 @@ $ErrorActionPreference = 'Continue'
 # 'a,b' arrives as one string when run with powershell -File
 $Repos = @($Repos -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $endpoints = @{ eastus = 'eus'; westus = 'wus'; westus2 = 'wus2'; westcentralus = 'wcus'; northeurope = 'neu'; westeurope = 'weu' }
-$endpoint = "https://$($endpoints[$Location]).codesigning.azure.net"
 
 function Write-Step([string]$text) { Write-Host ''; Write-Host "== $text" -ForegroundColor Cyan }
 function Stop-Setup([string]$text) { Write-Host ''; Write-Host $text -ForegroundColor Yellow; exit 1 }
@@ -64,13 +63,43 @@ if ($LASTEXITCODE -ne 0) { Stop-Setup 'gh is not signed in: gh auth login' }
 
 $acct = & az account show --only-show-errors 2>$null | ConvertFrom-Json
 if (-not $acct) {
+  # shown, not hidden: az prints which directories it skipped (two-factor) and may ask which
+  # subscription to use
   Write-Host 'Signing in to Azure (a browser window opens)...'
-  & az login --only-show-errors | Out-Null
+  & az login
   $acct = & az account show --only-show-errors 2>$null | ConvertFrom-Json
 }
 if (-not $acct) {
-  Stop-Setup "There's no Azure subscription on this account yet. Make a pay-as-you-go one (a card on file) at`n  https://azure.microsoft.com/pricing/purchase-options/pay-as-you-go`nas an Individual, with your legal name exactly as on your ID, then run this again."
+  Stop-Setup @"
+Azure signed you in but shows no subscription to this script. Usually that means the subscription
+is in a directory (tenant) that needs two-factor sign-in, which az skips with a warning above
+("The following tenants require Multi-Factor Authentication"). Sign in to that one directly with
+the tenant id the warning printed, then run this again:
+  az login --tenant <that tenant id>
+To see everything Azure has for you:  az account list --all -o table
+(Only if you truly have none: make a pay-as-you-go subscription as an Individual, legal name as on
+your ID, at https://azure.microsoft.com/pricing/purchase-options/pay-as-you-go)
+"@
 }
+
+# A signing account with this name somewhere in your subscriptions (Knox Launcher's, say) is
+# reused as it is: its resource group and region are read from it, and the account, its identity
+# check and its certificate profile are never made twice
+$loc = $Location
+$found = $null
+$subs = @(& az account list --query "[?state=='Enabled'].id" -o tsv --only-show-errors 2>$null)
+foreach ($s in (@($acct.id) + $subs | Select-Object -Unique)) {
+  $hit = & az resource list --subscription $s --resource-type Microsoft.CodeSigning/codeSigningAccounts --name $Account --query '[0].{rg:resourceGroup,loc:location}' -o json --only-show-errors 2>$null | ConvertFrom-Json
+  if ($hit -and $hit.rg) { $found = $hit; break }
+}
+if ($found) {
+  if ($s -ne $acct.id) { Invoke-AzCli account set --subscription $s | Out-Null; $acct = & az account show --only-show-errors | ConvertFrom-Json }
+  $ResourceGroup = $found.rg
+  $loc = $found.loc
+  Write-Host "Found the signing account '$Account' (resource group $ResourceGroup, $loc): reusing it." -ForegroundColor Green
+}
+if (-not $endpoints.ContainsKey($loc)) { Stop-Setup "The signing account is in '$loc', which this script doesn't know the address for. Tell me and I'll add it." }
+$endpoint = "https://$($endpoints[$loc]).codesigning.azure.net"
 Write-Host "Azure: $($acct.user.name), subscription '$($acct.name)'"
 $sub = $acct.id
 $accountId = "/subscriptions/$sub/resourceGroups/$ResourceGroup/providers/Microsoft.CodeSigning/codeSigningAccounts/$Account"
@@ -78,11 +107,21 @@ $portal = "https://portal.azure.com/#resource$accountId"
 
 # ── start: the signing account, and the way to Microsoft's identity check ──
 if ($Step -eq 'start') {
+  if ($found) {
+    $ready = & az artifact-signing certificate-profile list -g $ResourceGroup --account-name $Account --query "[?name=='$CertProfile'].name" -o tsv --only-show-errors 2>$null
+    if ($ready) {
+      Write-Step 'Nothing to set up here'
+      Write-Host "The account and its certificate profile '$CertProfile' already exist and your identity check is done"
+      Write-Host '(this is the one Knox Launcher signs with). No new charge. Go straight to:'
+      Write-Host '  .\scripts\azure-signing.ps1 -Step finish'
+      exit 0
+    }
+  }
   Write-Step 'Turning Artifact Signing on for the subscription (once; can take a minute)'
   Invoke-AzCli provider register --namespace Microsoft.CodeSigning --wait | Out-Null
 
-  Write-Step "Resource group $ResourceGroup ($Location)"
-  Invoke-AzCli group create --name $ResourceGroup --location $Location | Out-Null
+  Write-Step "Resource group $ResourceGroup ($loc)"
+  Invoke-AzCli group create --name $ResourceGroup --location $loc | Out-Null
 
   Write-Step "Signing account $Account"
   $have = Invoke-AzCli artifact-signing list -g $ResourceGroup --query "[?name=='$Account'].name" -o tsv
@@ -96,7 +135,7 @@ if ($Step -eq 'start') {
     Write-Host 'Creating it starts a monthly charge for the Basic plan (about US$10 a month when last checked;'
     Write-Host 'the bill is for whole months). Basic covers 5,000 signatures a month, far more than these apps use.'
     if ((Read-Host 'Create it now? (y/N)') -notmatch '^[yY]') { Stop-Setup 'Nothing was created.' }
-    Invoke-AzCli artifact-signing create -n $Account -g $ResourceGroup -l $Location --sku Basic | Out-Null
+    Invoke-AzCli artifact-signing create -n $Account -g $ResourceGroup -l $loc --sku Basic | Out-Null
     Write-Host 'Created.'
   }
 
@@ -170,7 +209,9 @@ else {
 
 Write-Step "A new secret for GitHub, straight into: $($Repos -join ', ')"
 $tenant = $acct.tenantId
-$secret = Invoke-AzCli ad app credential reset --id $appId --years 2 --display-name github-actions --query password -o tsv
+# --append: adds a secret and leaves the others alone (without it az deletes them all, which
+# would stop whatever else signs with this login, Knox Launcher's releases for one)
+$secret = Invoke-AzCli ad app credential reset --id $appId --append --years 2 --display-name github-actions --query password -o tsv
 $expires = (Get-Date).AddYears(2).ToString('yyyy-MM-dd')
 foreach ($repo in $Repos) {
   $failed = $false
@@ -180,7 +221,7 @@ foreach ($repo in $Repos) {
   if ($failed) { Write-Host "Couldn't set the secrets on $repo (does it exist, and can gh write to it?)." -ForegroundColor Yellow; continue }
   if ($Account -ne 'knoxlauncher') { & gh variable set AZURE_SIGNING_ACCOUNT -R $repo --body $Account }
   if ($CertProfile -ne 'knoxlauncher') { & gh variable set AZURE_CERT_PROFILE -R $repo --body $CertProfile }
-  if ($Location -ne 'eastus') { & gh variable set AZURE_SIGNING_ENDPOINT -R $repo --body $endpoint }
+  if ($loc -ne 'eastus') { & gh variable set AZURE_SIGNING_ENDPOINT -R $repo --body $endpoint }
   Write-Host "$repo done."
 }
 $secret = $null
