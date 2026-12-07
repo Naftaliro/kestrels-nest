@@ -643,11 +643,35 @@ e89116c after the fix below.
 - Screenshots: C:/KNTest/linux-distros/out/<distro>/shot.png.
 
 Not covered, and why
-- A KDE Plasma session (CachyOS's default, the Deck's desktop mode): tried in an Arch container.
-  Plasma 6.8 is Wayland only (no startplasma-x11 any more), and kwin_wayland would not start
-  there: first its cap_sys_nice file capability (a rootless container refuses to run it; dropped
-  with setcap -r), then no DRM/GPU device. Without KWin there is no plasmashell, so no tray host
-  or notification server to check against. Needs a VM (installing one needs an admin prompt) or
-  the real machine. Note for that test: in a Plasma Wayland session Electron 44 runs through
-  Xwayland unless started with --ozone-platform=wayland; both should be looked at.
+- A KDE Plasma session in a container: kwin_wayland would not run there (a file capability a
+  rootless container refuses, then a crash on the first screenshot), so it moved to a VM below.
 - Steam Deck Game Mode under gamescope: same reason (gamescope needs Vulkan on a GPU).
+
+KDE Plasma in a VM (2026-12-07)
+===============================
+
+QEMU with KVM inside WSL (no Hyper-V or admin prompt needed), an Arch cloud image provisioned
+by cloud-init: Plasma 6.8.4 (Wayland, the only session Plasma 6.8 has), SDDM logging a user in
+automatically, the app's .pacman installed, and a check that runs inside the session at login.
+Files: C:/KNTest/linux-vm (user-data, vm-check.sh, out/) and C:/KNTest/linux-distros/vm-setup.sh,
+vm-run.sh (boots it, waits for the check, copies the results out). Screen 1280x800 with
+Plasma's panel at the bottom, so it is a Deck-sized desktop.
+
+- Electron 44 runs as a native Wayland client on Plasma with no flags (not through Xwayland);
+  --ozone-platform=wayland behaves the same.
+- One title bar, the app's own; KWin adds no frame of its own.
+- Tray: the app's StatusNotifierItem registers and the icon shows in Plasma's tray.
+- Notifications: Plasma's notification server answers and delivers (notify-send).
+- KWallet: with an automatic login the wallet isn't opened at login (no password for
+  pam_kwallet to use), so Chromium's KWallet calls fail at startup and the app carries on; no
+  dialog pops up. Secrets then use the plain-file fallback the app already explains.
+- FOUND AND FIXED: the first window was 1280x800 on the 1280x800 screen, so Plasma's panel
+  covered its bottom 46 px (half the setup guide's Next button). On Wayland an app isn't told
+  where the panels are, so the "usable area" is the whole screen. The app now starts maximized
+  when the screen has no room around the window (core/main/windowSize.ts startMaximized); the
+  desktop fits a maximized window to the real usable area. Rechecked: 1280x754, above the
+  panel. (A real Deck already started maximized; this covers other small screens, and a
+  1366x768 laptop on Windows, where the window had to be cut down anyway.)
+
+Still not covered: GNOME (its tray needs the AppIndicator extension; same VM approach would
+work), the Deck's Game Mode (gamescope needs a GPU with Vulkan), and fractional scaling.
