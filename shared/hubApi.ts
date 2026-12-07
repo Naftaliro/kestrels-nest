@@ -241,6 +241,10 @@ export function makeHub(ipcRenderer: HubIpcRenderer, os: HostOS, remote: RemoteI
       allow: (gameId: string) => ipcRenderer.invoke('hub:firewall:allow', gameId),
       remove: (gameId: string) => ipcRenderer.invoke('hub:firewall:remove', gameId),
     },
+    // the game's server ports on the router while its servers run (Settings > Network turns it on)
+    routerPorts: {
+      state: (gameId: string) => ipcRenderer.invoke('hub:routerPorts:state', gameId),
+    },
 
     // mod profiles for every game with them (Vanilla + named sets), update warnings with the
     // last working setup, and "find the broken mod" (core/main/mods/hub.ts)

@@ -160,7 +160,7 @@ export async function checkUpnp(port: number, publicIp: string | null): Promise<
 }
 
 
-// ── Forwarding a TCP port while something is hosted (opt-in) ─────────────────
+// ── Forwarding ports while something is hosted (opt-in) ─────────────────
 
 // the router we asked last, so closing goes to the same one
 let lastGateway: Gateway | null = null
@@ -170,11 +170,11 @@ export class UpnpError extends Error {
 }
 
 /**
- * Asks the router to forward TCP `port` to this PC for `leaseSeconds` (it ends by itself if the
- * app closes without cleaning up; routers that only take 0, no end, get that). Throws an
+ * Asks the router to forward `port` (UDP or TCP) to this PC for `leaseSeconds` (it ends by itself
+ * if the app closes without cleaning up; routers that only take 0, no end, get that). Throws an
  * UpnpError with a plain sentence when the router can't or the line is behind another network.
  */
-export async function openTcpPort(port: number, description: string, leaseSeconds = 4 * 3600): Promise<{ externalIp: string | null; internalClient: string }> {
+export async function openPort(port: number, protocol: 'UDP' | 'TCP', description: string, leaseSeconds = 4 * 3600): Promise<{ externalIp: string | null; internalClient: string }> {
   const gw = await findGateway()
   if (!gw || !gw.localAddress) throw new UpnpError("No router answered. Port opening (UPnP) may be off on your router: use Tailscale or a playit.gg tunnel instead, or forward the port by hand.", 'no-router')
   lastGateway = gw
@@ -183,19 +183,29 @@ export async function openTcpPort(port: number, description: string, leaseSecond
   // a router behind another router (CGNAT) reports a private address: friends can't reach that
   if (externalIp && isPrivateIp(externalIp)) throw new UpnpError(`Your router is behind another network (its address is ${externalIp}), so friends outside can't reach it this way. Use Tailscale or a playit.gg tunnel instead.`, 'cgnat')
   const args = (lease: number) => ({
-    NewRemoteHost: '', NewExternalPort: port, NewProtocol: 'TCP', NewInternalPort: port,
+    NewRemoteHost: '', NewExternalPort: port, NewProtocol: protocol, NewInternalPort: port,
     NewInternalClient: gw.localAddress, NewEnabled: 1, NewPortMappingDescription: description.slice(0, 60), NewLeaseDuration: lease,
   })
   let r = await soapCall(gw, 'AddPortMapping', args(leaseSeconds))
   // 725 OnlyPermanentLeasesSupported
   if (!r.body) r = await soapCall(gw, 'AddPortMapping', args(0))
-  if (!r.body) throw new UpnpError(`The router refused to open the port (${r.error || 'no reason given'}).`, 'refused')
+  if (!r.body) throw new UpnpError(`The router refused to open port ${port} (${r.error || 'no reason given'}).`, 'refused')
   return { externalIp, internalClient: gw.localAddress }
 }
 
-/** Removes the forward openTcpPort made. Quiet when there's nothing to remove. */
-export async function closeTcpPort(port: number): Promise<void> {
+/** Removes a forward openPort made. Quiet when there's nothing to remove. */
+export async function closePort(port: number, protocol: 'UDP' | 'TCP'): Promise<void> {
   const gw = lastGateway
   if (!gw) return
-  await soapCall(gw, 'DeletePortMapping', { NewRemoteHost: '', NewExternalPort: port, NewProtocol: 'TCP' })
+  await soapCall(gw, 'DeletePortMapping', { NewRemoteHost: '', NewExternalPort: port, NewProtocol: protocol })
+}
+
+/** TCP only (WorldBox co-op). */
+export function openTcpPort(port: number, description: string, leaseSeconds = 4 * 3600): Promise<{ externalIp: string | null; internalClient: string }> {
+  return openPort(port, 'TCP', description, leaseSeconds)
+}
+
+/** Removes the forward openTcpPort made. Quiet when there's nothing to remove. */
+export function closeTcpPort(port: number): Promise<void> {
+  return closePort(port, 'TCP')
 }

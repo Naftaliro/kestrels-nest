@@ -16,6 +16,7 @@ import type { PreStartProblem, ServerView } from './types'
 import CreateServerDialog from './CreateServerDialog'
 import { downloadGbFor } from '../../../shared/steam/serverTemplate'
 import { SATISFACTORY_SERVER_TEMPLATE } from '../shared/serverTemplate'
+import { RouterPortsSection } from '../../../core/ui/components/RouterPorts'
 
 // the Windows server is about 16 GB, the Linux one about 3
 const serverGb = () => downloadGbFor(SATISFACTORY_SERVER_TEMPLATE, hub().platform.os)
@@ -296,6 +297,7 @@ function AccessCard({ s, os }: { s: ServerView; os: string }) {
         </div>
       )}
       <p className={HELP}>TCP {s.port} is the server's HTTPS API. Friends' games use it to see and join the server, so it's open too; it needs the admin password for anything that changes the server.</p>
+      <RouterPortsSection gameId="satisfactory" gameName="Satisfactory" />
     </Card>
   )
 }

@@ -690,6 +690,7 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `hub:report:build` | allow | no | the scrubbed problem report; it quotes recent app and server logs, so a view-only device never gets it |
 | `hub:report:copy` | deny | no | puts the report on the host's clipboard; a browser copies it to its own clipboard instead |
 | `hub:report:save` | deny | no | a save dialog on the host's screen; a browser downloads the report itself |
+| `hub:routerPorts:state` | allow | yes | reads app or game state, no side effects outside the app |
 | `hub:saves:list` | allow | yes | reads app or game state, no side effects outside the app |
 | `hub:saves:snapshots` | allow | yes | reads app or game state, no side effects outside the app |
 | `hub:secrets:copy` | deny | no | puts a password on the host's clipboard; the window never gets a secret |

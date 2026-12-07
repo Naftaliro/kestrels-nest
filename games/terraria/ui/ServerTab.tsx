@@ -15,6 +15,7 @@ import { serverStatus, milestones, players, ago, worldLine, createProblems, prog
 import type { PreStartProblem, PreStartUndo, ServerView } from './types'
 import CreateServerDialog from './CreateServerDialog'
 import { ExistingWorldList, NewWorldFields } from './WorldPicker'
+import { RouterPortsSection } from '../../../core/ui/components/RouterPorts'
 
 export default function ServerTab(_props: GameTabProps) {
   const { servers, loaded, selected, select, openCreate, states } = useTerraria()
@@ -330,6 +331,7 @@ function AccessCard({ s }: { s: ServerView }) {
         </div>
       )}
       <p className={HELP}>The server doesn't touch your router (UPnP is off) unless you turn it on in Configs.</p>
+      <RouterPortsSection gameId="terraria" gameName="Terraria" />
     </Card>
   )
 }

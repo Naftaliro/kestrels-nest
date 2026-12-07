@@ -26,13 +26,15 @@ export interface CoreSettings {
   libraryInstalledOnly?: boolean
   // the first-run setup guide was finished or skipped (Settings can open it again)
   setupGuideDone?: boolean
+  // forward a game's server ports on the router (UPnP) while its servers run (net/routerPorts.ts)
+  routerPorts?: boolean
   // a game controller works the app (Settings > Controller). Missing = on
   controllerSupport?: boolean
   // the controller's button hints along the bottom (Settings > Controller). Missing = on
   controllerHints?: boolean
 }
 
-export const CORE_SETTING_KEYS: Array<keyof CoreSettings> = ['steamcmdDir', 'steamApiKey', 'playitEnabled', 'hidePublicIp', 'lastGameId', 'libraryInstalledOnly', 'setupGuideDone', 'controllerSupport', 'controllerHints']
+export const CORE_SETTING_KEYS: Array<keyof CoreSettings> = ['steamcmdDir', 'steamApiKey', 'playitEnabled', 'hidePublicIp', 'lastGameId', 'libraryInstalledOnly', 'setupGuideDone', 'controllerSupport', 'controllerHints', 'routerPorts']
 
 const home = () => process.env.HOME || os.homedir()
 const dataHome = () => process.env.XDG_DATA_HOME || join(home(), '.local', 'share')
@@ -71,13 +73,19 @@ export function cleanCorePatch(patch: unknown): Partial<CoreSettings> {
   if (typeof p.setupGuideDone === 'boolean') out.setupGuideDone = p.setupGuideDone
   if (typeof p.controllerSupport === 'boolean') out.controllerSupport = p.controllerSupport
   if (typeof p.controllerHints === 'boolean') out.controllerHints = p.controllerHints
+  if (typeof p.routerPorts === 'boolean') out.routerPorts = p.routerPorts
   return out
 }
+
+// told after every save (the router ports service acts when its setting changes)
+const savedListeners: Array<(s: CoreSettings) => void> = []
+export function onCoreSettingsSaved(fn: (s: CoreSettings) => void): void { savedListeners.push(fn) }
 
 export function saveCoreSettings(patch: Partial<CoreSettings>): CoreSettings {
   const next = { ...loadCoreSettings(), ...cleanCorePatch(patch) }
   mkdirSync(userDataDir(), { recursive: true })
   writeFileSync(settingsPath(), JSON.stringify(next, null, 2), 'utf-8')
+  for (const fn of savedListeners) { try { fn(next) } catch { /* a listener never breaks a save */ } }
   return next
 }
 
