@@ -24,7 +24,9 @@ param(
   [ValidateSet('eastus', 'westus', 'westus2', 'westcentralus', 'northeurope', 'westeurope')][string]$Location = 'eastus',
   [string]$AppName = 'github-code-signing',
   # from the portal's Identity validations page (finish asks if it isn't given)
-  [string]$ValidationId = ''
+  [string]$ValidationId = '',
+  # the directory (tenant) to sign in to; found by itself when az names a two-factor one
+  [string]$Tenant = ''
 )
 
 $ErrorActionPreference = 'Continue'
@@ -61,22 +63,34 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Stop-Setup "GitHub's 
 & gh auth status *> $null
 if ($LASTEXITCODE -ne 0) { Stop-Setup 'gh is not signed in: gh auth login' }
 
+# no "pick a subscription" menu at sign-in (this script finds the right one itself), so az's
+# messages can be read as they're shown
+$env:AZURE_CORE_LOGIN_EXPERIENCE_V2 = 'off'
 $acct = & az account show --only-show-errors 2>$null | ConvertFrom-Json
+if ($acct -and $Tenant -and $acct.tenantId -ne $Tenant) { $acct = $null }
 if (-not $acct) {
-  # shown, not hidden: az prints which directories it skipped (two-factor) and may ask which
-  # subscription to use
-  Write-Host 'Signing in to Azure (a browser window opens)...'
-  & az login
-  $acct = & az account show --only-show-errors 2>$null | ConvertFrom-Json
+  Write-Host 'Signing in to Azure (a browser window opens; pick your account there)...'
+  $skipped = @()
+  if (-not $Tenant) {
+    $said = & az login -o none 2>&1 | ForEach-Object { $line = "$_" -replace '^System\.Management\.Automation\.RemoteException$', ''; Write-Host $line -ForegroundColor DarkGray; $line }
+    $acct = & az account show --only-show-errors 2>$null | ConvertFrom-Json
+    # directories az skipped because they need two-factor: it names each as  <id> '<name>'
+    $skipped = @([regex]::Matches(($said -join "`n"), "([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}) '([^']*)'") | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+  } else { $skipped = @($Tenant) }
+  foreach ($t in $skipped) {
+    if ($acct) { break }
+    Write-Host ''
+    Write-Host "Your subscription's directory ($t) needs two-factor, so signing in to it directly."
+    Write-Host 'Approve it in the browser / Microsoft Authenticator as usual...'
+    & az login --tenant $t -o none
+    $acct = & az account show --only-show-errors 2>$null | ConvertFrom-Json
+  }
 }
 if (-not $acct) {
   Stop-Setup @"
-Azure signed you in but shows no subscription to this script. Usually that means the subscription
-is in a directory (tenant) that needs two-factor sign-in, which az skips with a warning above
-("The following tenants require Multi-Factor Authentication"). Sign in to that one directly with
-the tenant id the warning printed, then run this again:
-  az login --tenant <that tenant id>
-To see everything Azure has for you:  az account list --all -o table
+Azure signed you in but shows no subscription to this script, even after trying the two-factor
+directories it named. Paste me what this shows (names and ids only, nothing secret):
+  az account list --all -o table
 (Only if you truly have none: make a pay-as-you-go subscription as an Individual, legal name as on
 your ID, at https://azure.microsoft.com/pricing/purchase-options/pay-as-you-go)
 "@
