@@ -96,7 +96,7 @@ The repo:
       make sure 3hz.dev is yours to use), `dataFolderName`, `protocol`, `exeName`,
       `desktopFile`, `runKeyValue`, `fileTag`, `shareCodePrefix`, `windowsToolsFolder`. Change
       any of them now or never (docs/NAMING.md).
-- [ ] kestrel-site: `site.config.mjs` `releasesUrl` and the source link point at the new repo. Source link done 2026-12-07 (kestrel-site, local commit, not exported); `releasesUrl` once v0.1.0 is out.
+- [x] kestrel-site: `site.config.mjs` `releasesUrl` and the source link point at the new repo. Done 2026-12-07 (kestrel-site local commits, not exported).
 
 GitHub settings:
 - [x] Settings > Code security: turn on **Private vulnerability reporting** (SECURITY.md relies
