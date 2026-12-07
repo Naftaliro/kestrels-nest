@@ -33,7 +33,7 @@ export const BRAND = {
   runKeyValue: 'KestrelsNest',
   // where releases are published, for the updater. null = no releases yet: the updater
   // says there's nothing to check instead of asking GitHub
-  releases: null as null | { owner: string; repo: string },
+  releases: { owner: 'Naftaliro', repo: 'kestrels-nest' } as null | { owner: string; repo: string },
   // the publisher name on the code-signing certificate Windows updates must carry (CN and O;
   // core/main/platform/winScripts.ts signedByUs). The same signer as Knox Launcher (decided
   // 2026-12-05; docs/SIGNING.md). It must equal the name Azure puts on the certificate, exactly
@@ -49,8 +49,8 @@ export const BRAND = {
   // sent as the User-Agent on the app's own https requests
   userAgent: 'kestrels-nest-app',
   // the project's page, named in the User-Agent mod sites see (Thunderstore asks clients to
-  // identify themselves). A placeholder until the repo is public
-  projectUrl: 'https://github.com/OWNER/kestrels-nest',
+  // identify themselves)
+  projectUrl: 'https://github.com/Naftaliro/kestrels-nest',
   // the website's join page (kestrel-site join/): https://.../join/#<code> is a link chat apps make
   // clickable (they don't for <protocol>://), and the page hands it to the app. The code is in the
   // fragment, so it never reaches the web server. null = the site isn't published yet: the app

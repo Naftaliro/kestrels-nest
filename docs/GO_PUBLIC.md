@@ -69,27 +69,27 @@ it, and contributions get murky), or AGPL (only matters for hosted web services)
 ## Checklist at go-public time
 
 The repo:
-- [ ] Create `<owner>/kestrels-nest` on GitHub (private first is fine, then flip it).
+- [x] Create `<owner>/kestrels-nest` on GitHub (private first is fine, then flip it). Done 2026-12-07: Naftaliro/kestrels-nest, private, full history.
 - [x] `LICENSE` (MIT), `package.json` and the README's License section (2026-12-05).
 - [x] The notices ship with the app: `build.extraResources` copies `LICENSE` and
       `THIRD_PARTY_NOTICES.md` into the install's `resources` folder (Vite strips the libraries'
       license comments from the bundle, so this is where React's, Zustand's and Lucide's notices
       travel). Checked in a packaged Windows build 2026-12-05.
 - [ ] Add 2-3 screenshots under `docs/screenshots/` and link them in the README.
-- [ ] A last scan before the push (the notes stay, so expect hits in `docs/`; shipped code
+- [x] A last scan before the push (the notes stay, so expect hits in `docs/`; shipped code
       and tests should have none):
-      `git grep -nE "Users[\\/]root|/home/ubuntu|KNTest|GHTest|DESKTOP-"`.
+      `git grep -nE "Users[\\/]root|/home/ubuntu|KNTest|GHTest|DESKTOP-"`. Done 2026-12-07: only test-folder names in tests and fixtures; Steam IDs and IPs are made up or reserved; every commit uses the GitHub no-reply address.
 
 `shared/brand.ts` (and its twins):
-- [ ] `projectUrl: 'https://github.com/<owner>/kestrels-nest'`. This turns on "open a GitHub
+- [x] `projectUrl: 'https://github.com/<owner>/kestrels-nest'`. This turns on "open a GitHub
       issue" in Report a problem (`shared/report/report.ts` `projectIsPublic`), and it's what
-      Thunderstore sees in the User-Agent.
-- [ ] `package.json` `"homepage"`: the same URL.
-- [ ] `releases: { owner: '<owner>', repo: 'kestrels-nest' }`. Until this is set the updater
-      never looks and the release workflow refuses to make a release.
-- [ ] `releaseSigner`: exactly the name on the Azure certificate (docs/SIGNING.md step 6).
-- [ ] `checksumsKey` and the `CHECKSUMS_SIGNING_KEY` secret (docs/SIGNING.md, "The Linux
-      release key").
+      Thunderstore sees in the User-Agent. Done 2026-12-07.
+- [x] `package.json` `"homepage"`: the same URL. Done 2026-12-07.
+- [x] `releases: { owner: '<owner>', repo: 'kestrels-nest' }`. Until this is set the updater
+      never looks and the release workflow refuses to make a release. Done 2026-12-07.
+- [x] `releaseSigner`: exactly the name on the Azure certificate (docs/SIGNING.md step 6). Checked 2026-12-07: the certificate says CN=Mitchell Berg.
+- [x] `checksumsKey` and the `CHECKSUMS_SIGNING_KEY` secret (docs/SIGNING.md, "The Linux
+      release key"). Done 2026-12-07 (secret in this repo and in worldbox-suite).
 - [ ] `joinPageUrl`: the website's join page once kestrel-site is published (optional; null
       keeps join links app-only).
 - [ ] Identity values freeze at the first public release: `appId` (`dev.3hz.kestrelsnest`, so
@@ -104,7 +104,7 @@ GitHub settings:
 - [ ] Settings > Actions > General: "Require approval for all outside collaborators" for fork
       pull requests; default workflow permissions "Read repository contents".
 - [ ] Branch protection on `main`: pull requests only, CI must pass.
-- [ ] Azure signing secrets (docs/SIGNING.md). (`ci.yml`'s actions are pinned to commits, like `release.yml`'s.)
+- [x] Azure signing secrets (docs/SIGNING.md). (`ci.yml`'s actions are pinned to commits, like `release.yml`'s.) Done 2026-12-07 (scripts/azure-signing.ps1 finish).
 - [ ] Description, topics (game-server, mod-manager, electron...), and the website link.
 
 First release: docs/SIGNING.md "Before the first Kestrel's Nest release", then

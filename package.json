@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "One desktop app for game servers, mods and configs",
-  "homepage": "https://github.com/OWNER/kestrels-nest",
+  "homepage": "https://github.com/Naftaliro/kestrels-nest",
   "main": "dist-electron/main.js",
   "desktopName": "kestrels-nest.desktop",
   "scripts": {
