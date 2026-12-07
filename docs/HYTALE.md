@@ -80,7 +80,9 @@ The owner plays on it; a hobby server, nothing paid. Shown on the Hytale page as
   and the first custom co-op raid bosses on Hytale." Survival, Skyblock (Hyblock), Landclaim, a
   24/7 dungeon world; "Everything is earnable through gameplay", donations "never a paywall".
 - Links: website https://histatu.net, Discord https://discord.gg/A6erMb9eBS.
-- Brand colour `#89130b` (white text). Image: the site's Open Graph picture (1200x630), only
-  with the owner's OK to use their art; otherwise the app's own initials art.
+- Brand colour `#89130b` (white text). Art: Histatu's owner (Dimotai) OK'd using their artwork
+  and anything else from the site, via the app's owner, 2026-12-07. The card uses their Open
+  Graph picture (1200x630) and logo, copied into the app's own assets (no hotlinking).
+- No region shown (EU-hosted, mostly US players; the owner prefers to leave it out).
 - Buttons: "Copy address", "Join their Discord", "Website". Self-reported claims ("#1",
   player counts) are not repeated in the app.
