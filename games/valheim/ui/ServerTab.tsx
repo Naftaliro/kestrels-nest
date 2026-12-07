@@ -19,6 +19,7 @@ import { ServerListingCard } from '../../../core/ui/game/ServerListing'
 import type { ServerVisibility } from '../../../shared/games/types'
 import { valheimGame } from '../module'
 import { valheimFriendsJoin, valheimPublic, valheimVisibility } from '../shared/listing'
+import { RouterPortsSection } from '../../../core/ui/components/RouterPorts'
 
 export default function ServerTab(_props: GameTabProps) {
   const { servers, loaded, selected, select, openCreate, states } = useVh()
@@ -237,6 +238,7 @@ function AccessCard({ s, os }: { s: ServerView; os: string }) {
           <Details label="Commands"><pre className="text-xs text-hub-text whitespace-pre-wrap">{`sudo ufw allow ${s.port}:${s.port + 1}/udp\n# or\nsudo firewall-cmd --add-port=${s.port}-${s.port + 1}/udp --permanent && sudo firewall-cmd --reload`}</pre></Details>
         </div>
       )}
+      {!s.crossplay && <RouterPortsSection gameId="valheim" gameName="Valheim" />}
     </Card>
   )
 }

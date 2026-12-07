@@ -2,7 +2,7 @@
 // "Details"), then each game's own section.
 
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
-import { FolderOpen, Power, LifeBuoy, Info, RefreshCw, Download, Sparkles, Gamepad2 } from 'lucide-react'
+import { FolderOpen, Power, LifeBuoy, Info, RefreshCw, Download, Sparkles, Gamepad2, Router } from 'lucide-react'
 import { GAMES, gameById } from '../../../games/index'
 import { GAME_UIS } from '../../../games/ui'
 import { BRAND } from '../../../shared/brand'
@@ -18,7 +18,7 @@ import { useShell } from '../store'
 import AlertsSettings from '../notify/AlertsSettings'
 import RemoteHostsSettings from '../remote/RemoteHostsSettings'
 
-interface CoreSettingsView { steamcmdDir: string; steamApiKey?: string; controllerSupport?: boolean; controllerHints?: boolean }
+interface CoreSettingsView { steamcmdDir: string; steamApiKey?: string; controllerSupport?: boolean; controllerHints?: boolean; routerPorts?: boolean }
 
 // moved to the shared components; still exported from here for older imports
 export { Details }
@@ -86,6 +86,13 @@ export default function SettingsPage() {
               To type, press A on a text box; if Steam's keyboard doesn't come up, press STEAM + X.
             </p>
           )}
+        </Section>
+
+        <Section icon={<Router size={18} />} title="Network">
+          <Switch checked={!!s?.routerPorts} disabled={!s}
+            onChange={async on => setS(await window.hub.appSettings.set({ routerPorts: on }))}
+            label="Open my servers' ports on my router while they run"
+            description="So friends outside your home can join without you forwarding ports by hand. Uses UPnP, only for a game's server ports, only while one of its servers runs; most home routers allow it. Each game's Server tab says whether it worked." />
         </Section>
 
         <AlertsSettings />

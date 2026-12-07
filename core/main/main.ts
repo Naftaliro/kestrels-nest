@@ -16,6 +16,7 @@ import { setupModHub, startModWatch } from './mods/hub'
 import { setupNotify, hideToTrayOnClose, notifyDiagnostics } from './notify/service'
 import { theStore as notifyStore } from './notify/state'
 import { setupGameFirewallHandlers } from './net/gameFirewall'
+import { setupRouterPorts } from './net/routerPortsMain'
 import { lockDownSession } from './security/workshopSession'
 import { STARTUP_ARG, secondLaunch } from './platform/runKey'
 import { startAtLogin, loginStartProblem, migrateLoginStart } from './platform/startup'
@@ -253,6 +254,7 @@ app.whenReady().then(() => {
   setupGames()
   setupModHub()
   setupGameFirewallHandlers()
+  setupRouterPorts()
   // headless hosts this app is paired with, each in a pinned window of its own (desktop only)
   if (!headless) setupRemoteClient({ appWindow: () => mainWindow, icon: join(__dirname, '../build/icon.png') })
   gamesReady()

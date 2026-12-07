@@ -185,6 +185,7 @@ export const CORE_RULES: Record<string, ChannelRule> = {
 
   'discord:test': act('posts a test message to a Discord webhook link (strict Discord URL parser)'),
   'hub:firewall:status': READ,
+  'hub:routerPorts:state': READ,
   'hub:firewall:allow': ADMIN_PROMPT,
   'hub:firewall:remove': ADMIN_PROMPT,
 

@@ -20,6 +20,7 @@ import { ServerListingCard } from '../../../core/ui/game/ServerListing'
 import type { ServerVisibility } from '../../../shared/games/types'
 import { sevenDaysGame } from '../module'
 import { sevenDaysVisibility } from '../shared/listing'
+import { RouterPortsSection } from '../../../core/ui/components/RouterPorts'
 
 export default function ServerTab(_props: GameTabProps) {
   const { servers, loaded, selected, select, openCreate, states } = useSeven()
@@ -325,6 +326,7 @@ function AccessCard({ s, os }: { s: ServerView; os: string }) {
         </div>
       )}
       <p className={HELP}>Port {s.telnetPort} (TCP) is the admin console the app uses{s.webDashboard ? `, and ${s.webPort} the web dashboard` : ''}. Never forward {s.webDashboard ? 'them' : 'it'}.</p>
+      <RouterPortsSection gameId="sevendays" gameName="7 Days to Die" />
     </Card>
   )
 }

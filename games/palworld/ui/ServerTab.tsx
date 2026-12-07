@@ -20,6 +20,7 @@ import type { PreStartProblem, PreStartUndo, ServerView } from './types'
 import CreateServerDialog from './CreateServerDialog'
 import { downloadGbFor } from '../../../shared/steam/serverTemplate'
 import { PALWORLD_SERVER_TEMPLATE } from '../shared/serverTemplate'
+import { RouterPortsSection } from '../../../core/ui/components/RouterPorts'
 
 const serverGb = () => downloadGbFor(PALWORLD_SERVER_TEMPLATE, hub().platform.os)
 
@@ -354,6 +355,7 @@ function AccessCard({ s, os }: { s: ServerView; os: string }) {
         </div>
       )}
       <p className={HELP}>Port {s.restPort} (TCP) is the admin API the app uses. It stays closed: never forward it.</p>
+      <RouterPortsSection gameId="palworld" gameName="Palworld" />
     </Card>
   )
 }

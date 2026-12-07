@@ -18,6 +18,7 @@ import CreateServerDialog from './CreateServerDialog'
 import { ServerListingNote } from '../../../core/ui/game/ServerListing'
 import { CopyRow } from '../../../core/ui/game/ShareDialog'
 import { dstGame } from '../module'
+import { RouterPortsSection } from '../../../core/ui/components/RouterPorts'
 
 export default function ServerTab(_props: GameTabProps) {
   const { servers, loaded, selected, select, openCreate, states } = useDst()
@@ -365,6 +366,7 @@ function PortsCard({ s, os }: { s: ServerView; os: string }) {
         <Details label="If this computer has a firewall (ufw, firewalld)"><pre className="text-xs text-hub-text whitespace-pre-wrap">{open.map(p => `sudo ufw allow ${p.port}/udp`).join('\n')}</pre></Details>
       )}
       <p className={HELP}>Port {s.ports.shard} links the two worlds on this PC only: never forward it.</p>
+      <RouterPortsSection gameId="dst" gameName="Don't Starve Together" />
     </Card>
   )
 }
