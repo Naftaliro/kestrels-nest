@@ -36,6 +36,7 @@ if (cmd === 'new') {
   console.log(`  checksumsKey: '${publicValue(privateKey)}',`)
   console.log('')
   console.log('Then: gh secret set CHECKSUMS_SIGNING_KEY -R <owner>/<repo> < ' + a)
+  console.log('and:  gh secret set CHECKSUMS_SIGNING_KEY -R Naftaliro/worldbox-suite < ' + a + '   (it signs the suite mods with it)')
   console.log('Keep a copy of the private key somewhere safe and offline, then delete the file.')
 } else if (cmd === 'sign') {
   if (!a || !b) fail('usage: node scripts/checksums-key.mjs sign <SHA256SUMS.txt> <SHA256SUMS.txt.sig>')

@@ -121,6 +121,13 @@ copies install them. The release workflow stops while the key isn't set up.
 2. Put that line into `shared/brand.ts` in place of `checksumsKey: null as null | string,` and
    commit it (the public half is meant to be public).
 3. `gh secret set CHECKSUMS_SIGNING_KEY -R <owner>/kestrels-nest < ../kestrels-nest-release-key.pem`
+   and the same into the WorldBox Suite repo:
+   `gh secret set CHECKSUMS_SIGNING_KEY -R Naftaliro/worldbox-suite < ../kestrels-nest-release-key.pem`.
+   The suite's release signs its mods checksum with it (`WorldBoxSuite-mods-<version>.zip.sha256.sig`),
+   and Kestrel's Nest, once it carries the key, installs only suite mods signed by it
+   (`games/worldbox/main/packs.ts`). Do this before the first Kestrel's Nest release that has the
+   key, and make one suite release after it: until the suite has a signed release, copies with the
+   key keep the mods they have and say the latest release isn't signed.
 4. Keep a copy of the `.pem` file somewhere safe and offline (a password manager's secure note
    is fine), then delete the file. If it's lost, installed Linux copies can't take updates
    signed with a new key until people download one release by hand; if it leaks, make a new key
@@ -133,7 +140,8 @@ copies install them. The release workflow stops while the key isn't set up.
 - `shared/brand.ts`: set `releases` to the public repo (`{ owner, repo }`) and `projectUrl`;
   until then the workflow stops ("BRAND.releases is null").
 - The Linux release key (above): `checksumsKey` in `shared/brand.ts` and the
-  `CHECKSUMS_SIGNING_KEY` secret.
+  `CHECKSUMS_SIGNING_KEY` secret, in this repo and in Naftaliro/worldbox-suite, with a suite
+  release signed by it out first.
 - `package.json` version and the tag must match (`v0.1.0` for 0.1.0).
 - The first signed release is the one people install by hand; every later one arrives through
   the updater.

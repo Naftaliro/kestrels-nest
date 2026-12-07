@@ -83,7 +83,7 @@ export interface ModsView {
   rows: ModRow[]
   manager: ManagerView
   studio: { installed: boolean; autoUpdate: boolean | null }
-  pack: { dir: string; from: 'studio' | 'download'; version: string; tag?: string; checked?: 'sha256' | 'contents' } | null
+  pack: { dir: string; from: 'studio' | 'download'; version: string; tag?: string; checked?: 'signed' | 'sha256' | 'contents' } | null
   packs: Array<{ from: 'studio' | 'download'; version: string }>
   lastAutoUpdate?: number
 }

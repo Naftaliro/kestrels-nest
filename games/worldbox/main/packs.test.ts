@@ -3,13 +3,14 @@
 // without one. Release pages are fixtures in __fixtures__ (GitHub's API shape); the zips are
 // built here.
 
+import { generateKeyPairSync, sign, type KeyObject } from 'crypto'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'fs'
 import os from 'os'
 import path from 'path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { writeZip } from '../../../shared/mods/thunderstore/zip'
 import {
-  ChecksumError, availablePacks, fetchLatestPack, modsShaName, modsZipName, packSource, parseRelease, parseShaFile, sha256Hex,
+  ChecksumError, availablePacks, fetchLatestPack, modsShaName, modsSigName, modsZipName, packSource, parseRelease, parseShaFile, sha256Hex,
   type PackFetch,
 } from './packs'
 import { wbPaths } from './env'
@@ -182,5 +183,71 @@ describe('downloading the suite', () => {
     const r = await fetchLatestPack(tmp(), gh)
     expect(r.source?.from).toBe('zipball')
     expect(gh.asked).not.toContain(`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`)
+  })
+})
+
+describe('signed releases (the publisher key in the app)', () => {
+  const keyPair = () => {
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519')
+    return { privateKey, x: publicKey.export({ format: 'jwk' }).x as string }
+  }
+  const SIG_URL = `${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256.sig`
+  const sigOf = (text: string, k: KeyObject) => sign(null, Buffer.from(text), k).toString('base64') + '\n'
+  function signedRelease(zip: Uint8Array, opts: { noSig?: boolean } = {}) {
+    const json = releaseWithAsset(zip, { digest: sha256Hex(zip) })
+    if (!opts.noSig) json.assets.push({ name: 'WorldBoxSuite-mods-1.3.0.zip.sha256.sig', size: 89, content_type: 'text/plain', browser_download_url: SIG_URL })
+    return json
+  }
+
+  it('uses a download whose checksum file is signed by the key, and says so', async () => {
+    const { privateKey, x } = keyPair()
+    const zip = modsZip()
+    const shaText = `${sha256Hex(zip)}  WorldBoxSuite-mods-1.3.0.zip\n`
+    const gh = github(signedRelease(zip), { [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`]: zip, [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: shaText, [SIG_URL]: sigOf(shaText, privateKey) })
+    expect(parseRelease(signedRelease(zip)).modsSig?.name).toBe(modsSigName('1.3.0'))
+    const data = tmp()
+    const r = await fetchLatestPack(data, gh, x)
+    expect(r.source).toMatchObject({ from: 'asset', signed: true, checkedWith: ['WorldBoxSuite-mods-1.3.0.zip.sha256.sig', 'WorldBoxSuite-mods-1.3.0.zip.sha256', 'GitHub'] })
+    expect(availablePacks(wbPaths({}, 'linux', tmp()), data)[0]).toMatchObject({ version: '1.3.0', checked: 'signed' })
+  })
+
+  it('refuses a signature by another key, a missing one, and a changed checksum file under an old signature', async () => {
+    const { privateKey, x } = keyPair()
+    const other = keyPair()
+    const zip = modsZip()
+    const shaText = `${sha256Hex(zip)}  WorldBoxSuite-mods-1.3.0.zip\n`
+    const files = { [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`]: zip, [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: shaText, [ZIPBALL]: sourceZip() }
+    const byOther = github(signedRelease(zip), { ...files, [SIG_URL]: sigOf(shaText, other.privateKey) })
+    await expect(fetchLatestPack(tmp(), byOther, x)).rejects.toThrow(/isn't signed by its publisher/)
+    expect(byOther.asked).not.toContain(`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`)
+    const noSig = github(signedRelease(zip, { noSig: true }), files)
+    await expect(fetchLatestPack(tmp(), noSig, x)).rejects.toThrow(/isn't signed by its publisher/)
+    // someone swaps the zip and writes its sha256 into the checksum file, keeping the old signature
+    const swapped = modsZip('6.6.6')
+    const swappedSha = `${sha256Hex(swapped)}  WorldBoxSuite-mods-1.3.0.zip\n`
+    const replaced = github(releaseWithAsset(swapped, { digest: sha256Hex(swapped) }), {})
+    replaced.json = async () => { const j = releaseWithAsset(swapped, { digest: sha256Hex(swapped) }); j.assets.push({ name: 'WorldBoxSuite-mods-1.3.0.zip.sha256.sig', size: 89, browser_download_url: SIG_URL }); return j }
+    const swappedFetch = github(await replaced.json(''), { [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`]: swapped, [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: swappedSha, [SIG_URL]: sigOf(shaText, privateKey) })
+    await expect(fetchLatestPack(tmp(), swappedFetch, x)).rejects.toBeInstanceOf(ChecksumError)
+    for (const g of [byOther, noSig, swappedFetch]) expect(g.asked).not.toContain(ZIPBALL)
+  })
+
+  it('never falls back to the source zip of an older release once the app has the key', async () => {
+    const { x } = keyPair()
+    const gh = github(JSON.parse(readFileSync(path.join(FIX, 'release-old.json'), 'utf-8')), { [ZIPBALL]: sourceZip() })
+    const data = tmp()
+    await expect(fetchLatestPack(data, gh, x)).rejects.toThrow(/isn't signed by its publisher/)
+    expect(gh.asked).not.toContain(ZIPBALL)
+    expect(existsSync(path.join(data, 'suite-packs')) ? readdirSync(path.join(data, 'suite-packs')) : []).toEqual([])
+  })
+
+  it('without a key (none made yet) a signature is not needed, and a broken key refuses everything', async () => {
+    const zip = modsZip()
+    const sha = sha256Hex(zip)
+    const files = { [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`]: zip, [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: `${sha}  WorldBoxSuite-mods-1.3.0.zip` }
+    const r = await fetchLatestPack(tmp(), github(signedRelease(zip, { noSig: true }), files), null)
+    expect(r.source).toMatchObject({ from: 'asset', checkedWith: ['WorldBoxSuite-mods-1.3.0.zip.sha256', 'GitHub'] })
+    expect(r.source?.signed).toBeUndefined()
+    await expect(fetchLatestPack(tmp(), github(signedRelease(zip), files), 'not-a-key')).rejects.toThrow(/damaged release key/)
   })
 })

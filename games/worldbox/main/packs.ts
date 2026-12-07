@@ -12,6 +12,12 @@
 // makes on the fly and publishes no checksum for, so it is only checked by size and contents
 // (a version in SuiteHub's mod.json, and mods in it). What was used is written next to the
 // mods in .source.json.
+// Signed releases: the suite's release workflow also signs the .sha256 file with the publisher's
+// release key (the same Ed25519 key as Kestrel's Nest's own Linux updates, CHECKSUMS_SIGNING_KEY):
+// WorldBoxSuite-mods-<version>.zip.sha256.sig. Once this app carries that key's public half
+// (BRAND.checksumsKey), a download is used only with a valid signature by it: no unsigned release,
+// and no falling back to the source zip, so whoever could change the release's files still can't
+// get mods installed that the publisher didn't put out. Packs already downloaded stay usable.
 // With the test hook on, the "release" is <test root>/suite-release/release.json plus its files
 // (<tag>.zip for the source zip, the assets by their own names).
 
@@ -22,6 +28,8 @@ import { compareVersions, listBundledMods, type BundledMod } from '../shared/mod
 import { readZip, safeRelativePath } from '../../../shared/mods/thunderstore/zip'
 import { SUITE_REPO } from '../shared/constants'
 import type { WbPaths } from './env'
+import { BRAND } from '../../../shared/brand'
+import { checksumsSignedBy, isChecksumsKey } from '../../../core/main/updater/checksumSignature'
 
 export interface SuitePack {
   dir: string
@@ -29,8 +37,9 @@ export interface SuitePack {
   // SuiteHub's version: the suite's version
   version: string
   tag?: string
-  // downloads: checked against the release's sha256, or (older releases) only by contents
-  checked?: 'sha256' | 'contents'
+  // downloads: signed by the publisher's key and checked against its sha256, only the sha256, or
+  // (older releases) only by contents
+  checked?: 'signed' | 'sha256' | 'contents'
 }
 
 export const GITHUB_HOSTS = /^(api\.github\.com|github\.com|codeload\.github\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com)$/
@@ -68,7 +77,9 @@ export function availablePacks(paths: WbPaths, dataDir: string): SuitePack[] {
       if (tag.startsWith('.')) continue
       const dir = path.join(root, tag)
       const v = suiteVersionIn(dir)
-      if (v) out.push({ dir, from: 'download', version: v, tag, checked: packSource({ dir, from: 'download', version: v })?.from === 'asset' ? 'sha256' : 'contents' })
+      if (!v) continue
+      const src = packSource({ dir, from: 'download', version: v })
+      out.push({ dir, from: 'download', version: v, tag, checked: src?.signed ? 'signed' : src?.from === 'asset' ? 'sha256' : 'contents' })
     }
   }
   // newest first; Studio's copy first on a tie (nothing to download)
@@ -99,11 +110,14 @@ export interface ReleaseInfo {
   // the mods zip and its checksum file, when the release has them
   modsZip?: ReleaseAsset
   modsSha?: ReleaseAsset
+  // the publisher's signature of the .sha256 file
+  modsSig?: ReleaseAsset
 }
 
 // What the suite attaches to a release (its .github/workflows; docs/suite-release-asset)
 export const modsZipName = (version: string) => `WorldBoxSuite-mods-${version}.zip`
 export const modsShaName = (version: string) => `${modsZipName(version)}.sha256`
+export const modsSigName = (version: string) => `${modsShaName(version)}.sig`
 export const versionOfTag = (tag: string) => tag.replace(/^v/, '')
 
 function parseAsset(a: unknown): ReleaseAsset | null {
@@ -122,11 +136,13 @@ export function parseRelease(json: unknown): ReleaseInfo {
   const v = versionOfTag(tag)
   const modsZip = assets.find(a => a.name === modsZipName(v))
   const modsSha = assets.find(a => a.name === modsShaName(v))
+  const modsSig = assets.find(a => a.name === modsSigName(v))
   return {
     tag, zipUrl,
     ...(typeof o.published_at === 'string' ? { publishedAt: o.published_at } : {}),
     ...(modsZip ? { modsZip } : {}),
     ...(modsSha ? { modsSha } : {}),
+    ...(modsSig ? { modsSig } : {}),
   }
 }
 
@@ -192,20 +208,34 @@ export interface PackSource {
   sha256: string
   // where the expected sha256 came from (asset only)
   checkedWith?: string[]
+  // the .sha256 file was signed by the publisher's key (BRAND.checksumsKey)
+  signed?: boolean
   at: string
 }
 
 export class ChecksumError extends Error {}
 
+const UNSIGNED = "The suite's latest release isn't signed by its publisher, so it was not used. The mods you have keep working."
+
 // The mods zip and the sha256 it must have. null: the release doesn't have both (an older one),
-// so the source zip is used instead
-async function checkedAsset(rel: ReleaseInfo, f: PackFetch): Promise<{ zip: Uint8Array; source: Omit<PackSource, 'at'> } | null> {
+// so the source zip is used instead. With a key, the .sha256 file must be signed by it, and
+// there is no null (nothing unsigned is used)
+async function checkedAsset(rel: ReleaseInfo, f: PackFetch, key: string | null): Promise<{ zip: Uint8Array; source: Omit<PackSource, 'at'> } | null> {
   const zip = rel.modsZip
+  if (key && (!zip || !rel.modsSha || !rel.modsSig)) throw new ChecksumError(UNSIGNED)
   if (!zip) return null
   const expected: Array<{ from: string; sha: string }> = []
+  let signedBy: string | null = null
   if (rel.modsSha) {
     const shaBytes = await f.bytes(rel.modsSha.url)
     if (shaBytes.byteLength > 4096) throw new ChecksumError("The suite's checksum file is bigger than a checksum, so the download was not used.")
+    if (key && rel.modsSig) {
+      const sig = await f.bytes(rel.modsSig.url)
+      if (sig.byteLength > 1024 || !checksumsSignedBy(Buffer.from(shaBytes), Buffer.from(sig).toString('utf-8'), key)) {
+        throw new ChecksumError("The suite's checksum isn't signed by its publisher, so the download was not used.")
+      }
+      signedBy = rel.modsSig.name
+    }
     const sha = parseShaFile(Buffer.from(shaBytes).toString('utf-8'), zip.name)
     if (!sha) throw new ChecksumError(`The suite's checksum file doesn't give a sha256 for ${zip.name}, so the download was not used.`)
     expected.push({ from: rel.modsSha.name, sha })
@@ -220,18 +250,21 @@ async function checkedAsset(rel: ReleaseInfo, f: PackFetch): Promise<{ zip: Uint
   if (zip.size >= 0 && bytes.byteLength !== zip.size) throw new ChecksumError(`The suite download is ${bytes.byteLength} bytes, but the release says ${zip.size}. It was not used.`)
   const got = sha256Hex(bytes)
   if (got !== expected[0].sha) throw new ChecksumError("The suite download doesn't match its sha256, so it was not used. Try again later.")
-  return { zip: bytes, source: { tag: rel.tag, from: 'asset', file: zip.name, bytes: bytes.byteLength, sha256: got, checkedWith: expected.map(e => e.from) } }
+  return { zip: bytes, source: { tag: rel.tag, from: 'asset', file: zip.name, bytes: bytes.byteLength, sha256: got, checkedWith: [...(signedBy ? [signedBy] : []), ...expected.map(e => e.from)], ...(signedBy ? { signed: true } : {}) } }
 }
 
 // The latest release into the cache, unless it's there already. Returns the pack, whether it was
-// new, and what it came from
-export async function fetchLatestPack(dataDir: string, f: PackFetch): Promise<{ pack: SuitePack; fresh: boolean; source?: PackSource }> {
+// new, and what it came from. key: the publisher's public key (BRAND.checksumsKey; null until
+// it's made, and then releases are only checked by their sha256)
+export async function fetchLatestPack(dataDir: string, f: PackFetch, key: string | null = BRAND.checksumsKey): Promise<{ pack: SuitePack; fresh: boolean; source?: PackSource }> {
+  // a key that isn't one is a broken build: refuse rather than quietly not check
+  if (key !== null && !isChecksumsKey(key)) throw new ChecksumError("This copy of the app has a damaged release key, so it can't check the suite's downloads.")
   const rel = parseRelease(await f.json(`https://api.github.com/repos/${SUITE_REPO}/releases/latest`))
   const root = packsRoot(dataDir)
   const dir = path.join(root, rel.tag)
   const have = suiteVersionIn(dir)
   if (have) return { pack: { dir, from: 'download', version: have, tag: rel.tag }, fresh: false }
-  let got = await checkedAsset(rel, f)
+  let got = await checkedAsset(rel, f, key)
   if (!got) {
     const zip = await f.bytes(rel.zipUrl)
     if (zip.byteLength > MAX_ZIP) throw new Error('The suite download is bigger than expected, so it was not used.')
