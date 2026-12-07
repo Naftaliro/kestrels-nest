@@ -208,6 +208,9 @@ export interface GameDescriptor {
   compatFixes?: CompatFix[]
   // what doesn't work or needs care, per OS (see KnownLimit)
   knownLimits?: KnownLimit[]
+  // the game's page on Wand (formerly WeMod): single-player trainers, Windows only, where Wand
+  // supports the game. The app only links to it; it never runs or downloads cheats itself
+  wand?: string
 }
 
 // ── What the core hands a game (main side) ─────────────────────────────────

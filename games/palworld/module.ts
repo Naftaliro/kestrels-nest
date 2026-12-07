@@ -15,6 +15,7 @@ export const palworldGame: GameDescriptor = {
   status: 'ready',
   art: { accent: 'sky', initials: 'PW', tagline: 'Catch Pals, build bases, survive together.' },
   steamAppId: PALWORLD_CLIENT_APP_ID,
+  wand: 'https://www.wemod.com/cheats/palworld-trainers',
   serverSteamAppId: PALWORLD_SERVER_APP_ID,
   serverAnonymous: true,
   // the game is Windows-only (Linux: Proton); the dedicated server has native Windows and Linux

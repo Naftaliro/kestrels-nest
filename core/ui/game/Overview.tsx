@@ -4,7 +4,7 @@
 // own cards after these (GameUi.OverviewCards: Project Zomboid shows each server's mods).
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { Play, Server, Link2, Share2, Archive, FolderOpen, Hourglass, Monitor, ExternalLink, Plus, Info } from 'lucide-react'
+import { Play, Server, Link2, Share2, Archive, FolderOpen, Hourglass, Monitor, ExternalLink, Plus, Info, Wand2 } from 'lucide-react'
 import type { Capability, GameDescriptor, GameSummary, HostPlatform, KnownLimit } from '../../../shared/games/types'
 import type { GameTab, GameTabProps, GameUi } from '../../../shared/games/ui'
 import { SPOTLIGHT } from '../../../shared/games/ui'
@@ -64,6 +64,7 @@ export default function Overview(props: OverviewProps) {
           {ready && usable(game, 'saves') && <BackupsCard key={`b${rev}`} game={game} openTab={openTab} servers={usable(game, 'server')} />}
           {ready && game.capabilities.includes('share') && <ShareCard openShare={openShare} openJoin={() => nav.openJoin?.()} servers={usable(game, 'server')} />}
           {!ready && <RoadmapCard game={game} />}
+          {ready && game.wand && os === 'win32' && <WandCard game={game} url={game.wand} />}
           {Extra && <ErrorBoundary key={`x${rev}`}><Extra {...props} /></ErrorBoundary>}
           <OsCard game={game} summary={summary} serverOnly={info.serverOnly} openTab={openTab} />
         </div>
@@ -210,6 +211,19 @@ function ShareCard({ openShare, openJoin, servers }: { openShare: () => void; op
         <Button icon={<Share2 size={16} />} onClick={openShare}>Share my setup</Button>
         <Button variant="ghost" icon={<Link2 size={16} />} onClick={openJoin}>I have a code</Button>
       </div>
+    </Card>
+  )
+}
+
+// Single-player cheats, through Wand (Windows only). The app only links to the game's page there;
+// Wand's own rules don't allow its trainers in multiplayer, and the card says so first
+function WandCard({ game, url }: { game: GameDescriptor; url: string }) {
+  return (
+    <Card>
+      <CardHeader icon={<Wand2 size={18} />} title="Cheats for single-player"
+        subtitle={`Kestrel's Nest doesn't do cheats itself. For playing ${game.name} on your own, Wand has a trainer for it.`} />
+      <p className="text-sm text-hub-subtext mb-3">Single-player only: Wand's rules don't allow it in multiplayer, and servers can ban for it.</p>
+      <Button variant="secondary" icon={<ExternalLink size={16} />} onClick={() => window.hub.shell.openExternal(url)}>{game.name} on Wand</Button>
     </Card>
   )
 }

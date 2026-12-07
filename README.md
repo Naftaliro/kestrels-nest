@@ -49,9 +49,13 @@ what works on your system and what doesn't yet.
 
 ## No cheats
 
-Kestrel's Nest does not do trainers, cheats or anything that touches a game's anti-cheat, and it
+Kestrel's Nest does not run trainers, cheats or anything that touches a game's anti-cheat, and it
 doesn't support games with kernel or online anti-cheat. Mods come from where their authors
 publish them; the app never rehosts other people's mods.
+
+For playing on your own, a game's page links to its trainer on [Wand](https://www.wemod.com)
+(Windows) where there is one. That's only a link: Wand is a separate app, and its own rules keep
+it out of multiplayer.
 
 ## Install
 

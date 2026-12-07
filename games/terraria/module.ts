@@ -17,6 +17,7 @@ export const terrariaGame: GameDescriptor = {
   status: 'ready',
   art: { accent: 'green', initials: 'TR', tagline: 'Dig, fight, explore, build. Vanilla or modded with tModLoader.' },
   steamAppId: TERRARIA_APP_ID,
+  wand: 'https://www.wemod.com/cheats/terraria-trainers',
   // neither server comes from SteamCMD (see docs/TERRARIA.md): no serverSteamAppId
   platforms: {
     win32: { client: 'native', server: 'native', mods: 'native' },

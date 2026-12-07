@@ -12,6 +12,7 @@ export const pzGame: GameDescriptor = {
   status: 'ready',
   art: { accent: 'red', initials: 'PZ', tagline: 'This is how you died.' },
   steamAppId: 108600,
+  wand: 'https://www.wemod.com/cheats/project-zomboid-trainers',
   serverSteamAppId: 380870,
   serverAnonymous: true,
   // the game runs on macOS too, but its dedicated server and Knox's code are Windows + Linux.

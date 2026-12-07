@@ -15,6 +15,7 @@ export const dstGame: GameDescriptor = {
   status: 'ready',
   art: { accent: 'yellow', initials: 'DS', tagline: 'Survive the Constant together, above ground and in the caves.' },
   steamAppId: DST_CLIENT_APP_ID,
+  wand: 'https://www.wemod.com/cheats/dont-starve-together-trainers',
   serverSteamAppId: DST_SERVER_APP_ID,
   serverAnonymous: true,
   // the game, its dedicated server and Workshop mods are native on both

@@ -14,6 +14,7 @@ export const lethalCompanyGame: GameDescriptor = {
   status: 'ready',
   art: { accent: 'peach', initials: 'LC', tagline: 'Co-op horror: scrap moons for the Company and make the quota.' },
   steamAppId: LC_APP_ID,
+  wand: 'https://www.wemod.com/cheats/lethal-company-trainers',
   // a Windows game; Linux plays it through Proton, where mods need our fix (or a launch option)
   platforms: {
     win32: { client: 'native', server: 'unsupported', mods: 'native' },
