@@ -43,7 +43,9 @@ export const BRAND = {
   // AppImage updater installs nothing whose checksums aren't signed by it, and the release
   // workflow refuses to make a release while it's null. Like releaseSigner: installed copies only
   // trust the key they shipped with, so a new key needs one release signed with the old one
-  checksumsKey: null as null | string,
+  // (made 2026-12-07; the private half is the CHECKSUMS_SIGNING_KEY secret, also in Naftaliro/worldbox-suite,
+  // which signs its mods checksum with it: games/worldbox/main/packs.ts)
+  checksumsKey: 'sXlKV99T7pif32jvnp7t5Fyi7InI2yCgB2y8R_Iagtk' as null | string,
   // sent as the User-Agent on the app's own https requests
   userAgent: 'kestrels-nest-app',
   // the project's page, named in the User-Agent mod sites see (Thunderstore asks clients to

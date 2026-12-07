@@ -110,6 +110,13 @@ make a new one, update the three repos.
 
 ## The Linux release key (two minutes, no Azure)
 
+**Status (2026-12-07): made.** The public half is in `shared/brand.ts`; the private half is the
+`CHECKSUMS_SIGNING_KEY` secret in Naftaliro/worldbox-suite and the file
+`%USERPROFILE%\.keys\kestrels-nest-release-key.pem` (only your Windows account can read it). Left:
+copy that file into a password manager, put it into this repo's secrets once the repo is on GitHub
+(step 3), then delete the file. Until a signed WorldBox Suite release is out, this app's WorldBox
+tab keeps the suite mods it has and says the latest release isn't signed.
+
 Linux has no code signing like Windows', so the AppImage updater checks something else: every
 release's `SHA256SUMS.txt` is signed with a key only the release workflow has, and the app
 carries the public half (`BRAND.checksumsKey`). It installs no update whose checksums aren't

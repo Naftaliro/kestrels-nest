@@ -392,7 +392,8 @@ L12 fixed 2026-12-06 The signer is decided (same as Knox Launcher, 2026-12-05). 
                    CHECKSUMS_SIGNING_KEY); the public half is pinned in BRAND.checksumsKey and the
                    AppImage updater refuses checksums not signed by it
                    (core/main/updater/checksumSignature.ts). The release workflow stops while the
-                   key isn't set up. Left for the owner: make the key (docs/SIGNING.md).
+                   key isn't set up. The key was made 2026-12-07 (BRAND.checksumsKey); it also
+                   signs the WorldBox Suite mods checksum, which packs.ts requires (2c5478b).
 L13 skipped        Passwords on server command lines: how the games take them (documented).
 L14 partly 431b465 The quit guard now knows mod changes (M6). SteamCMD installs, snapshot
                    restores and world uploads still don't ask; a general busy registry is a

@@ -14,6 +14,8 @@ import {
   type PackFetch,
 } from './packs'
 import { wbPaths } from './env'
+import { BRAND } from '../../../shared/brand'
+import { isChecksumsKey } from '../../../core/main/updater/checksumSignature'
 
 const FIX = path.join(__dirname, '__fixtures__')
 const ASSET_BASE = 'https://github.com/Naftaliro/worldbox-suite/releases/download/v1.3.0/'
@@ -109,7 +111,7 @@ describe('downloading the suite', () => {
       [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: `${sha}  WorldBoxSuite-mods-1.3.0.zip\n`,
     })
     const data = tmp()
-    const r = await fetchLatestPack(data, gh)
+    const r = await fetchLatestPack(data, gh, null)
     expect(r.fresh).toBe(true)
     expect(r.pack).toMatchObject({ from: 'download', version: '1.3.0', tag: 'v1.3.0' })
     expect(r.source).toMatchObject({ from: 'asset', file: 'WorldBoxSuite-mods-1.3.0.zip', sha256: sha, bytes: zip.byteLength, checkedWith: ['WorldBoxSuite-mods-1.3.0.zip.sha256', 'GitHub'] })
@@ -119,7 +121,7 @@ describe('downloading the suite', () => {
     expect(availablePacks(wbPaths({}, 'linux', tmp()), data)[0]).toMatchObject({ version: '1.3.0', checked: 'sha256' })
     // there already: nothing downloaded again
     const again = github(releaseWithAsset(zip, { digest: sha }), {})
-    expect((await fetchLatestPack(data, again)).fresh).toBe(false)
+    expect((await fetchLatestPack(data, again, null)).fresh).toBe(false)
     expect(again.asked).toHaveLength(1)
   })
 
@@ -127,9 +129,9 @@ describe('downloading the suite', () => {
     const zip = modsZip()
     const sha = sha256Hex(zip)
     const a = github(releaseWithAsset(zip), { [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`]: zip, [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: sha })
-    expect((await fetchLatestPack(tmp(), a)).source).toMatchObject({ from: 'asset', checkedWith: ['WorldBoxSuite-mods-1.3.0.zip.sha256'] })
+    expect((await fetchLatestPack(tmp(), a, null)).source).toMatchObject({ from: 'asset', checkedWith: ['WorldBoxSuite-mods-1.3.0.zip.sha256'] })
     const b = github(releaseWithAsset(zip, { digest: sha, noSha: true }), { [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`]: zip })
-    expect((await fetchLatestPack(tmp(), b)).source).toMatchObject({ from: 'asset', checkedWith: ['GitHub'] })
+    expect((await fetchLatestPack(tmp(), b, null)).source).toMatchObject({ from: 'asset', checkedWith: ['GitHub'] })
   })
 
   it('refuses a mods zip that does not match its sha256, and does not fall back to the source zip', async () => {
@@ -147,10 +149,10 @@ describe('downloading the suite', () => {
       [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: `${sha256Hex(zip)}  WorldBoxSuite-mods-1.3.0.zip`,
       [ZIPBALL]: sourceZip(),
     })
-    await expect(fetchLatestPack(data, sameSize)).rejects.toThrow(/doesn't match its sha256/)
+    await expect(fetchLatestPack(data, sameSize, null)).rejects.toThrow(/doesn't match its sha256/)
     expect(sameSize.asked).not.toContain(ZIPBALL)
     // a different size is caught before the hash
-    await expect(fetchLatestPack(data, gh)).rejects.toBeInstanceOf(ChecksumError)
+    await expect(fetchLatestPack(data, gh, null)).rejects.toBeInstanceOf(ChecksumError)
     // nothing was kept
     expect(existsSync(path.join(data, 'suite-packs')) ? readdirSync(path.join(data, 'suite-packs')) : []).toEqual([])
   })
@@ -159,28 +161,28 @@ describe('downloading the suite', () => {
     const zip = modsZip()
     const sha = sha256Hex(zip)
     const files = { [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`]: zip, [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: `${sha}  WorldBoxSuite-mods-1.3.0.zip` }
-    await expect(fetchLatestPack(tmp(), github(releaseWithAsset(zip, { digest: 'b'.repeat(64) }), files))).rejects.toThrow(/disagree/)
-    await expect(fetchLatestPack(tmp(), github(releaseWithAsset(zip), { ...files, [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: `${sha}  something-else.zip` }))).rejects.toThrow(/doesn't give a sha256/)
+    await expect(fetchLatestPack(tmp(), github(releaseWithAsset(zip, { digest: 'b'.repeat(64) }), files), null)).rejects.toThrow(/disagree/)
+    await expect(fetchLatestPack(tmp(), github(releaseWithAsset(zip), { ...files, [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: `${sha}  something-else.zip` }), null)).rejects.toThrow(/doesn't give a sha256/)
   })
 
   it('falls back to the source zip for an older release without the mods zip, checked by its contents', async () => {
     const zb = sourceZip()
     const gh = github(JSON.parse(readFileSync(path.join(FIX, 'release-old.json'), 'utf-8')), { [ZIPBALL]: zb })
     const data = tmp()
-    const r = await fetchLatestPack(data, gh)
+    const r = await fetchLatestPack(data, gh, null)
     expect(r.source).toMatchObject({ from: 'zipball', sha256: sha256Hex(zb) })
     expect(existsSync(path.join(r.pack.dir, 'app'))).toBe(false)
     expect(availablePacks(wbPaths({}, 'linux', tmp()), data)[0]).toMatchObject({ version: '1.3.0', checked: 'contents' })
     // and a source zip without the mods is still refused
     const empty = github(JSON.parse(readFileSync(path.join(FIX, 'release-old.json'), 'utf-8')), { [ZIPBALL]: writeZip([{ name: 'x-y-z/README.md', data: Buffer.from('hi') }]) })
-    await expect(fetchLatestPack(tmp(), empty)).rejects.toThrow(/didn't have the mods/)
+    await expect(fetchLatestPack(tmp(), empty, null)).rejects.toThrow(/didn't have the mods/)
   })
 
   it('treats a mods zip with nothing to check it against like an older release', async () => {
     const zip = modsZip()
     const zb = sourceZip()
     const gh = github(releaseWithAsset(zip, { noSha: true }), { [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`]: zip, [ZIPBALL]: zb })
-    const r = await fetchLatestPack(tmp(), gh)
+    const r = await fetchLatestPack(tmp(), gh, null)
     expect(r.source?.from).toBe('zipball')
     expect(gh.asked).not.toContain(`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`)
   })
@@ -230,6 +232,14 @@ describe('signed releases (the publisher key in the app)', () => {
     const swappedFetch = github(await replaced.json(''), { [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`]: swapped, [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: swappedSha, [SIG_URL]: sigOf(shaText, privateKey) })
     await expect(fetchLatestPack(tmp(), swappedFetch, x)).rejects.toBeInstanceOf(ChecksumError)
     for (const g of [byOther, noSig, swappedFetch]) expect(g.asked).not.toContain(ZIPBALL)
+  })
+
+  it('this build carries the key, so by default an unsigned release (like 1.2.6) is refused', async () => {
+    expect(isChecksumsKey(BRAND.checksumsKey)).toBe(true)
+    const zip = modsZip()
+    const gh = github(signedRelease(zip, { noSig: true }), { [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip`]: zip, [`${ASSET_BASE}WorldBoxSuite-mods-1.3.0.zip.sha256`]: sha256Hex(zip), [ZIPBALL]: sourceZip() })
+    await expect(fetchLatestPack(tmp(), gh)).rejects.toThrow(/isn't signed by its publisher/)
+    expect(gh.asked).not.toContain(ZIPBALL)
   })
 
   it('never falls back to the source zip of an older release once the app has the key', async () => {
