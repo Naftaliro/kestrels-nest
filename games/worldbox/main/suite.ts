@@ -280,7 +280,7 @@ export async function autoUpdate(sc: SuiteContext, ctx: CoreContext, why: 'start
     const s = loadSettings(ctx.dataDir)
     if (why !== 'start' || !s.lastAutoUpdate || Date.now() - s.lastAutoUpdate > 4 * 3600_000) {
       await getLatestPack(sc, ctx)
-        .then(r => { if (r.source) ctx.log.info(`worldbox: suite ${r.source.tag} downloaded (${r.source.from === 'asset' ? `${r.source.file}, sha256 checked` : 'source zip, an older release without a checksum'})`) })
+        .then(r => { if (r.source) ctx.log.info(`worldbox: suite ${r.source.tag} downloaded (${r.source.from === 'asset' ? `${r.source.file}, ${r.source.signed ? 'signed by the publisher, ' : ''}sha256 checked` : 'source zip, an older release without a checksum'})`) })
         .catch(e => ctx.log.warn(`worldbox: suite release check failed: ${e instanceof Error ? e.message : e}`))
     }
     const d = await depsFor(sc, ctx)
