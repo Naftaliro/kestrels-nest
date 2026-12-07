@@ -45,21 +45,26 @@ function Invoke-AzCli {
   return $out
 }
 
-# A GitHub secret, its exact bytes on gh's stdin (never on a command line). Not through a
-# PowerShell pipe: depending on the console's input encoding that puts a byte-order mark in front
-# of the value, and Azure then rejects the tenant id as invalid
+# A GitHub secret, its exact bytes on gh's stdin (never on a command line). When the console's
+# input encoding is UTF-8 with a byte-order mark (some terminals set that), both a PowerShell pipe
+# and .NET's stdin writer put the mark in front of the value, and Azure then rejects the tenant
+# id as invalid. So the encoding is UTF-8 without a mark while the secret goes out, then put back
 function Set-GhSecret([string]$name, [string]$repo, [string]$value) {
-  $psi = New-Object System.Diagnostics.ProcessStartInfo
-  $psi.FileName = (Get-Command gh).Source
-  $psi.Arguments = "secret set $name -R $repo"
-  $psi.UseShellExecute = $false
-  $psi.RedirectStandardInput = $true
-  $p = [System.Diagnostics.Process]::Start($psi)
-  $bytes = (New-Object System.Text.UTF8Encoding $false).GetBytes($value)
-  $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
-  $p.StandardInput.Close()
-  $p.WaitForExit()
-  return $p.ExitCode
+  $before = [Console]::InputEncoding
+  try {
+    [Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = (Get-Command gh).Source
+    $psi.Arguments = "secret set $name -R $repo"
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardInput = $true
+    $p = [System.Diagnostics.Process]::Start($psi)
+    $bytes = (New-Object System.Text.UTF8Encoding $false).GetBytes($value)
+    $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+    $p.StandardInput.Close()
+    $p.WaitForExit()
+    return $p.ExitCode
+  } finally { [Console]::InputEncoding = $before }
 }
 
 # the signer name the apps check updates against (shared/brand.ts)
