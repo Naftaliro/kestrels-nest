@@ -6,11 +6,11 @@ configs. No cheats, ever.
 
 Windows and Linux. Free and open source.
 
-<!-- Screenshots: add 2-3 here before going public, e.g.
-     docs/screenshots/library.png   (the library: every game, installed or not)
-     docs/screenshots/server.png    (a game's Server tab with a server running)
-     docs/screenshots/mods.png      (a game's Mods tab)
-     Take them with a throwaway profile (no real server names, paths or Steam names in view). -->
+![The library: every game, installed or not](docs/screenshots/library.png)
+
+| Make a server | Mods and mod profiles |
+|---|---|
+| ![A new Valheim server: name, who can find it, world, password, crossplay](docs/screenshots/server.png) | ![WorldBox's Mods tab: mod profiles, NeoModLoader and the suite](docs/screenshots/mods.png) |
 
 ## What it does
 

@@ -75,7 +75,7 @@ The repo:
       `THIRD_PARTY_NOTICES.md` into the install's `resources` folder (Vite strips the libraries'
       license comments from the bundle, so this is where React's, Zustand's and Lucide's notices
       travel). Checked in a packaged Windows build 2026-12-05.
-- [ ] Add 2-3 screenshots under `docs/screenshots/` and link them in the README.
+- [x] Add 2-3 screenshots under `docs/screenshots/` and link them in the README. Done 2026-12-07.
 - [x] A last scan before the push (the notes stay, so expect hits in `docs/`; shipped code
       and tests should have none):
       `git grep -nE "Users[\\/]root|/home/ubuntu|KNTest|GHTest|DESKTOP-"`. Done 2026-12-07: only test-folder names in tests and fixtures; Steam IDs and IPs are made up or reserved; every commit uses the GitHub no-reply address.
@@ -92,7 +92,7 @@ The repo:
       release key"). Done 2026-12-07 (secret in this repo and in worldbox-suite).
 - [ ] `joinPageUrl`: the website's join page once kestrel-site is published (optional; null
       keeps join links app-only).
-- [ ] Identity values freeze at the first public release: `appId` (`dev.3hz.kestrelsnest`, so
+- [x] Identity values freeze at the first public release: `appId` (`dev.3hz.kestrelsnest`, so
       make sure 3hz.dev is yours to use), `dataFolderName`, `protocol`, `exeName`,
       `desktopFile`, `runKeyValue`, `fileTag`, `shareCodePrefix`, `windowsToolsFolder`. Change
       any of them now or never (docs/NAMING.md).
