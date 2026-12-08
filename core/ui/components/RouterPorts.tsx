@@ -44,7 +44,7 @@ export function RouterPortsSection({ gameId, gameName, ports }: { gameId: string
           <p className="text-sm text-hub-subtext">What works instead:</p>
           <ul className="text-sm text-hub-subtext list-disc pl-5 space-y-1">
             {st.reason !== 'cgnat' && <li>Forward {shown.length ? <span className="font-mono text-hub-text">{portList(shown)}</span> : "the server's ports"} to this computer in your router's settings.</li>}
-            <li>A free <button className="text-hub-accent hover:underline underline-offset-2 inline-flex items-center gap-1" onClick={() => window.hub.shell.openExternal('https://playit.gg')}>playit.gg<ExternalLink size={12} aria-hidden /></button> tunnel: install their app, make a tunnel for {shown.length ? <span className="font-mono text-hub-text">{portList(shown)}</span> : "the server's port"}, and give friends the address it shows.</li>
+            <li>A free <button className="text-hub-accent hover:underline underline-offset-2 inline-flex items-center gap-1" onClick={() => window.hub.shell.openExternal('https://playit.gg')}>playit.gg<ExternalLink size={12} aria-hidden /></button> tunnel: install their app, make a tunnel for {shown.length ? <span className="font-mono text-hub-text">{portList(shown)}</span> : "the server's port"}, and paste the address it shows into Share (it goes into your share codes, port and all).</li>
           </ul>
         </div>
       )}

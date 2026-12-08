@@ -42,8 +42,10 @@ Each item is its own branch, with research written up first and a real run befor
    its ports, the Server tab offers a tunnel, and join addresses and share codes carry it.
    Done: router auto-open for every server game (`net/routerPorts.ts`, Settings > Network,
    each Server tab's "Getting through" card; UDP and TCP, public ports only, per server,
-   leases renewed, CGNAT and no-UPnP said with what works instead). Next: a pasted tunnel
-   address for every game, and the in-app playit tunnel once playit.gg approves the app.
+   leases renewed, CGNAT and no-UPnP said with what works instead). Done: the Share dialog
+   remembers each server's join address (a tunnel's, port included: `net/joinAddresses.ts`),
+   and share codes keep a tunnel's own port (`shared/share/address.ts`). Next: the in-app
+   playit tunnel once playit.gg approves the app (email drafted for the owner to send).
 3. **Hytale** (GAMES_CATALOG.md #9): official server through `hytale-downloader`, a managed
    Java 25 runtime (shared with Minecraft), CurseForge plugins and asset packs. Hytale has no
    client mods by design, so server mods only. A "Recommended by the admin" server card for

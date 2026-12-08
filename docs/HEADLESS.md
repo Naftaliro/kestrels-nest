@@ -663,6 +663,8 @@ in the app on the host (...)"), and the server log says who asked for what.
 | `hub:games:art` | allow | yes | Steam's pictures of a registry game, as data: URLs |
 | `hub:games:cached` | allow | yes | reads app or game state, no side effects outside the app |
 | `hub:games:detect` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:joinAddress:get` | allow | yes | reads app or game state, no side effects outside the app |
+| `hub:joinAddress:set` | allow | no | saves the address friends join a server of the app at (checked to be an address) |
 | `hub:link:take` | allow | yes | a join link that reached the host (none in headless mode, so always nothing) |
 | `hub:notify:clear` | allow | no | clears the bell's history |
 | `hub:notify:example` | allow | no | shows an example alert |
