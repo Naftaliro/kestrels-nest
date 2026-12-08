@@ -18,6 +18,7 @@ import { StatusBadges } from '../library/StatusBadges'
 import { OurFixBadge } from '../components/OurFix'
 import { useShell } from '../store'
 import ErrorBoundary from '../components/ErrorBoundary'
+import { RecommendedServers } from './RecommendedServers'
 
 type ServerRow = { id: string; name: string; state: 'stopped' | 'starting' | 'running' | 'stopping' | 'crashed' | string }
 
@@ -64,6 +65,7 @@ export default function Overview(props: OverviewProps) {
           {ready && usable(game, 'saves') && <BackupsCard key={`b${rev}`} game={game} openTab={openTab} servers={usable(game, 'server')} />}
           {ready && game.capabilities.includes('share') && <ShareCard openShare={openShare} openJoin={() => nav.openJoin?.()} servers={usable(game, 'server')} />}
           {!ready && <RoadmapCard game={game} />}
+          <RecommendedServers game={game} />
           {ready && game.wand && os === 'win32' && <WandCard game={game} url={game.wand} />}
           {Extra && <ErrorBoundary key={`x${rev}`}><Extra {...props} /></ErrorBoundary>}
           <OsCard game={game} summary={summary} serverOnly={info.serverOnly} openTab={openTab} />
@@ -90,8 +92,10 @@ function Hero({ game, summary, info, openTab, createServer }: {
         {game.steamAppId && <Button variant="ghost" onClick={() => openOnSteam(game)}>Get the game on Steam</Button>}
       </>
     )
-  } else if (!info.installed && info.state !== 'checking') {
+  } else if (!info.installed && info.state !== 'checking' && (ready || game.steamAppId)) {
     line = `${game.name} isn't installed on this computer. Get it from Steam, then come back: it's found by itself.`
+    if (!game.steamAppId) line = `${game.name} isn't installed on this computer. Hosting doesn't need it; to play, get it from its makers.`
+    if (game.getGame && !game.steamAppId) actions = <Button variant="primary" size="lg" icon={<ExternalLink size={16} />} onClick={() => window.hub.shell.openExternal(game.getGame!.url)}>{game.getGame.label}</Button>
     if (game.steamAppId) {
       actions = (
         <>
@@ -102,6 +106,7 @@ function Hero({ game, summary, info, openTab, createServer }: {
     }
   } else if (!ready) {
     line = `We're building ${game.name} support. Here's what's coming.`
+    if (game.getGame && !game.steamAppId) actions = <Button variant="ghost" icon={<ExternalLink size={16} />} onClick={() => window.hub.shell.openExternal(game.getGame!.url)}>{game.getGame.label}</Button>
   } else {
     line = game.art.tagline || 'Servers, mods and configs, in one place.'
     actions = (

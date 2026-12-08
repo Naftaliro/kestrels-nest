@@ -42,6 +42,21 @@ export type SupportLevel = 'native' | 'proton' | 'via-wine' | 'planned' | 'unsup
 // The parts that can differ: playing (and the client's mods/configs) vs hosting
 export type SupportArea = 'client' | 'server' | 'mods'
 
+export interface RecommendedServer {
+  // [a-z0-9-]: also the key of its pictures in games/recommendedArt.ts
+  id: string
+  name: string
+  // what players type to join (host, or host:port)
+  address: string
+  // one or two sentences, in the server's own words
+  blurb: string
+  // https links only
+  website?: string
+  discord?: string
+  // the server's brand colour (#rrggbb), for the card's edge and badge
+  color?: string
+}
+
 export interface OsSupport {
   client: SupportLevel
   server: SupportLevel
@@ -211,6 +226,12 @@ export interface GameDescriptor {
   // the game's page on Wand (formerly WeMod): single-player trainers, Windows only, where Wand
   // supports the game. The app only links to it; it never runs or downloads cheats itself
   wand?: string
+  // where to get a game that isn't on Steam (the Overview's "Get it" button)
+  getGame?: { url: string; label: string }
+  // community servers the app's maker plays on and recommends, shown on the Overview with the
+  // label "Recommended by the admin". Not ads: nothing is paid for. Their pictures live in
+  // games/recommendedArt.ts (window only), keyed by id
+  recommendedServers?: RecommendedServer[]
 }
 
 // ── What the core hands a game (main side) ─────────────────────────────────
