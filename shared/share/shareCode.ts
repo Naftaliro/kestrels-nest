@@ -14,6 +14,7 @@
 
 import { BRAND } from '../brand'
 import type { ConfigValue } from '../config/schema'
+import { normalizeShareServer } from './address'
 
 export type ModSource = 'workshop' | 'thunderstore' | 'nexus' | 'modio' | 'curseforge' | 'local' | 'custom'
 export type ModSide = 'client' | 'server' | 'both' | 'unknown'
@@ -181,7 +182,10 @@ export const SETTING_KEY = /^[^\u0000-\u001f\u007f=[\]#;]{1,200}$/
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/
 
 // Only the fields this version knows
+// (a pasted "host:port" address becomes the host and that port: a tunnel's port isn't the
+// server's, see address.ts)
 export function cleanBundle(b: ShareBundle): ShareBundle {
+  const server = b.server !== undefined ? normalizeShareServer(b.server) : undefined
   return {
     v: 1,
     game: b.game,
@@ -189,7 +193,7 @@ export function cleanBundle(b: ShareBundle): ShareBundle {
     ...(b.title !== undefined ? { title: b.title } : {}),
     mods: b.mods.map(m => ({ source: m.source, id: m.id, side: m.side, ...(m.version !== undefined ? { version: m.version } : {}), ...(m.name !== undefined ? { name: m.name } : {}) })),
     ...(b.configs !== undefined ? { configs: b.configs } : {}),
-    ...(b.server !== undefined ? { server: { address: b.server.address, ...(b.server.port !== undefined ? { port: b.server.port } : {}), ...(b.server.password !== undefined ? { password: b.server.password } : {}) } } : {}),
+    ...(server !== undefined ? { server: { address: server.address, ...(server.port !== undefined ? { port: server.port } : {}), ...(server.password !== undefined ? { password: server.password } : {}) } } : {}),
     ...(b.extra !== undefined ? { extra: b.extra } : {}),
     ...(b.createdAt !== undefined ? { createdAt: b.createdAt } : {}),
   }

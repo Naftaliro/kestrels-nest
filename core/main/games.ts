@@ -14,7 +14,7 @@ import { gameDataDir } from './paths'
 import { loadCoreSettings } from './settings'
 import { detectFromDescriptor } from './steam/detect'
 import { readConfig, writeConfigValues, writeConfigRaw, undoLastConfigSave, configHistory, listConfigFiles, type ConfigDeps } from './configs'
-import { encodeShareCode, decodeShareCode, describeBundle } from '../../shared/share/shareCode'
+import { encodeShareCode, decodeShareCode, describeBundle, cleanBundle } from '../../shared/share/shareCode'
 import { sharePreview } from '../../shared/share/preview'
 import { recordAppError, type GameSection } from './diagnostics'
 import { fixesOn, setFix } from './fixes'
@@ -299,7 +299,7 @@ export function setupGames() {
     }, contextFor(main.id))
     // a secret the app keeps (an admin password) never leaves in a share code
     if (leaksSecret(bundle, allSecretValues(secretsOf(main.id)))) throw new Error("The code would have held the server's admin password, so it wasn't made. Please report this.")
-    return { code: await encodeShareCode(bundle), summary: describeBundle(bundle, gameById(main.id)!.name) }
+    return { code: await encodeShareCode(bundle), summary: describeBundle(cleanBundle(bundle), gameById(main.id)!.name) }
   }))
   // what a code would do, before using it: which game, and the game's own preview
   ipcMain.handle('hub:share:preview', wrap(async (code: unknown) => {

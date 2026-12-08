@@ -245,6 +245,11 @@ export function makeHub(ipcRenderer: HubIpcRenderer, os: HostOS, remote: RemoteI
     routerPorts: {
       state: (gameId: string) => ipcRenderer.invoke('hub:routerPorts:state', gameId),
     },
+    // the address friends join a server at (a tunnel's, a domain...), remembered per server
+    joinAddress: {
+      get: (gameId: string, serverId: string) => ipcRenderer.invoke('hub:joinAddress:get', gameId, serverId),
+      set: (gameId: string, serverId: string, address: string) => ipcRenderer.invoke('hub:joinAddress:set', gameId, serverId, address),
+    },
 
     // mod profiles for every game with them (Vanilla + named sets), update warnings with the
     // last working setup, and "find the broken mod" (core/main/mods/hub.ts)

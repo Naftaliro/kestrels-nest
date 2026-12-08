@@ -127,6 +127,9 @@ function MakeServerCode({ game, onCreateServer }: { game: GameDescriptor; onCrea
   const [servers, setServers] = useState<Array<{ id: string; name: string }> | null>(null)
   const [profileId, setProfileId] = useState('')
   const [address, setAddress] = useState('')
+  // what's saved for the server, so only a change is saved again
+  const [savedAddress, setSavedAddress] = useState('')
+  const [suggested, setSuggested] = useState(false)
   const [includePassword, setIncludePassword] = useState(false)
   const [result, setResult] = useState<{ code: string; summary: string[] } | null>(null)
   const [error, setError] = useState('')
@@ -140,8 +143,28 @@ function MakeServerCode({ game, onCreateServer }: { game: GameDescriptor; onCrea
     }).catch(() => setServers([]))
   }, [game.id])
 
+  // the address saved for this server (a tunnel's, a domain), or the router's when the app
+  // opened the server's ports there
+  useEffect(() => {
+    if (!profileId) return
+    let alive = true
+    window.hub.joinAddress.get(game.id, profileId).then((r: { success: boolean; saved?: string; suggested?: string }) => {
+      if (!alive || !r.success) return
+      setSavedAddress(r.saved || '')
+      setAddress(r.saved || r.suggested || '')
+      setSuggested(!r.saved && !!r.suggested)
+    }).catch(() => undefined)
+    return () => { alive = false }
+  }, [game.id, profileId])
+
   const make = async () => {
     setError(''); setResult(null); setBusy(true)
+    // what the host typed is kept for next time; the router's address isn't (a home IP changes)
+    if (!suggested && address.trim() !== savedAddress) {
+      const saved = await window.hub.joinAddress.set(game.id, profileId, address)
+      if (!saved.success) { setBusy(false); setError(saved.message || "That address wasn't saved."); return }
+      setSavedAddress(saved.address); setSuggested(false)
+    }
     const r = await window.hub.share.export(game.id, { profileId, address, includePassword })
     setBusy(false)
     if (!r.success) { setError(r.message || "Couldn't make a code."); return }
@@ -166,9 +189,12 @@ function MakeServerCode({ game, onCreateServer }: { game: GameDescriptor; onCrea
         </label>
         <label className="space-y-1.5">
           <span className="block text-sm font-medium text-hub-text">Address friends join <span className="text-hub-muted font-normal">(optional)</span></span>
-          <input className="input h-10" placeholder="Your public or playit.gg address" value={address} onChange={e => setAddress(e.target.value)} />
+          <input className="input h-10" placeholder="Your public or playit.gg address" value={address} onChange={e => { setAddress(e.target.value); setSuggested(false) }} />
         </label>
       </div>
+      <p className="text-xs text-hub-muted -mt-2">
+        {suggested ? "Filled in from your router, which forwards this server's ports." : "A tunnel's address (like name.ply.gg:41234) goes in whole, port included. It's remembered for this server."}
+      </p>
       <label className="flex items-center gap-3 min-h-[40px] text-sm text-hub-text cursor-pointer">
         <input type="checkbox" className="w-4 h-4 accent-[#cba6f7]" checked={includePassword} onChange={e => setIncludePassword(e.target.checked)} />
         Put the server password in the code

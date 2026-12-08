@@ -186,6 +186,8 @@ export const CORE_RULES: Record<string, ChannelRule> = {
   'discord:test': act('posts a test message to a Discord webhook link (strict Discord URL parser)'),
   'hub:firewall:status': READ,
   'hub:routerPorts:state': READ,
+  'hub:joinAddress:get': READ,
+  'hub:joinAddress:set': act('saves the address friends join a server of the app at (checked to be an address)'),
   'hub:firewall:allow': ADMIN_PROMPT,
   'hub:firewall:remove': ADMIN_PROMPT,
 
