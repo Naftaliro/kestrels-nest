@@ -12,8 +12,9 @@ import type { GameDescriptor } from '../shared/games/types'
 const ROOT = join(__dirname, '..')
 
 describe('game registry', () => {
-  it("has Project Zomboid, Valheim, Palworld, Lethal Company, R.E.P.O., Terraria, WorldBox, 7 Days to Die, Satisfactory and Don't Starve Together ready", () => {
-    expect(GAMES.map(g => g.id)).toEqual(['pz', 'valheim', 'palworld', 'lethalcompany', 'repo', 'terraria', 'worldbox', 'sevendays', 'satisfactory', 'dst'])
+  it("has Project Zomboid, Valheim, Palworld, Lethal Company, R.E.P.O., Terraria, WorldBox, 7 Days to Die, Satisfactory and Don't Starve Together ready, and Hytale coming", () => {
+    expect(GAMES.map(g => g.id)).toEqual(['pz', 'valheim', 'palworld', 'lethalcompany', 'repo', 'terraria', 'worldbox', 'sevendays', 'satisfactory', 'dst', 'hytale'])
+    expect(gameById('hytale')?.status).toBe('coming-soon')
     expect(gameById('palworld')?.status).toBe('ready')
     expect(gameById('pz')?.status).toBe('ready')
     expect(gameById('valheim')?.status).toBe('ready')
@@ -224,5 +225,22 @@ describe('who can find a server (server.listing)', () => {
     expect(descriptorProblems({ ...vh, server: { defaultPorts: vh.server!.defaultPorts } }).join()).toMatch(/server\.listing/)
     expect(descriptorProblems({ ...vh, server: { ...vh.server!, listing: { kind: 'choice', friendsJoin: '' } } }).join()).toMatch(/how friends get in|name the game's setting/)
     expect(descriptorProblems({ ...vh, server: { ...vh.server!, listing: { kind: 'none', friendsJoin: 'By address.' } } }).join()).toMatch(/why there's no question/)
+  })
+})
+
+describe('recommended servers', () => {
+  it('only takes https links, a plain address and a #rrggbb colour', () => {
+    const base = gameById('hytale')!
+    expect(descriptorProblems(base)).toEqual([])
+    const bad = { ...base, recommendedServers: [{ id: 'x', name: 'X', address: 'play.x.net', blurb: 'Hi.', website: 'http://x.net', discord: 'javascript:alert(1)', color: 'red' }] }
+    expect(descriptorProblems(bad).join('\n')).toMatch(/isn't https[\s\S]*isn't https[\s\S]*colour/)
+    expect(descriptorProblems({ ...base, recommendedServers: [{ id: 'x', name: 'X', address: 'play x', blurb: 'Hi.' }] })).toHaveLength(1)
+  })
+
+  it("says recommended, never sponsored (the owner's hobby server, nothing paid)", async () => {
+    const { readFileSync } = await import('fs')
+    const card = readFileSync(new URL('../core/ui/game/RecommendedServers.tsx', import.meta.url), 'utf-8')
+    expect(card).toContain('Recommended by the admin')
+    expect(card).not.toMatch(/sponsor/i)
   })
 })

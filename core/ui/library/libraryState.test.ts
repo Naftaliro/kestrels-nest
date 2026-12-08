@@ -71,8 +71,8 @@ describe('installed, server, or both', () => {
 
   it('counts running servers in the library line', () => {
     const summaries = { valheim: both }
-    expect(librarySummary(GAMES, summaries, 'win32')).toBe('1 installed')
-    expect(librarySummary(GAMES, summaries, 'win32', { valheim: { servers: 1, running: 1 }, palworld: { servers: 2, running: 2 } })).toBe('2 installed · 3 servers running')
+    expect(librarySummary(GAMES, summaries, 'win32')).toBe('1 installed · 1 coming soon')
+    expect(librarySummary(GAMES, summaries, 'win32', { valheim: { servers: 1, running: 1 }, palworld: { servers: 2, running: 2 } })).toBe('2 installed · 3 servers running · 1 coming soon')
   })
 })
 

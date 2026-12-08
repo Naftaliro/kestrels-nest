@@ -45,6 +45,12 @@ are not listed here.
 - https://github.com/catppuccin/catppuccin
 - Only the color values are used.
 
+### Histatu Network artwork
+- The logo and a screenshot of their hub (in `games/hytale/assets/`), used with the permission
+  of Histatu Network's owner for the "Recommended by the admin" card. They belong to Histatu
+  Network and are not covered by this project's MIT license.
+- https://histatu.net
+
 ## Used but not shipped
 
 These are downloaded or loaded while the app runs, from their own sites, under their own

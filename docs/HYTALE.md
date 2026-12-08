@@ -36,7 +36,6 @@ Started 2026-12-07 (roadmap "Next", item 3). Only what official pages say is mar
   x64 or arm64. View distance drives RAM; Hypixel recommends a maximum of 12 chunks.
 - **Files, three ways:** copy `Server/` and `Assets.zip` from the player's own launcher install
   (Windows `%appdata%/Hytale/install/release/package/game/latest`, Linux
-elease\package\game\latest`, Linux
   `$XDG_DATA_HOME/Hytale/...`); the `hytale-downloader` CLI ("best for production", OAuth2,
   `-patchline pre-release`, `-print-version`, `-download-path`); or **bootstrap**:
   `java -jar HytaleServer.jar --bootstrap`, `/auth login device`, `/update setup`, which lays

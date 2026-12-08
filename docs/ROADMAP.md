@@ -50,6 +50,9 @@ Each item is its own branch, with research written up first and a real run befor
    Java 25 runtime (shared with Minecraft), CurseForge plugins and asset packs. Hytale has no
    client mods by design, so server mods only. A "Recommended by the admin" server card for
    the owner's community server (a hobby server; name, address and blurb from the owner).
+   Done: Hytale is in the library as "coming soon" with its plan, known limits, a "Get Hytale"
+   link and the Histatu Network card (`recommendedServers`, art in `games/hytale/assets/`).
+   Next: the Java 25 runtime, then the server itself.
 4. **Minecraft: Java Edition** (#8): servers only (vanilla, Paper, Fabric, NeoForge; Modrinth
    first, then CurseForge; one-click modpack servers; server.properties as a form; whitelist,
    ops, backups). Playing stays with **Prism Launcher**, credited by name: a share code becomes

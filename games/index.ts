@@ -14,8 +14,9 @@ import { worldboxGame } from './worldbox/module'
 import { sevenDaysGame } from './sevendays/module'
 import { satisfactoryGame } from './satisfactory/module'
 import { dstGame } from './dst/module'
+import { hytaleGame } from './hytale/module'
 
-export const GAMES: readonly GameDescriptor[] = [pzGame, valheimGame, palworldGame, lethalCompanyGame, repoGame, terrariaGame, worldboxGame, sevenDaysGame, satisfactoryGame, dstGame]
+export const GAMES: readonly GameDescriptor[] = [pzGame, valheimGame, palworldGame, lethalCompanyGame, repoGame, terrariaGame, worldboxGame, sevenDaysGame, satisfactoryGame, dstGame, hytaleGame]
 
 export function gameById(id: string): GameDescriptor | undefined {
   return GAMES.find(g => g.id === id)
@@ -65,6 +66,15 @@ export function descriptorProblems(g: GameDescriptor): string[] {
     if (!Number.isInteger(port.port) || port.port < 1 || port.port > 65535) p.push(`${g.id}: port ${port.port} is out of range`)
   }
   if (g.art.initials.length < 1 || g.art.initials.length > 3) p.push(`${g.id}: initials should be 1-3 letters`)
+  if (g.getGame && (!/^https:\/\/[^\s]+$/.test(g.getGame.url) || !g.getGame.label.trim())) p.push(`${g.id}: "get the game" needs an https link and a label`)
+  const recIds = new Set<string>()
+  for (const r of g.recommendedServers || []) {
+    if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(r.id) || recIds.has(r.id)) p.push(`${g.id}: recommended server id ${r.id} is bad or used twice`)
+    recIds.add(r.id)
+    if (!r.name.trim() || !r.blurb.trim() || !/^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(r.address)) p.push(`${g.id}: recommended server ${r.id} needs a name, a blurb and an address`)
+    for (const u of [r.website, r.discord]) if (u !== undefined && !/^https:\/\/[^\s]+$/.test(u)) p.push(`${g.id}: recommended server ${r.id} has a link that isn't https`)
+    if (r.color !== undefined && !/^#[0-9a-fA-F]{6}$/.test(r.color)) p.push(`${g.id}: recommended server ${r.id} colour isn't #rrggbb`)
+  }
   const fixIds = new Set<string>()
   for (const f of g.compatFixes || []) {
     if (!/^[a-z0-9][a-z0-9-]{0,47}$/.test(f.id) || fixIds.has(f.id)) p.push(`${g.id}: fix id ${f.id} is bad or used twice`)
